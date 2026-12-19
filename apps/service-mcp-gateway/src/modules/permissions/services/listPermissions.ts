@@ -10,10 +10,10 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { permissionResourceOf } from "./permissionResourceOf.ts";
 import { permissionSortValueOf } from "./permissionSortValueOf.ts";
-import { accesses } from "../constants/accesses.ts";
+import { ACCESSES } from "../constants/ACCESSES.ts";
 import { listGrantRows } from "../repositories/listGrantRows.ts";
 import type { listPermissionsQuerySchema } from "../schemas/listPermissionsQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
@@ -28,12 +28,12 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * through their teams is `getToolPermissionCheck`'s answer.
  */
 export async function listPermissions(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listPermissionsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const accessFilter = filters["access"] ?? [];
-  const declared = rejectUndeclared("filter[access]", accessFilter, accesses);
+  const declared = rejectUndeclared("filter[access]", accessFilter, ACCESSES);
   if (!declared.isOk) return declared;
   const readable = await canReadPermissions(context);
   if (!readable.isOk) return readable;

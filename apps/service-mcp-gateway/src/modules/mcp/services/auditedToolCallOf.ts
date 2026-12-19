@@ -1,9 +1,9 @@
-import type { AuditedCall } from "../../../interfaces/AuditedCall.ts";
-import type { CallableTool } from "../interfaces/CallableTool.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { IAuditedCall } from "../../../interfaces/IAuditedCall.ts";
+import type { ICallableTool } from "../interfaces/ICallableTool.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 
 /** How each credential mode reaches the target system, as the audit records it. */
-const CREDENTIAL_KINDS: Readonly<Record<string, AuditedCall["credentialKind"]>> = {
+const CREDENTIAL_KINDS: Readonly<Record<string, IAuditedCall["credentialKind"]>> = {
   none: "none",
   secret_reference: "shared",
   dynamic_secret: "shared",
@@ -17,13 +17,13 @@ const CREDENTIAL_KINDS: Readonly<Record<string, AuditedCall["credentialKind"]>> 
  * known, its upstream name, pinned hash and how its server is reached.
  */
 export function auditedToolCallOf(
-  context: McpRequestContext,
+  context: IMcpRequestContext,
   input: {
     readonly exposedName: string;
     readonly selected: { readonly toolId: string; readonly serverId: string };
-    readonly tool?: CallableTool;
+    readonly tool?: ICallableTool;
   },
-): AuditedCall {
+): IAuditedCall {
   const { exposedName, selected, tool } = input;
   const credentialKind = tool === undefined ? undefined : CREDENTIAL_KINDS[tool.credentialMode];
   return {

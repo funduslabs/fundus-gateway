@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { gatewayActor } from "../../../constants/gatewayActor.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { grantEventDataOf } from "./grantEventDataOf.ts";
@@ -18,7 +18,7 @@ import { queueGrantDeletion } from "./queueGrantDeletion.ts";
  * ids to apply after the commit.
  */
 export async function revokeGrantsOfPerson(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly userId: string },
 ): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, RequestError>> {
   const grants = await findGrantsOfSubject(transaction, { subjectType: "user", subjectId: input.userId });
@@ -35,7 +35,7 @@ export async function revokeGrantsOfPerson(
     const revoked = revokedWritten.value;
     const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.permission.revoked",
-      actor: gatewayActor,
+      actor: GATEWAY_ACTOR,
       data: grantEventDataOf(revoked),
     });
     if (!emitted.isOk) return emitted;

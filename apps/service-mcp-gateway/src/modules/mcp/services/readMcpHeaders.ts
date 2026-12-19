@@ -1,12 +1,12 @@
 import { decodeHeaderValue } from "@fundusstack/mcp-gateway-upstream";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { McpError } from "../../../interfaces/McpError.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import { headerMismatch } from "../errors/headerMismatch.ts";
-import type { McpHeaders } from "../interfaces/McpHeaders.ts";
-import type { McpMessage } from "../interfaces/McpMessage.ts";
+import type { IMcpHeaders } from "../interfaces/IMcpHeaders.ts";
+import type { IMcpMessage } from "../interfaces/IMcpMessage.ts";
 import { mcpError } from "../../../errors/mcpError.ts";
-import { metaKeys } from "../constants/metaKeys.ts";
+import { META_KEYS } from "../constants/META_KEYS.ts";
 import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
 
 /** The prefix of the headers that mirror tool arguments, as `Headers` names them (lower case). */
@@ -21,7 +21,7 @@ const PARAM_PREFIX = "mcp-param-";
  * `checkMcpHeaders` compares `Mcp-Method` and `Mcp-Name` with it before
  * the method is looked up.
  */
-export function readMcpHeaders(headers: Headers, message: McpMessage): IResult<McpHeaders, McpError> {
+export function readMcpHeaders(headers: Headers, message: IMcpMessage): IResult<IMcpHeaders, IMcpError> {
   const protocolVersion = headers.get("mcp-protocol-version");
   if (protocolVersion === null) {
     return err(headerMismatch("MCP-Protocol-Version", "MCP-Protocol-Version is required."));
@@ -29,18 +29,18 @@ export function readMcpHeaders(headers: Headers, message: McpMessage): IResult<M
   if (!supportedProtocolVersions.includes(protocolVersion)) {
     // A body that states another version makes it a mismatch, not a negotiation.
     const meta = message.params["_meta"] as Readonly<Record<string, unknown>> | undefined;
-    const stated = meta?.[metaKeys.protocolVersion];
+    const stated = meta?.[META_KEYS.protocolVersion];
     if (typeof stated === "string" && stated !== protocolVersion) {
       return err(
         headerMismatch(
           "MCP-Protocol-Version",
-          `MCP-Protocol-Version must repeat params._meta["${metaKeys.protocolVersion}"].`,
+          `MCP-Protocol-Version must repeat params._meta["${META_KEYS.protocolVersion}"].`,
         ),
       );
     }
     return err(
       mcpError({
-        code: mcpErrorCodes.unsupportedProtocolVersion,
+        code: MCP_ERROR_CODES.unsupportedProtocolVersion,
         reason: "unsupported_protocol_version",
         message: `Unsupported protocol version; the MCP gateway supports ${supportedProtocolVersions.join(", ")}.`,
         data: { supported: [...supportedProtocolVersions], requested: protocolVersion },

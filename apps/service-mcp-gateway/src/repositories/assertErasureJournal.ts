@@ -1,9 +1,9 @@
 import { attempt, err, type IError, type IResult, ok } from "@fundusstack/core";
 import type postgres from "postgres";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
-import { erasureJournalSchema } from "../constants/erasureJournalSchema.ts";
-import type { JournalIdentity } from "../interfaces/JournalIdentity.ts";
-import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
+import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";
+import type { IJournalIdentity } from "../interfaces/IJournalIdentity.ts";
+import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
 
 /** The one policy the journal's table must have: rows of the transaction's tenant only. */
 const TENANT_POLICY = "(tenant_id = current_setting('app.tenant_id'::text, true))";
@@ -21,9 +21,9 @@ const TENANT_POLICY = "(tenant_id = current_setting('app.tenant_id'::text, true)
  */
 export async function assertErasureJournal(
   journal: postgres.Sql,
-  migrated: JournalIdentity,
+  migrated: IJournalIdentity,
 ): Promise<IResult<void, IError>> {
-  const table = `${erasureJournalSchema}.${pseudonymTablePrefix}_erasure`;
+  const table = `${ERASURE_JOURNAL_SCHEMA}.${PSEUDONYM_TABLE_PREFIX}_erasure`;
   const read = await attempt(
     () =>
       journal<

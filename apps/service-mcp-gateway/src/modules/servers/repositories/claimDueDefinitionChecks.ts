@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
-import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
+import type { IGatewayTransaction } from "../../../interfaces/IGatewayTransaction.ts";
+import type { IDefinitionCheckClaim } from "../interfaces/IDefinitionCheckClaim.ts";
 
 /**
  * Claims up to `limit` due definition checks of every tenant for this
@@ -12,9 +12,9 @@ import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts
  * their tenant, server and token, oldest due first.
  */
 export async function claimDueDefinitionChecks(
-  database: GatewayTransaction,
+  database: IGatewayTransaction,
   input: { readonly limit: number; readonly leaseMs: number },
-): Promise<DefinitionCheckClaim[]> {
+): Promise<IDefinitionCheckClaim[]> {
   const rows = await database.execute<{ tenant_id: string; server_id: string; lease_token: string }>(sql`
     update mcp_gateway.servers_definition_check
     set leased_until = now() + ${input.leaseMs} * interval '1 millisecond',

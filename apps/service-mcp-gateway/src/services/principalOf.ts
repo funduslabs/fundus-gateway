@@ -1,10 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { pseudonymSqlOf } from "../repositories/pseudonymSqlOf.ts";
 import { clientNumberOf } from "../repositories/clientNumberOf.ts";
-import type { AuditContext } from "../interfaces/AuditContext.ts";
-import type { CallPrincipal } from "../interfaces/CallPrincipal.ts";
+import type { IAuditContext } from "../interfaces/IAuditContext.ts";
+import type { ICallPrincipal } from "../interfaces/ICallPrincipal.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
 /**
@@ -15,9 +15,9 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * with `pseudonym_subject_erased` for a user who was erased.
  */
 export async function principalOf(
-  context: Pick<AuditContext, "caller" | "pseudonymizer">,
-  transaction: TenantTransaction,
-): Promise<IResult<CallPrincipal, RequestError>> {
+  context: Pick<IAuditContext, "caller" | "pseudonymizer">,
+  transaction: ITenantTransaction,
+): Promise<IResult<ICallPrincipal, RequestError>> {
   const { caller } = context;
   const clientNumber =
     caller.actingClientId === undefined

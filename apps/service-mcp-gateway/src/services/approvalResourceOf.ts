@@ -1,23 +1,23 @@
-import type { ApprovalResource } from "../interfaces/ApprovalResource.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { IApprovalResource } from "../interfaces/IApprovalResource.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 
-type Attributes = ApprovalResource["attributes"];
+type IAttributes = IApprovalResource["attributes"];
 
 /** Turns an approval row into its `approvals` resource; the subject is a relationship. */
-export function approvalResourceOf(row: ApprovalRow): ApprovalResource {
+export function approvalResourceOf(row: IApprovalRow): IApprovalResource {
   return {
     type: "approvals",
     id: row.id,
     attributes: {
-      subjectType: row.subjectType as Attributes["subjectType"],
-      status: row.status as Attributes["status"],
-      requester: { type: row.requesterType, id: row.requesterId } as Attributes["requester"],
+      subjectType: row.subjectType as IAttributes["subjectType"],
+      status: row.status as IAttributes["status"],
+      requester: { type: row.requesterType, id: row.requesterId } as IAttributes["requester"],
       reason: row.reason,
-      policy: row.policy as Attributes["policy"],
-      snapshot: row.snapshot as Attributes["snapshot"],
-      warnings: row.warnings as Attributes["warnings"],
+      policy: row.policy as IAttributes["policy"],
+      snapshot: row.snapshot as IAttributes["snapshot"],
+      warnings: row.warnings as IAttributes["warnings"],
       decisions: row.decisions.map((decision) => ({
-        approver: decision.approver as Attributes["requester"],
+        approver: decision.approver as IAttributes["requester"],
         outcome: decision.outcome,
         reason: decision.reason ?? null,
         decidedAt: decision.decidedAt,
@@ -28,11 +28,11 @@ export function approvalResourceOf(row: ApprovalRow): ApprovalResource {
       closedBy:
         row.closedByType === null || row.closedById === null
           ? null
-          : ({ type: row.closedByType, id: row.closedById } as Attributes["requester"]),
+          : ({ type: row.closedByType, id: row.closedById } as IAttributes["requester"]),
       withdrawalReason: row.withdrawalReason,
     },
     relationships: {
-      subject: { data: { type: row.subjectType as Attributes["subjectType"], id: row.subjectId } },
+      subject: { data: { type: row.subjectType as IAttributes["subjectType"], id: row.subjectId } },
     },
   };
 }

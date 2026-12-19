@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ToolReference } from "../interfaces/ToolReference.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IToolReference } from "../interfaces/IToolReference.ts";
 import { serversServer } from "../tables/serversServer.ts";
 import { serversTool } from "../tables/serversTool.ts";
 
@@ -17,9 +17,9 @@ const server = alias(serversServer, "server");
  * waits for a write that decided on what is read here.
  */
 export async function findToolReferences(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly toolIds: readonly string[]; readonly lock?: boolean },
-): Promise<ToolReference[]> {
+): Promise<IToolReference[]> {
   if (input.toolIds.length === 0) return [];
   const query = () =>
     transaction.database

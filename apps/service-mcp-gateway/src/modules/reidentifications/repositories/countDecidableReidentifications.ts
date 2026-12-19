@@ -1,5 +1,5 @@
 import { and, count, eq, gt, min, ne, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
@@ -10,7 +10,7 @@ import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts"
  * decided, even before the sweeper closes it.
  */
 export async function countDecidableReidentifications(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly userId: string },
 ): Promise<{ readonly count: number; readonly oldestCreatedAt: Date | null }> {
   const [row] = await transaction.database

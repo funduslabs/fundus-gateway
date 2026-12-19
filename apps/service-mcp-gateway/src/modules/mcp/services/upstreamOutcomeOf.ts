@@ -1,6 +1,6 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import type { IUpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 import { toolResultSchema } from "../schemas/toolResultSchema.ts";
 import { inputRefused } from "./inputRefused.ts";
 
@@ -18,9 +18,9 @@ import { inputRefused } from "./inputRefused.ts";
  *   declare upstream (`-32021`) is an input request the gateway does not
  *   relay: `-31007`.
  */
-export function upstreamOutcomeOf(answer: IUpstreamOutcome, exposedName: string): McpOutcome {
+export function upstreamOutcomeOf(answer: IUpstreamOutcome, exposedName: string): IMcpOutcome {
   if (answer.error !== undefined) {
-    if (answer.error.code === mcpErrorCodes.missingRequiredClientCapability)
+    if (answer.error.code === MCP_ERROR_CODES.missingRequiredClientCapability)
       return { error: inputRefused(exposedName) };
     return {
       error: { code: answer.error.code, message: answer.error.message, data: { reason: "upstream_error" } },
@@ -31,7 +31,7 @@ export function upstreamOutcomeOf(answer: IUpstreamOutcome, exposedName: string)
   if (!toolResultSchema.safeParse(result).success) {
     return {
       error: {
-        code: mcpErrorCodes.upstreamUnavailable,
+        code: MCP_ERROR_CODES.upstreamUnavailable,
         message: `The target system of the tool ${exposedName} gave no valid answer; try again later.`,
         data: { reason: "upstream_protocol_error" },
       },

@@ -1,5 +1,5 @@
-import type { ServerCredential } from "../interfaces/ServerCredential.ts";
-import type { credentialInjections } from "../constants/credentialInjections.ts";
+import type { IServerCredential } from "../interfaces/IServerCredential.ts";
+import type { CREDENTIAL_INJECTIONS } from "../constants/CREDENTIAL_INJECTIONS.ts";
 
 /** The configured credential of a server row; `undefined` while none is configured. */
 export function serverCredentialOf(row: {
@@ -7,7 +7,7 @@ export function serverCredentialOf(row: {
   readonly credentialSecret: string | null;
   readonly credentialInjection: string | null;
   readonly credentialHeaderName: string | null;
-}): ServerCredential | undefined {
+}): IServerCredential | undefined {
   if (
     (row.credentialReference === null && row.credentialSecret === null) ||
     row.credentialInjection === null
@@ -17,7 +17,7 @@ export function serverCredentialOf(row: {
   return {
     reference: row.credentialReference,
     ciphertext: row.credentialSecret,
-    injection: row.credentialInjection as (typeof credentialInjections)[number],
+    injection: row.credentialInjection as (typeof CREDENTIAL_INJECTIONS)[number],
     headerName: row.credentialHeaderName,
   };
 }

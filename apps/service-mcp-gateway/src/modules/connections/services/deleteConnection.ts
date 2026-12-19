@@ -4,7 +4,7 @@ import { checkIfMatch, computeEtag, type OperationResult, type RequestError } fr
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { deleteConnectionRow } from "../../../repositories/deleteConnectionRow.ts";
@@ -31,7 +31,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * Needs `mcp-gateway.use` (`403`).
  */
 export async function deleteConnection(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly connectionId: string; readonly ifMatch: string | undefined },
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);

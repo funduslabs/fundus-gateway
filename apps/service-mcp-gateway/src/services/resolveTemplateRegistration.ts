@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { Template } from "../interfaces/Template.ts";
-import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
-import type { TemplateRegistration } from "../interfaces/TemplateRegistration.ts";
-import { urlVariableCharacters } from "../constants/urlVariableCharacters.ts";
+import type { ITemplate } from "../interfaces/ITemplate.ts";
+import type { ITemplateCatalog } from "../interfaces/ITemplateCatalog.ts";
+import type { ITemplateRegistration } from "../interfaces/ITemplateRegistration.ts";
+import { URL_VARIABLE_CHARACTERS } from "../constants/URL_VARIABLE_CHARACTERS.ts";
 import { fillPattern } from "./fillPattern.ts";
 import { isFixedIssuer } from "./isFixedIssuer.ts";
 
@@ -29,10 +29,10 @@ function invalid(path: readonly string[], message: string): RequestError {
  * change nothing but the parts the template leaves open.
  */
 export function resolveTemplateRegistration(
-  catalog: TemplateCatalog,
+  catalog: ITemplateCatalog,
   reference: { readonly id: string; readonly variables: Readonly<Record<string, string>> },
-): IResult<TemplateRegistration, RequestError> {
-  const template: Template | undefined = catalog.get(reference.id);
+): IResult<ITemplateRegistration, RequestError> {
+  const template: ITemplate | undefined = catalog.get(reference.id);
   if (template === undefined) return err(invalid(["id"], "Must be the id of a template of the catalog."));
   const declared = new Set(template.url.variables.map((variable) => variable.name));
   for (const name of Object.keys(reference.variables)) {
@@ -44,7 +44,7 @@ export function resolveTemplateRegistration(
       : undefined;
     if (value === undefined)
       return err(invalid(["variables", variable.name], "Is required by the template."));
-    if (!urlVariableCharacters.test(value) || !new RegExp(`^(?:${variable.pattern})$`, "u").test(value)) {
+    if (!URL_VARIABLE_CHARACTERS.test(value) || !new RegExp(`^(?:${variable.pattern})$`, "u").test(value)) {
       return err(invalid(["variables", variable.name], `Must match ${variable.pattern}.`));
     }
   }

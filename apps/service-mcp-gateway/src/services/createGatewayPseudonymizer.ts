@@ -6,13 +6,13 @@ import {
   type Pseudonymizer,
 } from "@fundusstack/pseudonymization";
 import type postgres from "postgres";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
-import { tenantIdSetting } from "../constants/tenantIdSetting.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
+import { TENANT_ID_SETTING } from "../constants/TENANT_ID_SETTING.ts";
 import type { DataKeys } from "@fundusstack/secrets";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import { erasureJournalSchema } from "../constants/erasureJournalSchema.ts";
+import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
-import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
+import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
 
 /**
  * The pseudonymisation of the gateway:
@@ -22,19 +22,19 @@ import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
  * each of its operations in a transaction of the journal's tenant.
  */
 export function createGatewayPseudonymizer(input: {
-  readonly config: Pick<GatewayConfig, "platform" | "audit">;
+  readonly config: Pick<IGatewayConfig, "platform" | "audit">;
   readonly journalDatabase: postgres.Sql;
   readonly dataKeys: DataKeys;
 }): IResult<Pseudonymizer, IError> {
   const { journalDatabase } = input;
-  const tables = { schema: mcpGatewaySchema.schemaName, prefix: pseudonymTablePrefix };
+  const tables = { schema: mcpGatewaySchema.schemaName, prefix: PSEUDONYM_TABLE_PREFIX };
   const keys = createSqlPseudonymKeys({ tables, dataKeys: input.dataKeys });
   if (!keys.isOk) return keys;
   const journal = createSqlErasureJournal({
-    tables: { schema: erasureJournalSchema, prefix: pseudonymTablePrefix },
+    tables: { schema: ERASURE_JOURNAL_SCHEMA, prefix: PSEUDONYM_TABLE_PREFIX },
     inTenantTransaction: async (tenantId, work) =>
       (await journalDatabase.begin(async (transaction) => {
-        await transaction`select set_config(${tenantIdSetting}, ${tenantId}, true)`;
+        await transaction`select set_config(${TENANT_ID_SETTING}, ${tenantId}, true)`;
         return work({ query: (text, parameters) => transaction.unsafe(text, [...parameters]) });
       })) as Awaited<ReturnType<typeof work>>,
   });

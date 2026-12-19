@@ -1,6 +1,6 @@
 import { err, type IError, type IResult, ok } from "@fundusstack/core";
 import { createUpstreamClient } from "@fundusstack/mcp-gateway-upstream";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { upstreamSendOf } from "./upstreamSendOf.ts";
 
 /**
@@ -9,8 +9,8 @@ import { upstreamSendOf } from "./upstreamSendOf.ts";
  * the address it connects to (policy § 9.5 (6)).
  */
 export function createUpstream(
-  input: Pick<ApplicationContext, "config" | "build" | "wayOut">,
-): IResult<Pick<ApplicationContext, "upstream">, IError> {
+  input: Pick<IApplicationContext, "config" | "build" | "wayOut">,
+): IResult<Pick<IApplicationContext, "upstream">, IError> {
   const { upstream } = input.config;
   const created = createUpstreamClient({
     send: upstreamSendOf(input.wayOut),

@@ -4,7 +4,7 @@ import { checkIfMatch, computeEtag, type OperationResult, type RequestError } fr
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { grantEventDataOf } from "./grantEventDataOf.ts";
@@ -26,7 +26,7 @@ import { queueGrantDeletion } from "./queueGrantDeletion.ts";
  * again), so the revoked relationship no longer counts on the next check.
  */
 export async function deletePermission(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly permissionId: string; readonly ifMatch: string },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { permissionId } = input;

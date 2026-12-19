@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { secretKindMismatch } from "../errors/secretKindMismatch.ts";
 
 /**
@@ -12,7 +12,7 @@ import { secretKindMismatch } from "../errors/secretKindMismatch.ts";
  * a long-lived stored one, nor issues a lease nothing revokes.
  */
 export function assertCredentialKind(
-  context: Pick<ApplicationContext, "config" | "secrets">,
+  context: Pick<IApplicationContext, "config" | "secrets">,
   mode: string,
   reference: string,
 ): IResult<void, RequestError> {

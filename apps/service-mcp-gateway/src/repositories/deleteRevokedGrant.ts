@@ -1,10 +1,10 @@
 import { and, eq, isNotNull } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { permissionsGrant } from "../tables/permissionsGrant.ts";
 
 /** Deletes a grant of the transaction's tenant if it is revoked. */
 export async function deleteRevokedGrant(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   permissionId: string,
 ): Promise<void> {
   await transaction.database

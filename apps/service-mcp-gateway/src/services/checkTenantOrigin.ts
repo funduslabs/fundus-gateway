@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { McpError } from "../interfaces/McpError.ts";
+import { MCP_ERROR_CODES } from "../constants/MCP_ERROR_CODES.ts";
+import type { IMcpError } from "../interfaces/IMcpError.ts";
 import { forwardedOriginOf } from "./forwardedOriginOf.ts";
 import { mcpError } from "../errors/mcpError.ts";
 
@@ -12,7 +12,7 @@ import { mcpError } from "../errors/mcpError.ts";
  * `X-Forwarded-Host`, which it always sets); without them no `Origin` is
  * accepted.
  */
-export function checkTenantOrigin(headers: Headers): IResult<void, McpError> {
+export function checkTenantOrigin(headers: Headers): IResult<void, IMcpError> {
   const origin = headers.get("origin");
   if (origin === null) return ok(undefined);
   const tenantOrigin = forwardedOriginOf(headers);
@@ -20,7 +20,7 @@ export function checkTenantOrigin(headers: Headers): IResult<void, McpError> {
   if (tenantOrigin !== undefined && origin.toLowerCase() === tenantOrigin) return ok(undefined);
   return err(
     mcpError({
-      code: mcpErrorCodes.invalidRequest,
+      code: MCP_ERROR_CODES.invalidRequest,
       reason: "origin_forbidden",
       message: "Origin is not the origin of the tenant.",
     }),

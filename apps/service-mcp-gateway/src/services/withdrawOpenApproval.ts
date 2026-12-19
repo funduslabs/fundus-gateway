@@ -2,8 +2,8 @@ import { withdrawApprovalRequest } from "@fundusstack/approvals";
 import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalRequestOf } from "./approvalRequestOf.ts";
 import { findOpenApproval } from "../repositories/findOpenApproval.ts";
 import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
@@ -14,14 +14,14 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * subject changed or was removed. Returns the withdrawn request.
  */
 export async function withdrawOpenApproval(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly subjectType: string;
     readonly subjectId: string;
     readonly actor: IdentifiedActor;
     readonly reason: string;
   },
-): Promise<IResult<ApprovalRow | undefined, RequestError>> {
+): Promise<IResult<IApprovalRow | undefined, RequestError>> {
   const open = await findOpenApproval(transaction, { type: input.subjectType, id: input.subjectId });
   if (open === undefined) return ok(undefined);
   const withdrawn = withdrawApprovalRequest({

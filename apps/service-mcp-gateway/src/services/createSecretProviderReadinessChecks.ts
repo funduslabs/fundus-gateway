@@ -1,7 +1,7 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { ReadinessCheck, RequestError } from "@fundusstack/server";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 
 /**
  * Sends one `GET` within `timeoutMs`, without following a redirect, and
@@ -38,7 +38,7 @@ async function statusOf(
  * check. The transit server of `keyManagement` is checked like Vault.
  */
 export function createSecretProviderReadinessChecks(
-  context: Pick<ApplicationContext, "config">,
+  context: Pick<IApplicationContext, "config">,
 ): ReadinessCheck[] {
   const { vault, azureKeyVault } = context.config.secrets;
   const { keyManagement } = context.config;

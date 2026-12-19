@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { gatewayNotProvisioned } from "../errors/gatewayNotProvisioned.ts";
 import { gatewayExistsFor } from "../repositories/gatewayExistsFor.ts";
 
@@ -11,7 +11,7 @@ import { gatewayExistsFor } from "../repositories/gatewayExistsFor.ts";
  * before it exists.
  */
 export async function requireProvisionedGateway(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
 ): Promise<IResult<void, RequestError>> {
   return (await gatewayExistsFor(transaction)) ? ok(undefined) : err(gatewayNotProvisioned());
 }

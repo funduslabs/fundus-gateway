@@ -2,13 +2,13 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { checkIfMatch, computeEtag, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { openApproval } from "../../../services/openApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
-import type { Discovery } from "../../../interfaces/Discovery.ts";
-import type { ServerChanges } from "../../../interfaces/ServerChanges.ts";
+import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
+import type { IServerChanges } from "../../../interfaces/IServerChanges.ts";
 import { serverCredentialOf } from "../../../services/serverCredentialOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
@@ -28,11 +28,11 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
 import { requestedChangesOf } from "./requestedChangesOf.ts";
 import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
 
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /** The status, next step and discovery time a new discovery gives a server. */
-function discoveredStateOf(discovery: Discovery): ServerChanges {
+function discoveredStateOf(discovery: IDiscovery): IServerChanges {
   return discovery.kind === "discovered"
     ? { status: "pending_approval", discoveryNextStep: null, discoveredAt: new Date() }
     : { status: "discovery_pending", discoveryNextStep: discovery.nextStep, discoveredAt: null };
@@ -50,17 +50,17 @@ const URL_CHANGED = "The server's URL changed.";
  * relationship changes. Returns the row and the ids of the queued messages.
  */
 export async function writeServerUpdate(
-  context: RequestContext,
-  transaction: TenantTransaction,
+  context: IRequestContext,
+  transaction: ITenantTransaction,
   input: {
     readonly serverId: string;
     readonly ifMatch: string;
     readonly attributes: z.output<typeof serversUpdateDocumentSchema>["data"]["attributes"];
-    readonly current: ServerRow;
+    readonly current: IServerRow;
     readonly requested: ReturnType<typeof requestedChangesOf>;
-    readonly discovery: Discovery | undefined;
+    readonly discovery: IDiscovery | undefined;
   },
-): Promise<IResult<{ readonly row: ServerRow; readonly messageIds: readonly string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: readonly string[] }, RequestError>> {
   const { serverId, current, requested, discovery } = input;
   const { caller } = context;
   const notFound = notFoundError("The server");

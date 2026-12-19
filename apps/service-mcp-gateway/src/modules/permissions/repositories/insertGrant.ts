@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { GrantRow } from "../../../interfaces/GrantRow.ts";
-import type { NewGrant } from "../interfaces/NewGrant.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
+import type { INewGrant } from "../interfaces/INewGrant.ts";
 import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 
 /**
@@ -13,9 +13,9 @@ import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
  * its server or tool is gone; either rolls back the whole transaction.
  */
 export async function insertGrant(
-  transaction: TenantTransaction,
-  grant: NewGrant,
-): Promise<IResult<GrantRow, RequestError>> {
+  transaction: ITenantTransaction,
+  grant: INewGrant,
+): Promise<IResult<IGrantRow, RequestError>> {
   return rowOf(
     await transaction.database
       .insert(permissionsGrant)

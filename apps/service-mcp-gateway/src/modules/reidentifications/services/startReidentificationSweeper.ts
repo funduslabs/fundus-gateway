@@ -1,7 +1,7 @@
 import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { withReidentificationSweeperTransaction } from "../../../repositories/withReidentificationSweeperTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
 import { findDueDeadlines } from "../repositories/findDueDeadlines.ts";
@@ -24,7 +24,7 @@ const RETRY_ROUNDS = 10;
  * logged and left out for `RETRY_ROUNDS` intervals, so failing deadlines
  * never hold back the ones behind them.
  */
-export function startReidentificationSweeper(context: ApplicationContext): PollingWorker {
+export function startReidentificationSweeper(context: IApplicationContext): PollingWorker {
   const { sweepInterval, restoredAt } = context.config.audit.reidentification;
   const retryAt = new Map<string, number>();
   return startTracedPollingWorker(context, {

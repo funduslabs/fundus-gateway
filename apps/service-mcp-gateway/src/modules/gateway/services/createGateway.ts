@@ -4,7 +4,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { gatewayExists } from "../errors/gatewayExists.ts";
@@ -23,7 +23,7 @@ import { insertGateway } from "../repositories/insertGateway.ts";
  * next request is authorised with it; what fails stays for the dispatcher.
  */
 export async function createGateway(
-  context: RequestContext,
+  context: IRequestContext,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;

@@ -1,5 +1,5 @@
 import type { Middleware } from "nitro/h3";
-import { jsonRpcKey } from "../constants/jsonRpcKey.ts";
+import { JSON_RPC_KEY } from "../constants/JSON_RPC_KEY.ts";
 
 /**
  * The first route middleware of the MCP endpoint: every
@@ -9,7 +9,7 @@ import { jsonRpcKey } from "../constants/jsonRpcKey.ts";
  */
 export function jsonRpcErrors(): Middleware {
   return (event, next) => {
-    event.context[jsonRpcKey] = {};
+    event.context[JSON_RPC_KEY] = {};
     return next();
   };
 }

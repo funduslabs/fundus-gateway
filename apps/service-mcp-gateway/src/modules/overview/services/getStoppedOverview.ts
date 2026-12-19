@@ -4,15 +4,15 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { killSwitchStatusOf } from "../../../services/killSwitchStatusOf.ts";
-import { overviewTopCount } from "../constants/overviewTopCount.ts";
+import { OVERVIEW_TOP_COUNT } from "../constants/OVERVIEW_TOP_COUNT.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 
 /** The attributes of the document. */
-type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["attributes"];
+type IStoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["attributes"];
 
 /**
  * `getStoppedOverview`: "Is anything stopped?". The kill
@@ -26,7 +26,7 @@ type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["a
  * since either may name a person. One snapshot, so counts and lists agree.
  */
 export async function getStoppedOverview(
-  context: RequestContext,
+  context: IRequestContext,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
@@ -49,12 +49,12 @@ export async function getStoppedOverview(
   }
   const read = await withTenantSnapshot(
     context,
-    async (transaction): Promise<IResult<StoppedOverview, never>> => {
-      let killSwitches: StoppedOverview["killSwitches"] = null;
+    async (transaction): Promise<IResult<IStoppedOverview, never>> => {
+      let killSwitches: IStoppedOverview["killSwitches"] = null;
       if (readsKillSwitches) {
         const counts = await context.overview.countKillSwitchesInEffect(transaction);
         const rows = await context.overview.findKillSwitchesInEffect(transaction, {
-          limit: overviewTopCount,
+          limit: OVERVIEW_TOP_COUNT,
         });
         const serverIds = rows.flatMap((row) => (row.serverId === null ? [] : [row.serverId]));
         const toolIds = rows.flatMap((row) => (row.toolId === null ? [] : [row.toolId]));
@@ -82,9 +82,9 @@ export async function getStoppedOverview(
           }),
         };
       }
-      let blockedServers: StoppedOverview["blockedServers"] = null;
+      let blockedServers: IStoppedOverview["blockedServers"] = null;
       if (readsServers) {
-        const blocked = await context.overview.findBlockedServers(transaction, { limit: overviewTopCount });
+        const blocked = await context.overview.findBlockedServers(transaction, { limit: OVERVIEW_TOP_COUNT });
         blockedServers = {
           count: blocked.count,
           latest: blocked.servers.map((server) => ({ serverId: server.id, serverName: server.name })),

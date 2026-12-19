@@ -1,7 +1,7 @@
 import { err, type IError, type IResult, ok } from "@fundusstack/core";
 import { createOAuthConnectionClient, type OAuthWayOut } from "@fundusstack/secrets";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
-import type { OAuthConnections } from "../interfaces/OAuthConnections.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
+import type { IOAuthConnections } from "../interfaces/IOAuthConnections.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
 /**
@@ -16,8 +16,8 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * `upstream.allowHttp` lets it call loopback over plain HTTP, for tests.
  */
 export function createOAuthConnections(
-  context: Pick<ApplicationContext, "config" | "logger" | "secretResolver" | "storedSecrets" | "wayOut">,
-): OAuthConnections {
+  context: Pick<IApplicationContext, "config" | "logger" | "secretResolver" | "storedSecrets" | "wayOut">,
+): IOAuthConnections {
   const { config, storedSecrets } = context;
   const previousKeyRing = config.connections.encryptionKeys;
   return {
@@ -47,11 +47,11 @@ export function createOAuthConnections(
  * and one of the way out itself is logged.
  */
 function oauthWayOutOf(
-  context: Pick<ApplicationContext, "wayOut" | "logger">,
+  context: Pick<IApplicationContext, "wayOut" | "logger">,
   tenantId: string,
 ): OAuthWayOut {
   const send = context.wayOut.fetchFor(tenantId);
-  return async (url, init): Promise<IResult<Response, IError<OAuthWayOutCode>>> => {
+  return async (url, init): Promise<IResult<Response, IError<IOAuthWayOutCode>>> => {
     const answer = await send(url, init);
     if (answer.isOk) return ok(answer.value);
     const { code, detail } = answer.error;
@@ -69,4 +69,4 @@ function oauthWayOutOf(
 }
 
 /** The codes the OAuth client gets from its way out. */
-type OAuthWayOutCode = "outbound_address_forbidden" | "oauth_target_unavailable";
+type IOAuthWayOutCode = "outbound_address_forbidden" | "oauth_target_unavailable";

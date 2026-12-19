@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { type RequestError } from "@fundusstack/server";
 import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 
 /**
  * Fails unless the caller may request a re-identification: whoever holds
@@ -12,7 +12,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * lost the permissions.
  */
 export async function requireReidentificationRequester(
-  context: RequestContext,
+  context: IRequestContext,
 ): Promise<IResult<void, RequestError>> {
   const permitted = await holdsAllTenantPermissions(context, [
     PERMISSIONS.reidentifyAudit,

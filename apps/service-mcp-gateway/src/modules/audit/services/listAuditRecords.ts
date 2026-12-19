@@ -9,7 +9,7 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { auditRecordResourceOf } from "./auditRecordResourceOf.ts";
 import { auditRecordSortValueOf } from "./auditRecordSortValueOf.ts";
 import { listAuditRecordRows } from "../repositories/listAuditRecordRows.ts";
@@ -26,7 +26,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * it is `403` (.docs/api.md rule 4). A read is not an event.
  */
 export async function listAuditRecords(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listAuditRecordsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const filters = auditRecordFiltersOf(query);

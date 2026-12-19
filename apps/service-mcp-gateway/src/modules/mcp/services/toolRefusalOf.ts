@@ -1,6 +1,6 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { CallableTool } from "../interfaces/CallableTool.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { ICallableTool } from "../interfaces/ICallableTool.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import { toolUnavailable } from "./toolUnavailable.ts";
 import { toolStopped } from "./toolStopped.ts";
 import { isToolStopped } from "./isToolStopped.ts";
@@ -21,9 +21,9 @@ import { isToolStopped } from "./isToolStopped.ts";
 export function toolRefusalOf(
   exposedName: string,
   selected: { readonly toolId: string; readonly serverId: string },
-  tool: CallableTool,
+  tool: ICallableTool,
   checkedBefore?: Date,
-): JsonRpcErrorObject | undefined {
+): IJsonRpcErrorObject | undefined {
   if (tool.serverId !== selected.serverId) return toolUnavailable(exposedName);
   const refusal = approvalOrFreshnessRefusalOf(exposedName, tool, checkedBefore);
   return refusal !== undefined && isToolStopped(tool) ? toolStopped : refusal;
@@ -32,9 +32,9 @@ export function toolRefusalOf(
 /** The refusal of a tool that awaits approval (`-31002`) or whose server was not checked recently (`-31005`). */
 function approvalOrFreshnessRefusalOf(
   exposedName: string,
-  tool: CallableTool,
+  tool: ICallableTool,
   checkedBefore: Date | undefined,
-): JsonRpcErrorObject | undefined {
+): IJsonRpcErrorObject | undefined {
   if (
     tool.serverStatus !== "approved" ||
     tool.status !== "approved" ||
@@ -42,14 +42,14 @@ function approvalOrFreshnessRefusalOf(
     tool.approvedDefinitionHash === null
   ) {
     return {
-      code: mcpErrorCodes.awaitingApproval,
+      code: MCP_ERROR_CODES.awaitingApproval,
       message: `The tool ${exposedName} is not approved; it can be called once an administrator approves its current definition.`,
       data: { reason: "awaiting_approval" },
     };
   }
   if (checkedBefore !== undefined && (tool.checkedAt === null || tool.checkedAt <= checkedBefore)) {
     return {
-      code: mcpErrorCodes.upstreamUnavailable,
+      code: MCP_ERROR_CODES.upstreamUnavailable,
       message: `The server of the tool ${exposedName} has not answered the gateway's checks recently; try again later.`,
       data: { reason: "server_unchecked" },
     };

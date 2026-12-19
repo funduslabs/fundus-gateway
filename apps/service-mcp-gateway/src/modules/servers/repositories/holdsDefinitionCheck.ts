@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
 /**
@@ -9,7 +9,7 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
  * before its schedule row.
  */
 export async function holdsDefinitionCheck(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly serverId: string; readonly leaseToken: string },
 ): Promise<boolean> {
   const [row] = await transaction.database

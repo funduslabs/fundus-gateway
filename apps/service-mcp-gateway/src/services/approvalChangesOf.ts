@@ -1,12 +1,12 @@
 import type { ApprovalRequest } from "@fundusstack/approvals";
-import type { ApprovalChanges } from "../interfaces/ApprovalChanges.ts";
+import type { IApprovalChanges } from "../interfaces/IApprovalChanges.ts";
 
 /**
  * What a change of `@fundusstack/approvals` writes to a stored request: its
  * status, decisions and how it was closed. Actors are stored by type and
  * id only, so a display name never reaches the table.
  */
-export function approvalChangesOf(request: ApprovalRequest): ApprovalChanges {
+export function approvalChangesOf(request: ApprovalRequest): IApprovalChanges {
   return {
     status: request.status,
     decisions: request.decisions.map((decision) => ({

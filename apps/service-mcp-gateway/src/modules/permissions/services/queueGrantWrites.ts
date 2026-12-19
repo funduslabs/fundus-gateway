@@ -1,7 +1,7 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import type { GrantRow } from "../../../interfaces/GrantRow.ts";
+import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";
 
 /** Updates per relationship write, below the platform's 1000 per batch. */
@@ -16,7 +16,7 @@ const BATCH_SIZE = 500;
  */
 export async function queueGrantWrites(
   outbox: OutboxTransaction,
-  grants: readonly GrantRow[],
+  grants: readonly IGrantRow[],
 ): Promise<string[]> {
   const ids: string[] = [];
   for (let start = 0; start < grants.length; start += BATCH_SIZE) {

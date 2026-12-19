@@ -1,5 +1,5 @@
 import { createPlatformClient, type PlatformClient } from "@fundusstack/platform-sdk";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { platformAccessOf } from "./platformAccessOf.ts";
 
 /**
@@ -8,7 +8,7 @@ import { platformAccessOf } from "./platformAccessOf.ts";
  * answers for the caller's tenant and principal only.
  */
 export function callerPlatformClientOf(
-  context: Pick<RequestContext, "platform" | "caller" | "callerCredentials">,
+  context: Pick<IRequestContext, "platform" | "caller" | "callerCredentials">,
 ): PlatformClient {
   return createPlatformClient({
     ...platformAccessOf(context.platform),

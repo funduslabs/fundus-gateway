@@ -1,10 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import type { ConnectionServer } from "../../../interfaces/ConnectionServer.ts";
-import type { ConnectionTarget } from "../../../interfaces/ConnectionTarget.ts";
+import type { IConnectionServer } from "../../../interfaces/IConnectionServer.ts";
+import type { IConnectionTarget } from "../../../interfaces/IConnectionTarget.ts";
 import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
 
@@ -16,9 +16,9 @@ import { findTarget } from "../../../repositories/findTarget.ts";
  * authorization of the server uses one client.
  */
 export async function storeTarget(
-  transaction: TenantTransaction,
-  input: { readonly server: ConnectionServer; readonly found: ConnectionTarget },
-): Promise<IResult<ConnectionTarget, RequestError>> {
+  transaction: ITenantTransaction,
+  input: { readonly server: IConnectionServer; readonly found: IConnectionTarget },
+): Promise<IResult<IConnectionTarget, RequestError>> {
   const { server, found } = input;
   const configuredAt = server.configuredAt;
   // A discovery that ran for an older URL or configuration never replaces the target of the current one.

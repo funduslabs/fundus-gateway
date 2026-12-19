@@ -1,6 +1,6 @@
-import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
-import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
-import type { VirtualServerToolRow } from "../interfaces/VirtualServerToolRow.ts";
+import type { IVirtualServerResource } from "../interfaces/IVirtualServerResource.ts";
+import type { IVirtualServerRow } from "../interfaces/IVirtualServerRow.ts";
+import type { IVirtualServerToolRow } from "../interfaces/IVirtualServerToolRow.ts";
 
 /**
  * Turns a virtual server row and its selected tools into its
@@ -8,10 +8,10 @@ import type { VirtualServerToolRow } from "../interfaces/VirtualServerToolRow.ts
  * `availableToolIds`.
  */
 export function virtualServerResourceOf(
-  row: VirtualServerRow,
-  tools: readonly VirtualServerToolRow[],
+  row: IVirtualServerRow,
+  tools: readonly IVirtualServerToolRow[],
   availableToolIds: ReadonlySet<string>,
-): VirtualServerResource {
+): IVirtualServerResource {
   return {
     type: "virtual-servers",
     id: row.id,

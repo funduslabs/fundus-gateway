@@ -1,9 +1,9 @@
-import type { AuditedCall } from "../interfaces/AuditedCall.ts";
-import type { CallDecision } from "../interfaces/CallDecision.ts";
-import type { CallEnding } from "../interfaces/CallEnding.ts";
+import type { IAuditedCall } from "../interfaces/IAuditedCall.ts";
+import type { ICallDecision } from "../interfaces/ICallDecision.ts";
+import type { ICallEnding } from "../interfaces/ICallEnding.ts";
 
 /** The columns of a record's final state: the decision, how the call ended, and when. */
-export function finalValuesOf(call: AuditedCall, decision: CallDecision, ending: CallEnding) {
+export function finalValuesOf(call: IAuditedCall, decision: ICallDecision, ending: ICallEnding) {
   const finishedAt = new Date();
   return {
     finishedAt,

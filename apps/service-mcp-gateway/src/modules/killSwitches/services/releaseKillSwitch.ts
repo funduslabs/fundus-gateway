@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
@@ -28,7 +28,7 @@ import { queueKillSwitchDeletion } from "./queueKillSwitchDeletion.ts";
  * `kill_switch_released`.
  */
 export async function releaseKillSwitch(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly killSwitchId: string; readonly reason: string },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { killSwitchId } = input;

@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
 /** The open (`pending`) request of a subject of the transaction's tenant, locked until the transaction ends. */
 export async function findOpenApproval(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   subject: { readonly type: string; readonly id: string },
-): Promise<ApprovalRow | undefined> {
+): Promise<IApprovalRow | undefined> {
   const [row] = await transaction.database
     .select()
     .from(approvalsRequest)

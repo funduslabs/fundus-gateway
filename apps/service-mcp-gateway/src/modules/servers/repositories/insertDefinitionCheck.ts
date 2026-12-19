@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { definitionChecksLockKey } from "../../../repositories/definitionChecksLockKey.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
@@ -10,7 +10,7 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
  * inserted wholly before or after a change of that pause.
  */
 export async function insertDefinitionCheck(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly serverId: string; readonly intervalMs: number; readonly checked: boolean },
 ): Promise<void> {
   // Wholly before or after the tenant's checks are paused or resumed.

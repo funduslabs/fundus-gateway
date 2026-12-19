@@ -1,16 +1,16 @@
 import { and, eq, getTableColumns, ilike, or, sql, type SQL } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
-import type { CatalogListFilters } from "../interfaces/CatalogListFilters.ts";
-import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
-import type { CatalogVirtualServerRow } from "../interfaces/CatalogVirtualServerRow.ts";
+import type { ICatalogListFilters } from "../interfaces/ICatalogListFilters.ts";
+import type { ICatalogSearch } from "../interfaces/ICatalogSearch.ts";
+import type { ICatalogVirtualServerRow } from "../interfaces/ICatalogVirtualServerRow.ts";
 import { catalogSortColumns } from "./catalogSortColumns.ts";
 import { catalogToolMatches } from "./catalogToolMatches.ts";
 import { hasCatalogTool } from "./hasCatalogTool.ts";
 
 /** Whether the virtual server's own name, slug or description matches the search. */
-function virtualServerMatches(search: CatalogSearch): SQL {
+function virtualServerMatches(search: ICatalogSearch): SQL {
   return or(
     ilike(virtualServersServer.name, search.pattern),
     ilike(virtualServersServer.slug, search.pattern),
@@ -25,9 +25,9 @@ function virtualServerMatches(search: CatalogSearch): SQL {
  * name, slug or description, or by one of its catalog tools.
  */
 export async function listCatalogVirtualServerRows(
-  transaction: TenantTransaction,
-  input: CatalogListFilters,
-): Promise<CatalogVirtualServerRow[]> {
+  transaction: ITenantTransaction,
+  input: ICatalogListFilters,
+): Promise<ICatalogVirtualServerRow[]> {
   const { after, orderBy } = sortConditionsOf(input, catalogSortColumns, []);
   const { search } = input;
   return transaction.database

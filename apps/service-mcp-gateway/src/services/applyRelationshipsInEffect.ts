@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { relationshipsNotApplied } from "../errors/relationshipsNotApplied.ts";
 
 /**
@@ -19,7 +19,7 @@ const APPLY_ATTEMPTS = 3;
  * fails with `503` `relationships_not_applied`, which the error handler logs.
  */
 export async function applyRelationshipsInEffect(
-  context: RequestContext,
+  context: IRequestContext,
   messageIds: readonly string[],
 ): Promise<IResult<void, RequestError>> {
   for (let attempt = 1; attempt <= APPLY_ATTEMPTS; attempt += 1) {

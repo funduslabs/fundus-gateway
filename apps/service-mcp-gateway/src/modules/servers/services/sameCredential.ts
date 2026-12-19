@@ -1,11 +1,14 @@
-import type { ServerCredential } from "../../../interfaces/ServerCredential.ts";
+import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
 
 /**
  * Whether two configurations are the same, so nothing is written. A stored
  * secret given again is always written: its ciphertext differs each time,
  * and the value is never compared.
  */
-export function sameCredential(left: ServerCredential | undefined, right: ServerCredential | null): boolean {
+export function sameCredential(
+  left: IServerCredential | undefined,
+  right: IServerCredential | null,
+): boolean {
   if (left === undefined || right === null) return left === undefined && right === null;
   return (
     right.ciphertext === null &&

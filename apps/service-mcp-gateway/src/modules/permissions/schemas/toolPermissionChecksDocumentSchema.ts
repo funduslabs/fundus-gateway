@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { callerTypes } from "../constants/callerTypes.ts";
+import { CALLER_TYPES } from "../constants/CALLER_TYPES.ts";
 
 /** zod twin of `ToolPermissionChecksDocument`: the answer of `getToolPermissionCheck`. */
 export const toolPermissionChecksDocumentSchema = z.strictObject({
@@ -7,7 +7,7 @@ export const toolPermissionChecksDocumentSchema = z.strictObject({
     type: z.literal("tool-permission-checks"),
     id: z.string(),
     attributes: z.strictObject({
-      subject: z.strictObject({ type: z.enum(callerTypes), id: z.string() }),
+      subject: z.strictObject({ type: z.enum(CALLER_TYPES), id: z.string() }),
       allowed: z.boolean(),
       call: z.boolean(),
       granted: z.boolean(),

@@ -1,7 +1,7 @@
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { type PollingWorker, startPollingWorker } from "@fundusstack/events-server";
 import type { RequestError } from "@fundusstack/server";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 import { runInSpan } from "./runInSpan.ts";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
@@ -14,14 +14,14 @@ import { requestErrorOf } from "../errors/requestErrorOf.ts";
  * cause, and the worker waits for the next interval.
  */
 export function startTracedPollingWorker(
-  context: ApplicationContext,
+  context: IApplicationContext,
   input: {
     readonly spanName: string;
     readonly failureMessage: string;
     /** The worker, the field `worker` of the entry of a failed round of `@fundusstack/events-server`. */
     readonly name: string;
     readonly intervalMs: number;
-    readonly runRound: (context: ApplicationContext) => Promise<IResult<"more" | "idle", RequestError>>;
+    readonly runRound: (context: IApplicationContext) => Promise<IResult<"more" | "idle", RequestError>>;
   },
 ): PollingWorker {
   return startPollingWorker({

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { killSwitchScopes } from "../../../constants/killSwitchScopes.ts";
-import { killSwitchStatuses } from "../../../constants/killSwitchStatuses.ts";
-import { personTypes } from "../constants/personTypes.ts";
+import { KILL_SWITCH_SCOPES } from "../../../constants/KILL_SWITCH_SCOPES.ts";
+import { KILL_SWITCH_STATUSES } from "../../../constants/KILL_SWITCH_STATUSES.ts";
+import { PERSON_TYPES } from "../constants/PERSON_TYPES.ts";
 
 /** The principal that triggered or released a kill switch. */
-const principalSchema = z.strictObject({ type: z.enum(personTypes), id: z.string() });
+const principalSchema = z.strictObject({ type: z.enum(PERSON_TYPES), id: z.string() });
 
 /** A to-one relationship to a resource of `type`, or `null`. */
 function toOptionalOne<TType extends string>(type: TType) {
@@ -18,10 +18,10 @@ export const killSwitchesSchema = z.strictObject({
   type: z.literal("kill-switches"),
   id: z.string(),
   attributes: z.strictObject({
-    scope: z.enum(killSwitchScopes),
-    person: z.strictObject({ type: z.enum(personTypes), id: z.string() }).nullable(),
+    scope: z.enum(KILL_SWITCH_SCOPES),
+    person: z.strictObject({ type: z.enum(PERSON_TYPES), id: z.string() }).nullable(),
     reason: z.string(),
-    status: z.enum(killSwitchStatuses),
+    status: z.enum(KILL_SWITCH_STATUSES),
     triggeredAt: z.iso.datetime({ offset: true }),
     triggeredBy: principalSchema,
     releaseReason: z.string().nullable(),

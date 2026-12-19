@@ -1,13 +1,13 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { VirtualServerToolRow } from "../interfaces/VirtualServerToolRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IVirtualServerToolRow } from "../interfaces/IVirtualServerToolRow.ts";
 import { virtualServersTool } from "../tables/virtualServersTool.ts";
 
 /** The selected tools of virtual servers of the transaction's tenant, by exposed name. */
 export async function findVirtualServerTools(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   virtualServerIds: readonly string[],
-): Promise<VirtualServerToolRow[]> {
+): Promise<IVirtualServerToolRow[]> {
   if (virtualServerIds.length === 0) return [];
   return transaction.database
     .select()

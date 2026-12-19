@@ -3,8 +3,8 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import { APPROVAL_SUBJECT_TYPES } from "../../../constants/APPROVAL_SUBJECT_TYPES.ts";
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";
@@ -12,7 +12,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 
 /** Whether `/v1/approvals` shows requests of the subject type. */
 function isListedSubjectType(subjectType: string): boolean {
-  return (approvalSubjectTypes as readonly string[]).includes(subjectType);
+  return (APPROVAL_SUBJECT_TYPES as readonly string[]).includes(subjectType);
 }
 
 /**
@@ -21,7 +21,7 @@ function isListedSubjectType(subjectType: string): boolean {
  * looked up; missing or of another tenant it is `404`.
  */
 export async function getApproval(
-  context: RequestContext,
+  context: IRequestContext,
   approvalId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadApprovals(context);

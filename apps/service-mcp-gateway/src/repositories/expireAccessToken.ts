@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
 /**
@@ -8,7 +8,7 @@ import { connectionsConnection } from "../tables/connectionsConnection.ts";
  * was renewed since that token was read (`accessToken` is its ciphertext).
  */
 export async function expireAccessToken(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly principalId: string; readonly serverId: string; readonly accessToken: string },
 ): Promise<void> {
   await transaction.database

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { McpError } from "../../../interfaces/McpError.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import { mcpError } from "../../../errors/mcpError.ts";
 
 /** The two media types of a Streamable HTTP answer. */
@@ -14,13 +14,13 @@ const STREAM_TYPE = "text/event-stream";
  * the client weights event streams higher (`q`); a response with messages
  * before it is always a stream.
  */
-export function negotiateMcpResponse(accept: string | null): IResult<"json" | "stream", McpError> {
+export function negotiateMcpResponse(accept: string | null): IResult<"json" | "stream", IMcpError> {
   const json = qualityOf(accept ?? "", JSON_TYPE);
   const stream = qualityOf(accept ?? "", STREAM_TYPE);
   if (json === 0 || stream === 0) {
     return err(
       mcpError({
-        code: mcpErrorCodes.invalidRequest,
+        code: MCP_ERROR_CODES.invalidRequest,
         reason: "not_acceptable",
         message: `Accept must list ${JSON_TYPE} and ${STREAM_TYPE}.`,
       }),

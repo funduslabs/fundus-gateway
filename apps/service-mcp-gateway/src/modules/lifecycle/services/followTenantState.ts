@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
-import type { TenantStateChange } from "../interfaces/TenantStateChange.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
+import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
+import type { ITenantStateChange } from "../interfaces/ITenantStateChange.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { saveTenantState } from "../repositories/saveTenantState.ts";
@@ -18,8 +18,8 @@ import { saveTenantState } from "../repositories/saveTenantState.ts";
  * Nothing is deleted; the platform refuses the tenant's requests meanwhile.
  */
 export async function followTenantState(
-  context: ApplicationContext,
-  input: { readonly event: PlatformEvent; readonly change: TenantStateChange },
+  context: IApplicationContext,
+  input: { readonly event: IPlatformEvent; readonly change: ITenantStateChange },
 ): Promise<IResult<void, RequestError>> {
   const { event, change } = input;
   return withPlatformEventTransaction(context, {

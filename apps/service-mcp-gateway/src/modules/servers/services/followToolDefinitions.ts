@@ -3,13 +3,13 @@ import type { OutboxTransaction } from "@fundusstack/events-server";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { openApproval } from "../../../services/openApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
-import { gatewayActor } from "../../../constants/gatewayActor.ts";
-import { gatewayApprovalActor } from "../../../constants/gatewayApprovalActor.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
+import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
 import { insertTools } from "../../../repositories/insertTools.ts";
@@ -40,10 +40,10 @@ import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
  * is `rejected`. Returns the relationship changes to queue.
  */
 export async function followToolDefinitions(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly outbox: OutboxTransaction;
-    readonly server: ServerRow;
+    readonly server: IServerRow;
     readonly tools: readonly IUpstreamTool[];
   },
 ): Promise<
@@ -61,14 +61,14 @@ export async function followToolDefinitions(
   ): Promise<unknown> =>
     gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.tool.definition_changed",
-      actor: gatewayActor,
+      actor: GATEWAY_ACTOR,
       data: { serverId, toolId, change, ...(definitionHash === undefined ? {} : { definitionHash }) },
     });
   for (const tool of changes.removed) {
     const withdrawn = await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
-      actor: gatewayApprovalActor,
+      actor: GATEWAY_APPROVAL_ACTOR,
       reason: "The server no longer lists the tool.",
     });
     if (!withdrawn.isOk) return withdrawn;
@@ -83,7 +83,7 @@ export async function followToolDefinitions(
     const opened = await openApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
-      requester: gatewayApprovalActor,
+      requester: GATEWAY_APPROVAL_ACTOR,
       reason: "The server lists a new tool.",
       policy: serverApprovalPolicy,
       snapshot: toolApprovalSnapshotOf(tool, null),
@@ -107,14 +107,14 @@ export async function followToolDefinitions(
     const closed = await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: kept.id,
-      actor: gatewayApprovalActor,
+      actor: GATEWAY_APPROVAL_ACTOR,
       reason: "The tool's definition changed again.",
     });
     if (!closed.isOk) return closed;
     const opened = await openApproval(transaction, {
       subjectType: "tools",
       subjectId: kept.id,
-      requester: gatewayApprovalActor,
+      requester: GATEWAY_APPROVAL_ACTOR,
       reason: "The tool's definition changed.",
       policy: serverApprovalPolicy,
       snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),

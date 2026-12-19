@@ -4,14 +4,14 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import type { z } from "zod";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { openApproval } from "../../../services/openApproval.ts";
 import { findCitedAuditRecords } from "../../../repositories/findCitedAuditRecords.ts";
 import { invalidCitation } from "../errors/invalidCitation.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { reidentificationApprovalPolicy } from "../constants/reidentificationApprovalPolicy.ts";
-import { reidentificationDecisionDays } from "../constants/reidentificationDecisionDays.ts";
+import { REIDENTIFICATION_DECISION_DAYS } from "../constants/REIDENTIFICATION_DECISION_DAYS.ts";
 import { reidentificationOpen } from "../errors/reidentificationOpen.ts";
 import { insertReidentification } from "../repositories/insertReidentification.ts";
 import type { reidentificationsCreateDocumentSchema } from "../schemas/reidentificationsCreateDocumentSchema.ts";
@@ -22,7 +22,7 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { requireReidentificationRequester } from "./requireReidentificationRequester.ts";
 
 /** Milliseconds a request waits for its decision. */
-const DECISION_MS = reidentificationDecisionDays * 24 * 3_600_000;
+const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 
 /**
  * `createReidentification`: a person with
@@ -38,7 +38,7 @@ const DECISION_MS = reidentificationDecisionDays * 24 * 3_600_000;
  * `mcp-gateway.reidentification.requested`.
  */
 export async function createReidentification(
-  context: RequestContext,
+  context: IRequestContext,
   document: z.output<typeof reidentificationsCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireReidentificationRequester(context);

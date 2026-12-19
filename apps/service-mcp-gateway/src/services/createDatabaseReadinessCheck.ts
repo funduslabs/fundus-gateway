@@ -1,12 +1,12 @@
 import { ok } from "@fundusstack/core";
 import type { ReadinessCheck } from "@fundusstack/server";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
 import { withTimeout } from "./withTimeout.ts";
 
 /** Readiness of PostgreSQL: the application role can run a query. */
 export function createDatabaseReadinessCheck(
-  context: Pick<ApplicationContext, "database" | "config">,
+  context: Pick<IApplicationContext, "database" | "config">,
 ): ReadinessCheck {
   return readinessCheckOf("postgres:connection", async () => {
     const answered = await withTimeout(

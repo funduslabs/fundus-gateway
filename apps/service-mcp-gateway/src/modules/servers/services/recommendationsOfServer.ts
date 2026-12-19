@@ -1,8 +1,8 @@
 import { recommendedPermissionsOf } from "../../../services/recommendedPermissionsOf.ts";
-import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
-import type { RecommendedPermissionResource } from "../interfaces/RecommendedPermissionResource.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
-import type { ToolRow } from "../../../interfaces/ToolRow.ts";
+import type { ITemplateCatalog } from "../../../interfaces/ITemplateCatalog.ts";
+import type { IRecommendedPermissionResource } from "../interfaces/IRecommendedPermissionResource.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 
 /**
  * The recommended permissions of a server's template, resolved against its
@@ -12,10 +12,10 @@ import type { ToolRow } from "../../../interfaces/ToolRow.ts";
  * `<serverId>.<recommendation>`.
  */
 export function recommendationsOfServer(
-  catalog: TemplateCatalog,
-  server: ServerRow,
-  tools: readonly ToolRow[],
-): RecommendedPermissionResource[] {
+  catalog: ITemplateCatalog,
+  server: IServerRow,
+  tools: readonly IToolRow[],
+): IRecommendedPermissionResource[] {
   if (server.templateId === null) return [];
   const current = recommendedPermissionsOf(catalog, server.templateId);
   if (current === undefined) return [];

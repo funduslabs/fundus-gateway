@@ -10,7 +10,7 @@ import {
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
@@ -32,7 +32,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * again, so repeating a switch whose SpiceDB write was lost repairs it.
  */
 export async function changeObserveMode(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly serverId: string; readonly ifMatch: string; readonly observed: boolean },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId, observed } = input;

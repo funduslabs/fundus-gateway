@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { AuditTimeRange } from "../interfaces/AuditTimeRange.ts";
+import type { IAuditTimeRange } from "../interfaces/IAuditTimeRange.ts";
 
 /** `400` `invalid_request` for a time range the operation does not count over. */
 function invalidRange(detail: string): RequestError {
@@ -16,7 +16,7 @@ function invalidRange(detail: string): RequestError {
 export function auditTimeRangeOf(
   query: { readonly "filter[from]"?: string | undefined; readonly "filter[to]"?: string | undefined },
   limits: { readonly defaultMs: number; readonly maxDays: number },
-): IResult<AuditTimeRange, RequestError> {
+): IResult<IAuditTimeRange, RequestError> {
   const to = query["filter[to]"] === undefined ? new Date() : new Date(query["filter[to]"]);
   const from =
     query["filter[from]"] === undefined

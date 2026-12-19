@@ -5,7 +5,7 @@ const SQLSTATE = /^[0-9A-Z]{5}$/u;
 const DRIVER_CODE = /^[A-Z][A-Z0-9_]{1,63}$/u;
 
 /** What of a failed query may be kept: its code and, for a key, the constraint. */
-interface QueryFailure {
+interface IQueryFailure {
   readonly code?: string;
   readonly constraint_name?: string;
 }
@@ -16,7 +16,7 @@ function isQueryError(error: Error): boolean {
 }
 
 /** The code (and constraint) of the first error in the chain that has one. */
-function failureOf(error: unknown): QueryFailure {
+function failureOf(error: unknown): IQueryFailure {
   for (let current = error; current instanceof Error; current = current.cause) {
     if (!("code" in current) || typeof current.code !== "string") continue;
     if (SQLSTATE.test(current.code)) {

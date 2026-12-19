@@ -2,8 +2,8 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import { maxChecksPerEvaluation } from "../constants/maxChecksPerEvaluation.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import { MAX_CHECKS_PER_EVALUATION } from "../constants/MAX_CHECKS_PER_EVALUATION.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
@@ -20,7 +20,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * evaluation is timed (`measureAuthorization`).
  */
 export async function evaluateForCaller(
-  context: McpRequestContext,
+  context: IMcpRequestContext,
   checks: readonly { readonly resource: string; readonly permission: string }[],
 ): Promise<IResult<{ readonly admitted: boolean; readonly results: readonly boolean[] }, RequestError>> {
   const authz = callerPlatformClientOf(context).authz;
@@ -33,7 +33,7 @@ export async function evaluateForCaller(
     resource: `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`,
     permission: "admitted",
   };
-  const perEvaluation = maxChecksPerEvaluation - 1;
+  const perEvaluation = MAX_CHECKS_PER_EVALUATION - 1;
   const results: boolean[] = [];
   let start = 0;
   do {

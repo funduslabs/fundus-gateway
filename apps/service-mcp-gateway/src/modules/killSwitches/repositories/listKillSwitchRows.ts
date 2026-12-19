@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull, or, type SQL } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
-import type { KillSwitchListFilters } from "../interfaces/KillSwitchListFilters.ts";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import type { IKillSwitchListFilters } from "../interfaces/IKillSwitchListFilters.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 import { killSwitchSortColumns } from "./killSwitchSortColumns.ts";
 
@@ -24,9 +24,9 @@ function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[])
  * pagination).
  */
 export async function listKillSwitchRows(
-  transaction: TenantTransaction,
-  input: KillSwitchListFilters,
-): Promise<KillSwitchRow[]> {
+  transaction: ITenantTransaction,
+  input: IKillSwitchListFilters,
+): Promise<IKillSwitchRow[]> {
   const { after, orderBy } = sortConditionsOf(input, killSwitchSortColumns, ["triggeredAt"]);
   return transaction.database
     .select()

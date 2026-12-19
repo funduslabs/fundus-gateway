@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ConnectionServer } from "../../../interfaces/ConnectionServer.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IConnectionServer } from "../../../interfaces/IConnectionServer.ts";
 import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts";
 
 /**
@@ -10,11 +10,11 @@ import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts"
  * expired. The row is deleted either way it matched.
  */
 export async function consumeAuthorization(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly stateId: string;
     readonly principalId: string;
-    readonly server: ConnectionServer;
+    readonly server: IConnectionServer;
   },
 ): Promise<boolean> {
   const used = await transaction.database

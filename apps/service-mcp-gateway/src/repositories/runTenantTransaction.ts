@@ -1,11 +1,11 @@
 import { err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
-import type { BackgroundTenantTransactionInput } from "../interfaces/BackgroundTenantTransactionInput.ts";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
+import type { IBackgroundTenantTransactionArgs } from "../interfaces/IBackgroundTenantTransactionArgs.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTransaction } from "./runTransaction.ts";
 import { tenantPurge } from "../tables/tenantPurge.ts";
-import { tenantIdSetting } from "../constants/tenantIdSetting.ts";
+import { TENANT_ID_SETTING } from "../constants/TENANT_ID_SETTING.ts";
 import { tenantWritersLockKey } from "./tenantWritersLockKey.ts";
 
 /**
@@ -21,8 +21,8 @@ import { tenantWritersLockKey } from "./tenantWritersLockKey.ts";
  * `tenant_purging`.
  */
 export async function runTenantTransaction<TValue, TError extends RequestError>(
-  context: DatabaseContext,
-  input: BackgroundTenantTransactionInput<TValue, TError> & { readonly refusePurging?: boolean },
+  context: IDatabaseContext,
+  input: IBackgroundTenantTransactionArgs<TValue, TError> & { readonly refusePurging?: boolean },
 ): Promise<IResult<TValue, TError | RequestError>> {
   if (input.tenantId === "") {
     return err({
@@ -38,13 +38,13 @@ export async function runTenantTransaction<TValue, TError extends RequestError>(
     context.database,
     async (database): Promise<IResult<TValue, TError | RequestError>> => {
       if (input.refusePurging !== true) {
-        await database.execute(sql`select set_config(${tenantIdSetting}, ${input.tenantId}, true)`);
+        await database.execute(sql`select set_config(${TENANT_ID_SETTING}, ${input.tenantId}, true)`);
         return input.work({ tenantId: input.tenantId, database });
       }
       // Sent together, in this order, in one round trip: the tenant, the writers' shared lock a
       // purge's start waits for, then the check under both.
       const [, , purging] = await Promise.all([
-        database.execute(sql`select set_config(${tenantIdSetting}, ${input.tenantId}, true)`),
+        database.execute(sql`select set_config(${TENANT_ID_SETTING}, ${input.tenantId}, true)`),
         database.execute(sql`select pg_advisory_xact_lock_shared(${tenantWritersLockKey(input.tenantId)})`),
         database.execute<{ purging: boolean }>(
           sql`select exists (select 1 from ${tenantPurge} where ${tenantPurge.tenantId} = ${input.tenantId}) as purging`,

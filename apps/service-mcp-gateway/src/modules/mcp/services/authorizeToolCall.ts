@@ -1,11 +1,11 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS, SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
-import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IToolCallDecision } from "../interfaces/IToolCallDecision.ts";
+import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
 import { catalogPath } from "../constants/catalogPath.ts";
 import { refusalReasonOf } from "./refusalReasonOf.ts";
 import { isToolStopped } from "./isToolStopped.ts";
@@ -35,11 +35,11 @@ import { forwardedOriginOf } from "../../../services/forwardedOriginOf.ts";
  * set when the call is refused.
  */
 export async function authorizeToolCall(
-  context: McpRequestContext,
-  call: ToolCallRequest,
-  refusal: JsonRpcErrorObject | undefined,
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+  refusal: IJsonRpcErrorObject | undefined,
 ): Promise<
-  IResult<{ readonly decision: ToolCallDecision; readonly error?: JsonRpcErrorObject }, RequestError>
+  IResult<{ readonly decision: IToolCallDecision; readonly error?: IJsonRpcErrorObject }, RequestError>
 > {
   const { method } = context.message;
   const permission = OBJECT_PERMISSIONS.toolCall;
@@ -80,7 +80,7 @@ export async function authorizeToolCall(
   return ok({
     decision: { decision: "denied", reason: "permission_missing", permission },
     error: {
-      code: mcpErrorCodes.permissionMissing,
+      code: MCP_ERROR_CODES.permissionMissing,
       message: `Calling the tool ${call.exposedName} needs the permission ${permission}; ask an administrator of the MCP gateway to grant it to you${url === undefined ? "" : `. The catalog shows the tools you can use: ${url}`}.`,
       data: { reason: "permission_missing", permission, ...(url === undefined ? {} : { url }) },
     },
@@ -88,14 +88,14 @@ export async function authorizeToolCall(
 }
 
 /** The decision on a caller `gateway#admitted` refused, with that refusal (`admissionRefusalOf`). */
-function admissionDenied(error: JsonRpcErrorObject): {
-  readonly decision: ToolCallDecision;
-  readonly error: JsonRpcErrorObject;
+function admissionDenied(error: IJsonRpcErrorObject): {
+  readonly decision: IToolCallDecision;
+  readonly error: IJsonRpcErrorObject;
 } {
   return {
     decision: {
       decision: "denied",
-      reason: error.code === mcpErrorCodes.stopped ? "stopped" : "permission_missing",
+      reason: error.code === MCP_ERROR_CODES.stopped ? "stopped" : "permission_missing",
       permission: OBJECT_PERMISSIONS.gatewayAdmitted,
     },
     error,

@@ -1,5 +1,5 @@
 import { and, eq, lt, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { lifecycleDelivery } from "../tables/lifecycleDelivery.ts";
 
 /** How long a handled delivery is remembered: far beyond the platform's retries of one delivery. */
@@ -11,7 +11,7 @@ const RETENTION_DAYS = 30;
  * older than 30 days.
  */
 export async function recordDelivery(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly webhookId: string; readonly eventType: string },
 ): Promise<void> {
   await transaction.database

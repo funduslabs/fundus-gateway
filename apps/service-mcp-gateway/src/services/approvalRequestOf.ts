@@ -1,6 +1,6 @@
 import type { ApprovalRequest } from "@fundusstack/approvals";
 import type { Actor, IdentifiedActor } from "@fundusstack/core";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 
 /** The identified principal of a stored type and id. */
 function identifiedActorOf(type: string, id: string): IdentifiedActor {
@@ -13,7 +13,7 @@ function actorOf(type: string, id: string): Actor {
 }
 
 /** Turns a stored row into the `ApprovalRequest` the functions of `@fundusstack/approvals` decide on. */
-export function approvalRequestOf(row: ApprovalRow): ApprovalRequest {
+export function approvalRequestOf(row: IApprovalRow): ApprovalRequest {
   return {
     id: row.id,
     tenantId: row.tenantId,

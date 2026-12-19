@@ -2,9 +2,9 @@ import { ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { DataKeyStore } from "@fundusstack/secrets";
 import { and, eq } from "drizzle-orm";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
-import type { BackgroundTenantTransactionInput } from "../interfaces/BackgroundTenantTransactionInput.ts";
+import type { IBackgroundTenantTransactionArgs } from "../interfaces/IBackgroundTenantTransactionArgs.ts";
 import { rejectedValueOf } from "../services/rejectedValueOf.ts";
 import { secretsDataKey } from "../tables/secretsDataKey.ts";
 
@@ -15,7 +15,7 @@ import { secretsDataKey } from "../tables/secretsDataKey.ts";
  * last. `DataKeyStore` rejects on a failure, so a failed transaction is
  * thrown.
  */
-export function createDataKeyStore(context: DatabaseContext): DataKeyStore {
+export function createDataKeyStore(context: IDatabaseContext): DataKeyStore {
   return {
     list: (owner) =>
       runDataKeyTransaction(context, {
@@ -69,8 +69,8 @@ export function createDataKeyStore(context: DatabaseContext): DataKeyStore {
  * methods reject on a failure: the failure is thrown as it was (`rejectedValueOf`).
  */
 async function runDataKeyTransaction<TValue>(
-  context: DatabaseContext,
-  input: BackgroundTenantTransactionInput<TValue, RequestError>,
+  context: IDatabaseContext,
+  input: IBackgroundTenantTransactionArgs<TValue, RequestError>,
 ): Promise<TValue> {
   return rejectedValueOf(await runTenantTransaction(context, input));
 }

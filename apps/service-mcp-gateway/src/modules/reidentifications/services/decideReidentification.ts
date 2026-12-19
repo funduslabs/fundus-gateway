@@ -3,10 +3,10 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
@@ -35,7 +35,7 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * `mcp-gateway.reidentification.rejected`.
  */
 export async function decideReidentification(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly reidentificationId: string;
     readonly outcome: ApprovalOutcome;
@@ -50,7 +50,7 @@ export async function decideReidentification(
   const notFound = notFoundError("The re-identification");
   const decided = await withTenantTransaction(
     context,
-    async (transaction): Promise<IResult<ReidentificationView | "erased" | "restored", RequestError>> => {
+    async (transaction): Promise<IResult<IReidentificationView | "erased" | "restored", RequestError>> => {
       const foundRead = await readReidentification(transaction, { reidentificationId });
       if (!foundRead.isOk) return foundRead;
       const found = foundRead.value;

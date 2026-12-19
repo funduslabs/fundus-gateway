@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
-import type { ReidentificationDeadline } from "../interfaces/ReidentificationDeadline.ts";
+import type { IGatewayTransaction } from "../../../interfaces/IGatewayTransaction.ts";
+import type { IReidentificationDeadline } from "../interfaces/IReidentificationDeadline.ts";
 
 /**
  * Reads up to `limit` deadlines of every tenant that are due, or that
@@ -12,13 +12,13 @@ import type { ReidentificationDeadline } from "../interfaces/ReidentificationDea
  * find the same deadline close it once.
  */
 export async function findDueDeadlines(
-  database: GatewayTransaction,
+  database: IGatewayTransaction,
   input: {
     readonly limit: number;
     readonly restoredAt: Date | undefined;
     readonly skipped: readonly string[];
   },
-): Promise<ReidentificationDeadline[]> {
+): Promise<IReidentificationDeadline[]> {
   const restoredAt = input.restoredAt?.toISOString() ?? null;
   const skipped = `{${input.skipped.join(",")}}`;
   const rows = await database.execute<{ tenant_id: string; reidentification_id: string }>(sql`

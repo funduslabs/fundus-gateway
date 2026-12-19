@@ -1,6 +1,6 @@
 import { err, type IError, ok } from "@fundusstack/core";
 import { type IUpstreamError, type IUpstreamSend, upstreamError } from "@fundusstack/mcp-gateway-upstream";
-import type { WayOut } from "../interfaces/WayOut.ts";
+import type { IWayOut } from "../interfaces/IWayOut.ts";
 
 /**
  * How the upstream client sends: every request through the way out, for
@@ -14,7 +14,7 @@ import type { WayOut } from "../interfaces/WayOut.ts";
  * @param wayOut - The way out.
  * @returns The send of the upstream client.
  */
-export function upstreamSendOf(wayOut: Pick<WayOut, "fetchFor">): IUpstreamSend {
+export function upstreamSendOf(wayOut: Pick<IWayOut, "fetchFor">): IUpstreamSend {
   return async ({ url, tenantId, ...init }) => {
     const answer = await wayOut.fetchFor(tenantId)(url, init);
     return answer.isOk ? ok(answer.value) : err(upstreamErrorOf(answer.error, url));

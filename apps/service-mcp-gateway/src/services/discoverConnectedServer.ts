@@ -1,12 +1,12 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { outboxTransactionOf } from "../repositories/outboxTransactionOf.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { IServerRow } from "../interfaces/IServerRow.ts";
 import { findServer } from "../repositories/findServer.ts";
-import type { credentialModes } from "../constants/credentialModes.ts";
+import type { CREDENTIAL_MODES } from "../constants/CREDENTIAL_MODES.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
@@ -17,7 +17,7 @@ import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 const ACCOUNT_CONNECTED = "The registering person connected their account.";
 
 /** Whether a server waits for this principal, who registered it, to connect their account. */
-function waitsFor(row: ServerRow, principalId: string): boolean {
+function waitsFor(row: IServerRow, principalId: string): boolean {
   return (
     row.status === "discovery_pending" &&
     row.discoveryNextStep === "connect_account" &&
@@ -37,7 +37,7 @@ function waitsFor(row: ServerRow, principalId: string): boolean {
  * (`422` as at registration); the server keeps waiting.
  */
 export async function discoverConnectedServer(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly serverId: string;
     readonly url: string;
@@ -57,7 +57,7 @@ export async function discoverConnectedServer(
   }
   const discovered = await discoverTools(context, {
     url: current.url,
-    credentialMode: current.credentialMode as (typeof credentialModes)[number],
+    credentialMode: current.credentialMode as (typeof CREDENTIAL_MODES)[number],
     credentialHeaders: input.credentialHeaders,
   });
   if (!discovered.isOk) return discovered;

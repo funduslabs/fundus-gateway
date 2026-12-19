@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IAuditRecordRow } from "../interfaces/IAuditRecordRow.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 
 /**
@@ -11,10 +11,10 @@ import { auditRecord } from "../tables/auditRecord.ts";
  * `undefined` when another one won.
  */
 export async function finishAuditRecord(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   id: string,
   values: Omit<PgUpdateSetSource<typeof auditRecord>, "tenantId" | "id" | "state">,
-): Promise<AuditRecordRow | undefined> {
+): Promise<IAuditRecordRow | undefined> {
   const [row] = await transaction.database
     .update(auditRecord)
     .set({ ...values, state: "final" })

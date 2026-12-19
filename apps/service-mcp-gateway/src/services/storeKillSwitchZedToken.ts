@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
 import { withBackgroundTenantTransaction } from "../repositories/withBackgroundTenantTransaction.ts";
-import type { ZedTokenStore } from "../interfaces/ZedTokenStore.ts";
+import type { IZedTokenStore } from "../interfaces/IZedTokenStore.ts";
 import { recordGatewayZedToken } from "./recordGatewayZedToken.ts";
 import { recordServerZedToken } from "./recordServerZedToken.ts";
 import { findKillSwitch } from "../repositories/findKillSwitch.ts";
@@ -14,7 +14,7 @@ import { markKillSwitchReleased } from "../repositories/markKillSwitchReleased.t
  * `released`. A kill switch gone with its server leaves the token to the
  * gateway alone.
  */
-export const storeKillSwitchZedToken: ZedTokenStore = (context, input) =>
+export const storeKillSwitchZedToken: IZedTokenStore = (context, input) =>
   withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {

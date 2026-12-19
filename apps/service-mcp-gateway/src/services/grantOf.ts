@@ -1,8 +1,8 @@
 import type { OAuthGrant } from "@fundusstack/secrets";
-import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
+import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 
 /** The encrypted grant of a connection row, as the OAuth client takes it. */
-export function grantOf(row: ConnectionRow): OAuthGrant {
+export function grantOf(row: IConnectionRow): OAuthGrant {
   return {
     issuer: row.issuer,
     clientId: row.clientId,

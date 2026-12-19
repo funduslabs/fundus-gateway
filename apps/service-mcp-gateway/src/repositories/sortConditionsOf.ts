@@ -2,7 +2,7 @@ import { err } from "@fundusstack/core";
 import { rejectedValueOf } from "../services/rejectedValueOf.ts";
 import type { ListRowsRequest } from "@fundusstack/server";
 import { asc, desc, sql, type SQL } from "drizzle-orm";
-import type { SortConditions } from "../interfaces/SortConditions.ts";
+import type { ISortConditions } from "../interfaces/ISortConditions.ts";
 import { keysetCondition } from "./keysetCondition.ts";
 
 /** A timestamp as cursors hold it: UTC with milliseconds and a four-digit year. */
@@ -35,7 +35,7 @@ export function sortConditionsOf(
   request: ListRowsRequest,
   columns: Readonly<Record<string, SQL>>,
   timestampFields: readonly string[],
-): SortConditions {
+): ISortConditions {
   const expressions = request.sort.map((field) => {
     const column = columns[field.field];
     if (column !== undefined) return column;

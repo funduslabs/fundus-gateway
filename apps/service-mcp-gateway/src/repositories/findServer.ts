@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IServerRow } from "../interfaces/IServerRow.ts";
 import { serversServer } from "../tables/serversServer.ts";
 
 /**
@@ -9,9 +9,9 @@ import { serversServer } from "../tables/serversServer.ts";
  * same version.
  */
 export async function findServer(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly serverId: string; readonly lock?: boolean },
-): Promise<ServerRow | undefined> {
+): Promise<IServerRow | undefined> {
   const query = transaction.database
     .select()
     .from(serversServer)

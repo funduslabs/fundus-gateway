@@ -1,8 +1,8 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import type { GrantRow } from "../../../interfaces/GrantRow.ts";
+import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";
-import { grantRecordType } from "../../../constants/grantRecordType.ts";
+import { GRANT_RECORD_TYPE } from "../../../constants/GRANT_RECORD_TYPE.ts";
 
 /**
  * Queues the deletion of a grant's relationship by an exact filter, which
@@ -11,7 +11,7 @@ import { grantRecordType } from "../../../constants/grantRecordType.ts";
  * with the grant itself, whose store deletes the revoked grant once SpiceDB
  * confirmed it.
  */
-export async function queueGrantDeletion(outbox: OutboxTransaction, grant: GrantRow): Promise<string[]> {
+export async function queueGrantDeletion(outbox: OutboxTransaction, grant: IGrantRow): Promise<string[]> {
   const { resource, relation, subject } = grantRelationshipOf(grant);
   const separator = resource.lastIndexOf(":");
   return [
@@ -22,7 +22,7 @@ export async function queueGrantDeletion(outbox: OutboxTransaction, grant: Grant
         relation,
         subject,
       },
-      resource: `${grantRecordType}:${grant.id}`,
+      resource: `${GRANT_RECORD_TYPE}:${grant.id}`,
     }),
   ];
 }

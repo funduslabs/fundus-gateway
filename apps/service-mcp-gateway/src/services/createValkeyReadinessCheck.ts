@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { ReadinessCheck, RequestError } from "@fundusstack/server";
 import type { Valkey } from "iovalkey";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
 import { withTimeout } from "./withTimeout.ts";
 
@@ -30,7 +30,7 @@ async function pingWhenReady(valkey: Valkey, timeoutMs: number): Promise<IResult
 
 /** Readiness of Valkey: it is connected and answers `PING`. */
 export function createValkeyReadinessCheck(
-  context: Pick<ApplicationContext, "valkey" | "config">,
+  context: Pick<IApplicationContext, "valkey" | "config">,
 ): ReadinessCheck {
   return readinessCheckOf("valkey:connection", () =>
     pingWhenReady(context.valkey, context.config.durations.readinessTimeout),

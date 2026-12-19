@@ -1,7 +1,7 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
-import { blockedRelation } from "../constants/blockedRelation.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
+import { BLOCKED_RELATION } from "../constants/BLOCKED_RELATION.ts";
 import { blockedResourceOf } from "./blockedResourceOf.ts";
 
 /**
@@ -11,7 +11,7 @@ import { blockedResourceOf } from "./blockedResourceOf.ts";
  * tenant's gateway to one user or service account. It is `touch`ed, so a
  * retried write changes nothing.
  */
-export function blockedUpdatesOf(row: KillSwitchRow): RelationshipUpdate[] {
+export function blockedUpdatesOf(row: IKillSwitchRow): RelationshipUpdate[] {
   const { type, id } = blockedResourceOf(row);
   const subject =
     row.personType === null || row.personId === null
@@ -20,7 +20,7 @@ export function blockedUpdatesOf(row: KillSwitchRow): RelationshipUpdate[] {
   return [
     {
       operation: "touch",
-      relationship: { resource: `${type}:${id}`, relation: blockedRelation, subject },
+      relationship: { resource: `${type}:${id}`, relation: BLOCKED_RELATION, subject },
     },
   ];
 }

@@ -1,9 +1,9 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
-import { connectionsPagePath } from "../../../constants/connectionsPagePath.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import { CONNECTIONS_PAGE_PATH } from "../../../constants/CONNECTIONS_PAGE_PATH.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
 
 /**
  * `-31004` `connection_missing` for a call that needs the person's
@@ -14,20 +14,20 @@ import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
  * administrator has to act.
  */
 export function connectionMissing(
-  context: McpRequestContext,
-  call: ToolCallRequest,
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
   cause: string,
-): JsonRpcErrorObject {
+): IJsonRpcErrorObject {
   if (cause === "connections_unavailable") {
     return {
-      code: mcpErrorCodes.connectionMissing,
+      code: MCP_ERROR_CODES.connectionMissing,
       message: `The tool ${call.exposedName} needs your connection to its target system, which the MCP gateway cannot store yet; ask an administrator to configure keyManagement.`,
       data: { reason: "connection_missing", cause },
     };
   }
-  const url = `${tenantOriginOf(context.request.headers) ?? ""}${connectionsPagePath}?${new URLSearchParams({ server: call.tool.serverId }).toString()}`;
+  const url = `${tenantOriginOf(context.request.headers) ?? ""}${CONNECTIONS_PAGE_PATH}?${new URLSearchParams({ server: call.tool.serverId }).toString()}`;
   return {
-    code: mcpErrorCodes.connectionMissing,
+    code: MCP_ERROR_CODES.connectionMissing,
     message:
       cause === "connection_rejected"
         ? `The target system of ${call.exposedName} did not accept your connection; connect your account again at ${url} and retry.`

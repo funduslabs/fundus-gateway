@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { auditReasons } from "../../../constants/auditReasons.ts";
-import { auditCountShape } from "./auditCountShape.ts";
+import { AUDIT_REASONS } from "../../../constants/AUDIT_REASONS.ts";
+import { AUDIT_COUNT_SHAPE } from "./AUDIT_COUNT_SHAPE.ts";
 import { countSchema } from "./countSchema.ts";
 import { timestampSchema } from "./timestampSchema.ts";
 
@@ -12,12 +12,12 @@ export const denialsOverviewsDocumentSchema = z.strictObject({
     attributes: z.strictObject({
       from: timestampSchema,
       to: timestampSchema,
-      ...auditCountShape,
+      ...AUDIT_COUNT_SHAPE,
       tools: countSchema,
       servers: countSchema,
-      byReason: z.array(z.strictObject({ reason: z.enum(auditReasons), ...auditCountShape })),
+      byReason: z.array(z.strictObject({ reason: z.enum(AUDIT_REASONS), ...AUDIT_COUNT_SHAPE })),
       byServer: z.array(
-        z.strictObject({ serverId: z.string(), serverName: z.string().nullable(), ...auditCountShape }),
+        z.strictObject({ serverId: z.string(), serverName: z.string().nullable(), ...AUDIT_COUNT_SHAPE }),
       ),
       byTool: z.array(
         z.strictObject({
@@ -25,7 +25,7 @@ export const denialsOverviewsDocumentSchema = z.strictObject({
           toolName: z.string().nullable(),
           serverId: z.string(),
           serverName: z.string().nullable(),
-          ...auditCountShape,
+          ...AUDIT_COUNT_SHAPE,
         }),
       ),
       truncated: z.strictObject({ servers: z.boolean(), tools: z.boolean() }),

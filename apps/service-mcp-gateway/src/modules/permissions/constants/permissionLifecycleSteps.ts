@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ModuleLifecycleSteps } from "../../../interfaces/ModuleLifecycleSteps.ts";
-import type { PersonErasureOutcome } from "../../../interfaces/PersonErasureOutcome.ts";
-import { purgeBatchSize } from "../../../constants/purgeBatchSize.ts";
+import type { IModuleLifecycleSteps } from "../../../interfaces/IModuleLifecycleSteps.ts";
+import type { IPersonErasureOutcome } from "../../../interfaces/IPersonErasureOutcome.ts";
+import { PURGE_BATCH_SIZE } from "../../../constants/PURGE_BATCH_SIZE.ts";
 import { purgePermissionRows } from "../repositories/purgePermissionRows.ts";
 import { lockGrantsOfPerson } from "../services/lockGrantsOfPerson.ts";
 import { revokeGrantsOfPerson } from "../services/revokeGrantsOfPerson.ts";
@@ -12,14 +12,14 @@ import { revokeGrantsOfPerson } from "../services/revokeGrantsOfPerson.ts";
  * purge of its grants, and for an erased person the lock of their grants
  * and later the revocation of each, with its event.
  */
-export const permissionLifecycleSteps: ModuleLifecycleSteps = {
-  tenantPurge: async (_context, transaction) => ok(await purgePermissionRows(transaction, purgeBatchSize)),
+export const permissionLifecycleSteps: IModuleLifecycleSteps = {
+  tenantPurge: async (_context, transaction) => ok(await purgePermissionRows(transaction, PURGE_BATCH_SIZE)),
   personErasure: {
     lockGrants: async (
       _context,
       transaction,
       person,
-    ): Promise<IResult<PersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
       await lockGrantsOfPerson(transaction, { userId: person.userId });
       return ok({ counts: {}, messageIds: [] });
     },
@@ -27,7 +27,7 @@ export const permissionLifecycleSteps: ModuleLifecycleSteps = {
       _context,
       transaction,
       person,
-    ): Promise<IResult<PersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
       const revoked = await revokeGrantsOfPerson(transaction, { userId: person.userId });
       if (!revoked.isOk) return revoked;
       return ok({ counts: { grantCount: revoked.value.count }, messageIds: revoked.value.messageIds });

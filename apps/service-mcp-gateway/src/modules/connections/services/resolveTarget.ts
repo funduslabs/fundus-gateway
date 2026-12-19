@@ -4,13 +4,13 @@ import type { OAuthClientCredentials } from "@fundusstack/secrets";
 import type { OAuthConnectionClient } from "@fundusstack/secrets";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
-import { clientName } from "../constants/clientName.ts";
+import { CLIENT_NAME } from "../constants/CLIENT_NAME.ts";
 import { connectionsUnavailable } from "../errors/connectionsUnavailable.ts";
-import type { ConnectionTarget } from "../../../interfaces/ConnectionTarget.ts";
+import type { IConnectionTarget } from "../../../interfaces/IConnectionTarget.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
 import { storeTarget } from "../repositories/storeTarget.ts";
 
@@ -25,9 +25,9 @@ import { storeTarget } from "../repositories/storeTarget.ts";
  * …) when the target cannot be used.
  */
 export async function resolveTarget(
-  context: RequestContext,
-  input: { readonly oauth: OAuthConnectionClient; readonly server: ServerRow },
-): Promise<IResult<ConnectionTarget, RequestError>> {
+  context: IRequestContext,
+  input: { readonly oauth: OAuthConnectionClient; readonly server: IServerRow },
+): Promise<IResult<IConnectionTarget, RequestError>> {
   const { oauth, server: row } = input;
   const server = { id: row.id, url: row.url, configuredAt: row.credentialUpdatedAt };
   const redirectUri = oauthRedirectUriOf(context, row.id);
@@ -58,7 +58,7 @@ export async function resolveTarget(
       target,
       tenantId: context.caller.tenantId,
       redirectUris: [redirectUri],
-      clientName,
+      clientName: CLIENT_NAME,
       ...(configuration.scopes === null ? {} : { scopes: configuration.scopes }),
       signal,
     });

@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findOpenReidentificationIds } from "../repositories/findOpenReidentificationIds.ts";
 import { closeReidentification } from "./closeReidentification.ts";
 import { readReidentification } from "./readReidentification.ts";
@@ -13,7 +13,7 @@ import { readReidentification } from "./readReidentification.ts";
  * Returns how many were closed.
  */
 export async function closeReidentificationsOfPseudonym(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   pseudonym: string,
 ): Promise<IResult<number, RequestError>> {
   let closed = 0;

@@ -1,6 +1,6 @@
 import type { PlatformTransport, ReceiverOptions, ServiceCredentials } from "@fundusstack/platform-sdk";
-import type { Caller } from "../interfaces/Caller.ts";
-import type { CallerCredentials } from "../interfaces/CallerCredentials.ts";
+import type { ICaller } from "../interfaces/ICaller.ts";
+import type { ICallerCredentials } from "../interfaces/ICallerCredentials.ts";
 
 /** How long before its `exp` a received JWT is no longer exchanged, as the SDK renews its JWTs. */
 const RENEW_BEFORE_EXPIRY_MS = 10_000;
@@ -9,7 +9,7 @@ const RENEW_BEFORE_EXPIRY_MS = 10_000;
 const PLATFORM = "platform";
 
 /** A received JWT that later requests of the same caller are exchanged with. */
-interface SubjectToken {
+interface ISubjectToken {
   readonly token: string;
   readonly expiresAt: number;
 }
@@ -36,9 +36,9 @@ interface SubjectToken {
 export function createCallerCredentials(
   serviceCredentials: Pick<ServiceCredentials, "exchange">,
   maxCallers: number,
-): CallerCredentials {
-  const subjects = new Map<string, SubjectToken>();
-  const subjectOf = (key: string, caller: Caller): SubjectToken => {
+): ICallerCredentials {
+  const subjects = new Map<string, ISubjectToken>();
+  const subjectOf = (key: string, caller: ICaller): ISubjectToken => {
     const now = Date.now();
     const kept = subjects.get(key);
     if (kept !== undefined && now < kept.expiresAt - RENEW_BEFORE_EXPIRY_MS) return kept;
@@ -56,7 +56,7 @@ export function createCallerCredentials(
     return subject;
   };
   return {
-    transportOf: (caller: Caller, options?: ReceiverOptions): PlatformTransport => {
+    transportOf: (caller: ICaller, options?: ReceiverOptions): PlatformTransport => {
       const audience = options?.audience ?? PLATFORM;
       const key = JSON.stringify([audience, caller.identity]);
       const subject = subjectOf(key, caller);

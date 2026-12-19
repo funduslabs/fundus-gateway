@@ -1,9 +1,9 @@
 import { and, countDistinct, eq, gte, inArray, lt, max, min, sql, type SQL } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { WouldBeDenialGroup } from "../interfaces/WouldBeDenialGroup.ts";
-import type { WouldBeDenialTotals } from "../interfaces/WouldBeDenialTotals.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IWouldBeDenialGroup } from "../interfaces/IWouldBeDenialGroup.ts";
+import type { IWouldBeDenialTotals } from "../interfaces/IWouldBeDenialTotals.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
-import type { wouldBeDenialGroupings } from "../constants/wouldBeDenialGroupings.ts";
+import type { WOULD_BE_DENIAL_GROUPINGS } from "../constants/WOULD_BE_DENIAL_GROUPINGS.ts";
 
 /**
  * Counts the would-be denials of the transaction's tenant in `[from, to)`: the audit records of tool calls admitted in observe mode
@@ -14,15 +14,15 @@ import type { wouldBeDenialGroupings } from "../constants/wouldBeDenialGroupings
  * their pseudonym or service account id, never resolved to a person.
  */
 export async function countWouldBeDenials(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly from: Date;
     readonly to: Date;
     readonly serverIds: readonly string[];
-    readonly groupBy: (typeof wouldBeDenialGroupings)[number];
+    readonly groupBy: (typeof WOULD_BE_DENIAL_GROUPINGS)[number];
     readonly limit: number;
   },
-): Promise<{ readonly groups: WouldBeDenialGroup[]; readonly totals: WouldBeDenialTotals }> {
+): Promise<{ readonly groups: IWouldBeDenialGroup[]; readonly totals: IWouldBeDenialTotals }> {
   const conditions: SQL[] = [
     eq(auditRecord.tenantId, transaction.tenantId),
     eq(auditRecord.decision, "observed"),

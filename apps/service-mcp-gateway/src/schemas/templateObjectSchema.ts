@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { clientRegistrations } from "../constants/clientRegistrations.ts";
-import { recommendationAudiences } from "../constants/recommendationAudiences.ts";
-import { templateCredentialModes } from "../constants/templateCredentialModes.ts";
-import { templateTransports } from "../constants/templateTransports.ts";
-import { urlVariableCharacters } from "../constants/urlVariableCharacters.ts";
+import { CLIENT_REGISTRATIONS } from "../constants/CLIENT_REGISTRATIONS.ts";
+import { RECOMMENDATION_AUDIENCES } from "../constants/RECOMMENDATION_AUDIENCES.ts";
+import { TEMPLATE_CREDENTIAL_MODES } from "../constants/TEMPLATE_CREDENTIAL_MODES.ts";
+import { TEMPLATE_TRANSPORTS } from "../constants/TEMPLATE_TRANSPORTS.ts";
+import { URL_VARIABLE_CHARACTERS } from "../constants/URL_VARIABLE_CHARACTERS.ts";
 import { localizedTextSchema } from "./localizedTextSchema.ts";
 import { templateIdSchema } from "./templateIdSchema.ts";
 import { patternCompiles } from "../services/patternCompiles.ts";
@@ -20,7 +20,7 @@ const urlVariableSchema = z.strictObject({
   /** The values allowed, a regular expression matched against the whole value. */
   pattern: z.string().min(1).max(200).refine(patternCompiles, "Must be a regular expression."),
   /** A value that matches, shown as a hint. */
-  example: z.string().regex(urlVariableCharacters, "Must hold only letters, digits, . and -."),
+  example: z.string().regex(URL_VARIABLE_CHARACTERS, "Must hold only letters, digits, . and -."),
 });
 
 /** Where the authorization server of an `oauth_per_person` server is found. */
@@ -34,7 +34,7 @@ const authorizationServerSchema = z.discriminatedUnion("discovery", [
 /** The OAuth setup of a server whose credential mode is `oauth_per_person`. */
 const oauthSchema = z.strictObject({
   authorizationServer: authorizationServerSchema,
-  clientRegistration: z.enum(clientRegistrations),
+  clientRegistration: z.enum(CLIENT_REGISTRATIONS),
   scopes: z.array(z.string().regex(/^[\x21\x23-\x5B\x5D-\x7E]+$/u, "Must be an OAuth scope.")).max(50),
 });
 
@@ -42,7 +42,7 @@ const oauthSchema = z.strictObject({
 const recommendedPermissionSchema = z.strictObject({
   /** Unique in the template, e.g. `read`. */
   id: templateIdSchema,
-  audience: z.enum(recommendationAudiences),
+  audience: z.enum(RECOMMENDATION_AUDIENCES),
   /** Upstream tool names. */
   tools: z.array(z.string().min(1).max(512)).min(1).max(500),
   description: localizedTextSchema(500),
@@ -58,14 +58,14 @@ export const templateObjectSchema = z.strictObject({
   description: localizedTextSchema(1000),
   /** The date the vendor data was last checked. */
   checkedAt: z.iso.date(),
-  transport: z.enum(templateTransports),
+  transport: z.enum(TEMPLATE_TRANSPORTS),
   url: z.strictObject({
     /** The MCP endpoint with `{name}` placeholders for tenant-specific parts. */
     pattern: z.string().min(1).max(2048),
     /** The variables of a registration: the placeholders of `pattern` and of a fixed issuer. */
     variables: z.array(urlVariableSchema).max(10),
   }),
-  credentialMode: z.enum(templateCredentialModes),
+  credentialMode: z.enum(TEMPLATE_CREDENTIAL_MODES),
   oauth: oauthSchema.nullable(),
   /** The prefix a registration takes unless it names one. */
   suggestedPrefix: z.string().regex(/^[a-z][a-z0-9-]{0,19}$/u, "Must be a server prefix."),

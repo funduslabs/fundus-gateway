@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
-import { settableServerStatuses } from "../constants/settableServerStatuses.ts";
+import { SETTABLE_SERVER_STATUSES } from "../constants/SETTABLE_SERVER_STATUSES.ts";
 import { serverFieldSchemas } from "./serverFieldSchemas.ts";
 import { serverIdSchema } from "../../../schemas/serverIdSchema.ts";
 import { serverOwnerSchema } from "../../../schemas/serverOwnerSchema.ts";
@@ -23,7 +23,7 @@ export const serversUpdateDocumentSchema = z.strictObject({
         description: serverFieldSchemas.description.optional(),
         url: serverFieldSchemas.url.optional(),
         owner: serverOwnerSchema.optional(),
-        status: z.enum(settableServerStatuses).optional(),
+        status: z.enum(SETTABLE_SERVER_STATUSES).optional(),
         reason: z
           .string()
           .trim()

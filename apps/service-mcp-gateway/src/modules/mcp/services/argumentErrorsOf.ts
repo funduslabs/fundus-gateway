@@ -3,9 +3,9 @@ import { Worker } from "node:worker_threads";
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
-import { argumentValidatorSource } from "../constants/argumentValidatorSource.ts";
-import { argumentValidatorPoolSize } from "../constants/argumentValidatorPoolSize.ts";
-import type { ArgumentValidatorWorker } from "../interfaces/ArgumentValidatorWorker.ts";
+import { ARGUMENT_VALIDATOR_SOURCE } from "../constants/ARGUMENT_VALIDATOR_SOURCE.ts";
+import { ARGUMENT_VALIDATOR_POOL_SIZE } from "../constants/ARGUMENT_VALIDATOR_POOL_SIZE.ts";
+import type { IArgumentValidatorWorker } from "../interfaces/IArgumentValidatorWorker.ts";
 import { argumentValidatorWorkers } from "./argumentValidatorWorkers.ts";
 
 /** The longest one validation may take, compilation included; the worker is replaced after it. */
@@ -59,7 +59,7 @@ async function validate(
   args: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly paths?: string[]; readonly unusable?: string } | undefined> {
   const id = nextId++;
-  const slot = id % argumentValidatorPoolSize;
+  const slot = id % ARGUMENT_VALIDATOR_POOL_SIZE;
   const entry = argumentValidatorWorkers[slot] ?? startWorker(slot);
   // Starting a worker is not part of the deadline: a busy host may take longer than one validation may.
   if (!(await entry.ready)) {
@@ -79,8 +79,8 @@ async function validate(
 }
 
 /** Starts the worker of a slot. */
-function startWorker(slot: number): ArgumentValidatorWorker {
-  const worker = new Worker(argumentValidatorSource, {
+function startWorker(slot: number): IArgumentValidatorWorker {
+  const worker = new Worker(ARGUMENT_VALIDATOR_SOURCE, {
     eval: true,
     workerData: {
       ajvPath: createRequire(import.meta.url).resolve("ajv/dist/2020.js"),
@@ -99,7 +99,7 @@ function startWorker(slot: number): ArgumentValidatorWorker {
       resolve(loaded);
     };
   });
-  const entry: ArgumentValidatorWorker = { worker, pending: new Map(), ready };
+  const entry: IArgumentValidatorWorker = { worker, pending: new Map(), ready };
   worker.on(
     "message",
     (message: {
@@ -135,7 +135,7 @@ function startWorker(slot: number): ArgumentValidatorWorker {
 }
 
 /** Ends a worker whose validation ran past the deadline; the slot starts a new one on demand. */
-function stopWorker(slot: number, entry: ArgumentValidatorWorker): void {
+function stopWorker(slot: number, entry: IArgumentValidatorWorker): void {
   if (argumentValidatorWorkers[slot] === entry) argumentValidatorWorkers[slot] = undefined;
   // Its other validations could not finish in time either.
   for (const pending of entry.pending.values()) {

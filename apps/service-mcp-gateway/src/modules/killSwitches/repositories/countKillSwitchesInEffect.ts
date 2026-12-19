@@ -1,6 +1,6 @@
 import { and, count, eq, isNull } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { killSwitchScopes } from "../../../constants/killSwitchScopes.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { KILL_SWITCH_SCOPES } from "../../../constants/KILL_SWITCH_SCOPES.ts";
 import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /**
@@ -9,8 +9,8 @@ import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
  * release.
  */
 export async function countKillSwitchesInEffect(
-  transaction: TenantTransaction,
-): Promise<Readonly<Record<(typeof killSwitchScopes)[number], number>>> {
+  transaction: ITenantTransaction,
+): Promise<Readonly<Record<(typeof KILL_SWITCH_SCOPES)[number], number>>> {
   const rows = await transaction.database
     .select({ scope: killSwitchesSwitch.scope, count: count() })
     .from(killSwitchesSwitch)

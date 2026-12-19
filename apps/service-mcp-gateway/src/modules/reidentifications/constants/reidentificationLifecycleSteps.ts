@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ModuleLifecycleSteps } from "../../../interfaces/ModuleLifecycleSteps.ts";
-import type { PersonErasureOutcome } from "../../../interfaces/PersonErasureOutcome.ts";
-import { purgeBatchSize } from "../../../constants/purgeBatchSize.ts";
+import type { IModuleLifecycleSteps } from "../../../interfaces/IModuleLifecycleSteps.ts";
+import type { IPersonErasureOutcome } from "../../../interfaces/IPersonErasureOutcome.ts";
+import { PURGE_BATCH_SIZE } from "../../../constants/PURGE_BATCH_SIZE.ts";
 import { purgeReidentificationRows } from "../repositories/purgeReidentificationRows.ts";
 import { closeReidentificationsOfPseudonym } from "../services/closeReidentificationsOfPseudonym.ts";
 
@@ -12,15 +12,15 @@ import { closeReidentificationsOfPseudonym } from "../services/closeReidentifica
  * pseudonym's mapping row is locked, the close of its open
  * re-identifications as `subject_erased`.
  */
-export const reidentificationLifecycleSteps: ModuleLifecycleSteps = {
+export const reidentificationLifecycleSteps: IModuleLifecycleSteps = {
   tenantPurge: async (_context, transaction) =>
-    ok(await purgeReidentificationRows(transaction, purgeBatchSize)),
+    ok(await purgeReidentificationRows(transaction, PURGE_BATCH_SIZE)),
   personErasure: {
     closeReidentifications: async (
       _context,
       transaction,
       person,
-    ): Promise<IResult<PersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
       if (person.pseudonym === undefined) return ok({ counts: { reidentificationCount: 0 }, messageIds: [] });
       const closed = await closeReidentificationsOfPseudonym(transaction, person.pseudonym);
       if (!closed.isOk) return closed;

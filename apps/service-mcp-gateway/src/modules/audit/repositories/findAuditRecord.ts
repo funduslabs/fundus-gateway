@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** Finds a record of the transaction's tenant. */
 export async function findAuditRecord(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly recordId: string },
-): Promise<AuditRecordRow | undefined> {
+): Promise<IAuditRecordRow | undefined> {
   const [row] = await transaction.database
     .select()
     .from(auditRecord)

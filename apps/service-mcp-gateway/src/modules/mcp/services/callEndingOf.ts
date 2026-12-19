@@ -1,6 +1,6 @@
 import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
-import type { CallEnding } from "../../../interfaces/CallEnding.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
+import type { ICallEnding } from "../../../interfaces/ICallEnding.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 
 /**
  * How a call that was not refused ended, for its audit record: a result `succeeded`, or `failed` with `upstreamError`
@@ -8,7 +8,7 @@ import type { McpOutcome } from "../interfaces/McpOutcome.ts";
  * server did not answer in time, else `failed`, with its code, and
  * `upstreamError` when it is the upstream server's own JSON-RPC error.
  */
-export function callEndingOf(outcome: McpOutcome, upstreamDurationMs?: number): CallEnding {
+export function callEndingOf(outcome: IMcpOutcome, upstreamDurationMs?: number): ICallEnding {
   const timing = upstreamDurationMs === undefined ? {} : { upstreamDurationMs };
   if ("result" in outcome) {
     return outcome.result["isError"] === true

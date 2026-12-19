@@ -1,4 +1,4 @@
-import type { McpMethodHandler } from "../interfaces/McpMethodHandler.ts";
+import type { IMcpMethodHandler } from "../interfaces/IMcpMethodHandler.ts";
 import { callTool } from "./callTool.ts";
 import { discoverServer } from "./discoverServer.ts";
 import { listTools } from "./listTools.ts";
@@ -8,10 +8,10 @@ import { listTools } from "./listTools.ts";
  * until then they answer `404` `-32601` like every
  * other method, and `server/discover` does not announce them.
  */
-const handlers: Record<string, McpMethodHandler> = {
+const handlers: Record<string, IMcpMethodHandler> = {
   "server/discover": (context) => discoverServer(context, Object.keys(handlers)),
   "tools/list": listTools,
   "tools/call": callTool,
 };
 
-export const mcpMethods: Readonly<Record<string, McpMethodHandler>> = handlers;
+export const mcpMethods: Readonly<Record<string, IMcpMethodHandler>> = handlers;

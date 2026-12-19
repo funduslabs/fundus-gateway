@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /** `-32602`: the virtual server selects no tool of that name. */
-export function unknownTool(exposedName: string): JsonRpcErrorObject {
+export function unknownTool(exposedName: string): IJsonRpcErrorObject {
   return {
-    code: mcpErrorCodes.invalidParams,
+    code: MCP_ERROR_CODES.invalidParams,
     message: `Unknown tool: ${exposedName}.`,
     data: { reason: "unknown_tool" },
   };

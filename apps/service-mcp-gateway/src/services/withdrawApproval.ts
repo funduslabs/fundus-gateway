@@ -2,8 +2,8 @@ import { withdrawApprovalRequest } from "@fundusstack/approvals";
 import { err, type IdentifiedActor, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalRequestOf } from "./approvalRequestOf.ts";
 import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
 
@@ -13,14 +13,14 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * to approve can no longer be approved. The caller emits its subject's event.
  */
 export async function withdrawApproval(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
-    readonly row: ApprovalRow;
+    readonly row: IApprovalRow;
     readonly actor: IdentifiedActor;
     readonly reason: string;
     readonly now?: Date;
   },
-): Promise<IResult<ApprovalRow, RequestError>> {
+): Promise<IResult<IApprovalRow, RequestError>> {
   const withdrawn = withdrawApprovalRequest({
     request: approvalRequestOf(input.row),
     actor: { type: input.actor.type, id: input.actor.id },

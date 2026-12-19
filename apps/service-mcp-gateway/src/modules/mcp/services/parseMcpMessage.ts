@@ -1,7 +1,7 @@
 import { attemptSync, err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { McpError } from "../../../interfaces/McpError.ts";
-import type { McpMessage } from "../interfaces/McpMessage.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IMcpError } from "../../../interfaces/IMcpError.ts";
+import type { IMcpMessage } from "../interfaces/IMcpMessage.ts";
 import { invalidMessage } from "../errors/invalidMessage.ts";
 import { mcpError } from "../../../errors/mcpError.ts";
 import { mcpMessageSchema } from "../schemas/mcpMessageSchema.ts";
@@ -12,14 +12,14 @@ import { mcpMessageSchema } from "../schemas/mcpMessageSchema.ts";
  * JSON in UTF-8, `400` `-32600` for a batch, a response or a malformed
  * message.
  */
-export function parseMcpMessage(body: Uint8Array): IResult<McpMessage, McpError> {
+export function parseMcpMessage(body: Uint8Array): IResult<IMcpMessage, IMcpError> {
   const parsedJson = attemptSync((): unknown =>
     JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body)),
   );
   if (!parsedJson.isOk) {
     return err(
       mcpError({
-        code: mcpErrorCodes.parseError,
+        code: MCP_ERROR_CODES.parseError,
         reason: "parse_error",
         message: "The body is not JSON in UTF-8.",
       }),

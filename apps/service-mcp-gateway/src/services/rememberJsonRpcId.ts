@@ -1,7 +1,7 @@
 import type { H3Event } from "nitro";
-import { jsonRpcKey } from "../constants/jsonRpcKey.ts";
+import { JSON_RPC_KEY } from "../constants/JSON_RPC_KEY.ts";
 
 /** Keeps the id of the request's JSON-RPC message, so that its errors answer it. */
 export function rememberJsonRpcId(event: H3Event, id: string | number | undefined): void {
-  if (id !== undefined) event.context[jsonRpcKey] = { id };
+  if (id !== undefined) event.context[JSON_RPC_KEY] = { id };
 }

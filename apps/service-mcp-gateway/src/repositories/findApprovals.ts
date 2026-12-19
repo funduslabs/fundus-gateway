@@ -1,13 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
 /** The approval requests of the transaction's tenant with the given ids, in no order. */
 export async function findApprovals(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   approvalIds: readonly string[],
-): Promise<ApprovalRow[]> {
+): Promise<IApprovalRow[]> {
   if (approvalIds.length === 0) return [];
   return transaction.database
     .select()

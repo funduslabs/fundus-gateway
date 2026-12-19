@@ -1,14 +1,14 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { McpStream } from "../../../interfaces/McpStream.ts";
-import type { ToolCallForwarding } from "../interfaces/ToolCallForwarding.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IMcpStream } from "../../../interfaces/IMcpStream.ts";
+import type { IToolCallForwarding } from "../interfaces/IToolCallForwarding.ts";
 import { nestingExceeds } from "./nestingExceeds.ts";
 import { upstreamOutcomeOf } from "./upstreamOutcomeOf.ts";
 import { upstreamFailureOf } from "./upstreamFailureOf.ts";
@@ -19,7 +19,7 @@ import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { passedOn } from "./passedOn.ts";
 import { cancelled } from "./cancelled.ts";
 import { finishToolCall } from "./finishToolCall.ts";
-import { maxResultNesting } from "../constants/maxResultNesting.ts";
+import { MAX_RESULT_NESTING } from "../constants/MAX_RESULT_NESTING.ts";
 import { unusableAnswer } from "./unusableAnswer.ts";
 import { mayHaveRun } from "./mayHaveRun.ts";
 
@@ -30,15 +30,15 @@ import { mayHaveRun } from "./mayHaveRun.ts";
  * ends the call as `unknown`.
  */
 export async function forwardToolCall(
-  context: McpRequestContext,
-  forwarding: ToolCallForwarding,
-  stream: McpStream,
-): Promise<McpOutcome> {
+  context: IMcpRequestContext,
+  forwarding: IToolCallForwarding,
+  stream: IMcpStream,
+): Promise<IMcpOutcome> {
   const { call, record, decision, credential, paramHeaders, echoes } = forwarding;
   const { tool, exposedName, arguments: args } = call;
   const started = performance.now();
   let upstreamDurationMs: number | undefined;
-  const forwarded = await attempt(async (): Promise<IResult<McpOutcome, RequestError>> => {
+  const forwarded = await attempt(async (): Promise<IResult<IMcpOutcome, RequestError>> => {
     // A dynamic secret's lease ends with the upstream call.
     const answered = await attempt(() =>
       measureUpstream(context.telemetry, { method: "tools/call" }, () =>
@@ -71,10 +71,10 @@ export async function forwardToolCall(
     if (!answered.isOk) return err(requestErrorOf(answered.error));
     if (!released.isOk) return err(requestErrorOf(released.error));
     const answer = answered.value;
-    let outcome: McpOutcome;
+    let outcome: IMcpOutcome;
     if (answer.isOk) {
       outcome =
-        answer.value.result !== undefined && nestingExceeds(answer.value.result, maxResultNesting)
+        answer.value.result !== undefined && nestingExceeds(answer.value.result, MAX_RESULT_NESTING)
           ? { error: unusableAnswer(exposedName) }
           : upstreamOutcomeOf(answer.value, exposedName);
     } else {
@@ -110,7 +110,7 @@ export async function forwardToolCall(
   });
   const finished = await finishToolCall(context, record, {
     outcome: "unknown",
-    errorCode: mcpErrorCodes.internalError,
+    errorCode: MCP_ERROR_CODES.internalError,
     ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
   });
   return { error: finished ? mayHaveRun() : notRecorded(true) };

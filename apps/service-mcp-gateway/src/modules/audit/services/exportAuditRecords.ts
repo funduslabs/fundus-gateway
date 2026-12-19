@@ -2,15 +2,15 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult, RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import type { TenantSnapshot } from "../../../interfaces/TenantSnapshot.ts";
+import type { ITenantSnapshot } from "../../../interfaces/ITenantSnapshot.ts";
 import { openTenantSnapshot } from "../../../repositories/openTenantSnapshot.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { exportBatchSize } from "../constants/exportBatchSize.ts";
-import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
-import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
+import { EXPORT_BATCH_SIZE } from "../constants/EXPORT_BATCH_SIZE.ts";
+import type { IAuditRecordFilters } from "../interfaces/IAuditRecordFilters.ts";
+import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { invalidQueryError } from "../errors/invalidQueryError.ts";
 import { auditExportLineOf } from "./auditExportLineOf.ts";
 import { ocsfApiActivityOf } from "./ocsfApiActivityOf.ts";
@@ -22,7 +22,7 @@ import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
-type ExportQuery = z.output<typeof exportAuditRecordsQuerySchema>;
+type IExportQuery = z.output<typeof exportAuditRecordsQuerySchema>;
 
 /** The oldest first order of an export, the id last. */
 const EXPORT_ORDER = [
@@ -38,11 +38,11 @@ const EXPORT_ORDER = [
  * ends the stream with an error and the client sees a truncated download.
  */
 function streamRecords(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
-    readonly snapshot: TenantSnapshot;
-    readonly filters: AuditRecordFilters;
-    readonly lineOf: (row: AuditRecordRow) => unknown;
+    readonly snapshot: ITenantSnapshot;
+    readonly filters: IAuditRecordFilters;
+    readonly lineOf: (row: IAuditRecordRow) => unknown;
   },
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -55,7 +55,7 @@ function streamRecords(
           ...input.filters,
           sort: EXPORT_ORDER,
           ...(cursor === undefined ? {} : { cursor }),
-          limit: exportBatchSize,
+          limit: EXPORT_BATCH_SIZE,
         }),
       );
       if (!read.isOk) {
@@ -74,7 +74,7 @@ function streamRecords(
         );
         cursor = [last.startedAt.toISOString(), last.id];
       }
-      if (rows.length < exportBatchSize) {
+      if (rows.length < EXPORT_BATCH_SIZE) {
         snapshot.close();
         controller.close();
       }
@@ -97,8 +97,8 @@ function streamRecords(
  * `mcp-gateway.read_audit` it is `403` and emits no event, like the list.
  */
 export async function exportAuditRecords(
-  context: RequestContext,
-  query: ExportQuery,
+  context: IRequestContext,
+  query: IExportQuery,
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadAudit(context);
   if (!readable.isOk) return readable;
@@ -120,7 +120,7 @@ export async function exportAuditRecords(
     "content-disposition": `attachment; filename="audit-records.${query.format === "ocsf" ? "ocsf." : ""}jsonl"`,
   };
   // A record belongs to the export once it reached its final state by the end of the range.
-  const filters: AuditRecordFilters = { ...requested.value, from, to, finishedBy: to };
+  const filters: IAuditRecordFilters = { ...requested.value, from, to, finishedBy: to };
   const opened = await openTenantSnapshot(context);
   if (!opened.isOk) return opened;
   const snapshot = opened.value;

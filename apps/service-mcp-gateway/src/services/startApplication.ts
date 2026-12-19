@@ -4,11 +4,11 @@ import type { PollingWorker } from "@fundusstack/events-server";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../repositories/assertApplicationRole.ts";
 import { migrateDatabase } from "../repositories/migrateDatabase.ts";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { assertErasureJournal } from "../repositories/assertErasureJournal.ts";
 import { migrateErasureJournal } from "../repositories/migrateErasureJournal.ts";
-import type { RunningApplication } from "../interfaces/RunningApplication.ts";
-import type { StartTask } from "../interfaces/StartTask.ts";
+import type { IRunningApplication } from "../interfaces/IRunningApplication.ts";
+import type { IStartTask } from "../interfaces/IStartTask.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 
 /** First pause before the migrations or the rewrap are tried again, in milliseconds; doubled up to the maximum. */
@@ -30,10 +30,10 @@ const MAX_RETRY_MS = 30_000;
  * answers meanwhile; `/api/mcp-gateway/v1/health/ready` fails until the database is migrated.
  */
 export function startApplication(
-  context: ApplicationContext,
-  workers: readonly ((context: ApplicationContext) => PollingWorker)[] = [],
-  tasks: readonly StartTask[] = [],
-): RunningApplication {
+  context: IApplicationContext,
+  workers: readonly ((context: IApplicationContext) => PollingWorker)[] = [],
+  tasks: readonly IStartTask[] = [],
+): IRunningApplication {
   const controller = new AbortController();
   let dispatcher: PollingWorker | undefined;
   let started: PollingWorker[] = [];
@@ -57,7 +57,7 @@ export function startApplication(
 }
 
 /** Runs the migrations and the role check until they succeed or the service stops. */
-async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal): Promise<void> {
+async function migrateUntilDone(context: IApplicationContext, signal: AbortSignal): Promise<void> {
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
     const migrated = await migrateOnce(context, signal);
@@ -76,7 +76,10 @@ async function migrateUntilDone(context: ApplicationContext, signal: AbortSignal
 }
 
 /** Runs the migrations of both databases and checks both application roles. */
-async function migrateOnce(context: ApplicationContext, signal: AbortSignal): Promise<IResult<void, IError>> {
+async function migrateOnce(
+  context: IApplicationContext,
+  signal: AbortSignal,
+): Promise<IResult<void, IError>> {
   const migrated = await migrateDatabase({ config: context.config, signal });
   if (!migrated.isOk) return migrated;
   const journal = await migrateErasureJournal({ config: context.config, signal });
@@ -98,7 +101,7 @@ async function pause(ms: number, signal: AbortSignal): Promise<void> {
  * old master key can go once this has run on one replica. A key that is
  * current already stays as it is.
  */
-async function rewrapDataKeys(context: ApplicationContext, signal: AbortSignal): Promise<void> {
+async function rewrapDataKeys(context: IApplicationContext, signal: AbortSignal): Promise<void> {
   const { storedSecrets } = context;
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
@@ -120,8 +123,8 @@ async function rewrapDataKeys(context: ApplicationContext, signal: AbortSignal):
 
 /** Runs each start task in turn, each tried again with growing pauses until it succeeds or the service stops. */
 async function runTasks(
-  context: ApplicationContext,
-  tasks: readonly StartTask[],
+  context: IApplicationContext,
+  tasks: readonly IStartTask[],
   signal: AbortSignal,
 ): Promise<void> {
   for (const task of tasks) {

@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /** Deletes a virtual server of the transaction's tenant; its tools go with it (foreign key `on delete cascade`). */
 export async function deleteVirtualServerRow(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   virtualServerId: string,
 ): Promise<void> {
   await transaction.database

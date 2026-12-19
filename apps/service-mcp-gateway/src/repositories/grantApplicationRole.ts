@@ -1,6 +1,6 @@
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
-import type { OwnerConnectionInput } from "../interfaces/OwnerConnectionInput.ts";
-import { migrationsTable } from "../constants/migrationsTable.ts";
+import type { IGrantApplicationRoleArgs } from "../interfaces/IGrantApplicationRoleArgs.ts";
+import { MIGRATIONS_TABLE } from "../constants/MIGRATIONS_TABLE.ts";
 
 /**
  * Tables whose rows the application role may not update: the approvals
@@ -17,16 +17,16 @@ const WRITE_ONCE_TABLES: ReadonlySet<string> = new Set(["audit_pseudonym_reident
  * Write-once tables get no `update`.
  * Runs after every migration, so new tables are covered.
  */
-export async function grantApplicationRole(input: OwnerConnectionInput): Promise<void> {
+export async function grantApplicationRole(input: IGrantApplicationRoleArgs): Promise<void> {
   const { owner, applicationRole } = input;
   const schemaName = mcpGatewaySchema.schemaName;
   const schema = owner(schemaName);
   const role = owner(applicationRole);
   await owner.begin(async (transaction) => {
     const tables = await transaction<{ name: string }[]>`
-      select tablename as name from pg_tables where schemaname = ${schemaName} and tablename <> ${migrationsTable}`;
+      select tablename as name from pg_tables where schemaname = ${schemaName} and tablename <> ${MIGRATIONS_TABLE}`;
     await transaction`grant usage on schema ${schema} to ${role}`;
-    await transaction`revoke all on ${schema}.${owner(migrationsTable)} from ${role}`;
+    await transaction`revoke all on ${schema}.${owner(MIGRATIONS_TABLE)} from ${role}`;
     for (const table of tables) {
       if (WRITE_ONCE_TABLES.has(table.name)) {
         await transaction`grant select, insert, delete on ${schema}.${owner(table.name)} to ${role}`;

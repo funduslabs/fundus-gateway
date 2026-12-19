@@ -7,12 +7,12 @@ import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermis
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { PendingApprovalCount } from "../../../interfaces/PendingApprovalCount.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IPendingApprovalCount } from "../../../interfaces/IPendingApprovalCount.ts";
 import type { pendingOverviewsDocumentSchema } from "../schemas/pendingOverviewsDocumentSchema.ts";
 
 /** A count of open requests as the API shows it. */
-function pendingOf(count: PendingApprovalCount) {
+function pendingOf(count: IPendingApprovalCount) {
   return { count: count.count, oldestCreatedAt: count.oldestCreatedAt?.toISOString() ?? null };
 }
 
@@ -27,7 +27,7 @@ function pendingOf(count: PendingApprovalCount) {
  * neither is refused with `403`. Who requested is never shown.
  */
 export async function getPendingOverview(
-  context: RequestContext,
+  context: IRequestContext,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;

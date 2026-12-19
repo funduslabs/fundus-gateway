@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { type RequestError } from "@fundusstack/server";
 import type { H3Event } from "nitro";
-import type { Caller } from "../interfaces/Caller.ts";
-import { callerKey } from "../constants/callerKey.ts";
+import type { ICaller } from "../interfaces/ICaller.ts";
+import { CALLER_KEY } from "../constants/CALLER_KEY.ts";
 
 /**
  * The caller of an authenticated operation.
@@ -10,8 +10,8 @@ import { callerKey } from "../constants/callerKey.ts";
  * @returns The caller, which `authenticatedOperation(...)` verified, or a
  *   `500` when it did not run for the request.
  */
-export function readCaller(event: H3Event): IResult<Caller, RequestError> {
-  const caller = event.context[callerKey] as Caller | undefined;
+export function readCaller(event: H3Event): IResult<ICaller, RequestError> {
+  const caller = event.context[CALLER_KEY] as ICaller | undefined;
   if (caller !== undefined) return ok(caller);
   return err({
     code: "internal",

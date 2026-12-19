@@ -1,10 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
-import type { AuditContext } from "../interfaces/AuditContext.ts";
-import type { CallDecision } from "../interfaces/CallDecision.ts";
-import type { CallEnding } from "../interfaces/CallEnding.ts";
-import type { OpenCallRecord } from "../interfaces/OpenCallRecord.ts";
+import type { IAuditContext } from "../interfaces/IAuditContext.ts";
+import type { ICallDecision } from "../interfaces/ICallDecision.ts";
+import type { ICallEnding } from "../interfaces/ICallEnding.ts";
+import type { IOpenCallRecord } from "../interfaces/IOpenCallRecord.ts";
 import { deleteInFlight } from "../repositories/deleteInFlight.ts";
 import { finishAuditRecord } from "../repositories/finishAuditRecord.ts";
 import { finalValuesOf } from "./finalValuesOf.ts";
@@ -18,8 +18,8 @@ import { finalValuesOf } from "./finalValuesOf.ts";
  * `in_flight`; the caller then tells the client the call may have run.
  */
 export async function finishCallRecord(
-  context: AuditContext,
-  input: { readonly record: OpenCallRecord; readonly decision: CallDecision; readonly ending: CallEnding },
+  context: IAuditContext,
+  input: { readonly record: IOpenCallRecord; readonly decision: ICallDecision; readonly ending: ICallEnding },
 ): Promise<IResult<void, RequestError>> {
   const { record, decision, ending } = input;
   return withTenantTransaction(context, async (transaction) => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { killSwitchScopes } from "../../../constants/killSwitchScopes.ts";
+import { KILL_SWITCH_SCOPES } from "../../../constants/KILL_SWITCH_SCOPES.ts";
 import { killSwitchPersonSchema } from "./killSwitchPersonSchema.ts";
 import { killSwitchReasonSchema } from "./killSwitchReasonSchema.ts";
 
@@ -14,7 +14,7 @@ export const killSwitchesCreateDocumentSchema = z.strictObject({
     .strictObject({
       type: z.literal("kill-switches"),
       attributes: z.strictObject({
-        scope: z.enum(killSwitchScopes),
+        scope: z.enum(KILL_SWITCH_SCOPES),
         reason: killSwitchReasonSchema,
         person: killSwitchPersonSchema.optional(),
       }),

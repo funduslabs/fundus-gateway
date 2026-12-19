@@ -1,10 +1,10 @@
-import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
+import type { ITemplateCatalog } from "../../../interfaces/ITemplateCatalog.ts";
 
 /**
  * The tools whose catalog description in a template contains `text` in
  * English or German, ignoring case, as `<templateId>\n<upstream name>`.
  */
-export function templateToolsMatching(templates: TemplateCatalog, text: string): string[] {
+export function templateToolsMatching(templates: ITemplateCatalog, text: string): string[] {
   const wanted = text.toLocaleLowerCase();
   return [...templates.values()].flatMap((template) =>
     Object.entries(template.toolDescriptions)

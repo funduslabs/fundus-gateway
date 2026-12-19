@@ -1,7 +1,7 @@
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { findToolReferences } from "../repositories/findToolReferences.ts";
-import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
-import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
+import type { IVirtualServerResource } from "../interfaces/IVirtualServerResource.ts";
+import type { IVirtualServerRow } from "../interfaces/IVirtualServerRow.ts";
 import { virtualServerResourceOf } from "./virtualServerResourceOf.ts";
 import { findVirtualServerTools } from "../repositories/findVirtualServerTools.ts";
 
@@ -13,10 +13,10 @@ import { findVirtualServerTools } from "../repositories/findVirtualServerTools.t
  * change status until it commits and its `ETag` check stays true.
  */
 export async function virtualServerResourcesOf(
-  transaction: TenantTransaction,
-  rows: readonly VirtualServerRow[],
+  transaction: ITenantTransaction,
+  rows: readonly IVirtualServerRow[],
   options: { readonly lock?: boolean } = {},
-): Promise<VirtualServerResource[]> {
+): Promise<IVirtualServerResource[]> {
   const tools = await findVirtualServerTools(
     transaction,
     rows.map((row) => row.id),

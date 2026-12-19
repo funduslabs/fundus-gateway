@@ -2,7 +2,7 @@ import { ilike, or, sql, type SQL } from "drizzle-orm";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
-import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
+import type { ICatalogSearch } from "../interfaces/ICatalogSearch.ts";
 import { shownDefinition } from "./shownDefinition.ts";
 
 /**
@@ -10,7 +10,7 @@ import { shownDefinition } from "./shownDefinition.ts";
  * name, title or description as approved, or the description
  * its server's template gives it.
  */
-export function catalogToolMatches(search: CatalogSearch): SQL {
+export function catalogToolMatches(search: ICatalogSearch): SQL {
   const { pattern } = search;
   return or(
     ilike(virtualServersTool.exposedName, pattern),

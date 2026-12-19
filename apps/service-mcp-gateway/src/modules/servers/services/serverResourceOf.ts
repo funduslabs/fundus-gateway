@@ -1,11 +1,11 @@
-import type { ServerResource } from "../interfaces/ServerResource.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerResource } from "../interfaces/IServerResource.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /**
  * Turns a server row into its `servers` resource. The registering principal
  * and the ZedToken stay in the gateway.
  */
-export function serverResourceOf(row: ServerRow): ServerResource {
+export function serverResourceOf(row: IServerRow): IServerResource {
   return {
     type: "servers",
     id: row.id,
@@ -14,11 +14,11 @@ export function serverResourceOf(row: ServerRow): ServerResource {
       description: row.description,
       url: row.url,
       prefix: row.prefix,
-      owner: { type: row.ownerType, id: row.ownerId } as ServerResource["attributes"]["owner"],
-      credentialMode: row.credentialMode as ServerResource["attributes"]["credentialMode"],
-      status: row.status as ServerResource["attributes"]["status"],
+      owner: { type: row.ownerType, id: row.ownerId } as IServerResource["attributes"]["owner"],
+      credentialMode: row.credentialMode as IServerResource["attributes"]["credentialMode"],
+      status: row.status as IServerResource["attributes"]["status"],
       observed: row.observed,
-      discoveryNextStep: row.discoveryNextStep as ServerResource["attributes"]["discoveryNextStep"],
+      discoveryNextStep: row.discoveryNextStep as IServerResource["attributes"]["discoveryNextStep"],
       discoveredAt: row.discoveredAt?.toISOString() ?? null,
       statusReason: row.statusReason,
       template:

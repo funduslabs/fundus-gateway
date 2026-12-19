@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditExportFormats } from "../constants/auditExportFormats.ts";
+import { AUDIT_EXPORT_FORMATS } from "../constants/AUDIT_EXPORT_FORMATS.ts";
 import { auditRecordFilterQuerySchema } from "./auditRecordFilterQuerySchema.ts";
 
 /**
@@ -9,6 +9,6 @@ import { auditRecordFilterQuerySchema } from "./auditRecordFilterQuerySchema.ts"
  */
 export const exportAuditRecordsQuerySchema = auditRecordFilterQuerySchema.extend({
   /** `json` (the records) or `ocsf` (OCSF API Activity events); one per line either way. */
-  format: z.enum(auditExportFormats).default("json"),
+  format: z.enum(AUDIT_EXPORT_FORMATS).default("json"),
   "filter[from]": auditRecordFilterQuerySchema.shape["filter[from]"].unwrap(),
 });

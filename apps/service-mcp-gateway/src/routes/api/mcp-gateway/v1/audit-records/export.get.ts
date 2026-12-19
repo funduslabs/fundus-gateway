@@ -5,7 +5,7 @@ import { operationResponses } from "../../../../../services/operationResponses.t
 import { readRequestContext } from "../../../../../services/readRequestContext.ts";
 import { exportAuditRecords } from "../../../../../modules/audit/services/exportAuditRecords.ts";
 import { exportAuditRecordsQuerySchema } from "../../../../../modules/audit/schemas/exportAuditRecordsQuerySchema.ts";
-import { jsonLinesMediaType } from "../../../../../modules/audit/constants/jsonLinesMediaType.ts";
+import { JSON_LINES_MEDIA_TYPE } from "../../../../../modules/audit/constants/JSON_LINES_MEDIA_TYPE.ts";
 
 defineRouteMeta({
   openAPI: {
@@ -76,7 +76,7 @@ defineRouteMeta({
 export default defineHandler({
   middleware: [
     ...authenticatedOperation("exportAuditRecords"),
-    operationResponses({ "200": { contentType: jsonLinesMediaType } }),
+    operationResponses({ "200": { contentType: JSON_LINES_MEDIA_TYPE } }),
   ],
   handler: async (event) => {
     const context = readRequestContext(event);

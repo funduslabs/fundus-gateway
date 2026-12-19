@@ -1,5 +1,5 @@
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { SelectedTool } from "../interfaces/SelectedTool.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { ISelectedTool } from "../interfaces/ISelectedTool.ts";
 import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
 
 /**
@@ -8,8 +8,8 @@ import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
  * when one of their exposed names is already selected there.
  */
 export async function insertVirtualServerTools(
-  transaction: TenantTransaction,
-  input: { readonly virtualServerId: string; readonly tools: readonly SelectedTool[] },
+  transaction: ITenantTransaction,
+  input: { readonly virtualServerId: string; readonly tools: readonly ISelectedTool[] },
 ): Promise<void> {
   if (input.tools.length === 0) return;
   await transaction.database.insert(virtualServersTool).values(

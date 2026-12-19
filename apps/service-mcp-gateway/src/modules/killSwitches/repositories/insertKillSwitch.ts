@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
-import type { NewKillSwitch } from "../interfaces/NewKillSwitch.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
+import type { INewKillSwitch } from "../interfaces/INewKillSwitch.ts";
 import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /**
@@ -14,9 +14,9 @@ import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
  * back the whole transaction.
  */
 export async function insertKillSwitch(
-  transaction: TenantTransaction,
-  killSwitch: NewKillSwitch,
-): Promise<IResult<KillSwitchRow, RequestError>> {
+  transaction: ITenantTransaction,
+  killSwitch: INewKillSwitch,
+): Promise<IResult<IKillSwitchRow, RequestError>> {
   return rowOf(
     await transaction.database
       .insert(killSwitchesSwitch)

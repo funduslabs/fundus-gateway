@@ -11,12 +11,12 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { reidentificationSortValueOf } from "./reidentificationSortValueOf.ts";
-import { reidentificationStatuses } from "../constants/reidentificationStatuses.ts";
+import { REIDENTIFICATION_STATUSES } from "../constants/REIDENTIFICATION_STATUSES.ts";
 import { findApprovals } from "../../../repositories/findApprovals.ts";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { listReidentificationRecords } from "../repositories/listReidentificationRecords.ts";
 import type { listReidentificationsQuerySchema } from "../schemas/listReidentificationsQuerySchema.ts";
 import { requireReidentificationAccess } from "./requireReidentificationAccess.ts";
@@ -29,12 +29,12 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * is refused with `403` `permission_missing`.
  */
 export async function listReidentifications(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listReidentificationsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  const declared = rejectUndeclared("filter[status]", statuses, reidentificationStatuses);
+  const declared = rejectUndeclared("filter[status]", statuses, REIDENTIFICATION_STATUSES);
   if (!declared.isOk) return declared;
   const permitted = await requireReidentificationAccess(context);
   if (!permitted.isOk) return permitted;
@@ -44,7 +44,7 @@ export async function listReidentifications(
       sortable: ["createdAt"],
       defaultSort: [{ field: "createdAt", direction: "descending" }],
       timestampFields: ["createdAt"],
-      readRows: async (request): Promise<ReidentificationView[]> => {
+      readRows: async (request): Promise<IReidentificationView[]> => {
         const records = await listReidentificationRecords(transaction, { ...request, statuses });
         const approvals = await findApprovals(
           transaction,

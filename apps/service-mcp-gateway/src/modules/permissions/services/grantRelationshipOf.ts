@@ -1,25 +1,25 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { GrantRow } from "../../../interfaces/GrantRow.ts";
-import type { NewGrant } from "../interfaces/NewGrant.ts";
-import { type accesses } from "../constants/accesses.ts";
-import { serverGrantRelations } from "../constants/serverGrantRelations.ts";
-import { toolGrantRelation } from "../constants/toolGrantRelation.ts";
+import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
+import type { INewGrant } from "../interfaces/INewGrant.ts";
+import { type ACCESSES } from "../constants/ACCESSES.ts";
+import { SERVER_GRANT_RELATIONS } from "../constants/SERVER_GRANT_RELATIONS.ts";
+import { TOOL_GRANT_RELATION } from "../constants/TOOL_GRANT_RELATION.ts";
 
 /**
  * The relationship of a grant in the schema fragment: on
  * the tool (`grantee`) or on the server (`tool_grantee`, …), to a user, a
  * service account, or a team's `member`s or, with subteams, `all_members`.
  */
-export function grantRelationshipOf(grant: GrantRow | NewGrant): RelationshipUpdate["relationship"] {
-  const relation = serverGrantRelations[grant.access as (typeof accesses)[number]];
+export function grantRelationshipOf(grant: IGrantRow | INewGrant): RelationshipUpdate["relationship"] {
+  const relation = SERVER_GRANT_RELATIONS[grant.access as (typeof ACCESSES)[number]];
   const subject = `${grant.subjectType}:${grant.subjectId}`;
   return {
     resource:
       grant.toolId === null || grant.toolId === undefined
         ? `${SCHEMA_TYPES.server}:${grant.serverId}`
         : `${SCHEMA_TYPES.tool}:${grant.toolId}`,
-    relation: grant.toolId === null || grant.toolId === undefined ? relation : toolGrantRelation,
+    relation: grant.toolId === null || grant.toolId === undefined ? relation : TOOL_GRANT_RELATION,
     subject:
       grant.subjectType === "team"
         ? `${subject}#${grant.includeSubteams === true ? "all_members" : "member"}`

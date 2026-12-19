@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { openApproval } from "./openApproval.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { IServerRow } from "../interfaces/IServerRow.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
@@ -22,15 +22,15 @@ import { newToolsOf } from "./newToolsOf.ts";
  * row and the ids of the new tools, whose relationships the caller queues.
  */
 export async function storeDiscoveredTools(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
-    readonly row: ServerRow;
+    readonly row: IServerRow;
     readonly tools: readonly IUpstreamTool[];
     readonly requester: { readonly type: "user" | "service_account"; readonly id: string };
     readonly reason: string;
     readonly intervalMs: number;
   },
-): Promise<IResult<{ readonly row: ServerRow; readonly toolIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly toolIds: string[] }, RequestError>> {
   const serverId = input.row.id;
   const stored = await findServerTools(transaction, serverId);
   const tools = newToolsOf(input.row, input.tools, new Set(stored.map((tool) => tool.exposedName)));

@@ -1,5 +1,5 @@
 import { asc, lt, sql } from "drizzle-orm";
-import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
+import type { IGatewayTransaction } from "../../../interfaces/IGatewayTransaction.ts";
 import { auditInFlight } from "../../../tables/auditInFlight.ts";
 
 /**
@@ -9,7 +9,7 @@ import { auditInFlight } from "../../../tables/auditInFlight.ts";
  * and nothing else.
  */
 export function findStaleCallRecords(
-  database: GatewayTransaction,
+  database: IGatewayTransaction,
   input: { readonly limit: number },
 ): Promise<{ readonly tenantId: string; readonly id: string }[]> {
   return database

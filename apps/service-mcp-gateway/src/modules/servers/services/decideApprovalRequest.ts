@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { OperationResult, RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { ApprovalDecisionInput } from "../../../interfaces/ApprovalDecisionInput.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IApprovalDecisionArgs } from "../../../interfaces/IApprovalDecisionArgs.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
 import { decideServerApproval } from "./decideServerApproval.ts";
 import { decideToolApproval } from "./decideToolApproval.ts";
@@ -14,8 +14,8 @@ import { decideToolApproval } from "./decideToolApproval.ts";
  * the caller's permission and answers `404` for a request it may not see.
  */
 export async function decideApprovalRequest(
-  context: RequestContext,
-  input: ApprovalDecisionInput,
+  context: IRequestContext,
+  input: IApprovalDecisionArgs,
 ): Promise<IResult<OperationResult, RequestError>> {
   const found = await withTenantTransaction(context, async (transaction) =>
     ok(await findApproval(transaction, { approvalId: input.approvalId })),

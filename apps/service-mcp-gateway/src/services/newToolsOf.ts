@@ -1,5 +1,5 @@
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { NewTool } from "../interfaces/NewTool.ts";
+import type { INewTool } from "../interfaces/INewTool.ts";
 import { definitionHashOf } from "./definitionHashOf.ts";
 import { exposedNameOf } from "./exposedNameOf.ts";
 import { plainExposedNameOf } from "./plainExposedNameOf.ts";
@@ -17,7 +17,7 @@ export function newToolsOf(
   server: { readonly id: string; readonly prefix: string },
   tools: readonly IUpstreamTool[],
   taken: Set<string>,
-): NewTool[] {
+): INewTool[] {
   const names = new Map<string, string>();
   for (const tool of tools) {
     const plain = plainExposedNameOf(server.prefix, tool.name);

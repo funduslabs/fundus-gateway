@@ -3,9 +3,9 @@ import type { RequestError, TraceContext } from "@fundusstack/server";
 import { verifyWebhookSignature } from "@fundusstack/events-server";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { runInSpan } from "../../../services/runInSpan.ts";
-import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
+import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
 import { handleDeletionEvent } from "@fundusstack/platform-sdk";
 import { platformEventSchema } from "../schemas/platformEventSchema.ts";
 import { productEventDataSchema } from "../schemas/productEventDataSchema.ts";
@@ -40,7 +40,7 @@ function invalidEvent(detail: string): RequestError {
 
 /** The event's `data` as `schema` reads it; `400` otherwise. */
 function dataOf<TSchema extends z.ZodType>(
-  event: PlatformEvent,
+  event: IPlatformEvent,
   schema: TSchema,
 ): IResult<z.infer<TSchema>, RequestError> {
   const parsed = schema.safeParse(event.data);
@@ -64,7 +64,7 @@ function dataOf<TSchema extends z.ZodType>(
  * (`trace`).
  */
 export async function receivePlatformEvent(
-  context: ApplicationContext,
+  context: IApplicationContext,
   input: {
     readonly headers: Readonly<Record<string, string | undefined>>;
     readonly body: string;
@@ -103,8 +103,8 @@ export async function receivePlatformEvent(
  * deletion fails the delivery, so the platform delivers it again.
  */
 async function handleEvent(
-  context: ApplicationContext,
-  event: PlatformEvent,
+  context: IApplicationContext,
+  event: IPlatformEvent,
 ): Promise<IResult<void, RequestError>> {
   if (event.type === "platform.user.deleted" || event.type === "platform.user.deactivated") {
     const data = dataOf(event, userEventDataSchema);

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IKillSwitchRow } from "../interfaces/IKillSwitchRow.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
 /**
@@ -9,9 +9,9 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
  * release.
  */
 export async function findKillSwitch(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly killSwitchId: string; readonly lock?: boolean },
-): Promise<KillSwitchRow | undefined> {
+): Promise<IKillSwitchRow | undefined> {
   const query = transaction.database
     .select()
     .from(killSwitchesSwitch)

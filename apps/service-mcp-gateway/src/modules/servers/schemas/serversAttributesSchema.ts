@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { credentialModes } from "../../../constants/credentialModes.ts";
-import { discoveryNextSteps } from "../../../constants/discoveryNextSteps.ts";
-import { serverStatuses } from "../constants/serverStatuses.ts";
+import { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
+import { DISCOVERY_NEXT_STEPS } from "../../../constants/DISCOVERY_NEXT_STEPS.ts";
+import { SERVER_STATUSES } from "../constants/SERVER_STATUSES.ts";
 import { serverOwnerSchema } from "../../../schemas/serverOwnerSchema.ts";
 
 /** zod twin of `ServersAttributes`: a server as the gateway answers it. */
@@ -11,10 +11,10 @@ export const serversAttributesSchema = z.strictObject({
   url: z.string(),
   prefix: z.string(),
   owner: serverOwnerSchema,
-  credentialMode: z.enum(credentialModes),
-  status: z.enum(serverStatuses),
+  credentialMode: z.enum(CREDENTIAL_MODES),
+  status: z.enum(SERVER_STATUSES),
   observed: z.boolean(),
-  discoveryNextStep: z.enum(discoveryNextSteps).nullable(),
+  discoveryNextStep: z.enum(DISCOVERY_NEXT_STEPS).nullable(),
   discoveredAt: z.iso.datetime({ offset: true }).nullable(),
   statusReason: z.string().max(500).nullable(),
   template: z.strictObject({ id: z.string(), version: z.int().positive() }).nullable(),

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ConnectionRow } from "../../../interfaces/ConnectionRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IConnectionRow } from "../../../interfaces/IConnectionRow.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
 /**
@@ -9,9 +9,9 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
  * ends, so a revocation waits for a running renewal and the other way round.
  */
 export async function findOwnConnection(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly connectionId: string; readonly principalId: string; readonly lock?: boolean },
-): Promise<ConnectionRow | undefined> {
+): Promise<IConnectionRow | undefined> {
   const query = transaction.database
     .select()
     .from(connectionsConnection)

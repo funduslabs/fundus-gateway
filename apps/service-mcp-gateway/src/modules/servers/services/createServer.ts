@@ -6,7 +6,7 @@ import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermis
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
@@ -56,7 +56,7 @@ import { registrationOf } from "./registrationOf.ts";
  * name, description and prefix; the rest is the same.
  */
 export async function createServer(
-  context: RequestContext,
+  context: IRequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);

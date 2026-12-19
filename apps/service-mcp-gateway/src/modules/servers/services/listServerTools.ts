@@ -10,7 +10,7 @@ import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { toolResourceOf } from "./toolResourceOf.ts";
 import { toolSortValueOf } from "./toolSortValueOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -26,7 +26,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * is `404`.
  */
 export async function listServerTools(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly serverId: string; readonly query: z.output<typeof listServerToolsQuerySchema> },
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadServers(context);

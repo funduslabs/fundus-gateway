@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { callerTypes } from "../constants/callerTypes.ts";
+import { CALLER_TYPES } from "../constants/CALLER_TYPES.ts";
 
 /** Query parameters of `getToolPermissionCheck`: the person or agent asked about. */
 export const getToolPermissionCheckQuerySchema = z
   .object({
-    subjectType: z.enum(callerTypes),
+    subjectType: z.enum(CALLER_TYPES),
     subjectId: z.string(),
     /** Comma-separated attributes and relationships of `tool-permission-checks` to return. */
     "fields[tool-permission-checks]": z.string().optional(),

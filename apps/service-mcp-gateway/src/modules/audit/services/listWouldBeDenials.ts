@@ -11,13 +11,13 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { wouldBeDenialsResourceOf } from "./wouldBeDenialsResourceOf.ts";
 import { countWouldBeDenials } from "../repositories/countWouldBeDenials.ts";
 import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenialsQuerySchema.ts";
 import { defaultWouldBeDenialRangeMs } from "../constants/defaultWouldBeDenialRangeMs.ts";
-import { maxWouldBeDenialGroups } from "../constants/maxWouldBeDenialGroups.ts";
-import { maxWouldBeDenialRangeDays } from "../constants/maxWouldBeDenialRangeDays.ts";
+import { MAX_WOULD_BE_DENIAL_GROUPS } from "../constants/MAX_WOULD_BE_DENIAL_GROUPS.ts";
+import { MAX_WOULD_BE_DENIAL_RANGE_DAYS } from "../constants/MAX_WOULD_BE_DENIAL_RANGE_DAYS.ts";
 import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
 
 /**
@@ -30,12 +30,12 @@ import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
  * `meta` counts over the whole range.
  */
 export async function listWouldBeDenials(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listWouldBeDenialsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const range = auditTimeRangeOf(query, {
     defaultMs: defaultWouldBeDenialRangeMs,
-    maxDays: maxWouldBeDenialRangeDays,
+    maxDays: MAX_WOULD_BE_DENIAL_RANGE_DAYS,
   });
   if (!range.isOk) return range;
   const { from, to } = range.value;
@@ -49,7 +49,7 @@ export async function listWouldBeDenials(
         to,
         serverIds: parseFilters(query)["server"] ?? [],
         groupBy,
-        limit: maxWouldBeDenialGroups + 1,
+        limit: MAX_WOULD_BE_DENIAL_GROUPS + 1,
       }),
     ),
   );
@@ -58,7 +58,7 @@ export async function listWouldBeDenials(
   const page = await readInMemoryListPage({
     query,
     rows: counted.groups
-      .slice(0, maxWouldBeDenialGroups)
+      .slice(0, MAX_WOULD_BE_DENIAL_GROUPS)
       .map((group, position) => ({ resource: wouldBeDenialsResourceOf(group), position })),
     defaultSort: [{ field: "position", direction: "ascending" }],
     valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
@@ -79,7 +79,7 @@ export async function listWouldBeDenials(
         to: to.toISOString(),
         groupBy,
         ...counted.totals,
-        truncated: counted.groups.length > maxWouldBeDenialGroups,
+        truncated: counted.groups.length > MAX_WOULD_BE_DENIAL_GROUPS,
       },
     },
   });

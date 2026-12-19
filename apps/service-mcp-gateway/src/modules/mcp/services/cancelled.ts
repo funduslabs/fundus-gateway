@@ -1,15 +1,15 @@
-import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { IOpenCallRecord } from "../../../interfaces/IOpenCallRecord.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import { finishToolCall } from "./finishToolCall.ts";
 import { mayHaveRun } from "./mayHaveRun.ts";
 
 /** Finalises the record of a call whose client went away; the answer reaches nobody. */
 export async function cancelled(
-  context: McpRequestContext,
-  record: OpenCallRecord,
+  context: IMcpRequestContext,
+  record: IOpenCallRecord,
   upstreamDurationMs: number | undefined,
-): Promise<McpOutcome> {
+): Promise<IMcpOutcome> {
   context.logger.debug("tool call cancelled by the client", { auditRecordId: record.id });
   await finishToolCall(context, record, {
     outcome: "cancelled",

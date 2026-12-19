@@ -1,12 +1,12 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { stoppedCondition } from "../../../repositories/stoppedCondition.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
-import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
-import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
+import type { ICatalogSearch } from "../interfaces/ICatalogSearch.ts";
+import type { ICatalogToolRow } from "../interfaces/ICatalogToolRow.ts";
 import { catalogToolCondition } from "./catalogToolCondition.ts";
 import { catalogToolJoin } from "./catalogToolJoin.ts";
 import { catalogToolMatches } from "./catalogToolMatches.ts";
@@ -21,13 +21,13 @@ import { shownDefinition } from "./shownDefinition.ts";
  * `staleAfterMs` old.
  */
 export async function findCatalogTools(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly virtualServerIds: readonly string[];
-    readonly search: CatalogSearch | undefined;
+    readonly search: ICatalogSearch | undefined;
     readonly staleAfterMs: number;
   },
-): Promise<CatalogToolRow[]> {
+): Promise<ICatalogToolRow[]> {
   if (input.virtualServerIds.length === 0) return [];
   return transaction.database
     .select({

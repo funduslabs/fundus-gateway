@@ -1,7 +1,7 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
@@ -14,7 +14,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * hidden by a tenant-wide permission, so the answer is `403`, not `404`.
  */
 export async function requireTenantPermission(
-  context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
+  context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permission: string,
 ): Promise<IResult<void, RequestError>> {
   const allowed = await callerPlatformClientOf(context).authz.check({

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { accesses } from "../constants/accesses.ts";
+import { ACCESSES } from "../constants/ACCESSES.ts";
 import { serverIdSchema } from "./serverIdSchema.ts";
 import { toolIdSchema } from "./toolIdSchema.ts";
 import { permissionSubjectSchema } from "./permissionSubjectSchema.ts";
@@ -14,7 +14,7 @@ export const permissionsCreateDocumentSchema = z.strictObject({
     .strictObject({
       type: z.literal("permissions"),
       attributes: z.strictObject({
-        access: z.enum(accesses),
+        access: z.enum(ACCESSES),
         subject: permissionSubjectSchema,
       }),
       relationships: z.strictObject({

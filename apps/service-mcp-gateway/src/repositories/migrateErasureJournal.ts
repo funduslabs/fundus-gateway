@@ -1,13 +1,13 @@
 import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { erasureJournalMigrationSql } from "@fundusstack/pseudonymization";
 import postgres from "postgres";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
-import { migrationLockKey } from "../constants/migrationLockKey.ts";
+import { MIGRATION_LOCK_KEY } from "../constants/MIGRATION_LOCK_KEY.ts";
 import { readRoleName } from "./readRoleName.ts";
-import { erasureJournalSchema } from "../constants/erasureJournalSchema.ts";
-import type { JournalIdentity } from "../interfaces/JournalIdentity.ts";
-import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
+import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";
+import type { IJournalIdentity } from "../interfaces/IJournalIdentity.ts";
+import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
 
 /**
  * Creates the erasure journal at start, as the journal's migration role
@@ -21,13 +21,13 @@ import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
  * application role must reach (`assertErasureJournal`).
  */
 export async function migrateErasureJournal(input: {
-  readonly config: Pick<GatewayConfig, "audit">;
+  readonly config: Pick<IGatewayConfig, "audit">;
   readonly signal: AbortSignal;
-}): Promise<IResult<JournalIdentity, IError>> {
+}): Promise<IResult<IJournalIdentity, IError>> {
   const { erasureJournal } = input.config.audit;
   const migrationSql = erasureJournalMigrationSql({
-    schema: erasureJournalSchema,
-    prefix: pseudonymTablePrefix,
+    schema: ERASURE_JOURNAL_SCHEMA,
+    prefix: PSEUDONYM_TABLE_PREFIX,
     applicationRole: readRoleName(erasureJournal.url),
   });
   if (!migrationSql.isOk) return migrationSql;
@@ -39,19 +39,19 @@ export async function migrateErasureJournal(input: {
   };
   input.signal.addEventListener("abort", stop, { once: true });
   const migrated = await attempt(async () => {
-    await owner`select pg_advisory_lock(${migrationLockKey})`;
-    const table = `${erasureJournalSchema}.${pseudonymTablePrefix}_erasure`;
+    await owner`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
+    const table = `${ERASURE_JOURNAL_SCHEMA}.${PSEUDONYM_TABLE_PREFIX}_erasure`;
     await owner.begin(async (transaction) => {
-      await transaction`create schema if not exists ${owner(erasureJournalSchema)}`;
+      await transaction`create schema if not exists ${owner(ERASURE_JOURNAL_SCHEMA)}`;
       const [found] = await transaction<
         { exists: boolean }[]
       >`select to_regclass(${table}) is not null as "exists"`;
       if (found?.exists === true) return;
       await transaction.unsafe(migrationSql.value);
     });
-    const [identity] = await owner<JournalIdentity[]>`
+    const [identity] = await owner<IJournalIdentity[]>`
       select current_database() as "database", to_regclass(${table})::oid::int8::text as "table"`;
-    await owner`select pg_advisory_unlock(${migrationLockKey})`;
+    await owner`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
     return identity;
   });
   input.signal.removeEventListener("abort", stop);

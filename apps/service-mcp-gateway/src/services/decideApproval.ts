@@ -6,9 +6,9 @@ import {
 } from "@fundusstack/approvals";
 import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { approvalFailureError } from "../errors/approvalFailureError.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalRequestOf } from "./approvalRequestOf.ts";
 import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
 
@@ -20,14 +20,14 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * its error (`approvalFailureError`).
  */
 export async function decideApproval(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
-    readonly row: ApprovalRow;
+    readonly row: IApprovalRow;
     readonly approver: IdentifiedActor;
     readonly outcome: ApprovalOutcome;
     readonly reason: string | undefined;
   },
-): Promise<IResult<{ readonly row: ApprovalRow; readonly change: ApprovalChange }, RequestError>> {
+): Promise<IResult<{ readonly row: IApprovalRow; readonly change: ApprovalChange }, RequestError>> {
   const decide = input.outcome === "approved" ? approveApprovalRequest : rejectApprovalRequest;
   const decided = decide({
     request: approvalRequestOf(input.row),

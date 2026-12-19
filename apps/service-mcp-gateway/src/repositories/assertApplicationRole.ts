@@ -1,6 +1,6 @@
 import { attempt, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { sql } from "drizzle-orm";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
 
 /** The outbox, which every migrated schema has: the application role must reach it. */
@@ -14,7 +14,7 @@ const OUTBOX_TABLE = "mcp_gateway.outbox_message";
  * databases.
  */
 export async function assertApplicationRole(
-  context: Pick<DatabaseContext, "database">,
+  context: Pick<IDatabaseContext, "database">,
 ): Promise<IResult<void, IError>> {
   const read = await attempt(() =>
     context.database.execute<{

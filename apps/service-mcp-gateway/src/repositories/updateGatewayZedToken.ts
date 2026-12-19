@@ -1,8 +1,8 @@
 import type { RequestError } from "@fundusstack/server";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { GatewayZedTokenInput } from "../interfaces/GatewayZedTokenInput.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IUpdateGatewayZedTokenArgs } from "../interfaces/IUpdateGatewayZedTokenArgs.ts";
 import { gatewayTenant } from "../tables/gatewayTenant.ts";
 
 /**
@@ -11,8 +11,8 @@ import { gatewayTenant } from "../tables/gatewayTenant.ts";
  * dispatcher records a failure instead of losing the token.
  */
 export async function updateGatewayZedToken(
-  transaction: TenantTransaction,
-  input: GatewayZedTokenInput,
+  transaction: ITenantTransaction,
+  input: IUpdateGatewayZedTokenArgs,
 ): Promise<IResult<void, RequestError>> {
   const updated = await transaction.database
     .update(gatewayTenant)

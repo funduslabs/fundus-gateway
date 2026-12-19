@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
@@ -30,7 +30,7 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * so nothing is written there.
  */
 export async function createVirtualServer(
-  context: RequestContext,
+  context: IRequestContext,
   document: z.output<typeof virtualServersCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);

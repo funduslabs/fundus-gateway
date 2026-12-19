@@ -1,4 +1,4 @@
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findGrantsOfSubject } from "../repositories/findGrantsOfSubject.ts";
 
 /**
@@ -7,7 +7,7 @@ import { findGrantsOfSubject } from "../repositories/findGrantsOfSubject.ts";
  * after the rows, as in a revocation.
  */
 export async function lockGrantsOfPerson(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly userId: string },
 ): Promise<void> {
   await findGrantsOfSubject(transaction, { subjectType: "user", subjectId: input.userId });

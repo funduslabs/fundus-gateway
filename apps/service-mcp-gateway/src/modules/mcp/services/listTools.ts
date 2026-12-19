@@ -1,15 +1,15 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import { discoveryTtlMs } from "../constants/discoveryTtlMs.ts";
-import { metaKeys } from "../constants/metaKeys.ts";
-import { toolsPageBytes } from "../constants/toolsPageBytes.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IListedToolRow } from "../interfaces/IListedToolRow.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import { DISCOVERY_TTL_MS } from "../constants/DISCOVERY_TTL_MS.ts";
+import { META_KEYS } from "../constants/META_KEYS.ts";
+import { TOOLS_PAGE_BYTES } from "../constants/TOOLS_PAGE_BYTES.ts";
 import { findListedTools } from "../repositories/findListedTools.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
@@ -21,8 +21,8 @@ import { toolsCursorPosition } from "./toolsCursorPosition.ts";
 const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
 
 /** `-32602` for a cursor this gateway did not issue. */
-const INVALID_CURSOR: JsonRpcErrorObject = {
-  code: mcpErrorCodes.invalidParams,
+const INVALID_CURSOR: IJsonRpcErrorObject = {
+  code: MCP_ERROR_CODES.invalidParams,
   message: "The cursor is not one this gateway issued; ask for the list without a cursor.",
   data: { reason: "invalid_cursor" },
 };
@@ -52,7 +52,7 @@ const INVALID_CURSOR: JsonRpcErrorObject = {
  * later than the check interval or the time its servers still vouch for
  * the listed tools (§4.5).
  */
-export async function listTools(context: McpRequestContext): Promise<IResult<McpOutcome, RequestError>> {
+export async function listTools(context: IMcpRequestContext): Promise<IResult<IMcpOutcome, RequestError>> {
   const cursor = context.message.params["cursor"];
   const after = cursor === undefined ? undefined : toolsCursorPosition(cursor);
   if (after === null) {
@@ -96,12 +96,12 @@ export async function listTools(context: McpRequestContext): Promise<IResult<Mcp
   }
   const { results } = evaluation.value;
   const admitted = new Set(evaluated.filter((_, index) => results[index] === true).map((row) => row.toolId));
-  const page: ListedToolRow[] = [];
+  const page: IListedToolRow[] = [];
   let bytes = 0;
   let more = false;
   for (const row of remaining) {
     if (!admitted.has(row.toolId)) continue;
-    if (page.length > 0 && bytes + row.definitionBytes > toolsPageBytes) {
+    if (page.length > 0 && bytes + row.definitionBytes > TOOLS_PAGE_BYTES) {
       more = true;
       break;
     }
@@ -123,7 +123,7 @@ export async function listTools(context: McpRequestContext): Promise<IResult<Mcp
   if (!reread.isOk) return reread;
   const listed = reread.value;
   const tools: Record<string, unknown>[] = [];
-  let ttlMs = Math.min(discoveryTtlMs, intervalMs);
+  let ttlMs = Math.min(DISCOVERY_TTL_MS, intervalMs);
   for (const row of listed.toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1))) {
     if (row.definition === null || row.servingForMs === 0) continue;
     const tool = Object.fromEntries(
@@ -146,7 +146,7 @@ export async function listTools(context: McpRequestContext): Promise<IResult<Mcp
         ? {}
         : {
             _meta: {
-              [metaKeys.unavailableServers]: [...unavailable.values()].map((server) => ({
+              [META_KEYS.unavailableServers]: [...unavailable.values()].map((server) => ({
                 ...server,
                 reason: "server_unavailable",
               })),

@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { connectionResourceOf } from "./connectionResourceOf.ts";
 import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListRow.ts";
 
@@ -15,7 +15,7 @@ import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListR
  * (`403`).
  */
 export async function getConnection(
-  context: RequestContext,
+  context: IRequestContext,
   connectionId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);

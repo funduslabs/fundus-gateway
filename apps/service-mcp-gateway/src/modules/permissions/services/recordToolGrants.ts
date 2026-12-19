@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import type { ToolGrantInput } from "../interfaces/ToolGrantInput.ts";
+import type { IRecordToolGrantsArgs } from "../interfaces/IRecordToolGrantsArgs.ts";
 import { grantEventDataOf } from "./grantEventDataOf.ts";
 import { insertNewGrants } from "../repositories/insertNewGrants.ts";
 import { queueGrantWrites } from "./queueGrantWrites.ts";
@@ -20,8 +20,8 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * applies the returned outbox message ids after the commit.
  */
 export async function recordToolGrants(
-  transaction: TenantTransaction,
-  input: ToolGrantInput,
+  transaction: ITenantTransaction,
+  input: IRecordToolGrantsArgs,
 ): Promise<IResult<string[], RequestError>> {
   const rows = await insertNewGrants(
     transaction,

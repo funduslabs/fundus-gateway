@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
-import type { ApprovalListFilters } from "../interfaces/ApprovalListFilters.ts";
-import type { ApprovalRow } from "../../../interfaces/ApprovalRow.ts";
+import type { IApprovalListFilters } from "../interfaces/IApprovalListFilters.ts";
+import type { IApprovalRow } from "../../../interfaces/IApprovalRow.ts";
 import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
 import { approvalSortColumns } from "./approvalSortColumns.ts";
 
@@ -11,9 +11,9 @@ import { approvalSortColumns } from "./approvalSortColumns.ts";
  * filters, in the sort order, starting after the cursor (keyset pagination).
  */
 export async function listApprovalRows(
-  transaction: TenantTransaction,
-  input: ApprovalListFilters,
-): Promise<ApprovalRow[]> {
+  transaction: ITenantTransaction,
+  input: IApprovalListFilters,
+): Promise<IApprovalRow[]> {
   const { after, orderBy } = sortConditionsOf(input, approvalSortColumns, ["createdAt"]);
   return transaction.database
     .select()

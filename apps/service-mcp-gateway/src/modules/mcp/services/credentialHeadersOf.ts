@@ -1,15 +1,15 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
-import type { PersonalCredential } from "../../../interfaces/PersonalCredential.ts";
+import type { IPersonalCredential } from "../../../interfaces/IPersonalCredential.ts";
 import { personalCredentialOf } from "../../../services/personalCredentialOf.ts";
 import { credentialHeadersOf as serverCredentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
-import type { ToolCredential } from "../interfaces/ToolCredential.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import type { IToolCredential } from "../interfaces/IToolCredential.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
 import { connectionMissing } from "./connectionMissing.ts";
 
 /** Codes of a stored grant the key ring no longer decrypts: the person connects again. */
@@ -37,9 +37,9 @@ function nextStepOf(cause: string): string {
 }
 
 /** `-31004` for a server whose shared credential the gateway cannot provide, with the next step. */
-function credentialUnavailable(exposedName: string, cause: string): JsonRpcErrorObject {
+function credentialUnavailable(exposedName: string, cause: string): IJsonRpcErrorObject {
   return {
-    code: mcpErrorCodes.connectionMissing,
+    code: MCP_ERROR_CODES.connectionMissing,
     message: `The MCP gateway could not get the credential of the target system of ${exposedName} (${cause}); ${nextStepOf(cause)}`,
     data: { reason: "credential_unavailable" },
   };
@@ -64,13 +64,13 @@ const keep = async (): Promise<void> => {};
  * personal token the target refused, so the next call renews it.
  */
 export async function credentialHeadersOf(
-  context: McpRequestContext,
-  call: ToolCallRequest,
-): Promise<ToolCredential | { readonly error: JsonRpcErrorObject }> {
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+): Promise<IToolCredential | { readonly error: IJsonRpcErrorObject }> {
   const { tool } = call;
   if (tool.credentialMode === "none") return { headers: {}, release: keep };
   if (tool.credentialMode === "oauth_per_person") {
-    let credential: PersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> };
+    let credential: IPersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> };
     // The OAuth connections client still throws (FUN-261).
     const attempted = await attempt(() =>
       personalCredentialOf(context, {
@@ -95,7 +95,7 @@ export async function credentialHeadersOf(
     if ("unavailable" in credential) {
       return {
         error: {
-          code: mcpErrorCodes.upstreamUnavailable,
+          code: MCP_ERROR_CODES.upstreamUnavailable,
           message: `The authorization server of the target system of ${call.exposedName} did not renew your access (${credential.unavailable}); try again later.`,
           data: { reason: "connection_unavailable", cause: credential.unavailable },
         },

@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { GatewayRow } from "../interfaces/GatewayRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IGatewayRow } from "../interfaces/IGatewayRow.ts";
 import { gatewayTenant } from "../../../tables/gatewayTenant.ts";
 
 /**
@@ -11,8 +11,8 @@ import { gatewayTenant } from "../../../tables/gatewayTenant.ts";
  * whole transaction.
  */
 export async function insertGateway(
-  transaction: TenantTransaction,
-): Promise<IResult<GatewayRow, RequestError>> {
+  transaction: ITenantTransaction,
+): Promise<IResult<IGatewayRow, RequestError>> {
   return rowOf(
     await transaction.database
       .insert(gatewayTenant)

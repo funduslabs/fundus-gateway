@@ -1,10 +1,10 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError, Telemetry } from "@fundusstack/server";
 
-type Histogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
+type IHistogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
 
 /** The histogram of each meter, created once: instruments are registered per meter, not per request. */
-const histograms = new WeakMap<Telemetry["meter"], Histogram>();
+const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
 
 /**
  * Runs one request to the platform's authorisation API on the call path

@@ -1,8 +1,8 @@
-import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
-import type { ConnectionResource } from "../interfaces/ConnectionResource.ts";
+import type { IConnectionListRow } from "../interfaces/IConnectionListRow.ts";
+import type { IConnectionResource } from "../interfaces/IConnectionResource.ts";
 
 /** Turns a listed connection into its `connections` resource: what it reaches and how it stands, never its tokens. */
-export function connectionResourceOf(row: ConnectionListRow): ConnectionResource {
+export function connectionResourceOf(row: IConnectionListRow): IConnectionResource {
   return {
     type: "connections",
     id: row.id,

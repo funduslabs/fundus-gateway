@@ -1,12 +1,12 @@
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IConnectionListRow } from "../interfaces/IConnectionListRow.ts";
 import { listConnectionRows } from "./listConnectionRows.ts";
 
 /** One of a person's connections as `listConnections` shows it, or `undefined` when it is not theirs. */
 export async function findOwnConnectionListRow(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly connectionId: string; readonly principalId: string },
-): Promise<ConnectionListRow | undefined> {
+): Promise<IConnectionListRow | undefined> {
   const [row] = await listConnectionRows(transaction, {
     ...input,
     serverIds: [],

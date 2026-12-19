@@ -1,6 +1,6 @@
 import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
-import { oauthClientAuthMethods } from "../../../constants/oauthClientAuthMethods.ts";
+import { OAUTH_CLIENT_AUTH_METHODS } from "../../../constants/OAUTH_CLIENT_AUTH_METHODS.ts";
 
 /** A scope token (RFC 6749 §3.3): visible ASCII without `"` and `\`. */
 const scopeSchema = z
@@ -34,7 +34,7 @@ export const serverOAuthUpdateSchema = z
       )
       .optional(),
     clientSecret: z.string().min(1).max(4096).optional(),
-    tokenEndpointAuthMethod: z.enum(oauthClientAuthMethods).optional(),
+    tokenEndpointAuthMethod: z.enum(OAUTH_CLIENT_AUTH_METHODS).optional(),
     scopes: z.array(scopeSchema).min(1).max(50).optional(),
   })
   .superRefine((oauth, context) => {

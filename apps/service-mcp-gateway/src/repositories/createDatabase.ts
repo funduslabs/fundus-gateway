@@ -1,9 +1,9 @@
 import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
-import type { GatewayDatabase } from "../interfaces/GatewayDatabase.ts";
+import type { IGatewayDatabase } from "../interfaces/IGatewayDatabase.ts";
 
 /**
  * Creates the Drizzle database on a connection pool of the application
@@ -13,12 +13,12 @@ import type { GatewayDatabase } from "../interfaces/GatewayDatabase.ts";
  * the driver cannot parse fails without repeating it.
  */
 export function createDatabase(
-  config: Pick<GatewayConfig, "database">,
+  config: Pick<IGatewayConfig, "database">,
   pool: { readonly size: number; readonly name: string } = {
     size: config.database.poolSize,
     name: "service-mcp-gateway",
   },
-): IResult<GatewayDatabase, IError<"invalid_config">> {
+): IResult<IGatewayDatabase, IError<"invalid_config">> {
   const created = attemptSync(() => {
     const client = postgres(config.database.url, {
       max: pool.size,

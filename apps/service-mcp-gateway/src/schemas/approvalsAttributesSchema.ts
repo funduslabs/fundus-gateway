@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { approvalDefinitionChanges } from "../constants/approvalDefinitionChanges.ts";
-import { approvalStatuses } from "../constants/approvalStatuses.ts";
-import { approvalSubjectTypes } from "../constants/approvalSubjectTypes.ts";
-import { approvalWarnings } from "../constants/approvalWarnings.ts";
+import { APPROVAL_DEFINITION_CHANGES } from "../constants/APPROVAL_DEFINITION_CHANGES.ts";
+import { APPROVAL_STATUSES } from "../constants/APPROVAL_STATUSES.ts";
+import { APPROVAL_SUBJECT_TYPES } from "../constants/APPROVAL_SUBJECT_TYPES.ts";
+import { APPROVAL_WARNINGS } from "../constants/APPROVAL_WARNINGS.ts";
 import { approvalActorSchema } from "./approvalActorSchema.ts";
 
 const time = z.iso.datetime({ offset: true });
@@ -33,7 +33,7 @@ const serverSnapshot = z.strictObject({
 const toolSnapshot = z.strictObject({
   serverId: z.string(),
   tool: snapshotTool,
-  change: z.enum(approvalDefinitionChanges),
+  change: z.enum(APPROVAL_DEFINITION_CHANGES),
   previous: snapshotDefinition.nullable(),
   current: snapshotDefinition,
   changedFields: z.array(z.string()),
@@ -41,8 +41,8 @@ const toolSnapshot = z.strictObject({
 
 /** zod twin of `ApprovalsAttributes`: an approval request as the gateway answers it. */
 export const approvalsAttributesSchema = z.strictObject({
-  subjectType: z.enum(approvalSubjectTypes),
-  status: z.enum(approvalStatuses),
+  subjectType: z.enum(APPROVAL_SUBJECT_TYPES),
+  status: z.enum(APPROVAL_STATUSES),
   requester: approvalActorSchema,
   reason: z.string(),
   policy: z.strictObject({
@@ -51,7 +51,7 @@ export const approvalsAttributesSchema = z.strictObject({
     decisionReason: z.enum(["always", "rejection", "optional"]),
   }),
   snapshot: z.union([serverSnapshot, toolSnapshot]),
-  warnings: z.array(z.enum(approvalWarnings)),
+  warnings: z.array(z.enum(APPROVAL_WARNINGS)),
   decisions: z.array(
     z.strictObject({
       approver: approvalActorSchema,

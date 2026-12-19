@@ -13,12 +13,12 @@ import { holdsObjectPermission } from "../../../services/holdsObjectPermission.t
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { credentialUnavailable } from "../../../errors/credentialUnavailable.ts";
-import type { ServerOAuthConfiguration } from "../../../interfaces/ServerOAuthConfiguration.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerOAuthConfiguration } from "../../../interfaces/IServerOAuthConfiguration.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -37,7 +37,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 function requestedOf(
   oauth: z.output<typeof serverOAuthUpdateSchema> | null,
   clientSecret: string | null,
-): ServerOAuthConfiguration {
+): IServerOAuthConfiguration {
   return {
     issuer: oauth?.issuer ?? null,
     client:
@@ -62,7 +62,7 @@ function requestedOf(
  * caller's tenant, bound to the tenant, issuer and client id.
  */
 async function storedClientSecretOf(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly issuer: string; readonly clientId: string; readonly clientSecret: string },
 ): Promise<IResult<string, RequestError>> {
   const tenantId = context.caller.tenantId;
@@ -73,7 +73,7 @@ async function storedClientSecretOf(
 }
 
 /** Whether a row holds this configuration already, so nothing is written. */
-function holds(row: ServerRow, requested: ServerOAuthConfiguration): boolean {
+function holds(row: IServerRow, requested: IServerOAuthConfiguration): boolean {
   return JSON.stringify(serverOAuthConfigurationOf(row)) === JSON.stringify(requested);
 }
 
@@ -92,9 +92,9 @@ function holds(row: ServerRow, requested: ServerOAuthConfiguration): boolean {
  * made with another client stop being used.
  */
 export async function updateServerOAuthConfiguration(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
-    readonly current: ServerRow;
+    readonly current: IServerRow;
     readonly ifMatch: string;
     readonly oauth: z.output<typeof serverOAuthUpdateSchema> | null;
   },

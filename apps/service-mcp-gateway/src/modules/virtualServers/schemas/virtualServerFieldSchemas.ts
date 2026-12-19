@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
-import { maxVirtualServerTools } from "../constants/maxVirtualServerTools.ts";
+import { MAX_VIRTUAL_SERVER_TOOLS } from "../constants/MAX_VIRTUAL_SERVER_TOOLS.ts";
 
 /** A tool id, a UUIDv7. */
 const toolIdSchema = z.uuidv7("Must be a tool id.");
@@ -25,7 +25,7 @@ export const virtualServerFieldSchemas = {
   /** The selected tools, each once; the list replaces the stored one. */
   tools: z
     .array(z.strictObject({ toolId: toolIdSchema }))
-    .max(maxVirtualServerTools)
+    .max(MAX_VIRTUAL_SERVER_TOOLS)
     .superRefine((tools, context) => {
       const seen = new Set<string>();
       for (const [index, tool] of tools.entries()) {

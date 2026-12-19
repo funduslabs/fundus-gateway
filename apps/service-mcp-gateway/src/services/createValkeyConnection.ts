@@ -1,6 +1,6 @@
 import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
 import { Valkey } from "iovalkey";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
 
 /**
@@ -10,7 +10,7 @@ import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
  * cannot parse fails without repeating it.
  */
 export function createValkeyConnection(
-  config: Pick<GatewayConfig, "valkey">,
+  config: Pick<IGatewayConfig, "valkey">,
 ): IResult<Valkey, IError<"invalid_config">> {
   const created = attemptSync(() => {
     return new Valkey(config.valkey.url, { enableOfflineQueue: false, maxRetriesPerRequest: 1 });

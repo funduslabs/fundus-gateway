@@ -1,8 +1,8 @@
-import type { CallDecision } from "../../../interfaces/CallDecision.ts";
-import type { CallEnding } from "../../../interfaces/CallEnding.ts";
+import type { ICallDecision } from "../../../interfaces/ICallDecision.ts";
+import type { ICallEnding } from "../../../interfaces/ICallEnding.ts";
 import { finishCallRecord } from "../../../services/finishCallRecord.ts";
-import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { IOpenCallRecord } from "../../../interfaces/IOpenCallRecord.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /**
@@ -13,10 +13,10 @@ import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
  * is left `in_flight` for the sweeper.
  */
 export async function finishToolCall(
-  context: McpRequestContext,
-  record: OpenCallRecord,
-  ending: CallEnding,
-  decision: CallDecision = record.decision,
+  context: IMcpRequestContext,
+  record: IOpenCallRecord,
+  ending: ICallEnding,
+  decision: ICallDecision = record.decision,
 ): Promise<boolean> {
   const finished = await finishCallRecord(context, { record, decision, ending });
   if (finished.isOk) return true;

@@ -1,5 +1,5 @@
 import { and, eq, lt, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts";
 
 /**
@@ -7,7 +7,7 @@ import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts"
  * once, and forgets the tenant's authorizations that expired unused.
  */
 export async function insertAuthorization(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly id: string;
     readonly stateId: string;

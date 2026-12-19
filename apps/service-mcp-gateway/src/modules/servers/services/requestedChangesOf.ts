@@ -1,25 +1,25 @@
-import type { ServerChanges } from "../../../interfaces/ServerChanges.ts";
-import type { ServerOwner } from "../../../interfaces/ServerOwner.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerChanges } from "../../../interfaces/IServerChanges.ts";
+import type { IServerOwner } from "../../../interfaces/IServerOwner.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /**
  * The attributes of an update that differ from the server as it is, and
  * their names for `mcp-gateway.server.updated` (`changedFields`).
  */
 export function requestedChangesOf(
-  current: ServerRow,
+  current: IServerRow,
   attributes: {
     readonly name?: string | undefined;
     readonly description?: string | undefined;
     readonly url?: string | undefined;
-    readonly owner?: ServerOwner | undefined;
+    readonly owner?: IServerOwner | undefined;
   },
-): { readonly changes: ServerChanges; readonly changedFields: readonly string[] } {
+): { readonly changes: IServerChanges; readonly changedFields: readonly string[] } {
   const changes: {
     name?: string;
     description?: string;
     url?: string;
-    owner?: ServerOwner;
+    owner?: IServerOwner;
   } = {};
   if (attributes.name !== undefined && attributes.name !== current.name) changes.name = attributes.name;
   if (attributes.description !== undefined && attributes.description !== current.description) {

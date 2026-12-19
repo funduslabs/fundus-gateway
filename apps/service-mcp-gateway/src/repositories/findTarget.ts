@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
-import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IConnectionServer } from "../interfaces/IConnectionServer.ts";
+import type { IConnectionTarget } from "../interfaces/IConnectionTarget.ts";
 import { connectionTargetOf } from "../services/connectionTargetOf.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
 
@@ -11,9 +11,9 @@ import { connectionsTarget } from "../tables/connectionsTarget.ts";
  * `undefined` when there is none or it is stale.
  */
 export async function findTarget(
-  transaction: TenantTransaction,
-  server: ConnectionServer,
-): Promise<ConnectionTarget | undefined> {
+  transaction: ITenantTransaction,
+  server: IConnectionServer,
+): Promise<IConnectionTarget | undefined> {
   const [row] = await transaction.database
     .select()
     .from(connectionsTarget)

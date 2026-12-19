@@ -1,5 +1,5 @@
 import { attempt } from "@fundusstack/core";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /**
@@ -8,7 +8,7 @@ import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
  * cannot be applied now stays with the outbox dispatcher, which retries.
  */
 export async function applyQueuedRelationships(
-  context: Pick<ApplicationContext, "outboxDispatcher" | "logger">,
+  context: Pick<IApplicationContext, "outboxDispatcher" | "logger">,
   input: { readonly tenantId: string; readonly messageIds: readonly string[] },
 ): Promise<void> {
   if (input.messageIds.length === 0) return;

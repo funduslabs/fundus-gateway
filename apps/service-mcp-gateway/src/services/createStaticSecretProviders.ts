@@ -9,10 +9,10 @@ import {
   type SecretResolveContext,
   type SecretScheme,
 } from "@fundusstack/secrets";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 
 /** A static secret: its value and the tenants that may read it (every tenant when absent). */
-interface StaticSecret {
+interface IStaticSecret {
   readonly value: string;
   readonly tenantIds: readonly string[] | undefined;
 }
@@ -24,8 +24,8 @@ interface StaticSecret {
  * are the same `secret_not_found`, so a tenant learns nothing about
  * another tenant's entries.
  */
-export function createStaticSecretProviders(config: GatewayConfig): AnySecretProvider[] {
-  const secrets = new Map<string, StaticSecret>();
+export function createStaticSecretProviders(config: IGatewayConfig): AnySecretProvider[] {
+  const secrets = new Map<string, IStaticSecret>();
   const schemes = new Set<SecretScheme>();
   for (const entry of config.secrets.static) {
     const parsed = parseSecretReference(entry.reference);

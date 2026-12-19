@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { lifecycleDelivery } from "../tables/lifecycleDelivery.ts";
 
 /**
@@ -8,7 +8,10 @@ import { lifecycleDelivery } from "../tables/lifecycleDelivery.ts";
  * transaction-scoped advisory lock makes the second wait until the first
  * committed, and then see its row.
  */
-export async function isDeliveryHandled(transaction: TenantTransaction, webhookId: string): Promise<boolean> {
+export async function isDeliveryHandled(
+  transaction: ITenantTransaction,
+  webhookId: string,
+): Promise<boolean> {
   await transaction.database.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`fundus-lifecycle:${transaction.tenantId}:${webhookId}`}, 0))`,
   );

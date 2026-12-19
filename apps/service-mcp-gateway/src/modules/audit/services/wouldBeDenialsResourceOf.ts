@@ -1,9 +1,9 @@
 import type { z } from "zod";
-import type { WouldBeDenialGroup } from "../interfaces/WouldBeDenialGroup.ts";
+import type { IWouldBeDenialGroup } from "../interfaces/IWouldBeDenialGroup.ts";
 import type { wouldBeDenialsSchema } from "../schemas/wouldBeDenialsSchema.ts";
 
 /** Turns a group of would-be denials into its `would-be-denials` resource, identified by its tool or server. */
-export function wouldBeDenialsResourceOf(group: WouldBeDenialGroup): z.infer<typeof wouldBeDenialsSchema> {
+export function wouldBeDenialsResourceOf(group: IWouldBeDenialGroup): z.infer<typeof wouldBeDenialsSchema> {
   return {
     type: "would-be-denials",
     id: group.toolId ?? group.serverId,

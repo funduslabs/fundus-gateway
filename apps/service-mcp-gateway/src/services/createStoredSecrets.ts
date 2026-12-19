@@ -6,13 +6,13 @@ import {
   encryptSecret,
   type DataKeys,
 } from "@fundusstack/secrets";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 import { withDataKeyRewrapTransaction } from "../repositories/withDataKeyRewrapTransaction.ts";
 import { createDataKeyStore } from "../repositories/createDataKeyStore.ts";
-import type { StoredSecretInput } from "../interfaces/StoredSecretInput.ts";
-import type { StoredSecrets } from "../interfaces/StoredSecrets.ts";
+import type { IStoredSecretArgs } from "../interfaces/IStoredSecretArgs.ts";
+import type { IStoredSecrets } from "../interfaces/IStoredSecrets.ts";
 import { secretsDataKey } from "../tables/secretsDataKey.ts";
 
 /**
@@ -24,9 +24,9 @@ import { secretsDataKey } from "../tables/secretsDataKey.ts";
  * returns its failure with the code `@fundusstack/secrets` gave it.
  */
 export function createStoredSecrets(
-  config: GatewayConfig,
-  context: DatabaseContext,
-): IResult<StoredSecrets, IError> {
+  config: IGatewayConfig,
+  context: IDatabaseContext,
+): IResult<IStoredSecrets, IError> {
   const keyManagement = createKeyManagement(config.keyManagement);
   if (!keyManagement.isOk) return keyManagement;
   const dataKeys: DataKeys = createDataKeys({
@@ -75,6 +75,6 @@ export function createStoredSecrets(
 }
 
 /** What a stored secret is bound to: the row's entries and its tenant, which a row cannot override. */
-function associatedDataOf(input: StoredSecretInput): Readonly<Record<string, string>> {
+function associatedDataOf(input: IStoredSecretArgs): Readonly<Record<string, string>> {
   return { ...input.associatedData, tenantId: input.tenantId };
 }

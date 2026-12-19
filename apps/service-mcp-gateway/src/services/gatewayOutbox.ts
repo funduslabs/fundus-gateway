@@ -11,7 +11,7 @@ import {
 } from "@fundusstack/mcp-gateway-contracts";
 import { eventAudienceOf } from "./eventAudienceOf.ts";
 import type { RelationshipFilter, RelationshipUpdate } from "@fundusstack/platform-sdk";
-import { platformTargetName } from "../constants/platformTargetName.ts";
+import { PLATFORM_TARGET_NAME } from "../constants/PLATFORM_TARGET_NAME.ts";
 import { rejectedValueOf } from "./rejectedValueOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
@@ -19,7 +19,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 const outbox = rejectedValueOf(
   defineOutbox<RelationshipUpdate, RelationshipFilter>({
     table: "mcp_gateway.outbox_message",
-    eventTargets: [platformTargetName],
+    eventTargets: [PLATFORM_TARGET_NAME],
   }),
 );
 
