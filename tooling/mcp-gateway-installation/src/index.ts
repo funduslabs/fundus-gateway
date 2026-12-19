@@ -20,3 +20,4 @@ export type { IConnectedClient } from "./interfaces/IConnectedClient.ts";
 export type { IHttpRequest } from "./interfaces/IHttpRequest.ts";
 export type { IHttpResponse } from "./interfaces/IHttpResponse.ts";
 export type { IInstallationError } from "./interfaces/IInstallationError.ts";
+export type { ISendMcpRequestArgs } from "./interfaces/ISendMcpRequestArgs.ts";
