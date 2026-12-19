@@ -1,0 +1,24 @@
+import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
+import { gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+
+test("a person revokes one of their connections after a confirmation", async ({ page }) => {
+  const requests = gatewayRequests(page);
+  await openStory(page, "routes-connections--connections");
+
+  const table = page.getByRole("table", { name: "My connections" });
+  const jira = table.getByRole("row").filter({ hasText: "Jira" });
+  await expect(jira.getByText("Active")).toBeVisible();
+  const confluence = table.getByRole("row").filter({ hasText: "Confluence" });
+  await expect(confluence.getByRole("button", { name: "Connect again" })).toBeVisible();
+  await expect(confluence.getByText("Not used yet")).toBeVisible();
+
+  await jira.getByRole("button", { name: "Revoke" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText("Revoke your connection to Jira?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Revoke connection" }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(table.getByText("Jira")).toHaveCount(0);
+  expect(await toastsOf(page)).toEqual([{ title: "Connection to Jira revoked", tone: "success" }]);
+  expect(requests.some((request) => request.method() === "DELETE")).toBe(true);
+});

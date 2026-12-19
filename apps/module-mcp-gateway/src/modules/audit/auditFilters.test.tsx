@@ -1,9 +1,9 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { gatewayFixtures } from "../../constants/gatewayFixtures.ts";
-import { fakeGateway } from "../../services/fakeGateway.ts";
-import { fixtureId } from "../../services/fixtureId.ts";
+import { gatewayFixtures } from "../../../test/fixtures/constants/gatewayFixtures.ts";
+import { fakeGateway } from "../../../test/fixtures/services/fakeGateway.ts";
+import { fixtureId } from "../../../test/fixtures/services/fixtureId.ts";
 import { openConsole } from "../../services/openConsole.tsx";
 import { auditAnalyst } from "./constants/auditAnalyst.ts";
 import { auditRows } from "./services/auditRows.ts";

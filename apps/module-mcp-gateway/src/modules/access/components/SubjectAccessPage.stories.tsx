@@ -1,8 +1,8 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
-import { fixtureId } from "../../../services/fixtureId.ts";
-import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
+import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
+import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
 import { SubjectAccessPage } from "./SubjectAccessPage.tsx";
 
 /** A security lead who may grant, stop and read the directory's names. */

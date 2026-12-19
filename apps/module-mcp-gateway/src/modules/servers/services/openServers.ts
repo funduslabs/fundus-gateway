@@ -1,5 +1,5 @@
-import type { FakeGateway } from "../../../interfaces/FakeGateway.ts";
-import { fakeGateway } from "../../../services/fakeGateway.ts";
+import type { FakeGateway } from "../../../../test/fixtures/interfaces/FakeGateway.ts";
+import { fakeGateway } from "../../../../test/fixtures/services/fakeGateway.ts";
 import { openConsole } from "../../../services/openConsole.tsx";
 import { managingApprover } from "../constants/managingApprover.ts";
 

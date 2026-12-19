@@ -9,7 +9,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { act, render } from "@testing-library/react";
 import module from "../module.ts";
-import { gatewayFetch } from "./gatewayFetch.ts";
+import { gatewayFetch } from "../../test/fixtures/services/gatewayFetch.ts";
 
 /**
  * Registers the module configuration in a test platform with the host's

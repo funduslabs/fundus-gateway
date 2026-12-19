@@ -1,7 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { fakeGateway } from "../../services/fakeGateway.ts";
+import { fakeGateway } from "../../../test/fixtures/services/fakeGateway.ts";
 import { openConsole } from "../../services/openConsole.tsx";
 import { securityPermissions as security } from "./constants/securityPermissions.ts";
 import { cardOf as card } from "./services/cardOf.ts";

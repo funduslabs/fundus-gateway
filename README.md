@@ -168,7 +168,7 @@ reads.
 mise install      # the command-line tools of mise.toml
 pnpm install
 pnpm check:push   # every check that needs no service tests (pre-push hook)
-pnpm check        # check:push, then the Cucumber features of the service
+pnpm check        # check:push, then the Cucumber features of the service and the module tests of the console
 pnpm check:commits <base> <head>   # checks every commit after the base
 pnpm scan:dependencies   # Trivy: fixable HIGH/CRITICAL findings and licences of the dependencies (CI runs it)
 ```

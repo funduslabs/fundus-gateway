@@ -33,6 +33,14 @@
       "outputs": [],
       "cache": false
     },
+    "build-storybook": {
+      "dependsOn": ["^build"],
+      "outputs": ["storybook-static/**"]
+    },
+    "test:modules": {
+      "dependsOn": ["build-storybook"],
+      "outputs": []
+    },
     "test:features": {
       "dependsOn": ["^build"],
       "outputs": [],

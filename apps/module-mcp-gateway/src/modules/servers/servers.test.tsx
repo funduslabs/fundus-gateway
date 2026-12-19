@@ -1,8 +1,8 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { FakeGateway } from "../../interfaces/FakeGateway.ts";
-import { fakeGateway } from "../../services/fakeGateway.ts";
+import type { FakeGateway } from "../../../test/fixtures/interfaces/FakeGateway.ts";
+import { fakeGateway } from "../../../test/fixtures/services/fakeGateway.ts";
 import { managingApprover as approver } from "./constants/managingApprover.ts";
 import { approveInDialog } from "./services/approveInDialog.ts";
 import { openServers } from "./services/openServers.ts";

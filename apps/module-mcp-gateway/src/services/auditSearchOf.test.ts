@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { pseudonyms } from "../constants/pseudonyms.ts";
+import { pseudonyms } from "../../test/fixtures/constants/pseudonyms.ts";
 import { auditFilterOf } from "./auditFilterOf.ts";
 import { auditSearchOf } from "./auditSearchOf.ts";
-import { fixtureId } from "./fixtureId.ts";
+import { fixtureId } from "../../test/fixtures/services/fixtureId.ts";
 import { searchParamsOf } from "./searchParamsOf.ts";
 
 const now = Date.parse("2026-12-03T12:00:00.000Z");

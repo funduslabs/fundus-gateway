@@ -1,8 +1,8 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { gatewayFixturesWithoutVirtualServers } from "../../../constants/gatewayFixturesWithoutVirtualServers.ts";
-import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
-import { unavailableGatewayHandlers } from "../../../services/unavailableGatewayHandlers.ts";
+import { gatewayFixturesWithoutVirtualServers } from "../../../../test/fixtures/constants/gatewayFixturesWithoutVirtualServers.ts";
+import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
+import { unavailableGatewayHandlers } from "../../../../test/fixtures/services/unavailableGatewayHandlers.ts";
 import { VirtualServersPage } from "./VirtualServersPage.tsx";
 
 const meta = {

@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeGateway } from "../../services/fakeGateway.ts";
-import { fixtureId } from "../../services/fixtureId.ts";
-import { gatewayFixtures } from "../../constants/gatewayFixtures.ts";
+import { fakeGateway } from "../../../test/fixtures/services/fakeGateway.ts";
+import { fixtureId } from "../../../test/fixtures/services/fixtureId.ts";
+import { gatewayFixtures } from "../../../test/fixtures/constants/gatewayFixtures.ts";
 import { openConsole } from "../../services/openConsole.tsx";
 
 /** What the console wrote to the clipboard. */

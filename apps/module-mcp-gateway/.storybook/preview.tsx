@@ -1,9 +1,9 @@
 // oxlint-disable-next-line import/no-unassigned-import -- the host's design system styles, for stories only
 import "@fundusstack/ui/styles.css";
-import { mockApiLoader } from "@fundusstack/storybook";
+import { mockApiLoader } from "@fundusstack/module-sdk/testing";
 import type { Preview } from "@storybook/react-vite";
-import type { IConsoleTestProviderProps as ConsoleTestProviderProps } from "../src/interfaces/IConsoleTestProviderProps.ts";
-import { ConsoleTestProvider } from "../src/providers/ConsoleTestProvider.tsx";
+import type { IConsoleTestProviderProps as ConsoleTestProviderProps } from "../test/fixtures/interfaces/IConsoleTestProviderProps.ts";
+import { ConsoleTestProvider } from "../test/fixtures/providers/ConsoleTestProvider.tsx";
 
 /**
  * Every story answers its API requests with MSW's handlers of

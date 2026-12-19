@@ -3,11 +3,11 @@ import { TestPlatformProvider } from "@fundusstack/module-sdk/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { ConsoleI18nProvider } from "./ConsoleI18nProvider.tsx";
-import { createConsoleTranslations } from "../services/createConsoleTranslations.ts";
-import { RoutePending } from "../components/RoutePending.tsx";
+import { ConsoleI18nProvider } from "../../../src/providers/ConsoleI18nProvider.tsx";
+import { createConsoleTranslations } from "../../../src/services/createConsoleTranslations.ts";
+import { RoutePending } from "../../../src/components/RoutePending.tsx";
 import type { IConsoleTestProviderProps } from "../interfaces/IConsoleTestProviderProps.ts";
-import en from "../locales/en/translation.json";
+import en from "../../../src/locales/en/translation.json";
 import { storyRootRoute } from "../routes/storyRootRoute.tsx";
 
 /** The children of the provider, which the router's only route renders. */
@@ -38,7 +38,7 @@ export function ConsoleTestProvider({
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   const [translations] = useState(() =>
     createConsoleTranslations(en, () =>
-      import("../locales/de/translation.json").then((file) => file.default),
+      import("../../../src/locales/de/translation.json").then((file) => file.default),
     ),
   );
   const [router] = useState(() =>
