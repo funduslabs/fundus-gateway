@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { approvalReasonSchema } from "../../approvals/index.ts";
+import { approvalReasonSchema } from "../../approvals/schemas/approvalReasonSchema.ts";
 
 /**
  * zod twin of `ReidentificationDecisionDocument`: the body of

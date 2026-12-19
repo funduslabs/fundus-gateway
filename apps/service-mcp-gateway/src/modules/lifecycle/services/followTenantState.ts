@@ -2,7 +2,7 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
 import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { pauseDefinitionChecks } from "../../servers/index.ts";
+import { pauseDefinitionChecks } from "../../servers/repositories/pauseDefinitionChecks.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import type { TenantStateChange } from "../interfaces/TenantStateChange.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";

@@ -1,12 +1,11 @@
 import { jsonApiMediaType, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import {
-  authenticatedOperation,
-  idempotency,
-  operationResponses,
-} from "../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../http/middlewares/authenticatedOperation.ts";
+import { idempotency } from "../../../../http/middlewares/idempotency.ts";
+import { operationResponses } from "../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../http/readRequestContext.ts";
-import { gatewaysDocumentSchema, createGateway } from "../../../../modules/gateway/index.ts";
+import { gatewaysDocumentSchema } from "../../../../modules/gateway/schemas/gatewaysDocumentSchema.ts";
+import { createGateway } from "../../../../modules/gateway/services/createGateway.ts";
 
 defineRouteMeta({
   openAPI: {

@@ -5,14 +5,13 @@ import {
   toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import {
-  decideReidentification,
-  reidentificationDecisionDocumentSchema,
-  reidentificationPathSchema,
-  reidentificationsDocumentSchema,
-} from "../../../../../../modules/reidentifications/index.ts";
+import { decideReidentification } from "../../../../../../modules/reidentifications/services/decideReidentification.ts";
+import { reidentificationDecisionDocumentSchema } from "../../../../../../modules/reidentifications/schemas/reidentificationDecisionDocumentSchema.ts";
+import { reidentificationPathSchema } from "../../../../../../modules/reidentifications/schemas/reidentificationPathSchema.ts";
+import { reidentificationsDocumentSchema } from "../../../../../../modules/reidentifications/schemas/reidentificationsDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {

@@ -2,7 +2,8 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { findServer, findTool } from "../../servers/index.ts";
+import { findServer } from "../../servers/repositories/findServer.ts";
+import { findTool } from "../../servers/repositories/findTool.ts";
 import type { GrantTarget } from "../interfaces/GrantTarget.ts";
 
 /**

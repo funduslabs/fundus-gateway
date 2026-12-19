@@ -10,7 +10,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { requireProvisionedGateway } from "../../gateway/index.ts";
+import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
 import { killSwitchExists } from "../killSwitchExists.ts";
 import { killSwitchEventDataOf } from "../mappers/killSwitchEventDataOf.ts";
 import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";

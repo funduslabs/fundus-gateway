@@ -1,7 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { serversDefinitionCheck, serversServer, serversTool } from "../../servers/index.ts";
-import { virtualServersTool } from "../../virtual_servers/index.ts";
+import { serversDefinitionCheck } from "../../servers/tables/serversDefinitionCheck.ts";
+import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversTool } from "../../servers/tables/serversTool.ts";
+import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 
 /**

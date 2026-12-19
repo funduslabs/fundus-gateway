@@ -7,12 +7,10 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import {
-  type ApprovalDecisionInput,
-  approvalResourceOf,
-  decideApproval,
-  findApproval,
-} from "../../approvals/index.ts";
+import type { ApprovalDecisionInput } from "../../approvals/interfaces/ApprovalDecisionInput.ts";
+import { approvalResourceOf } from "../../approvals/mappers/approvalResourceOf.ts";
+import { decideApproval } from "../../approvals/services/decideApproval.ts";
+import { findApproval } from "../../approvals/repositories/findApproval.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { pinTools } from "../repositories/pinTools.ts";

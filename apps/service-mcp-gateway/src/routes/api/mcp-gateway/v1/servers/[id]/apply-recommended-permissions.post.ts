@@ -6,21 +6,17 @@ import {
   toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import {
-  authenticatedOperation,
-  exactIfMatch,
-  idempotency,
-  operationResponses,
-} from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { exactIfMatch } from "../../../../../../http/middlewares/exactIfMatch.ts";
+import { idempotency } from "../../../../../../http/middlewares/idempotency.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import { recordToolGrants } from "../../../../../../modules/permissions/index.ts";
-import {
-  applyRecommendedPermissions,
-  ifMatchHeadersSchema,
-  recommendedPermissionApplicationsDocumentSchema,
-  serverPathSchema,
-  serversDocumentSchema,
-} from "../../../../../../modules/servers/index.ts";
+import { recordToolGrants } from "../../../../../../modules/permissions/services/recordToolGrants.ts";
+import { applyRecommendedPermissions } from "../../../../../../modules/servers/services/applyRecommendedPermissions.ts";
+import { ifMatchHeadersSchema } from "../../../../../../modules/servers/schemas/ifMatchHeadersSchema.ts";
+import { recommendedPermissionApplicationsDocumentSchema } from "../../../../../../modules/servers/schemas/recommendedPermissionApplicationsDocumentSchema.ts";
+import { serverPathSchema } from "../../../../../../modules/servers/schemas/serverPathSchema.ts";
+import { serversDocumentSchema } from "../../../../../../modules/servers/schemas/serversDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {

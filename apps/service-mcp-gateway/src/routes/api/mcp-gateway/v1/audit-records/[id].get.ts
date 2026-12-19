@@ -1,12 +1,11 @@
 import { jsonApiMediaType, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import {
-  auditRecordPathSchema,
-  auditRecordsDocumentSchema,
-  getAuditRecord,
-} from "../../../../../modules/audit/index.ts";
+import { auditRecordPathSchema } from "../../../../../modules/audit/schemas/auditRecordPathSchema.ts";
+import { auditRecordsDocumentSchema } from "../../../../../modules/audit/schemas/auditRecordsDocumentSchema.ts";
+import { getAuditRecord } from "../../../../../modules/audit/services/getAuditRecord.ts";
 
 defineRouteMeta({
   openAPI: {

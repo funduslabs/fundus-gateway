@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
 import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { PersonalCredentialHeadersOf } from "../../servers/index.ts";
+import type { PersonalCredentialHeadersOf } from "../../servers/interfaces/PersonalCredentialHeadersOf.ts";
 import { personalCredentialOf } from "./personalCredentialOf.ts";
 
 /**

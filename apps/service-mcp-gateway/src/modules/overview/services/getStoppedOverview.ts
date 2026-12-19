@@ -5,13 +5,13 @@ import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import {
-  canReadKillSwitches,
-  countKillSwitchesInEffect,
-  findKillSwitchesInEffect,
-  killSwitchStatusOf,
-} from "../../kill_switches/index.ts";
-import { canReadServers, findBlockedServers, findServerNames, findToolNames } from "../../servers/index.ts";
+import { canReadKillSwitches } from "../../killSwitches/services/canReadKillSwitches.ts";
+import { countKillSwitchesInEffect } from "../../killSwitches/repositories/countKillSwitchesInEffect.ts";
+import { findKillSwitchesInEffect } from "../../killSwitches/repositories/findKillSwitchesInEffect.ts";
+import { killSwitchStatusOf } from "../../killSwitches/mappers/killSwitchStatusOf.ts";
+import { canReadServers } from "../../servers/services/canReadServers.ts";
+import { findBlockedServers } from "../../servers/repositories/findBlockedServers.ts";
+import { findServerNames, findToolNames } from "../../servers/repositories/findNames.ts";
 import { overviewTopCount } from "../overviewConstants.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
 import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";

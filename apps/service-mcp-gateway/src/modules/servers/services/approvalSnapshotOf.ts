@@ -1,4 +1,4 @@
-import type { ServerApprovalSnapshot } from "../../approvals/index.ts";
+import type { ServerApprovalSnapshot } from "../../approvals/interfaces/ApprovalSnapshot.ts";
 import type { NewTool } from "../interfaces/NewTool.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import type { ToolRow } from "../interfaces/ToolRow.ts";

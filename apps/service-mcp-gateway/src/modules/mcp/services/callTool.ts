@@ -3,13 +3,11 @@ import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import {
-  type CallDecision,
-  type CallEnding,
-  finishCallRecord,
-  type OpenCallRecord,
-  openCallRecord,
-} from "../../audit/index.ts";
+import type { CallDecision } from "../../audit/interfaces/CallDecision.ts";
+import type { CallEnding } from "../../audit/interfaces/CallEnding.ts";
+import { finishCallRecord } from "../../audit/services/finishCallRecord.ts";
+import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
+import { openCallRecord } from "../../audit/services/openCallRecord.ts";
 import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
 import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";

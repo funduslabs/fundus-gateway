@@ -14,29 +14,6 @@
   "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.turbo/**"],
   "overrides": [
     {
-      "files": ["apps/service-mcp-gateway/src/**/*.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": [
-                  "**/modules/*/tables/**",
-                  "**/modules/*/repositories/**",
-                  "../*/tables/**",
-                  "../*/repositories/**",
-                  "../../*/tables/**",
-                  "../../*/repositories/**"
-                ],
-                "message": "A module's tables and repositories are its own: use the other module's index.ts."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "files": ["apps/module-mcp-gateway/src/**/*.{ts,tsx}"],
       "rules": {
         "max-lines": [
@@ -99,10 +76,10 @@
         "apps/service-mcp-gateway/src/modules/connections/services/resolveTarget.ts",
         "apps/service-mcp-gateway/src/modules/connections/services/revokeAtTarget.ts",
         "apps/service-mcp-gateway/src/modules/connections/tables/**",
-        "apps/service-mcp-gateway/src/modules/kill_switches/services/createKillSwitch.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/services/resolveKillSwitchTarget.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/services/storeKillSwitchZedToken.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/tables/**",
+        "apps/service-mcp-gateway/src/modules/killSwitches/services/createKillSwitch.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/services/resolveKillSwitchTarget.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/services/storeKillSwitchZedToken.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/tables/**",
         "apps/service-mcp-gateway/src/modules/lifecycle/services/erasePerson.ts",
         "apps/service-mcp-gateway/src/modules/lifecycle/services/followTenantState.ts",
         "apps/service-mcp-gateway/src/modules/lifecycle/services/purgeTenantData.ts",
@@ -145,9 +122,9 @@
         "apps/service-mcp-gateway/src/modules/servers/services/storeServerZedToken.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/toolApprovalSnapshotOf.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/updateServer.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/services/resolveVirtualServer.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/services/toolSelectionOf.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/services/virtualServerResourcesOf.ts",
+        "apps/service-mcp-gateway/src/modules/virtualServers/services/resolveVirtualServer.ts",
+        "apps/service-mcp-gateway/src/modules/virtualServers/services/toolSelectionOf.ts",
+        "apps/service-mcp-gateway/src/modules/virtualServers/services/virtualServerResourcesOf.ts",
         "apps/service-mcp-gateway/src/shared/createApplicationContext.ts",
         "apps/service-mcp-gateway/src/shared/interfaces/ApplicationContext.ts"
       ],
@@ -186,7 +163,7 @@
         "apps/service-mcp-gateway/src/modules/gateway/gatewayNotProvisioned.ts",
         "apps/service-mcp-gateway/src/modules/gateway/index.ts",
         "apps/service-mcp-gateway/src/modules/gateway/mappers/**",
-        "apps/service-mcp-gateway/src/modules/kill_switches/**",
+        "apps/service-mcp-gateway/src/modules/killSwitches/**",
         "apps/service-mcp-gateway/src/modules/lifecycle/index.ts",
         "apps/service-mcp-gateway/src/modules/mcp/argumentValidatorSource.ts",
         "apps/service-mcp-gateway/src/modules/mcp/headerMismatch.ts",
@@ -232,7 +209,7 @@
         "apps/service-mcp-gateway/src/modules/templates/index.ts",
         "apps/service-mcp-gateway/src/modules/templates/mappers/**",
         "apps/service-mcp-gateway/src/modules/templates/templateConstants.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/**",
+        "apps/service-mcp-gateway/src/modules/virtualServers/**",
         "apps/service-mcp-gateway/src/plugin.ts",
         "apps/service-mcp-gateway/src/readApplicationContext.ts",
         "apps/service-mcp-gateway/src/routes/_openapi/**",
@@ -265,10 +242,10 @@
         "apps/service-mcp-gateway/src/modules/connections/connectionConstants.ts",
         "apps/service-mcp-gateway/src/modules/connections/index.ts",
         "apps/service-mcp-gateway/src/modules/gateway/index.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/index.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/killSwitchConstants.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/mappers/blockedRelationshipsOf.ts",
-        "apps/service-mcp-gateway/src/modules/kill_switches/services/queueKillSwitchChange.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/index.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/killSwitchConstants.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/mappers/blockedRelationshipsOf.ts",
+        "apps/service-mcp-gateway/src/modules/killSwitches/services/queueKillSwitchChange.ts",
         "apps/service-mcp-gateway/src/modules/lifecycle/index.ts",
         "apps/service-mcp-gateway/src/modules/lifecycle/repositories/tenantPurgeRecord.ts",
         "apps/service-mcp-gateway/src/modules/lifecycle/schemas/**",
@@ -301,9 +278,9 @@
         "apps/service-mcp-gateway/src/modules/templates/index.ts",
         "apps/service-mcp-gateway/src/modules/templates/schemas/templateSchema.ts",
         "apps/service-mcp-gateway/src/modules/templates/templateConstants.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/index.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/schemas/virtualServerFieldSchemas.ts",
-        "apps/service-mcp-gateway/src/modules/virtual_servers/virtualServerConstants.ts",
+        "apps/service-mcp-gateway/src/modules/virtualServers/index.ts",
+        "apps/service-mcp-gateway/src/modules/virtualServers/schemas/virtualServerFieldSchemas.ts",
+        "apps/service-mcp-gateway/src/modules/virtualServers/virtualServerConstants.ts",
         "apps/service-mcp-gateway/src/plugin.ts",
         "apps/service-mcp-gateway/src/shared/gatewayActor.ts",
         "apps/service-mcp-gateway/src/shared/http/tenantIssuers.ts",

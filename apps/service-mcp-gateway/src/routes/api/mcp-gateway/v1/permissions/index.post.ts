@@ -1,16 +1,12 @@
 import { jsonApiMediaType, readValidatedRequestBody, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import {
-  authenticatedOperation,
-  idempotency,
-  operationResponses,
-} from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { idempotency } from "../../../../../http/middlewares/idempotency.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import {
-  createPermission,
-  permissionsCreateDocumentSchema,
-  permissionsDocumentSchema,
-} from "../../../../../modules/permissions/index.ts";
+import { createPermission } from "../../../../../modules/permissions/services/createPermission.ts";
+import { permissionsCreateDocumentSchema } from "../../../../../modules/permissions/schemas/permissionsCreateDocumentSchema.ts";
+import { permissionsDocumentSchema } from "../../../../../modules/permissions/schemas/permissionsDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {

@@ -9,10 +9,11 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { decideApproval, openApproval } from "../../approvals/index.ts";
-import { requireProvisionedGateway } from "../../gateway/index.ts";
-import type { TemplateRegistration } from "../../templates/index.ts";
-import { resolveTemplateRegistration } from "../../templates/index.ts";
+import { decideApproval } from "../../approvals/services/decideApproval.ts";
+import { openApproval } from "../../approvals/services/openApproval.ts";
+import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
+import type { TemplateRegistration } from "../../templates/interfaces/TemplateRegistration.ts";
+import { resolveTemplateRegistration } from "../../templates/services/resolveTemplateRegistration.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { insertDefinitionCheck } from "../repositories/insertDefinitionCheck.ts";
 import { insertServer } from "../repositories/insertServer.ts";

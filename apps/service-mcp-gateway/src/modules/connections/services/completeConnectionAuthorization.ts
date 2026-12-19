@@ -8,7 +8,9 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
 import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
-import { discoverConnectedServer, findServer, type ServerRow } from "../../servers/index.ts";
+import { discoverConnectedServer } from "../../servers/services/discoverConnectedServer.ts";
+import { findServer } from "../../servers/repositories/findServer.ts";
+import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import { connectionsPagePath } from "../connectionConstants.ts";
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";

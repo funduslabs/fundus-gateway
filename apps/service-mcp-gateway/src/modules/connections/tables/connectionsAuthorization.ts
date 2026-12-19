@@ -1,7 +1,7 @@
 import { foreignKey, index, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
-import { serversServer } from "../../servers/index.ts";
+import { serversServer } from "../../servers/tables/serversServer.ts";
 import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
 
 /**

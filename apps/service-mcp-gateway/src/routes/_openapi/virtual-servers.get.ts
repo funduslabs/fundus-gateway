@@ -1,8 +1,8 @@
 import { defineHandler, defineRouteMeta } from "nitro";
 import { answerNotFound } from "../../http/answerNotFound.ts";
 
-// The OpenAPI components only the operations of the module `virtual_servers`
-// use (see `components.get.ts`); zod twins in `src/modules/virtual_servers/schemas/`.
+// The OpenAPI components only the operations of the module `virtualServers`
+// use (see `components.get.ts`); zod twins in `src/modules/virtualServers/schemas/`.
 defineRouteMeta({
   openAPI: {
     tags: ["internal"],

@@ -6,15 +6,14 @@ import {
   toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import {
-  ifMatchHeadersSchema,
-  serverCredentialsDocumentSchema,
-  serverCredentialsUpdateDocumentSchema,
-  serverPathSchema,
-  updateServerCredentials,
-} from "../../../../../../modules/servers/index.ts";
+import { ifMatchHeadersSchema } from "../../../../../../modules/servers/schemas/ifMatchHeadersSchema.ts";
+import { serverCredentialsDocumentSchema } from "../../../../../../modules/servers/schemas/serverCredentialsDocumentSchema.ts";
+import { serverCredentialsUpdateDocumentSchema } from "../../../../../../modules/servers/schemas/serverCredentialsUpdateDocumentSchema.ts";
+import { serverPathSchema } from "../../../../../../modules/servers/schemas/serverPathSchema.ts";
+import { updateServerCredentials } from "../../../../../../modules/servers/services/updateServerCredentials.ts";
 
 defineRouteMeta({
   openAPI: {

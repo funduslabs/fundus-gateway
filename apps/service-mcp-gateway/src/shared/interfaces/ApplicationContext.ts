@@ -7,7 +7,7 @@ import type { Valkey } from "iovalkey";
 import type postgres from "postgres";
 import type { OutboxDispatcher } from "@fundusstack/events-server";
 import type { GatewayConfig } from "../../config/interfaces/GatewayConfig.ts";
-import type { TemplateCatalog } from "../../modules/templates/index.ts";
+import type { TemplateCatalog } from "../../modules/templates/interfaces/TemplateCatalog.ts";
 import type { GatewayDatabase } from "../database/interfaces/GatewayDatabase.ts";
 import type { SecretSource } from "../secrets/interfaces/SecretSource.ts";
 import type { StoredSecrets } from "../secrets/interfaces/StoredSecrets.ts";

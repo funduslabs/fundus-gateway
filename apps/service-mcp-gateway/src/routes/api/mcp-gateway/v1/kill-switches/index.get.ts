@@ -1,12 +1,11 @@
 import { jsonApiMediaType, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import {
-  killSwitchesListDocumentSchema,
-  listKillSwitches,
-  listKillSwitchesQuerySchema,
-} from "../../../../../modules/kill_switches/index.ts";
+import { killSwitchesListDocumentSchema } from "../../../../../modules/killSwitches/schemas/killSwitchesListDocumentSchema.ts";
+import { listKillSwitches } from "../../../../../modules/killSwitches/services/listKillSwitches.ts";
+import { listKillSwitchesQuerySchema } from "../../../../../modules/killSwitches/schemas/listKillSwitchesQuerySchema.ts";
 
 defineRouteMeta({
   openAPI: {

@@ -136,7 +136,7 @@ src/
   errorHandler.ts
   config/                       the products.mcp-gateway section
   http/                         route middleware, request context
-  modules/<module>/             services, repositories, tables, mappers, schemas, interfaces, index.ts
+  modules/<module>/             services, repositories, tables, mappers, schemas, interfaces; imported by the defining file
   shared/                       application context, database, outbox, platform client, Valkey, start, upstream client
   zedTokenStores.ts             which module stores the ZedToken of a SpiceDB type
 migrations/                     Drizzle migrations, applied at start

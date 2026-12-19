@@ -15,7 +15,7 @@ import type { RequestContext } from "../../../shared/interfaces/RequestContext.t
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { reidentificationSortValueOf } from "../mappers/reidentificationSortValueOf.ts";
 import { reidentificationStatuses } from "../reidentificationConstants.ts";
-import { findApprovals } from "../../approvals/index.ts";
+import { findApprovals } from "../../approvals/repositories/findApprovals.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { listReidentificationRecords } from "../repositories/listReidentificationRecords.ts";
 import type { listReidentificationsQuerySchema } from "../schemas/listReidentificationsQuerySchema.ts";

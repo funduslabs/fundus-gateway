@@ -1,4 +1,4 @@
-import type { AuditedCall } from "../../audit/index.ts";
+import type { AuditedCall } from "../../audit/interfaces/AuditedCall.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 

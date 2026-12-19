@@ -1,8 +1,10 @@
 import { readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import { connectionPathSchema, deleteConnection } from "../../../../../modules/connections/index.ts";
+import { connectionPathSchema } from "../../../../../modules/connections/schemas/connectionPathSchema.ts";
+import { deleteConnection } from "../../../../../modules/connections/services/deleteConnection.ts";
 
 defineRouteMeta({
   openAPI: {

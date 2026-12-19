@@ -6,15 +6,14 @@ import {
   toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import { ifMatchHeadersSchema } from "../../../../../modules/servers/index.ts";
-import {
-  updateVirtualServer,
-  virtualServerPathSchema,
-  virtualServersDocumentSchema,
-  virtualServersUpdateDocumentSchema,
-} from "../../../../../modules/virtual_servers/index.ts";
+import { ifMatchHeadersSchema } from "../../../../../modules/servers/schemas/ifMatchHeadersSchema.ts";
+import { updateVirtualServer } from "../../../../../modules/virtualServers/services/updateVirtualServer.ts";
+import { virtualServerPathSchema } from "../../../../../modules/virtualServers/schemas/virtualServerPathSchema.ts";
+import { virtualServersDocumentSchema } from "../../../../../modules/virtualServers/schemas/virtualServersDocumentSchema.ts";
+import { virtualServersUpdateDocumentSchema } from "../../../../../modules/virtualServers/schemas/virtualServersUpdateDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {
