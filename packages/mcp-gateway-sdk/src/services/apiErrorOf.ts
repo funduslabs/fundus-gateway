@@ -16,12 +16,16 @@ export function apiErrorOf(error: unknown): ApiError | undefined {
 
 /** Whether a value has the shape of an `ApiError`. */
 function isApiError(value: unknown): value is ApiError {
-  if (typeof value !== "object" || value === null) return false;
-  const error = value as Partial<Record<keyof ApiError, unknown>>;
   return (
-    isErrorCode(error.code) &&
-    typeof error.detail === "string" &&
-    typeof error.status === "number" &&
-    Array.isArray(error.errors)
+    typeof value === "object" &&
+    value !== null &&
+    "code" in value &&
+    isErrorCode(value.code) &&
+    "detail" in value &&
+    typeof value.detail === "string" &&
+    "status" in value &&
+    typeof value.status === "number" &&
+    "errors" in value &&
+    Array.isArray(value.errors)
   );
 }

@@ -1,0 +1,27 @@
+import type { IResult } from "@fundusstack/core";
+import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type { IExportAuditRecordsArgs } from "./IExportAuditRecordsArgs.ts";
+import type { IAuditRecord } from "./IAuditRecord.ts";
+import type { IAuditRecordFilter } from "./IAuditRecordFilter.ts";
+
+/**
+ * The tenant's audit log, `/v1/audit-records`, read and exported with
+ * `mcp-gateway.read_audit`; pseudonyms stay pseudonyms. `list` and `page`
+ * take `{ filter?, sort?, pageSize? }`; sort field `startedAt`, newest
+ * first by default.
+ */
+export interface IAuditRecordsResource extends ListOperations<
+  SortedListInput<IAuditRecordFilter>,
+  IAuditRecord
+> {
+  /** `GET /v1/audit-records/{id}`: one record with the explanation of its decision. */
+  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<IAuditRecord, ApiError>>;
+  /**
+   * `GET /v1/audit-records/export`: the final records of the range as JSON
+   * lines, oldest first, as the gateway streams them; each export is an
+   * event (`mcp-gateway.audit_records.exported`).
+   */
+  readonly exportRecords: (
+    input: IExportAuditRecordsArgs,
+  ) => Promise<IResult<ReadableStream<Uint8Array>, ApiError>>;
+}

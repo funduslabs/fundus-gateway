@@ -1,27 +1,30 @@
 import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
 import { err } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { OverviewRange } from "../interfaces/OverviewRange.ts";
-import type { OverviewResource } from "../interfaces/OverviewResource.ts";
-import type {
-  DenialsOverview,
-  PendingOverview,
-  StoppedOverview,
-  UsageOverview,
-} from "../interfaces/Overviews.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";
+import type { IOverviewResource } from "../interfaces/IOverviewResource.ts";
+import type { IDenialsOverview } from "../interfaces/IDenialsOverview.ts";
+import type { IPendingOverview } from "../interfaces/IPendingOverview.ts";
+import type { IStoppedOverview } from "../interfaces/IStoppedOverview.ts";
+import type { IUsageOverview } from "../interfaces/IUsageOverview.ts";
 import { toOverview } from "./toOverview.ts";
 
 /** The query of a time range. */
-function rangeQuery(range: OverviewRange | undefined) {
+function rangeQuery(range: IOverviewRange | undefined) {
   return {
     ...(range?.from === undefined ? {} : { "filter[from]": range.from }),
     ...(range?.to === undefined ? {} : { "filter[to]": range.to }),
   };
 }
 
-/** The aggregates of the console's overview, one per question card. */
-export function createOverviewResource(api: GatewayApi): OverviewResource {
+/**
+ * The aggregates of the console's overview, one per question card.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `overview` resource of the client.
+ */
+export function createOverviewResource(api: IGatewayApi): IOverviewResource {
   return {
     denials: async (range, options) => {
       const answer = await jsonApi.answerOf(
@@ -34,7 +37,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       if (!answer.isOk) return answer;
       const { data, error, response } = answer.value;
       if (!response.ok) return err(jsonApi.toError(response, error));
-      return toOverview<DenialsOverview>(data, {
+      return toOverview<IDenialsOverview>(data, {
         operation: "GET /v1/overview/denials",
         type: "denials-overviews",
         counts: ["calls", "people", "tools", "servers"],
@@ -53,7 +56,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       if (!answer.isOk) return answer;
       const { data, error, response } = answer.value;
       if (!response.ok) return err(jsonApi.toError(response, error));
-      return toOverview<UsageOverview>(data, {
+      return toOverview<IUsageOverview>(data, {
         operation: "GET /v1/overview/usage",
         type: "usage-overviews",
         counts: ["calls", "people", "denied", "observed", "servers", "virtualServers"],
@@ -71,7 +74,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       if (!answer.isOk) return answer;
       const { data, error, response } = answer.value;
       if (!response.ok) return err(jsonApi.toError(response, error));
-      return toOverview<PendingOverview>(data, {
+      return toOverview<IPendingOverview>(data, {
         operation: "GET /v1/overview/pending",
         type: "pending-overviews",
         parts: ["approvals", "reidentifications"],
@@ -87,7 +90,7 @@ export function createOverviewResource(api: GatewayApi): OverviewResource {
       if (!answer.isOk) return answer;
       const { data, error, response } = answer.value;
       if (!response.ok) return err(jsonApi.toError(response, error));
-      return toOverview<StoppedOverview>(data, {
+      return toOverview<IStoppedOverview>(data, {
         operation: "GET /v1/overview/stopped",
         type: "stopped-overviews",
         parts: ["killSwitches", "blockedServers"],

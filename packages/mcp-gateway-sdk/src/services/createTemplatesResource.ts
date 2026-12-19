@@ -1,8 +1,8 @@
 import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
 import { collect } from "./collect.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { TemplatesResource } from "../interfaces/TemplatesResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { ITemplatesResource } from "../interfaces/ITemplatesResource.ts";
 import { toTemplate } from "./toTemplate.ts";
 
 /** The operation of the list, for errors. */
@@ -11,8 +11,13 @@ const LIST = "GET /v1/templates";
 /** The operation of one template, for errors. */
 const GET = "GET /v1/templates/{id}";
 
-/** The catalog templates of the installation (`/v1/templates`). */
-export function createTemplatesResource(api: GatewayApi): TemplatesResource {
+/**
+ * The catalog templates of the installation (`/v1/templates`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `templates` resource of the client.
+ */
+export function createTemplatesResource(api: IGatewayApi): ITemplatesResource {
   return {
     list: (options) =>
       collect(

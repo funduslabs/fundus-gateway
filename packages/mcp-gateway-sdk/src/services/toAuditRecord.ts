@@ -1,7 +1,11 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { AuditRecord } from "../interfaces/AuditRecord.ts";
+import { relatedId } from "./relatedId.ts";
+import { relationshipsOf } from "./relationshipsOf.ts";
+import type { IAuditRecord } from "../interfaces/IAuditRecord.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
 /** Decisions the client knows. */
 const DECISIONS: readonly unknown[] = ["allowed", "denied", "observed"];
@@ -19,20 +23,22 @@ const RULES: readonly unknown[] = [
   "input_refused",
 ];
 
-/** The id of a to-one relationship of `type`, `null` for empty data; `undefined` when malformed. */
-function relatedId(relationship: unknown, type: string): string | null | undefined {
-  if (typeof relationship !== "object" || relationship === null) return undefined;
-  const { data } = relationship as { data?: unknown };
-  if (data === null) return null;
-  const { type: dataType, id } = (data ?? {}) as { type?: unknown; id?: unknown };
-  return dataType === type && typeof id === "string" ? id : undefined;
-}
-
 /** Whether a value is an explanation the client can show. */
 function isExplanation(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
-  const { rule, summary } = value as { rule?: unknown; summary?: unknown };
-  return RULES.includes(rule) && typeof summary === "string";
+  return isRecord(value) && RULES.includes(value["rule"]) && typeof value["summary"] === "string";
+}
+
+/** Whether the attributes of an audit record hold the decision, the explanation, the principal and the client's label. */
+function isAuditRecord(
+  record: IResourceAttributes,
+): record is IResourceAttributes &
+  Omit<IAuditRecord, "virtualServerId" | "serverId" | "toolId" | "promptId"> {
+  return (
+    DECISIONS.includes(record.decision) &&
+    isExplanation(record.explanation) &&
+    typeof record.principal === "string" &&
+    (record.client === null || typeof record.client === "string")
+  );
 }
 
 /**
@@ -40,10 +46,14 @@ function isExplanation(value: unknown): boolean {
  * its virtual server, server, tool and prompt. The decision, the
  * explanation, the principal and the client's label are checked; anything else is a malformed
  * answer of `operation`.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @returns The audit record, or `internal` (`502`) for a malformed answer.
  */
-export function toAuditRecord(value: unknown, operation: string): IResult<AuditRecord, ApiError> {
-  const relationships = (value as { relationships?: Record<string, unknown> } | null)?.relationships ?? {};
-  const recordResource = jsonApi.toResource<Record<string, unknown>>(value, {
+export function toAuditRecord(value: unknown, operation: string): IResult<IAuditRecord, ApiError> {
+  const relationships = relationshipsOf(value);
+  const recordResource = jsonApi.toResource<IResourceAttributes>(value, {
     operation,
     type: "audit-records",
   });
@@ -54,10 +64,7 @@ export function toAuditRecord(value: unknown, operation: string): IResult<AuditR
   const toolId = relatedId(relationships["tool"], "tools");
   const promptId = relatedId(relationships["prompt"], "prompts");
   if (
-    !DECISIONS.includes(record.decision) ||
-    !isExplanation(record.explanation) ||
-    typeof record.principal !== "string" ||
-    (record.client !== null && typeof record.client !== "string") ||
+    !isAuditRecord(record) ||
     typeof virtualServerId !== "string" ||
     serverId === undefined ||
     toolId === undefined ||
@@ -66,5 +73,5 @@ export function toAuditRecord(value: unknown, operation: string): IResult<AuditR
     return err(jsonApi.malformedAnswer(operation));
   }
   const { relationships: _relationships, ...flat } = record;
-  return ok({ ...flat, virtualServerId, serverId, toolId, promptId } as unknown as AuditRecord);
+  return ok({ ...flat, virtualServerId, serverId, toolId, promptId });
 }

@@ -1,54 +1,67 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { RecommendedPermission } from "../interfaces/RecommendedPermission.ts";
+import type { IRecommendedPermission } from "../interfaces/IRecommendedPermission.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
 /** The operation `toRecommendedPermission` reads, for errors. */
-const operation = "GET /v1/servers/{id}/recommended-permissions";
+const OPERATION = "GET /v1/servers/{id}/recommended-permissions";
 
 /** Audiences of a recommendation the client knows. */
 const AUDIENCES: readonly unknown[] = ["everyone", "selected_teams"];
 
 /** Whether a value is a non-empty text in English and German. */
 function isLocalized(value: unknown): boolean {
-  const text = value as Record<string, unknown> | null | undefined;
   return (
-    typeof text === "object" &&
-    text !== null &&
-    typeof text.en === "string" &&
-    text.en !== "" &&
-    typeof text.de === "string" &&
-    text.de !== ""
+    isRecord(value) &&
+    typeof value["en"] === "string" &&
+    value["en"] !== "" &&
+    typeof value["de"] === "string" &&
+    value["de"] !== ""
   );
 }
 
-/** The recommendation of a `recommended-permissions` resource object; one without its tools is a malformed answer. */
-export function toRecommendedPermission(value: unknown): IResult<RecommendedPermission, ApiError> {
-  const recommendationResource = jsonApi.toResource<Record<string, unknown>>(value, {
-    operation,
+/** Whether a value is a tool a recommendation names. */
+function isRecommendedTool(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value["id"] === "string" &&
+    typeof value["name"] === "string" &&
+    typeof value["exposedName"] === "string"
+  );
+}
+
+/** Whether the attributes of a recommendation hold its template, audience and tools. */
+function isRecommendation(
+  recommendation: IResourceAttributes,
+): recommendation is IResourceAttributes & IRecommendedPermission {
+  return (
+    typeof recommendation.recommendation === "string" &&
+    typeof recommendation.templateId === "string" &&
+    isLocalized(recommendation.description) &&
+    typeof recommendation.templateVersion === "number" &&
+    AUDIENCES.includes(recommendation.audience) &&
+    Array.isArray(recommendation.tools) &&
+    recommendation.tools.every(isRecommendedTool) &&
+    Array.isArray(recommendation.missingTools) &&
+    recommendation.missingTools.every((name: unknown) => typeof name === "string")
+  );
+}
+
+/**
+ * The recommendation of a `recommended-permissions` resource object; one without its tools is a malformed answer.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @returns The recommendation, or `internal` (`502`) for a malformed answer.
+ */
+export function toRecommendedPermission(value: unknown): IResult<IRecommendedPermission, ApiError> {
+  const recommendationResource = jsonApi.toResource<IResourceAttributes>(value, {
+    operation: OPERATION,
     type: "recommended-permissions",
   });
   if (!recommendationResource.isOk) return recommendationResource;
   const recommendation = recommendationResource.value;
-  if (
-    typeof recommendation.recommendation !== "string" ||
-    typeof recommendation.templateId !== "string" ||
-    !isLocalized(recommendation.description) ||
-    typeof recommendation.templateVersion !== "number" ||
-    !AUDIENCES.includes(recommendation.audience) ||
-    !Array.isArray(recommendation.tools) ||
-    !recommendation.tools.every(
-      (tool: unknown) =>
-        typeof tool === "object" &&
-        tool !== null &&
-        typeof (tool as Record<string, unknown>).id === "string" &&
-        typeof (tool as Record<string, unknown>).name === "string" &&
-        typeof (tool as Record<string, unknown>).exposedName === "string",
-    ) ||
-    !Array.isArray(recommendation.missingTools) ||
-    !recommendation.missingTools.every((name: unknown) => typeof name === "string")
-  ) {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  return ok(recommendation as unknown as RecommendedPermission);
+  if (!isRecommendation(recommendation)) return err(jsonApi.malformedAnswer(OPERATION));
+  return ok(recommendation);
 }

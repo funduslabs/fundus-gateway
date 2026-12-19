@@ -1,8 +1,8 @@
 import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { ReidentificationsResource } from "../interfaces/ReidentificationsResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IReidentificationsResource } from "../interfaces/IReidentificationsResource.ts";
 import { toReidentification } from "./toReidentification.ts";
 import { toRevealedIdentity } from "./toRevealedIdentity.ts";
 import { requireResourceId } from "./requireResourceId.ts";
@@ -13,8 +13,13 @@ const LIST = "GET /v1/reidentifications";
 /** The headers of a command with a JSON:API document; the gateway refuses `application/json` (`415`). */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The re-identifications of the caller's tenant (`/v1/reidentifications`). */
-export function createReidentificationsResource(api: GatewayApi): ReidentificationsResource {
+/**
+ * The re-identifications of the caller's tenant (`/v1/reidentifications`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `reidentifications` resource of the client.
+ */
+export function createReidentificationsResource(api: IGatewayApi): IReidentificationsResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);
@@ -115,7 +120,7 @@ export function createReidentificationsResource(api: GatewayApi): Reidentificati
             headers: jsonApiAccept,
             ...signalOption(options?.signal),
           });
-          meta = (answer.data as { meta?: unknown } | undefined)?.meta;
+          meta = answer.data?.meta;
           return answer;
         },
         operation,

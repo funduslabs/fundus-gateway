@@ -1,14 +1,20 @@
 import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
-import type { VersionedKillSwitch } from "../interfaces/VersionedKillSwitch.ts";
+import type { IVersionedKillSwitch } from "../interfaces/IVersionedKillSwitch.ts";
 import { toKillSwitch } from "./toKillSwitch.ts";
 
-/** Sends a request answered with one kill switch and returns it with its `ETag`; an answer without one is malformed. */
+/**
+ * Sends a request answered with one kill switch and returns it with its `ETag`; an answer without one is malformed.
+ *
+ * @param request - Sends the request; called once.
+ * @param operation - The operation, for errors.
+ * @returns The kill switch with its `ETag`, or the error of the request; an answer without an `ETag` is `internal` (`502`).
+ */
 export async function readVersionedKillSwitch(
   request: () => Promise<JsonApiAnswer>,
   operation: string,
-): Promise<IResult<VersionedKillSwitch, ApiError>> {
+): Promise<IResult<IVersionedKillSwitch, ApiError>> {
   let etag: string | null = null;
   const killSwitch = await jsonApi.readDocument(
     async () => {

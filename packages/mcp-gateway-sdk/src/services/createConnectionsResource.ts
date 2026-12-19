@@ -1,7 +1,7 @@
 import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "./jsonApi.ts";
-import type { ConnectionsResource } from "../interfaces/ConnectionsResource.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
+import type { IConnectionsResource } from "../interfaces/IConnectionsResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import { toConnection } from "./toConnection.ts";
 import { readVersionedConnection } from "./readVersionedConnection.ts";
 import { toConnectionAuthorization } from "./toConnectionAuthorization.ts";
@@ -14,8 +14,13 @@ const LIST = "GET /v1/connections";
 /** Headers of a request with a JSON:API document. */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The caller's connections to target systems (`/v1/connections`, `/v1/connection-authorizations`). */
-export function createConnectionsResource(api: GatewayApi): ConnectionsResource {
+/**
+ * The caller's connections to target systems (`/v1/connections`, `/v1/connection-authorizations`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `connections` resource of the client.
+ */
+export function createConnectionsResource(api: IGatewayApi): IConnectionsResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);

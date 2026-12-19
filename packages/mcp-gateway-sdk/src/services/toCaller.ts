@@ -1,18 +1,25 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { Caller } from "../interfaces/Caller.ts";
+import type { ICaller } from "../interfaces/ICaller.ts";
 import { jsonApi } from "./jsonApi.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
 /** The operation `toCaller` reads, for errors. */
-const operation = "GET /v1/me";
+const OPERATION = "GET /v1/me";
 
 /**
  * The caller of a `callers` resource object. Every attribute is checked,
  * since hooks and automation decide on the principal and tenant it names;
  * anything else is a malformed answer.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @returns The caller, or `internal` (`502`) for a malformed answer.
  */
-export function toCaller(value: unknown): IResult<Caller, ApiError> {
-  const callerResource = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "callers" });
+export function toCaller(value: unknown): IResult<ICaller, ApiError> {
+  const callerResource = jsonApi.toResource<IResourceAttributes>(value, {
+    operation: OPERATION,
+    type: "callers",
+  });
   if (!callerResource.isOk) return callerResource;
   const caller = callerResource.value;
   if (
@@ -21,10 +28,10 @@ export function toCaller(value: unknown): IResult<Caller, ApiError> {
     (caller.principalType !== "user" && caller.principalType !== "service_account") ||
     (caller.actingClientId !== null && typeof caller.actingClientId !== "string")
   ) {
-    return err(jsonApi.malformedAnswer(operation));
+    return err(jsonApi.malformedAnswer(OPERATION));
   }
   return ok({
-    id: caller.id as string,
+    id: caller.id,
     tenantId: caller.tenantId,
     principalType: caller.principalType,
     actingClientId: caller.actingClientId,

@@ -1,8 +1,9 @@
 import { filterQuery, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { err, ok } from "@fundusstack/core";
+import { gatewayError } from "../errors/gatewayError.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { AuditRecordsResource } from "../interfaces/AuditRecordsResource.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
+import type { IAuditRecordsResource } from "../interfaces/IAuditRecordsResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import { toAuditRecord } from "./toAuditRecord.ts";
 import { requireResourceId } from "./requireResourceId.ts";
 
@@ -15,8 +16,13 @@ const GET = "GET /v1/audit-records/{id}";
 /** The operation of an export, for errors. */
 const EXPORT = "GET /v1/audit-records/export";
 
-/** The tenant's audit log (`/v1/audit-records`). */
-export function createAuditRecordsResource(api: GatewayApi): AuditRecordsResource {
+/**
+ * The tenant's audit log (`/v1/audit-records`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `auditRecords` resource of the client.
+ */
+export function createAuditRecordsResource(api: IGatewayApi): IAuditRecordsResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);
@@ -49,11 +55,21 @@ export function createAuditRecordsResource(api: GatewayApi): AuditRecordsResourc
     exportRecords: async (input) => {
       const filter = filterQuery(input.filter);
       if (!filter.isOk) return filter;
+      // `filterQuery` drops a blank `from`, which an export needs.
+      const from = filter.value["filter[from]"];
+      if (from === undefined)
+        return err(
+          gatewayError(
+            "bad_request",
+            "An export of audit records needs filter.from, the start of its range.",
+          ),
+        );
       const answer = await jsonApi.answerOf(
         api.GET("/api/mcp-gateway/v1/audit-records/export", {
           params: {
             query: {
-              ...(filter.value as { "filter[from]": string }),
+              ...filter.value,
+              "filter[from]": from,
               ...(input.format === undefined ? {} : { format: input.format }),
             },
           },

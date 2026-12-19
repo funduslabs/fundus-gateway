@@ -1,6 +1,6 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { GatewayTransport } from "../interfaces/GatewayTransport.ts";
+import type { IGatewayTransport } from "../interfaces/IGatewayTransport.ts";
 import { gatewayError } from "../errors/gatewayError.ts";
 
 /** Hosts a token may be sent to over plain HTTP: the local machine only. */
@@ -17,7 +17,7 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * @param transport - The transport of the client.
  * @returns The origin, or `bad_request` (`400`) or `forbidden` (`403`).
  */
-export function gatewayOrigin(tenantUrl: string, transport: GatewayTransport): IResult<string, ApiError> {
+export function gatewayOrigin(tenantUrl: string, transport: IGatewayTransport): IResult<string, ApiError> {
   const url = URL.canParse(tenantUrl) ? new URL(tenantUrl) : undefined;
   if (
     url === undefined ||

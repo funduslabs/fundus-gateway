@@ -1,7 +1,7 @@
 import { type ApiError, type FetchFunction, toErrorResponse } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { BearerTokenTransport } from "../interfaces/BearerTokenTransport.ts";
-import type { TransportFetchInput } from "../interfaces/TransportFetchInput.ts";
+import type { IBearerTokenTransport } from "../interfaces/IBearerTokenTransport.ts";
+import type { ICreateTransportFetchArgs } from "../interfaces/ICreateTransportFetchArgs.ts";
 import { gatewayError } from "../errors/gatewayError.ts";
 import { jsonApi } from "./jsonApi.ts";
 
@@ -21,7 +21,7 @@ const TOKEN = /^[\x21-\x7e]+$/u;
  * @param input - The origin, or why there is none, the transport and the `fetch`.
  * @returns The `fetch`.
  */
-export function createTransportFetch(input: TransportFetchInput): FetchFunction {
+export function createTransportFetch(input: ICreateTransportFetchArgs): FetchFunction {
   const { transport } = input;
   if (!input.origin.isOk) return refuseEvery(input.origin.error);
   const origin = input.origin.value;
@@ -60,7 +60,7 @@ function refuseEvery(error: ApiError): FetchFunction {
 }
 
 /** The transport's current token; one that cannot stand in a header is refused. */
-async function tokenOf(transport: BearerTokenTransport): Promise<IResult<string, ApiError>> {
+async function tokenOf(transport: IBearerTokenTransport): Promise<IResult<string, ApiError>> {
   const token = await transport.token();
   if (!token.isOk) return token;
   if (typeof token.value !== "string" || !TOKEN.test(token.value)) {

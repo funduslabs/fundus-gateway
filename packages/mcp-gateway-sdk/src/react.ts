@@ -3,9 +3,9 @@
  * resources of the gateway client. Every query key
  * starts with `["fundus-mcp-gateway", tenantId, principalId]`.
  */
-export type { McpGatewayClientProviderProps } from "./interfaces/McpGatewayClientProviderProps.ts";
-export type { McpGatewayClientScope } from "./interfaces/McpGatewayClientScope.ts";
-export type { McpGatewayQueryScope } from "./interfaces/McpGatewayQueryScope.ts";
+export type { IMcpGatewayClientProviderProps } from "./interfaces/IMcpGatewayClientProviderProps.ts";
+export type { IMcpGatewayClientScope } from "./interfaces/IMcpGatewayClientScope.ts";
+export type { IMcpGatewayQueryScope } from "./interfaces/IMcpGatewayQueryScope.ts";
 export { apiErrorOf } from "./services/apiErrorOf.ts";
 export { McpGatewayClientProvider } from "./providers/McpGatewayClientProvider.ts";
 export { mcpGatewayQueryKey } from "./services/mcpGatewayQueryKey.ts";

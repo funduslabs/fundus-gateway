@@ -1,7 +1,7 @@
 import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { jsonApi } from "./jsonApi.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { VirtualServersResource } from "../interfaces/VirtualServersResource.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IVirtualServersResource } from "../interfaces/IVirtualServersResource.ts";
 import { readVersionedVirtualServer } from "./readVersionedVirtualServer.ts";
 import { toVirtualServer } from "./toVirtualServer.ts";
 import { requireResourceId } from "./requireResourceId.ts";
@@ -13,8 +13,13 @@ const LIST = "GET /v1/virtual-servers";
 /** The headers of a write with a JSON:API document; the gateway refuses `application/json` (`415`). */
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
-/** The virtual servers of the caller's tenant (`/v1/virtual-servers`). */
-export function createVirtualServersResource(api: GatewayApi): VirtualServersResource {
+/**
+ * The virtual servers of the caller's tenant (`/v1/virtual-servers`).
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The `virtualServers` resource of the client.
+ */
+export function createVirtualServersResource(api: IGatewayApi): IVirtualServersResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       const query = listQuery(input, after);

@@ -1,15 +1,12 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { ClientSetup } from "../interfaces/ClientSetup.ts";
+import type { IClientSetup } from "../interfaces/IClientSetup.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
 /** The slug of a virtual server. */
 const SLUG = /^[a-z][a-z0-9-]{0,62}$/u;
-
-/** A plain object, not an array or `null`. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** Base64 of a text's UTF-8, in browsers too (no `Buffer`). */
 function base64Of(text: string): string {
@@ -20,7 +17,7 @@ function base64Of(text: string): string {
  * The clients of a setup for the virtual server `slug` at `mcpUrl`,
  * exactly as the gateway builds them.
  */
-function clientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
+function clientsOf(slug: string, mcpUrl: string): IClientSetup["clients"] {
   const http = { type: "http", url: mcpUrl };
   const vscodeServer = JSON.stringify({ name: slug, ...http });
   return {
@@ -70,31 +67,45 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 /**
+ * Whether the attributes of a client setup point at the virtual server's
+ * MCP path at `origin` and hold exactly the clients that connect to it.
+ */
+function isClientSetup(
+  setup: IResourceAttributes,
+  origin: string,
+): setup is IResourceAttributes & IClientSetup {
+  return (
+    typeof setup.name === "string" &&
+    typeof setup.slug === "string" &&
+    SLUG.test(setup.slug) &&
+    setup.mcpUrl === new URL(`/api/mcp-gateway/v1/mcp/${setup.slug}`, origin).href &&
+    sameJson(setup.clients, clientsOf(setup.slug, setup.mcpUrl))
+  );
+}
+
+/**
  * The client setup of a `client-setups` resource object. Its `mcpUrl`
  * must be the virtual server's MCP path at `origin`, the tenant origin the
  * client calls, and its clients exactly the ones that connect to that URL
  * (rebuilt here and compared whole), since a person installs or runs
  * them; anything else is a malformed answer of `operation`.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @param origin - The tenant origin the client calls, which `mcpUrl` must be on.
+ * @returns The client setup, or `internal` (`502`) for a malformed answer.
  */
 export function toClientSetup(
   value: unknown,
   operation: string,
   origin: string,
-): IResult<ClientSetup, ApiError> {
-  const setupResource = jsonApi.toResource<Record<string, unknown>>(value, {
+): IResult<IClientSetup, ApiError> {
+  const setupResource = jsonApi.toResource<IResourceAttributes>(value, {
     operation,
     type: "client-setups",
   });
   if (!setupResource.isOk) return setupResource;
   const setup = setupResource.value;
-  if (
-    typeof setup.name !== "string" ||
-    typeof setup.slug !== "string" ||
-    !SLUG.test(setup.slug) ||
-    setup.mcpUrl !== new URL(`/api/mcp-gateway/v1/mcp/${setup.slug}`, origin).href ||
-    !sameJson(setup.clients, clientsOf(setup.slug, setup.mcpUrl))
-  ) {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  return ok(setup as unknown as ClientSetup);
+  if (!isClientSetup(setup, origin)) return err(jsonApi.malformedAnswer(operation));
+  return ok(setup);
 }

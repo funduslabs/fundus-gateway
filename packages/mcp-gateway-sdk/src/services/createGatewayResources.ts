@@ -6,8 +6,8 @@ import { createAuditRecordsResource } from "./createAuditRecordsResource.ts";
 import { createCatalogResource } from "./createCatalogResource.ts";
 import { createConnectionsResource } from "./createConnectionsResource.ts";
 import { createGatewayResource } from "./createGatewayResource.ts";
-import type { GatewayApi } from "../interfaces/GatewayApi.ts";
-import type { McpGatewayClient } from "../interfaces/McpGatewayClient.ts";
+import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
+import type { IMcpGatewayClient } from "../interfaces/IMcpGatewayClient.ts";
 import { createKillSwitchesResource } from "./createKillSwitchesResource.ts";
 import { createMeResource } from "./createMeResource.ts";
 import { createOverviewResource } from "./createOverviewResource.ts";
@@ -24,7 +24,10 @@ import { createVirtualServersResource } from "./createVirtualServersResource.ts"
  * @param origin - The tenant origin, for the catalog's `mcpUrl`, or why the client has none.
  * @returns The client.
  */
-export function createGatewayResources(api: GatewayApi, origin: IResult<string, ApiError>): McpGatewayClient {
+export function createGatewayResources(
+  api: IGatewayApi,
+  origin: IResult<string, ApiError>,
+): IMcpGatewayClient {
   return {
     me: createMeResource(api),
     gateway: createGatewayResource(api),

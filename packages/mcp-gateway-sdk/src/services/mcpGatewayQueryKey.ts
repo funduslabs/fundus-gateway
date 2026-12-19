@@ -1,4 +1,4 @@
-import type { McpGatewayQueryScope } from "../interfaces/McpGatewayQueryScope.ts";
+import type { IMcpGatewayQueryScope } from "../interfaces/IMcpGatewayQueryScope.ts";
 
 /**
  * The query key of the gateway's answers to one principal in one tenant,
@@ -6,9 +6,13 @@ import type { McpGatewayQueryScope } from "../interfaces/McpGatewayQueryScope.ts
  * `["fundus-mcp-gateway", tenantId, principalId, "me", …]`. Invalidate
  * `mcpGatewayQueryKey(scope)` to refetch everything,
  * `mcpGatewayQueryKey(scope, "servers")` for one resource.
+ *
+ * @param scope - The tenant and principal of the session.
+ * @param parts - The resource and the request, e.g. `"servers", "get", id`; none for every answer of the scope.
+ * @returns The query key.
  */
 export function mcpGatewayQueryKey(
-  scope: McpGatewayQueryScope,
+  scope: IMcpGatewayQueryScope,
   ...parts: readonly unknown[]
 ): readonly unknown[] {
   return ["fundus-mcp-gateway", scope.tenantId, scope.principalId, ...parts];

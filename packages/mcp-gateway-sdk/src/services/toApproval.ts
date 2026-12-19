@@ -1,7 +1,10 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { Approval } from "../interfaces/Approval.ts";
+import { relationshipsOf } from "./relationshipsOf.ts";
+import type { IApproval } from "../interfaces/IApproval.ts";
+import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
 /** Statuses of an approval request the client knows. */
 const STATUSES: readonly unknown[] = ["pending", "approved", "rejected", "withdrawn", "expired"];
@@ -14,15 +17,10 @@ function isTime(value: unknown): boolean {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
-/** Whether a value is a JSON object (not an array). */
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** Whether a value is one decision of an approval request. */
 function isDecision(value: unknown): boolean {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     isActor(value.approver) &&
     (value.outcome === "approved" || value.outcome === "rejected") &&
     (value.reason === null || typeof value.reason === "string") &&
@@ -34,7 +32,7 @@ function isDecision(value: unknown): boolean {
 /** Whether a value names a tool an approval covers. */
 function isTool(value: unknown): boolean {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     typeof value.id === "string" &&
     typeof value.name === "string" &&
     typeof value.exposedName === "string"
@@ -43,7 +41,7 @@ function isTool(value: unknown): boolean {
 
 /** Whether a value is a tool definition with its hash. */
 function isDefinition(value: unknown): boolean {
-  return isObject(value) && isObject(value.definition) && typeof value.definitionHash === "string";
+  return isRecord(value) && isRecord(value.definition) && typeof value.definitionHash === "string";
 }
 
 /**
@@ -52,7 +50,7 @@ function isDefinition(value: unknown): boolean {
  * of its diff.
  */
 function isSnapshot(value: unknown): boolean {
-  if (!isObject(value)) return false;
+  if (!isRecord(value)) return false;
   if ("url" in value) {
     return (
       typeof value.url === "string" &&
@@ -61,8 +59,8 @@ function isSnapshot(value: unknown): boolean {
       value.tools.every(
         (tool) =>
           isTool(tool) &&
-          isObject(tool) &&
-          (tool.definition === null || isObject(tool.definition)) &&
+          isRecord(tool) &&
+          (tool.definition === null || isRecord(tool.definition)) &&
           typeof tool.definitionHash === "string",
       )
     );
@@ -80,12 +78,31 @@ function isSnapshot(value: unknown): boolean {
 
 /** Whether a value is a principal as approvals name them. */
 function isActor(value: unknown): boolean {
-  const actor = value as Record<string, unknown> | null | undefined;
   return (
-    typeof actor === "object" &&
-    actor !== null &&
-    (actor.type === "user" || actor.type === "service_account" || actor.type === "system") &&
-    typeof actor.id === "string"
+    isRecord(value) &&
+    (value.type === "user" || value.type === "service_account" || value.type === "system") &&
+    typeof value.id === "string"
+  );
+}
+
+/** Whether the attributes of an approval request hold everything a caller decides on. */
+function isApproval(
+  approval: IResourceAttributes,
+): approval is IResourceAttributes & Omit<IApproval, "subject"> {
+  const decisions = approval.decisions;
+  return (
+    STATUSES.includes(approval.status) &&
+    SUBJECT_TYPES.includes(approval.subjectType) &&
+    isActor(approval.requester) &&
+    typeof approval.reason === "string" &&
+    Array.isArray(decisions) &&
+    decisions.every(isDecision) &&
+    isSnapshot(approval.snapshot) &&
+    isRecord(approval.policy) &&
+    Array.isArray(approval.warnings) &&
+    approval.warnings.every((warning) => typeof warning === "string") &&
+    isTime(approval.createdAt) &&
+    (approval.closedAt === null || isTime(approval.closedAt))
   );
 }
 
@@ -93,34 +110,25 @@ function isActor(value: unknown): boolean {
  * The approval of an `approvals` resource object, with its subject. Every
  * attribute a caller decides on is checked (status, subject, requester,
  * decisions, times); anything else is a malformed answer of `operation`.
+ *
+ * @param value - The resource object as the gateway answered it.
+ * @param operation - The operation that read it, for the error.
+ * @returns The approval request, or `internal` (`502`) for a malformed answer.
  */
-export function toApproval(value: unknown, operation: string): IResult<Approval, ApiError> {
-  const resource = jsonApi.toResource<Record<string, unknown>>(value, { operation, type: "approvals" });
+export function toApproval(value: unknown, operation: string): IResult<IApproval, ApiError> {
+  const resource = jsonApi.toResource<IResourceAttributes>(value, { operation, type: "approvals" });
   if (!resource.isOk) return resource;
   const approval = resource.value;
   // `toResource` keeps attributes and id only; the subject is a relationship of the resource object.
-  const { relationships } = value as {
-    relationships?: { subject?: { data?: { type?: unknown; id?: unknown } } };
-  };
-  const subject = relationships?.subject?.data;
-  const decisions = approval.decisions;
+  const relationship = relationshipsOf(value)["subject"];
+  const subject = isRecord(relationship) ? relationship["data"] : undefined;
   if (
-    !STATUSES.includes(approval.status) ||
-    !SUBJECT_TYPES.includes(approval.subjectType) ||
-    subject?.type !== approval.subjectType ||
-    typeof subject?.id !== "string" ||
-    !isActor(approval.requester) ||
-    typeof approval.reason !== "string" ||
-    !Array.isArray(decisions) ||
-    !decisions.every(isDecision) ||
-    !isSnapshot(approval.snapshot) ||
-    !isObject(approval.policy) ||
-    !Array.isArray(approval.warnings) ||
-    !approval.warnings.every((warning) => typeof warning === "string") ||
-    !isTime(approval.createdAt) ||
-    (approval.closedAt !== null && !isTime(approval.closedAt))
+    !isApproval(approval) ||
+    !isRecord(subject) ||
+    subject["type"] !== approval.subjectType ||
+    typeof subject["id"] !== "string"
   ) {
     return err(jsonApi.malformedAnswer(operation));
   }
-  return ok({ ...approval, subject: { type: subject.type, id: subject.id } } as unknown as Approval);
+  return ok({ ...approval, subject: { type: approval.subjectType, id: subject["id"] } });
 }
