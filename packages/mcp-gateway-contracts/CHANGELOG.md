@@ -1,5 +1,15 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.10.0
+
+### Minor Changes
+
+- 0fbe7d9: BREAKING: the exports follow the names of the code style. `slug` is now `SLUG` and `permissions` is `PERMISSIONS`; the types carry the prefix `I`: `IEventDefinition`, `IMcpGatewayActor`, `IMcpGatewayEvent`, `IMcpGatewayEventAudience`, `IMcpGatewayEventData`, `IMcpGatewayEventType`, `IServerTabMeta` and `IServerTabsProps`. Their shapes and the event payloads do not change.
+
+### Patch Changes
+
+- d7a9ac2: The files of `SLUG` and `PERMISSIONS` carry the case their imports name, so the package builds on a case-sensitive file system again.
+
 ## 0.9.0
 
 ### Minor Changes
