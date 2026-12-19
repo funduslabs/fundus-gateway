@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.12.1
+
+### Patch Changes
+
+- 577822b: The resource readers and validators are split into smaller functions, and the exports carry explicit types for `isolatedDeclarations`. The exported names and types are unchanged.
+
 ## 0.12.0
 
 ### Minor Changes

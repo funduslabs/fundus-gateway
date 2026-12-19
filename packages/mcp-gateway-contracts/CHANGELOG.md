@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.11.1
+
+### Patch Changes
+
+- af67204: The event data schemas are split into one file each and carry explicit types, so the package builds with `isolatedDeclarations`. The exported names and types are unchanged.
+
 ## 0.11.0
 
 ### Minor Changes
