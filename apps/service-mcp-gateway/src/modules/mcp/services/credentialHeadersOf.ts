@@ -6,6 +6,7 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { PersonalCredential } from "../../connections/interfaces/PersonalCredential.ts";
 import { personalCredentialOf } from "../../connections/services/personalCredentialOf.ts";
 import { credentialHeadersOf as serverCredentialHeadersOf } from "../../servers/services/credentialHeadersOf.ts";
+import type { ToolCredential } from "../interfaces/ToolCredential.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
@@ -65,14 +66,7 @@ const keep = async (): Promise<void> => {};
 export async function credentialHeadersOf(
   context: McpRequestContext,
   call: ToolCallRequest,
-): Promise<
-  | {
-      readonly headers: Readonly<Record<string, string>>;
-      readonly release: () => Promise<void>;
-      readonly rejected?: () => Promise<IResult<void, RequestError>>;
-    }
-  | { readonly error: JsonRpcErrorObject }
-> {
+): Promise<ToolCredential | { readonly error: JsonRpcErrorObject }> {
   const { tool } = call;
   if (tool.credentialMode === "none") return { headers: {}, release: keep };
   if (tool.credentialMode === "oauth_per_person") {

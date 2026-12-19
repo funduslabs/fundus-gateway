@@ -1,0 +1,34 @@
+import { err, type IResult } from "@fundusstack/core";
+import { parseSecretReference } from "@fundusstack/secrets";
+import { type RequestError } from "@fundusstack/server";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
+import { assertCredentialKind } from "./assertCredentialKind.ts";
+
+/**
+ * Checks that a provider resolves the reference's scheme and that a
+ * dynamic secret is one of Vault, `422`
+ * `secret_provider_missing` otherwise; and, with Vault configured, that a
+ * `dynamic_secret` names a `dynamic` mount and a `secret_reference` none, `422` `secret_kind_mismatch` otherwise, so a stored
+ * secret is never taken for a lease and no lease is issued that nothing
+ * revokes.
+ */
+export function assertResolvable(
+  context: RequestContext,
+  mode: string,
+  reference: string,
+): IResult<void, RequestError> {
+  // The document schema accepts only references that parse.
+  const scheme = parseSecretReference(reference)?.scheme;
+  if (mode === "dynamic_secret" && scheme !== "vault") {
+    return err(
+      secretProviderMissing("A dynamic secret is a secret of HashiCorp Vault: use a vault:// reference."),
+    );
+  }
+  if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
+    return err(
+      secretProviderMissing(`No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`),
+    );
+  }
+  return assertCredentialKind(context, mode, reference);
+}

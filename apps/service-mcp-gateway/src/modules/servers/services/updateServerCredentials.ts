@@ -1,6 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { parseSecretReference } from "@fundusstack/secrets";
 import {
   checkDocumentId,
   checkIfMatch,
@@ -17,81 +16,25 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
-import type { Discovery } from "../interfaces/Discovery.ts";
-import type { ServerCredential } from "../interfaces/ServerCredential.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { serverCredentialOf } from "./serverCredentialOf.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
-import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
-import { type credentialModes } from "../constants/credentialModes.ts";
-import { referencedCredentialModes } from "../constants/referencedCredentialModes.ts";
-import { storedCredentialMode } from "../constants/storedCredentialMode.ts";
-import { storedSecretBindingOf } from "./storedSecretBindingOf.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";
-import { assertCredentialKind } from "./assertCredentialKind.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
-import { credentialHeadersOf } from "./credentialHeadersOf.ts";
-import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration.ts";
+import { sameCredential } from "./sameCredential.ts";
+import { waitsForCredential } from "./waitsForCredential.ts";
+import { requestedCredentialOf } from "./requestedCredentialOf.ts";
+import { checkRequestedCredential } from "./checkRequestedCredential.ts";
 
 /** Why a server waiting for its credential gets an approval request once it is configured. */
 const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
-
-/**
- * Whether two configurations are the same, so nothing is written. A stored
- * secret given again is always written: its ciphertext differs each time,
- * and the value is never compared.
- */
-function sameCredential(left: ServerCredential | undefined, right: ServerCredential | null): boolean {
-  if (left === undefined || right === null) return left === undefined && right === null;
-  return (
-    right.ciphertext === null &&
-    left.ciphertext === null &&
-    left.reference === right.reference &&
-    left.injection === right.injection &&
-    left.headerName === right.headerName
-  );
-}
-
-/** Whether a server waits for its credential before its tools can be discovered. */
-function waitsForCredential(row: ServerRow): boolean {
-  return row.status === "discovery_pending" && row.discoveryNextStep === "configure_credentials";
-}
-
-/**
- * Checks that a provider resolves the reference's scheme and that a
- * dynamic secret is one of Vault, `422`
- * `secret_provider_missing` otherwise; and, with Vault configured, that a
- * `dynamic_secret` names a `dynamic` mount and a `secret_reference` none, `422` `secret_kind_mismatch` otherwise, so a stored
- * secret is never taken for a lease and no lease is issued that nothing
- * revokes.
- */
-function assertResolvable(
-  context: RequestContext,
-  mode: string,
-  reference: string,
-): IResult<void, RequestError> {
-  // The document schema accepts only references that parse.
-  const scheme = parseSecretReference(reference)?.scheme;
-  if (mode === "dynamic_secret" && scheme !== "vault") {
-    return err(
-      secretProviderMissing("A dynamic secret is a secret of HashiCorp Vault: use a vault:// reference."),
-    );
-  }
-  if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
-    return err(
-      secretProviderMissing(`No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`),
-    );
-  }
-  return assertCredentialKind(context, mode, reference);
-}
 
 /**
  * `updateServerCredentials`: sets or removes the credential configuration
@@ -167,32 +110,9 @@ export async function updateServerCredentials(
       createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) }),
     );
   }
-  let discovery: Discovery | undefined;
-  if (requested !== null) {
-    if (requested.reference !== null) {
-      const resolvable = assertResolvable(context, current.credentialMode, requested.reference);
-      if (!resolvable.isOk) return resolvable;
-    }
-    const credential = await credentialHeadersOf(context, {
-      tenantId: caller.tenantId,
-      server: current,
-      mode: current.credentialMode,
-      credential: requested,
-      signal: context.request.signal,
-    });
-    if (!credential.isOk) return credential;
-    const discovered = waitsForCredential(current)
-      ? await discoverTools(context, {
-          url: current.url,
-          credentialMode: current.credentialMode as (typeof credentialModes)[number],
-          credentialHeaders: credential.value.headers,
-        })
-      : ok(undefined);
-    // A dynamic secret issued for this check lives only as long as it.
-    await credential.value.release();
-    if (!discovered.isOk) return discovered;
-    discovery = discovered.value;
-  }
+  const checked = await checkRequestedCredential(context, { current, requested });
+  if (!checked.isOk) return checked;
+  const discovery = checked.value;
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
   const stillManages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
   if (!stillManages.isOk) return stillManages;
@@ -256,42 +176,4 @@ export async function updateServerCredentials(
   const { row, messageIds } = updated.value;
   await applyRelationships(context, messageIds);
   return ok(createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) }));
-}
-
-/**
- * The configuration a request asks for, `null` to remove it: a reference
- * as it is, a secret encrypted for the server (`storedSecretBindingOf`).
- * `409` `credentials_not_configurable` when the server's mode has no such
- * credential.
- */
-async function requestedCredentialOf(
-  context: RequestContext,
-  input: {
-    readonly current: ServerRow;
-    readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
-  },
-): Promise<IResult<ServerCredential | null, RequestError>> {
-  const { current, attributes } = input;
-  // The document schema requires the injection with a reference or a secret, and the header name exactly with `header`.
-  const injection = attributes.injection ?? "authorization_bearer";
-  const headerName = attributes.injection === "header" ? (attributes.headerName ?? null) : null;
-  if (attributes.secret !== undefined) {
-    if (current.credentialMode !== storedCredentialMode) {
-      return err(credentialsNotConfigurable(current.credentialMode, "secret"));
-    }
-    const { secret } = attributes;
-    if (secret === null) return ok(null);
-    const ciphertext = await context.storedSecrets.encrypt({
-      tenantId: context.caller.tenantId,
-      plaintext: secret,
-      associatedData: storedSecretBindingOf(current),
-    });
-    if (!ciphertext.isOk) return ciphertext;
-    return ok({ reference: null, ciphertext: ciphertext.value, injection, headerName });
-  }
-  if (!referencedCredentialModes.includes(current.credentialMode)) {
-    return err(credentialsNotConfigurable(current.credentialMode, "reference"));
-  }
-  if (attributes.reference === null || attributes.reference === undefined) return ok(null);
-  return ok({ reference: attributes.reference, ciphertext: null, injection, headerName });
 }

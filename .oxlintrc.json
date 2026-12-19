@@ -90,13 +90,17 @@
         "apps/service-mcp-gateway/src/modules/lifecycle/services/revokeDeactivatedConnections.ts",
         "apps/service-mcp-gateway/src/modules/mcp/interfaces/CallableTool.ts",
         "apps/service-mcp-gateway/src/modules/mcp/interfaces/McpRequestContext.ts",
+        "apps/service-mcp-gateway/src/modules/mcp/interfaces/ToolCallForwarding.ts",
         "apps/service-mcp-gateway/src/modules/mcp/repositories/**",
         "apps/service-mcp-gateway/src/modules/mcp/services/answerMcpMessage.ts",
         "apps/service-mcp-gateway/src/modules/mcp/services/auditedToolCallOf.ts",
         "apps/service-mcp-gateway/src/modules/mcp/services/callEndingOf.ts",
         "apps/service-mcp-gateway/src/modules/mcp/services/callTool.ts",
+        "apps/service-mcp-gateway/src/modules/mcp/services/cancelled.ts",
         "apps/service-mcp-gateway/src/modules/mcp/services/connectionMissing.ts",
         "apps/service-mcp-gateway/src/modules/mcp/services/credentialHeadersOf.ts",
+        "apps/service-mcp-gateway/src/modules/mcp/services/finishToolCall.ts",
+        "apps/service-mcp-gateway/src/modules/mcp/services/passedOn.ts",
         "apps/service-mcp-gateway/src/modules/mcp/services/recordToolCall.ts",
         "apps/service-mcp-gateway/src/modules/overview/schemas/denialsOverviewsDocumentSchema.ts",
         "apps/service-mcp-gateway/src/modules/overview/schemas/overviewRangeQuerySchema.ts",
@@ -123,10 +127,11 @@
         "apps/service-mcp-gateway/src/modules/servers/services/followToolDefinitions.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/recommendationsOfServer.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/recordServerZedToken.ts",
+        "apps/service-mcp-gateway/src/modules/servers/services/registrationOf.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/storeDiscoveredTools.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/storeServerZedToken.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/toolApprovalSnapshotOf.ts",
-        "apps/service-mcp-gateway/src/modules/servers/services/updateServer.ts",
+        "apps/service-mcp-gateway/src/modules/servers/services/writeServerUpdate.ts",
         "apps/service-mcp-gateway/src/modules/virtualServers/services/resolveVirtualServer.ts",
         "apps/service-mcp-gateway/src/modules/virtualServers/services/toolSelectionOf.ts",
         "apps/service-mcp-gateway/src/modules/virtualServers/services/virtualServerResourcesOf.ts",
@@ -137,18 +142,6 @@
       ],
       "rules": {
         "fundus/no-module-import": "off"
-      }
-    },
-    {
-      "files": [
-        "apps/service-mcp-gateway/src/modules/mcp/services/callTool.ts",
-        "apps/service-mcp-gateway/src/modules/servers/services/createServer.ts",
-        "apps/service-mcp-gateway/src/modules/servers/services/updateServer.ts",
-        "apps/service-mcp-gateway/src/modules/servers/services/updateServerCredentials.ts",
-        "apps/service-mcp-gateway/src/schemas/gatewayConfigSchema.ts"
-      ],
-      "rules": {
-        "max-lines": "off"
       }
     }
   ]

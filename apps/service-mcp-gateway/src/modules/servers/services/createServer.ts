@@ -12,8 +12,6 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { decideApproval } from "../../approvals/services/decideApproval.ts";
 import { openApproval } from "../../approvals/services/openApproval.ts";
 import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
-import type { TemplateRegistration } from "../../templates/interfaces/TemplateRegistration.ts";
-import { resolveTemplateRegistration } from "../../templates/services/resolveTemplateRegistration.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { insertDefinitionCheck } from "../repositories/insertDefinitionCheck.ts";
 import { insertServer } from "../repositories/insertServer.ts";
@@ -23,7 +21,6 @@ import { prefixInUse } from "../repositories/prefixInUse.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
 import { serverApprovalPolicy } from "../constants/serverApprovalPolicy.ts";
-import type { credentialModes } from "../constants/credentialModes.ts";
 import { serverPrefixTaken } from "../errors/serverPrefixTaken.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
@@ -34,43 +31,7 @@ import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
-
-/** The registration as requested, with what a template gives filled in. */
-function registrationOf(
-  context: RequestContext,
-  requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
-): IResult<
-  {
-    readonly name: string;
-    readonly description: string;
-    readonly url: string;
-    readonly prefix: string;
-    readonly owner: typeof requested.owner;
-    readonly credentialMode: (typeof credentialModes)[number];
-    readonly oauth: TemplateRegistration["oauth"];
-    readonly template: TemplateRegistration["template"] | undefined;
-  },
-  RequestError
-> {
-  const resolved =
-    requested.template === undefined
-      ? ok(undefined)
-      : resolveTemplateRegistration(context.templates, requested.template);
-  if (!resolved.isOk) return resolved;
-  const fromTemplate = resolved.value;
-  // The document schema requires these without a template.
-  const url = fromTemplate?.url ?? requested.url ?? "";
-  return ok({
-    name: requested.name ?? fromTemplate?.name ?? "",
-    description: requested.description ?? fromTemplate?.description ?? "",
-    url,
-    prefix: requested.prefix ?? fromTemplate?.prefix ?? "",
-    owner: requested.owner,
-    credentialMode: fromTemplate?.credentialMode ?? requested.credentialMode ?? "none",
-    oauth: fromTemplate?.oauth ?? null,
-    template: fromTemplate?.template,
-  });
-}
+import { registrationOf } from "./registrationOf.ts";
 
 /**
  * `createServer`: registers a remote MCP server and takes a first
