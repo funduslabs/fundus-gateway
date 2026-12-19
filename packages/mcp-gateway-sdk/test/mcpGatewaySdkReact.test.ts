@@ -533,7 +533,7 @@ describe("permission hooks", () => {
     id: PERMISSION_ID,
     attributes: {
       access: "tools",
-      subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
+      subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", shouldIncludeSubteams: true },
       status: "active",
       createdAt: "2026-12-02T08:00:00.000Z",
     },
@@ -561,11 +561,11 @@ describe("permission hooks", () => {
               id: `${TOOL_ID}:${USER_ID}`,
               attributes: {
                 subject: { type: "user", id: USER_ID },
-                allowed: true,
-                call: true,
-                granted: true,
-                available: true,
-                admitted: true,
+                isAllowed: true,
+                canCall: true,
+                isGranted: true,
+                isAvailable: true,
+                isAdmitted: true,
               },
               relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
             },
@@ -615,7 +615,7 @@ describe("permission hooks", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data).toMatchObject({ toolId: TOOL_ID, allowed: true });
+    expect(result.current.data).toMatchObject({ toolId: TOOL_ID, isAllowed: true });
     expect(requests[0]?.searchParams.get("subjectId")).toBe(USER_ID);
   });
 });
@@ -715,7 +715,7 @@ describe("audit hooks", () => {
       credentialKind: "none",
       outcome: "succeeded",
       errorCode: null,
-      upstreamError: false,
+      isUpstreamError: false,
       rounds: 1,
       inputRequests: [],
       durationMs: 40,
@@ -940,14 +940,14 @@ describe("catalog hooks", () => {
 
   it("reads a page of the catalog with what the caller can use", async () => {
     const { wrapper, requests } = catalogSetup();
-    const { result } = renderHook(() => useCatalogVirtualServers({ filter: { usable: "true" } }), {
+    const { result } = renderHook(() => useCatalogVirtualServers({ filter: { isUsable: "true" } }), {
       wrapper,
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data?.items.map((virtualServer) => virtualServer.slug)).toEqual(["support"]);
-    expect(requests[0]?.searchParams.get("filter[usable]")).toBe("true");
+    expect(requests[0]?.searchParams.get("filter[isUsable]")).toBe("true");
   });
 
   it("reads one virtual server of the catalog", async () => {
@@ -984,7 +984,8 @@ describe("overview hooks", () => {
       byReason: [{ reason: "invalid_request", calls: 3, people: 1 }],
       byServer: [],
       byTool: [],
-      truncated: { servers: false, tools: false },
+      hasMoreServers: false,
+      hasMoreTools: false,
     },
     usage: {
       from: "2026-11-25T00:00:00.000Z",
@@ -997,7 +998,8 @@ describe("overview hooks", () => {
       virtualServers: 0,
       byServer: [],
       byVirtualServer: [],
-      truncated: { servers: false, virtualServers: false },
+      hasMoreServers: false,
+      hasMoreVirtualServers: false,
     },
     pending: {
       approvals: null,
@@ -1080,7 +1082,7 @@ describe("overview hooks", () => {
             people: 0,
             tools: 0,
             servers: 0,
-            truncated: false,
+            hasMoreGroups: false,
           },
         });
       }),
@@ -1100,7 +1102,7 @@ describe("overview hooks", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data).toMatchObject({ calls: 0, groups: [], truncated: false });
+    expect(result.current.data).toMatchObject({ calls: 0, groups: [], hasMoreGroups: false });
     expect(requests.map((url) => url.pathname)).toEqual(["/api/mcp-gateway/v1/would-be-denials"]);
   });
 });

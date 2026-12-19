@@ -9,7 +9,7 @@ import type { IToolPermissionCheck } from "../interfaces/IToolPermissionCheck.ts
 const OPERATION = "GET /v1/tools/{id}/permission-check";
 
 /** The answers of a check every caller decides on. */
-const ANSWERS = ["allowed", "call", "granted", "available", "admitted"] as const;
+const ANSWERS = ["isAllowed", "canCall", "isGranted", "isAvailable", "isAdmitted"] as const;
 
 /** Whether the attributes of a check hold every answer and the subject asked about. */
 function isCheck(

@@ -37,7 +37,10 @@ export function createPermissionsResource(api: IGatewayApi): IPermissionsResourc
       );
     }),
     create: async (grant, options) => {
-      const subject = { ...grant.subject, includeSubteams: grant.subject.includeSubteams ?? false };
+      const subject = {
+        ...grant.subject,
+        shouldIncludeSubteams: grant.subject.shouldIncludeSubteams ?? false,
+      };
       const target =
         grant.toolId === undefined
           ? requireResourceId(grant.serverId, "a server")

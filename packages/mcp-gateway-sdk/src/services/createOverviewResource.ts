@@ -42,7 +42,7 @@ export function createOverviewResource(api: IGatewayApi): IOverviewResource {
         type: "denials-overviews",
         counts: ["calls", "people", "tools", "servers"],
         lists: ["byReason", "byServer", "byTool"],
-        parts: ["truncated"],
+        flags: ["hasMoreServers", "hasMoreTools"],
       });
     },
     usage: async (range, options) => {
@@ -61,7 +61,7 @@ export function createOverviewResource(api: IGatewayApi): IOverviewResource {
         type: "usage-overviews",
         counts: ["calls", "people", "denied", "observed", "servers", "virtualServers"],
         lists: ["byServer", "byVirtualServer"],
-        parts: ["truncated"],
+        flags: ["hasMoreServers", "hasMoreVirtualServers"],
       });
     },
     pending: async (options) => {

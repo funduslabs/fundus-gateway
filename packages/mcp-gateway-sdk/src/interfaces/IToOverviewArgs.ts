@@ -10,4 +10,6 @@ export interface IToOverviewArgs<TOverview> {
   readonly lists?: readonly (keyof TOverview & string)[];
   /** The attributes that are objects, or `null` for a part the caller may not read. */
   readonly parts?: readonly (keyof TOverview & string)[];
+  /** The attributes that are booleans. */
+  readonly flags?: readonly (keyof TOverview & string)[];
 }

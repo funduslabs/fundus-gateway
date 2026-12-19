@@ -95,7 +95,7 @@ export interface paths {
     put?: never;
     /**
      * Approve an approval
-     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.
      */
     post: operations["approveApproval"];
     delete?: never;
@@ -587,7 +587,7 @@ export interface paths {
     put?: never;
     /**
      * Grant a permission
-     * @description Grants a user, service account or team access to a server or to one tool of it: a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `includeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.
+     * @description Grants a user, service account or team access to a server or to one tool of it: a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `shouldIncludeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.
      */
     post: operations["createPermission"];
     delete?: never;
@@ -771,7 +771,7 @@ export interface paths {
     head?: never;
     /**
      * Update a server
-     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
+     * @description Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `isObserved` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.
      */
     patch: operations["updateServer"];
     trace?: never;
@@ -805,7 +805,7 @@ export interface paths {
     };
     /**
      * Get the credential configuration of a server
-     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`secretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     get: operations["getServerCredentials"];
     put?: never;
@@ -909,7 +909,7 @@ export interface paths {
     };
     /**
      * Check whether a person may call a tool
-     * @description Whether a user or service account may call the tool now, and if not, why: `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp-gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.
+     * @description Whether a user or service account may call the tool now, and if not, why: `isAllowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too), `canCall` whether the call is granted and available (`tool#call`), `isGranted` whether they hold a grant on the tool or its server directly or through a team, `isAvailable` whether the tool is approved, its listed definition is its pinned one (PostgreSQL decides first) and neither it nor its server is stopped, and `isAdmitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp-gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.
      */
     get: operations["getToolPermissionCheck"];
     put?: never;
@@ -1021,7 +1021,7 @@ export interface paths {
     };
     /**
      * Count what enforcement would have blocked
-     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.
+     * @description The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.hasMoreGroups` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.
      */
     get: operations["listWouldBeDenials"];
     put?: never;
@@ -1127,7 +1127,7 @@ export interface components {
         reason: string | null;
         decidedAt: components["schemas"]["Timestamp"];
         /** @description The approver is the requester, which the servers' policy allows. */
-        byRequester: boolean;
+        isByRequester: boolean;
       }[];
       createdAt: components["schemas"]["Timestamp"];
       closedAt: components["schemas"]["Timestamp"] | null;
@@ -1218,7 +1218,7 @@ export interface components {
         | null;
       /** @description The JSON-RPC code the client got. */
       errorCode: number | null;
-      upstreamError: boolean;
+      isUpstreamError: boolean;
       rounds: number;
       /** @description The input requests of the call, never their fields. */
       inputRequests: {
@@ -1328,7 +1328,7 @@ export interface components {
         | null;
       /** @description The JSON-RPC code the client got. */
       errorCode: number | null;
-      upstreamError: boolean;
+      isUpstreamError: boolean;
       rounds: number;
       /** @description The input requests of the call, never their fields. */
       inputRequests: {
@@ -1371,7 +1371,7 @@ export interface components {
       /** @description The display name of the tool's server. */
       serverName: string;
       /** @description Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call`. */
-      usable: boolean;
+      isUsable: boolean;
       /**
        * @description Why the caller cannot use it, `null` when usable, in this precedence: `stopped` (an administrator stopped the caller), `awaiting_approval` (the tool's changed definition awaits approval; the catalog shows the approved one), `server_unavailable` (the server's definitions could not be checked for two check intervals), `unavailable` (the tool is stopped), `permission_missing` (no grant to the caller or their teams).
        * @enum {string|null}
@@ -1566,11 +1566,10 @@ export interface components {
             calls: components["schemas"]["OverviewCount"];
             people: components["schemas"]["OverviewPeople"];
           }[];
-          /** @description Whether more servers or tools than those listed had denied calls. */
-          truncated: {
-            servers: boolean;
-            tools: boolean;
-          };
+          /** @description Whether more servers than those listed had denied calls. */
+          hasMoreServers: boolean;
+          /** @description Whether more tools than those listed had denied calls. */
+          hasMoreTools: boolean;
         };
       };
     };
@@ -1604,7 +1603,7 @@ export interface components {
       /** Format: uuid */
       id: string;
       /** @description Teams only: the grant reaches the members of its subteams too; `false` when left out. */
-      includeSubteams?: boolean;
+      shouldIncludeSubteams?: boolean;
     };
     /**
      * Format: uuid
@@ -1799,7 +1798,7 @@ export interface components {
         };
       };
     };
-    /** @description Who receives the grant: a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
+    /** @description Who receives the grant: a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `shouldIncludeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else. */
     PermissionSubject: {
       /** @enum {string} */
       type: "user" | "service_account" | "team";
@@ -1809,7 +1808,7 @@ export interface components {
        */
       id: string;
       /** @default false */
-      includeSubteams: boolean;
+      shouldIncludeSubteams: boolean;
     };
     /** @description A grant: a relationship in SpiceDB, shown as a resource. Creating one grants, deleting one revokes; a grant is never changed. */
     Permissions: {
@@ -2070,7 +2069,7 @@ export interface components {
       /** @description Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured, and for `stored_secret`. */
       reference: string | null;
       /** @description Whether a `stored_secret` server has its secret. The gateway stores it encrypted with the data key of the tenant and never answers it; `false` for every other mode. */
-      readonly secretStored: boolean;
+      readonly isSecretStored: boolean;
       /**
        * @description How the resolved or stored credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference or a secret.
        * @enum {string|null}
@@ -2153,7 +2152,7 @@ export interface components {
       /** @description Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client or a stored secret. */
       clientSecretReference: components["schemas"]["SecretReference"] | null;
       /** @description Whether the gateway stores the pre-registered client's secret, encrypted with the tenant's data key; the secret itself is never answered. */
-      clientSecretStored: boolean;
+      isClientSecretStored: boolean;
       /**
        * @description How the pre-registered client authenticates; `null` without one.
        * @enum {string|null}
@@ -2235,7 +2234,7 @@ export interface components {
        */
       status: "discovery_pending" | "pending_approval" | "approved" | "rejected" | "blocked";
       /** @description Observe mode: tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server. */
-      observed: boolean;
+      isObserved: boolean;
       /**
        * @description What lets a pending discovery run: the registering person connects their account (`oauth_per_person`), or an administrator configures the server's credential. `null` unless the status is `discovery_pending`.
        * @enum {string|null}
@@ -2295,7 +2294,7 @@ export interface components {
             }
           | {
               /** @description `true` switches observe mode on, `false` off (enforcing). Needs `mcp_gateway/server#approve`. */
-              observed: boolean;
+              isObserved: boolean;
             };
       };
     };
@@ -2424,16 +2423,16 @@ export interface components {
             type: "user" | "service_account";
             id: string;
           };
-          /** @description What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB. */
-          allowed: boolean;
+          /** @description What the gateway enforces for a `tools/call`: `canCall`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB. */
+          isAllowed: boolean;
           /** @description Granted and available (`tool#call`). */
-          call: boolean;
+          canCall: boolean;
           /** @description Holds a grant on the tool or on its server's tools, directly or through a team. */
-          granted: boolean;
+          isGranted: boolean;
           /** @description The tool is approved and neither it nor its server is stopped, and the subject is admitted (`tool#available`). */
-          available: boolean;
+          isAvailable: boolean;
           /** @description May use the gateway (`mcp-gateway.use`) and is not stopped as a person (`gateway#admitted`). */
-          admitted: boolean;
+          isAdmitted: boolean;
         };
         relationships: {
           tool: {
@@ -2525,11 +2524,10 @@ export interface components {
             denied: components["schemas"]["OverviewCount"];
             observed: components["schemas"]["OverviewObserved"];
           }[];
-          /** @description Whether more servers or virtual servers than those listed had calls. */
-          truncated: {
-            servers: boolean;
-            virtualServers: boolean;
-          };
+          /** @description Whether more servers than those listed had calls. */
+          hasMoreServers: boolean;
+          /** @description Whether more virtual servers than those listed had calls. */
+          hasMoreVirtualServers: boolean;
         };
       };
     };
@@ -2541,7 +2539,7 @@ export interface components {
       /** @description The name clients of the virtual server see, `<prefix>__<name>`, stored when the tool was selected. */
       exposedName: string;
       /** @description Whether the tool is offered: its server is `approved` and still lists it. A tool of a blocked, rejected or removed server stays selected, but it is neither listed nor callable. */
-      available: boolean;
+      isAvailable: boolean;
     };
     VirtualServers: {
       /** @constant */
@@ -2647,7 +2645,7 @@ export interface components {
         tools: number;
         servers: number;
         /** @description Whether more than the 1000 groups that are paged had would-be denials. */
-        truncated: boolean;
+        hasMoreGroups: boolean;
       };
     };
   };
@@ -3132,7 +3130,7 @@ export interface operations {
       query?: {
         /** @description Comma-separated attributes and relationships of `catalog-virtual-servers` to return; the others are left out. */
         "fields[catalog-virtual-servers]"?: string;
-        /** @description Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools. */
+        /** @description Virtual servers per page; a page can hold fewer when `filter[isUsable]` leaves one without tools. */
         "page[size]"?: number;
         /** @description Cursor from `links.next`. */
         "page[after]"?: components["parameters"]["PageAfter"];
@@ -3141,7 +3139,7 @@ export interface operations {
         /** @description Text found, ignoring case, in the name, slug or description of a virtual server, or in the exposed name, name, title or description of one of its tools, including the template's descriptions in English and German; no NUL. */
         "filter[search]"?: string;
         /** @description `true` keeps the tools the caller can use now, `false` those they cannot; a virtual server left without tools is not listed. */
-        "filter[usable]"?: "true" | "false";
+        "filter[isUsable]"?: "true" | "false";
         /** @description Comma-separated, `-` for descending. Fields: `name`, `slug`. */
         sort?: string;
       };

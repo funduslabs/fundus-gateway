@@ -22,12 +22,12 @@ function isTextOrNull(value: unknown): boolean {
   return value === null || typeof value === "string";
 }
 
-/** Whether `oauth` is `null` or an OAuth configuration as the gateway answers it, with or without `clientSecretStored`. */
+/** Whether `oauth` is `null` or an OAuth configuration as the gateway answers it, with or without `isClientSecretStored`. */
 function isOAuth(
   value: unknown,
 ): value is
-  | (Omit<NonNullable<IServerCredentials["oauth"]>, "clientSecretStored"> &
-      Partial<Pick<NonNullable<IServerCredentials["oauth"]>, "clientSecretStored">>)
+  | (Omit<NonNullable<IServerCredentials["oauth"]>, "isClientSecretStored"> &
+      Partial<Pick<NonNullable<IServerCredentials["oauth"]>, "isClientSecretStored">>)
   | null {
   if (value === null) return true;
   return (
@@ -35,16 +35,16 @@ function isOAuth(
     ["issuer", "clientId", "clientSecretReference", "tokenEndpointAuthMethod", "redirectUri"].every((field) =>
       isTextOrNull(value[field]),
     ) &&
-    (value["clientSecretStored"] === undefined || typeof value["clientSecretStored"] === "boolean") &&
+    (value["isClientSecretStored"] === undefined || typeof value["isClientSecretStored"] === "boolean") &&
     (value["scopes"] === null ||
       (Array.isArray(value["scopes"]) && value["scopes"].every((scope) => typeof scope === "string")))
   );
 }
 
-/** Whether the attributes of a credential configuration hold everything but `secretStored` and `oauth`. */
+/** Whether the attributes of a credential configuration hold everything but `isSecretStored` and `oauth`. */
 function isServerCredentials(
   credentials: IResourceAttributes,
-): credentials is IResourceAttributes & Omit<IServerCredentials, "secretStored" | "oauth"> {
+): credentials is IResourceAttributes & Omit<IServerCredentials, "isSecretStored" | "oauth"> {
   return (
     MODES.includes(credentials.mode) &&
     (credentials.reference === null || typeof credentials.reference === "string") &&
@@ -58,8 +58,8 @@ function isServerCredentials(
 /**
  * The credential configuration of a `server-credentials` resource object.
  * Every attribute is checked; anything else is a malformed answer of `operation`.
- * A gateway before stored secrets answers no `secretStored` or
- * `oauth.clientSecretStored`: it stores none.
+ * A gateway before stored secrets answers no `isSecretStored` or
+ * `oauth.isClientSecretStored`: it stores none.
  *
  * @param value - The resource object as the gateway answered it.
  * @param operation - The operation that read it, for the error.
@@ -75,14 +75,14 @@ export function toServerCredentials(
   });
   if (!credentialsResource.isOk) return credentialsResource;
   const credentials = credentialsResource.value;
-  const isSecretStored = credentials.secretStored === undefined ? false : credentials.secretStored;
+  const isSecretStored = credentials.isSecretStored === undefined ? false : credentials.isSecretStored;
   const { oauth } = credentials;
   if (!isServerCredentials(credentials) || typeof isSecretStored !== "boolean" || !isOAuth(oauth)) {
     return err(jsonApi.malformedAnswer(operation));
   }
   return ok({
     ...credentials,
-    secretStored: isSecretStored,
-    oauth: oauth === null ? null : { ...oauth, clientSecretStored: oauth.clientSecretStored ?? false },
+    isSecretStored,
+    oauth: oauth === null ? null : { ...oauth, isClientSecretStored: oauth.isClientSecretStored ?? false },
   });
 }

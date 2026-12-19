@@ -43,7 +43,7 @@ function isSummaryMeta(
     isCount(meta["people"]) &&
     isCount(meta["tools"]) &&
     isCount(meta["servers"]) &&
-    typeof meta["truncated"] === "boolean"
+    typeof meta["hasMoreGroups"] === "boolean"
   );
 }
 
