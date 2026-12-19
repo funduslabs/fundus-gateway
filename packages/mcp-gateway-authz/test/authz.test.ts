@@ -1,6 +1,6 @@
 import { schemaFragmentProblemOf } from "@fundusstack/authz";
+import { objectPermissions, schemaFragment, schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { describe, expect, it } from "vitest";
-import { objectPermissions, schemaFragment, schemaTypes } from "./index.ts";
 
 describe("schemaFragment", () => {
   it("passes the fragment check of the platform", () => {

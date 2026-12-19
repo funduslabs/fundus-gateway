@@ -97,6 +97,81 @@ Feature: Check whether a person may call a tool
       { "data": { "attributes": { "allowed": false, "call": false, "granted": true, "available": false, "admitted": true } } }
       """
 
+  @operation:getToolPermissionCheck:200
+  Scenario: In observe mode a tool that is not approved is admitted to nobody
+    Given "alice" switched observe mode of "{server}" "on"
+    And SpiceDB lost the relationship "mcp_gateway/tool:{tool}#approved@mcp_gateway/gateway:{acme}"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "call": false, "available": false } } }
+      """
+
+  @operation:getToolPermissionCheck:200
+  Scenario Outline: A granted person may not call a tool whose link to its server or gateway is lost
+    Given "alice" granted the permission "permission" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "<object>": { "data": { "type": "<object>s", "id": "{<object>}" } } } } }
+      """
+    And SpiceDB lost the relationship "<relationship>"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "call": false, "available": false, "admitted": true } } }
+      """
+
+    Examples:
+      | object | relationship                                                   |
+      | server | mcp_gateway/server:{server}#gateway@mcp_gateway/gateway:{acme} |
+      | tool   | mcp_gateway/server:{server}#gateway@mcp_gateway/gateway:{acme} |
+      | server | mcp_gateway/tool:{tool}#server@mcp_gateway/server:{server}     |
+      | tool   | mcp_gateway/tool:{tool}#server@mcp_gateway/server:{server}     |
+
+  @operation:getToolPermissionCheck:200
+  Scenario: A tool linked to two servers needs the grant and the approval of both
+    Given an MCP server "wiki" with the tools "read"
+    And "alice" registered the MCP server "wiki" as "wikiServer"
+    And the relationship "mcp_gateway/tool:{tool}#server@mcp_gateway/server:{wikiServer}" exists
+    And "alice" granted the permission "jiraGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{server}" } } } } }
+      """
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "false"
+    Given "alice" granted the permission "wikiGrant" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
+      """
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
+    Given SpiceDB lost the relationship "mcp_gateway/server:{wikiServer}#approved@mcp_gateway/gateway:{acme}"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "false"
+    Given SpiceDB lost the relationship "mcp_gateway/tool:{tool}#server@mcp_gateway/server:{wikiServer}"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
+
+  @operation:getToolPermissionCheck:200
+  Scenario: A tool linked to two servers is in observe mode only while both are
+    Given an MCP server "wiki" with the tools "read"
+    And "alice" registered the MCP server "wiki" as "wikiServer"
+    And the relationship "mcp_gateway/tool:{tool}#server@mcp_gateway/server:{wikiServer}" exists
+    And "alice" switched observe mode of "{server}" "on"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "available": true } } }
+      """
+    Given "alice" switched observe mode of "{wikiServer}" "on"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
+
   Scenario Outline: A malformed question is refused
     When "alice" calls GET "/v1/tools/{tool}/permission-check?<query>" on "mcp-gateway"
     Then the response status is 400

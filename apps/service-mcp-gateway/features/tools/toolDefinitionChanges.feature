@@ -168,10 +168,16 @@ Feature: Changed tool definitions
     Then the response status is 409
     And the response value "/errors/0/code" is "approval_closed"
 
-  @operation:approveApproval:200 @operation:listApprovals:200 @operation:listServerTools:200
-  @event:mcp-gateway.tool.definition_changed
-  Scenario: An added tool is listed as new and withheld until it is approved
-    Given the MCP server "jira" now lists the tools "search, create_issue, delete_project"
+  @operation:approveApproval:200 @operation:getToolPermissionCheck:200 @operation:listApprovals:200
+  @operation:listServerTools:200 @event:mcp-gateway.tool.definition_changed
+  Scenario: An added tool is listed as new and withheld from a server grant until it is approved
+    Given "alice" granted the permission "bobJira" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{server}" } } } } }
+      """
+    And the MCP server "jira" now lists the tools "search, create_issue, delete_project"
     Then the platform received the event "mcp-gateway.tool.definition_changed" with:
       """
       { "actor": { "type": "system" }, "data": { "serverId": "{server}", "change": "added" } }
@@ -186,6 +192,11 @@ Feature: Changed tool definitions
     And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#server@mcp_gateway/server:{server}"
     And SpiceDB has no relationship "mcp_gateway/tool:{deleteProject}#approved@mcp_gateway/gateway:{acme}"
     And SpiceDB has the relationship "mcp_gateway/tool:{search}#approved@mcp_gateway/gateway:{acme}"
+    When "alice" calls GET "/v1/tools/{deleteProject}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "granted": true, "available": false } } }
+      """
     When "bob" calls GET "/v1/approvals?filter[subject]={deleteProject}" on "mcp-gateway"
     Then the response value "/data/0/attributes/snapshot/change" is "added"
     And the response value "/data/0/attributes/snapshot/previous" is "null"
@@ -194,6 +205,8 @@ Feature: Changed tool definitions
     Then the response status is 200
     And the outbox of "acme" delivered everything
     And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#approved@mcp_gateway/gateway:{acme}"
+    When "alice" calls GET "/v1/tools/{deleteProject}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
 
   @operation:getApproval:200 @operation:listServerTools:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A removed tool disappears with its relationships and its open request
