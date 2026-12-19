@@ -14,17 +14,6 @@
   "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.turbo/**"],
   "overrides": [
     {
-      "files": ["apps/module-mcp-gateway/src/**/*.{ts,tsx}"],
-      "rules": {
-        "max-lines-per-function": [
-          "error",
-          {
-            "max": 40
-          }
-        ]
-      }
-    },
-    {
       "files": ["apps/service-mcp-gateway/src/**/*.ts"],
       "rules": {
         "fundus/file-layout": "error",
@@ -82,7 +71,7 @@
       }
     },
     {
-      "files": ["packages/*/src/**", "tooling/*/src/**"],
+      "files": ["apps/module-mcp-gateway/src/**", "packages/*/src/**", "tooling/*/src/**"],
       "rules": {
         "max-params": [
           "error",
