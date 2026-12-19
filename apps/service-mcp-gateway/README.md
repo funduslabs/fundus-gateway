@@ -134,13 +134,14 @@ scripts/exportOpenApi.ts        writes the snapshot
 src/
   routes/                       one file per operation (URL-shaped names)
   middleware/                   trace context, error hand-over
-  plugins/application.ts        the application context and shutdown
+  plugins/application.ts        the application context, the modules' lifecycle steps, and shutdown
   errorHandler.ts
   config/                       the products.mcp-gateway section
   modules/<module>/             services, repositories, tables, schemas, interfaces, constants, errors; imported by the defining file
   services/, repositories/, …   shared by the modules: application context, database, outbox, platform client,
                                 Valkey, start, upstream client, route middleware, request context
   constants/zedTokenStores.ts   which module stores the ZedToken of a SpiceDB type
+  constants/lifecycleOrder.ts   the order of the modules' tenant purge and erasure steps
 migrations/                     Drizzle migrations, applied at start
 test/
   support/ steps/{given,when,then}/ coverage/
@@ -382,6 +383,13 @@ its pseudonym keys included, and confirm the deletion to the platform
 requests answer `503` `tenant_purging` meanwhile. Whether a tenant has the
 gateway is the platform's data: the platform enables the product per
 tenant.
+
+The lifecycle module imports no other module: each module registers its
+steps (`ModuleLifecycleSteps` in its `constants/`), the plugin collects them
+into `context.lifecycle`, and `constants/lifecycleOrder.ts` is the one place
+that states the order of the tenant purge and of a person's erasure. The
+service does not start when a step it names is not registered or a
+registered step is not named.
 
 Catalog templates ship in `src/constants/`; the files of
 `templates.files` add the installation's own. Every template is validated

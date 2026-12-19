@@ -2,7 +2,6 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import { pauseDefinitionChecks } from "../../servers/repositories/pauseDefinitionChecks.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import type { TenantStateChange } from "../interfaces/TenantStateChange.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
@@ -29,7 +28,7 @@ export async function followTenantState(
       if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
       const { paused } = await saveTenantState(transaction, change);
       // Paused again even without a change, for servers registered by a request still running at the change.
-      const changed = await pauseDefinitionChecks(transaction, { paused });
+      const changed = await context.lifecycle.pauseDefinitionChecks(transaction, { paused });
       if (changed > 0) {
         context.logger.info(paused ? "background work paused" : "background work resumed", {
           tenantId: event.tenantId,

@@ -16,7 +16,7 @@ import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";
 import { createValkeyConnection } from "./createValkeyConnection.ts";
 import { createDatabase } from "../repositories/createDatabase.ts";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
-import type { ZedTokenStores } from "../interfaces/ZedTokenStores.ts";
+import type { ApplicationContextInput } from "../interfaces/ApplicationContextInput.ts";
 import { createOutboxDispatcher } from "./createOutboxDispatcher.ts";
 import { createErasureJournalDatabase } from "../repositories/createErasureJournalDatabase.ts";
 import { createGatewayPseudonymizer } from "./createGatewayPseudonymizer.ts";
@@ -42,7 +42,7 @@ const SERVICE_NAME = "service-mcp-gateway";
  * `mcp-gateway`), the gateway's service account credentials for its own
  * calls to the platform and the token exchange for calls for the caller, the database pool, the Valkey connection with the shared
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
- * stores, the readiness checks of PostgreSQL (connection and migrations)
+ * stores, the modules' lifecycle steps, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey and of the address guard's first resolution of the protected
  * hosts, and the client for upstream MCP servers with its address
  * guard, the secret providers of server credentials (Vault, Azure Key
@@ -55,7 +55,7 @@ const SERVICE_NAME = "service-mcp-gateway";
  * background; the guard starts resolving the gateway's own hosts.
  */
 export function createApplicationContext(
-  zedTokenStores: ZedTokenStores,
+  input: ApplicationContextInput,
 ): IResult<ApplicationContext, IError | RequestError> {
   const loaded = loadGatewayConfig();
   if (!loaded.isOk) return loaded;
@@ -144,7 +144,8 @@ export function createApplicationContext(
     }),
     templates: templates.value,
     pseudonymizer: pseudonymizer.value,
-    zedTokenStores,
+    zedTokenStores: input.zedTokenStores,
+    lifecycle: input.lifecycle,
     start,
     readinessChecks: [
       createDatabaseReadinessCheck({ database: database.value, config }),
