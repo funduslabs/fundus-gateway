@@ -255,7 +255,7 @@ Rules that hold across the table:
    server with `server#read_resources`, so a refused resource read or
    completion links to its server's catalog entry. It never shows grants of other people, credential
    configuration or the audit. FUN-114's "only the tools the caller may
-   call" is replaced by this (it remains as `filter[usable]=true`).
+   call" is replaced by this (it remains as `filter[isUsable]=true`).
    A tool stopped by a kill switch, on its own or with its server, is left
    out. `tools/list` on the
    MCP endpoint stays filtered.

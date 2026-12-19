@@ -58,7 +58,7 @@ export const approvalsAttributesSchema = z.strictObject({
       outcome: z.enum(["approved", "rejected"]),
       reason: z.string().nullable(),
       decidedAt: time,
-      byRequester: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      isByRequester: z.boolean(),
     }),
   ),
   createdAt: time,

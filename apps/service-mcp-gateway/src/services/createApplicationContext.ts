@@ -117,7 +117,7 @@ export function createApplicationContext(
     ...connections,
     telemetry: createTelemetry({ config: config.telemetry, build, logger }),
     server: {
-      validateResponses: config.http.validateResponses,
+      validateResponses: config.http.shouldValidateResponses,
       trustedProxies: config.http.trustedProxies,
     },
     platform: platform.value,

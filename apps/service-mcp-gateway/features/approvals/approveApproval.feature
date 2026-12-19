@@ -31,12 +31,12 @@ Feature: Approve an approval
     And the response value "/data/attributes/status" is "approved"
     And the response value "/data/attributes/decisions/0/approver/id" is "{bob}"
     And the response value "/data/attributes/decisions/0/outcome" is "approved"
-    And the response value "/data/attributes/decisions/0/byRequester" is "false"
+    And the response value "/data/attributes/decisions/0/isByRequester" is "false"
     And the response value "/data/attributes/closedBy/id" is "{bob}"
     And the platform received the event "mcp-gateway.server.approved" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" },
-        "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": false } }
+        "data": { "serverId": "{server}", "approvalId": "{approval}", "isSelfApproved": false } }
       """
     And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "bob" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
@@ -61,10 +61,10 @@ Feature: Approve an approval
     Given "alice" holds the permission "mcp-gateway.approve_servers"
     When "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     Then the response status is 200
-    And the response value "/data/attributes/decisions/0/byRequester" is "true"
+    And the response value "/data/attributes/decisions/0/isByRequester" is "true"
     And the platform received the event "mcp-gateway.server.approved" with:
       """
-      { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
+      { "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{server}", "approvalId": "{approval}", "isSelfApproved": true } }
       """
 
   @operation:approveApproval:409 @event:mcp-gateway.server.approved

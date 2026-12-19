@@ -387,7 +387,7 @@
         },
         "operationId": "approveApproval",
         "summary": "Approve an approval",
-        "description": "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`byRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.",
+        "description": "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -794,7 +794,7 @@
               "maximum": 50,
               "default": 20
             },
-            "description": "Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools."
+            "description": "Virtual servers per page; a page can hold fewer when `filter[isUsable]` leaves one without tools."
           },
           {
             "$ref": "#/components/parameters/PageAfter"
@@ -812,7 +812,7 @@
             "description": "Text found, ignoring case, in the name, slug or description of a virtual server, or in the exposed name, name, title or description of one of its tools, including the template's descriptions in English and German; no NUL."
           },
           {
-            "name": "filter[usable]",
+            "name": "filter[isUsable]",
             "in": "query",
             "schema": {
               "type": "string",
@@ -2774,7 +2774,7 @@
         },
         "operationId": "createPermission",
         "summary": "Grant a permission",
-        "description": "Grants a user, service account or team access to a server or to one tool of it: a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `includeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.",
+        "description": "Grants a user, service account or team access to a server or to one tool of it: a relationship in SpiceDB, shown as a resource. On a server, `access` is `tools` (every approved tool, also tools added later), `prompts`, `resources` or `sampling`; on a tool it is `tools`. A team grant reaches the team's members, with `shouldIncludeSubteams` those of its subteams too. Needs `mcp_gateway/server#manage` on the server; a server or tool that is missing, of another tenant or not manageable is `404`. The subject must belong to the organization (`422` `subject_not_found`); the same grant exists once (`409` `permission_exists`). The answer comes once SpiceDB has applied the grant and its ZedToken is stored, so the next check sees it; when SpiceDB cannot apply it now, the grant is stored and applied later, and the answer is `503` `relationships_not_applied`. A grant gives nothing on a tool or server that is not approved or is stopped.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -3778,7 +3778,7 @@
         },
         "operationId": "updateServer",
         "summary": "Update a server",
-        "description": "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `observed` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
+        "description": "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `isObserved` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -3959,7 +3959,7 @@
         },
         "operationId": "getServerCredentials",
         "summary": "Get the credential configuration of a server",
-        "description": "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`secretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+        "description": "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -4441,7 +4441,7 @@
         },
         "operationId": "getToolPermissionCheck",
         "summary": "Check whether a person may call a tool",
-        "description": "Whether a user or service account may call the tool now, and if not, why: `allowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too), `call` whether the call is granted and available (`tool#call`), `granted` whether they hold a grant on the tool or its server directly or through a team, `available` whether the tool is approved, its listed definition is its pinned one (PostgreSQL decides first) and neither it nor its server is stopped, and `admitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp-gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.",
+        "description": "Whether a user or service account may call the tool now, and if not, why: `isAllowed` is what the gateway enforces for a `tools/call` (`tool#call`, or `tool#admit` while the tool's server is in observe mode in PostgreSQL too), `canCall` whether the call is granted and available (`tool#call`), `isGranted` whether they hold a grant on the tool or its server directly or through a team, `isAvailable` whether the tool is approved, its listed definition is its pinned one (PostgreSQL decides first) and neither it nor its server is stopped, and `isAdmitted` whether they may use the gateway and are not stopped. Fully consistent: a grant or revocation shows on the next check. Needs `mcp-gateway.manage_servers`; without it the caller is refused with `403` before anything is looked up, and a tool that is missing or of another tenant is `404`. A subject outside the organization is allowed nothing.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -5130,7 +5130,7 @@
         },
         "operationId": "listWouldBeDenials",
         "summary": "Count what enforcement would have blocked",
-        "description": "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.truncated` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.",
+        "description": "The tool calls that observe mode let through although the caller lacks `mcp_gateway/tool#call`, in a time range: per tool (`groupBy=tool`, the default) or per server (`groupBy=server`), most calls first, each with its calls, distinct callers and first and last call, and the totals over the range in `meta`. Counted from the audit records (`decision` `observed`), so callers are counted by pseudonym or service account and never named or grouped by team. The range is `[filter[from], filter[to])` (timestamps to the millisecond at most), by default the seven days before now, and at most 92 days (`400`). A page of at most 1000 groups; `meta.hasMoreGroups` tells when there were more, and `meta` counts over all of them. Pass `filter[to]` to page through a range that does not move. Needs `mcp-gateway.read_audit`.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -5644,7 +5644,7 @@
             "description": "Every decision, oldest first.",
             "items": {
               "type": "object",
-              "required": ["approver", "outcome", "reason", "decidedAt", "byRequester"],
+              "required": ["approver", "outcome", "reason", "decidedAt", "isByRequester"],
               "properties": {
                 "approver": {
                   "$ref": "#/components/schemas/ApprovalActor"
@@ -5659,7 +5659,7 @@
                 "decidedAt": {
                   "$ref": "#/components/schemas/Timestamp"
                 },
-                "byRequester": {
+                "isByRequester": {
                   "type": "boolean",
                   "description": "The approver is the requester, which the servers' policy allows."
                 }
@@ -5808,7 +5808,7 @@
           "credentialKind",
           "outcome",
           "errorCode",
-          "upstreamError",
+          "isUpstreamError",
           "rounds",
           "inputRequests",
           "durationMs",
@@ -5965,7 +5965,7 @@
               }
             ]
           },
-          "upstreamError": {
+          "isUpstreamError": {
             "type": "boolean"
           },
           "rounds": {
@@ -6208,7 +6208,7 @@
           "credentialKind",
           "outcome",
           "errorCode",
-          "upstreamError",
+          "isUpstreamError",
           "rounds",
           "inputRequests",
           "durationMs",
@@ -6360,7 +6360,7 @@
               }
             ]
           },
-          "upstreamError": {
+          "isUpstreamError": {
             "type": "boolean"
           },
           "rounds": {
@@ -6461,7 +6461,7 @@
           "descriptionSource",
           "serverId",
           "serverName",
-          "usable",
+          "isUsable",
           "reason",
           "connection"
         ],
@@ -6498,7 +6498,7 @@
             "type": "string",
             "description": "The display name of the tool's server."
           },
-          "usable": {
+          "isUsable": {
             "type": "boolean",
             "description": "Whether the caller can call the tool now: `mcp_gateway/tool#admit`, the check of every `tools/call`."
           },
@@ -6888,7 +6888,8 @@
                   "byReason",
                   "byServer",
                   "byTool",
-                  "truncated"
+                  "hasMoreServers",
+                  "hasMoreTools"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -6994,19 +6995,13 @@
                       }
                     }
                   },
-                  "truncated": {
-                    "type": "object",
-                    "description": "Whether more servers or tools than those listed had denied calls.",
-                    "required": ["servers", "tools"],
-                    "additionalProperties": false,
-                    "properties": {
-                      "servers": {
-                        "type": "boolean"
-                      },
-                      "tools": {
-                        "type": "boolean"
-                      }
-                    }
+                  "hasMoreServers": {
+                    "type": "boolean",
+                    "description": "Whether more servers than those listed had denied calls."
+                  },
+                  "hasMoreTools": {
+                    "type": "boolean",
+                    "description": "Whether more tools than those listed had denied calls."
                   }
                 }
               }
@@ -7085,7 +7080,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "includeSubteams": {
+          "shouldIncludeSubteams": {
             "type": "boolean",
             "description": "Teams only: the grant reaches the members of its subteams too; `false` when left out."
           }
@@ -7630,7 +7625,7 @@
       },
       "PermissionSubject": {
         "type": "object",
-        "description": "Who receives the grant: a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `includeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else.",
+        "description": "Who receives the grant: a user, a service account or a team of the organization. A team grant reaches the team's direct members, with `shouldIncludeSubteams` the members of its subteams at any depth too; `includeSubteams` is `false` for anyone else.",
         "required": ["type", "id"],
         "additionalProperties": false,
         "properties": {
@@ -7643,7 +7638,7 @@
             "description": "A user id, service account id or team id.",
             "format": "uuid"
           },
-          "includeSubteams": {
+          "shouldIncludeSubteams": {
             "type": "boolean",
             "default": false
           }
@@ -8396,7 +8391,7 @@
       },
       "ServerCredentialsAttributes": {
         "type": "object",
-        "required": ["mode", "reference", "secretStored", "injection", "headerName", "oauth", "updatedAt"],
+        "required": ["mode", "reference", "isSecretStored", "injection", "headerName", "oauth", "updatedAt"],
         "properties": {
           "mode": {
             "type": "string",
@@ -8409,7 +8404,7 @@
             "maxLength": 1024,
             "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured, and for `stored_secret`."
           },
-          "secretStored": {
+          "isSecretStored": {
             "type": "boolean",
             "readOnly": true,
             "description": "Whether a `stored_secret` server has its secret. The gateway stores it encrypted with the data key of the tenant and never answers it; `false` for every other mode."
@@ -8632,7 +8627,7 @@
           "issuer",
           "clientId",
           "clientSecretReference",
-          "clientSecretStored",
+          "isClientSecretStored",
           "tokenEndpointAuthMethod",
           "scopes",
           "redirectUri"
@@ -8659,7 +8654,7 @@
             ],
             "description": "Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client or a stored secret."
           },
-          "clientSecretStored": {
+          "isClientSecretStored": {
             "type": "boolean",
             "description": "Whether the gateway stores the pre-registered client's secret, encrypted with the tenant's data key; the secret itself is never answered."
           },
@@ -8806,7 +8801,7 @@
           "owner",
           "credentialMode",
           "status",
-          "observed",
+          "isObserved",
           "discoveryNextStep",
           "discoveredAt",
           "statusReason",
@@ -8848,7 +8843,7 @@
             "enum": ["discovery_pending", "pending_approval", "approved", "rejected", "blocked"],
             "description": "`discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available."
           },
-          "observed": {
+          "isObserved": {
             "type": "boolean",
             "description": "Observe mode: tool calls of the server are evaluated and recorded, not enforced. A call without `mcp_gateway/tool#call` goes through and is recorded in the audit log as `observed`, and `tools/list` shows every approved tool. Approval and every kill switch stay enforced; prompts and resources are always enforced. Switched with `updateServer` on its own; `false` for a new server."
           },
@@ -9016,10 +9011,10 @@
                   {
                     "type": "object",
                     "title": "ServerObserveModeChange",
-                    "required": ["observed"],
+                    "required": ["isObserved"],
                     "additionalProperties": false,
                     "properties": {
-                      "observed": {
+                      "isObserved": {
                         "type": "boolean",
                         "description": "`true` switches observe mode on, `false` off (enforcing). Needs `mcp_gateway/server#approve`."
                       }
@@ -9371,7 +9366,7 @@
               },
               "attributes": {
                 "type": "object",
-                "required": ["subject", "allowed", "call", "granted", "available", "admitted"],
+                "required": ["subject", "isAllowed", "canCall", "isGranted", "isAvailable", "isAdmitted"],
                 "properties": {
                   "subject": {
                     "type": "object",
@@ -9386,23 +9381,23 @@
                       }
                     }
                   },
-                  "allowed": {
+                  "isAllowed": {
                     "type": "boolean",
-                    "description": "What the gateway enforces for a `tools/call`: `call`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB."
+                    "description": "What the gateway enforces for a `tools/call`: `canCall`, or `tool#admit` (the tool available) while its server is in observe mode in PostgreSQL and SpiceDB."
                   },
-                  "call": {
+                  "canCall": {
                     "type": "boolean",
                     "description": "Granted and available (`tool#call`)."
                   },
-                  "granted": {
+                  "isGranted": {
                     "type": "boolean",
                     "description": "Holds a grant on the tool or on its server's tools, directly or through a team."
                   },
-                  "available": {
+                  "isAvailable": {
                     "type": "boolean",
                     "description": "The tool is approved and neither it nor its server is stopped, and the subject is admitted (`tool#available`)."
                   },
-                  "admitted": {
+                  "isAdmitted": {
                     "type": "boolean",
                     "description": "May use the gateway (`mcp-gateway.use`) and is not stopped as a person (`gateway#admitted`)."
                   }
@@ -9601,7 +9596,8 @@
                   "virtualServers",
                   "byServer",
                   "byVirtualServer",
-                  "truncated"
+                  "hasMoreServers",
+                  "hasMoreVirtualServers"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -9696,19 +9692,13 @@
                       }
                     }
                   },
-                  "truncated": {
-                    "type": "object",
-                    "description": "Whether more servers or virtual servers than those listed had calls.",
-                    "required": ["servers", "virtualServers"],
-                    "additionalProperties": false,
-                    "properties": {
-                      "servers": {
-                        "type": "boolean"
-                      },
-                      "virtualServers": {
-                        "type": "boolean"
-                      }
-                    }
+                  "hasMoreServers": {
+                    "type": "boolean",
+                    "description": "Whether more servers than those listed had calls."
+                  },
+                  "hasMoreVirtualServers": {
+                    "type": "boolean",
+                    "description": "Whether more virtual servers than those listed had calls."
                   }
                 }
               }
@@ -9718,7 +9708,7 @@
       },
       "VirtualServerTool": {
         "type": "object",
-        "required": ["toolId", "serverId", "name", "exposedName", "available"],
+        "required": ["toolId", "serverId", "name", "exposedName", "isAvailable"],
         "properties": {
           "toolId": {
             "$ref": "#/components/schemas/Id"
@@ -9734,7 +9724,7 @@
             "type": "string",
             "description": "The name clients of the virtual server see, `<prefix>__<name>`, stored when the tool was selected."
           },
-          "available": {
+          "isAvailable": {
             "type": "boolean",
             "description": "Whether the tool is offered: its server is `approved` and still lists it. A tool of a blocked, rejected or removed server stays selected, but it is neither listed nor callable."
           }
@@ -10032,7 +10022,7 @@
           "meta": {
             "type": "object",
             "description": "The range and grouping counted, and the totals over all groups.",
-            "required": ["from", "to", "groupBy", "calls", "people", "tools", "servers", "truncated"],
+            "required": ["from", "to", "groupBy", "calls", "people", "tools", "servers", "hasMoreGroups"],
             "additionalProperties": false,
             "properties": {
               "from": {
@@ -10062,7 +10052,7 @@
                 "type": "integer",
                 "minimum": 0
               },
-              "truncated": {
+              "hasMoreGroups": {
                 "type": "boolean",
                 "description": "Whether more than the 1000 groups that are paged had would-be denials."
               }

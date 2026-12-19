@@ -161,7 +161,7 @@ export async function createServer(
           data: {
             serverId,
             approvalId: approval.id,
-            selfApproved: decided.change.decision?.byRequester === true,
+            isSelfApproved: decided.change.decision?.byRequester === true,
           },
         });
         if (!emitted2.isOk) return emitted2;

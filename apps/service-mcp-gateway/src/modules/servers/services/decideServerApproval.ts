@@ -94,7 +94,7 @@ export async function decideServerApproval(
       type: isApproved ? "mcp-gateway.server.approved" : "mcp-gateway.server.rejected",
       actor,
       data: isApproved
-        ? { serverId, approvalId, selfApproved: change.decision?.byRequester === true }
+        ? { serverId, approvalId, isSelfApproved: change.decision?.byRequester === true }
         : { serverId, approvalId },
     });
     if (!emitted.isOk) return emitted;

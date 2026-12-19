@@ -177,7 +177,7 @@ Given(
       path: `/v1/servers/${server}`,
       headers: { "If-Match": read.response.headers["etag"] ?? "" },
       body: JSON.stringify({
-        data: { type: "servers", id: server, attributes: { observed: mode === "on" } },
+        data: { type: "servers", id: server, attributes: { isObserved: mode === "on" } },
       }),
     });
     strictEqual(

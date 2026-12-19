@@ -27,7 +27,7 @@ export const auditRecordFieldsSchema = z.strictObject({
   credentialKind: z.enum(["personal", "shared", "none"]).nullable(),
   outcome: z.enum(AUDIT_OUTCOMES).nullable(),
   errorCode: z.number().int().nullable(),
-  upstreamError: z.boolean(), // oxlint-disable-line fundus/names -- API attribute and stored column, renamed with the wire names (FUN-262)
+  isUpstreamError: z.boolean(),
   rounds: z.number().int(),
   inputRequests: z.array(auditInputRequestSchema),
   durationMs: z.number().int().nullable(),

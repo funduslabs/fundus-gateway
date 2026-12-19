@@ -25,7 +25,7 @@ Feature: Store the secret of a server
     And "alice" calls GET "/v1/servers/{server}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "credentialsEtag"
     Then the response value "/data/attributes/mode" is "stored_secret"
-    And the response value "/data/attributes/secretStored" is "false"
+    And the response value "/data/attributes/isSecretStored" is "false"
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
@@ -33,7 +33,7 @@ Feature: Store the secret of a server
       """
     Then the response status is 200
     And the response matches the documented schema
-    And the response value "/data/attributes/secretStored" is "true"
+    And the response value "/data/attributes/isSecretStored" is "true"
     And the response value "/data/attributes/reference" is "null"
     And the response value "/data/attributes/injection" is "authorization_bearer"
     And the last request of the MCP server "vault" carried the header "Authorization" with "Bearer token-of-vault"
@@ -46,7 +46,7 @@ Feature: Store the secret of a server
     Then the response value "/data/attributes/status" is "pending_approval"
     When "alice" calls GET "/v1/servers/{server}/credentials" on "mcp-gateway"
     Then the response status is 200
-    And the response value "/data/attributes/secretStored" is "true"
+    And the response value "/data/attributes/isSecretStored" is "true"
     And the stored secret of the server "server" is encrypted and does not contain "token-of-vault"
     And the gateway's log does not contain "token-of-vault"
     And no response of the scenario contains "token-of-vault"
@@ -111,7 +111,7 @@ Feature: Store the secret of a server
       Then the response status is 200
       And the server "vaultServer" stores no secret
       When "alice" calls GET "/v1/servers/{vaultServer}/credentials" on "mcp-gateway"
-      Then the response value "/data/attributes/secretStored" is "false"
+      Then the response value "/data/attributes/isSecretStored" is "false"
       And the response value "/data/attributes/injection" is "null"
 
     @operation:updateServerCredentials:200
@@ -127,7 +127,7 @@ Feature: Store the secret of a server
         { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": { "secret": null } } }
         """
       Then the response status is 200
-      And the response value "/data/attributes/secretStored" is "false"
+      And the response value "/data/attributes/isSecretStored" is "false"
       And the server "vaultServer" stores no secret
       When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
       Then the response value "/error/data/reason" is "credential_unavailable"

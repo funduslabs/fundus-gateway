@@ -28,7 +28,7 @@ async function auditRecordsOf(world: GatewayWorld, name: string): Promise<AuditR
         method, item_type as "itemType", item_id as "itemId", exposed_name as "exposedName",
         upstream_name as "upstreamName", definition_hash as "definitionHash", decision, reason,
         permission, credential_kind as "credentialKind", outcome, error_code::float8 as "errorCode",
-        upstream_error as "upstreamError", rounds, duration_ms as "durationMs",
+        upstream_error as "isUpstreamError", rounds, duration_ms as "durationMs",
         upstream_duration_ms as "upstreamDurationMs", request_bytes as "requestBytes",
         trace_id as "traceId", started_at as "startedAt", finished_at as "finishedAt"
       from mcp_gateway.audit_record where tenant_id = ${tenantId} order by started_at, id`,

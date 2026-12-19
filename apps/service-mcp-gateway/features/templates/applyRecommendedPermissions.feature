@@ -26,7 +26,7 @@ Feature: Apply the recommended permissions of a server
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """
       { "data": { "type": "recommended-permission-applications", "attributes": { "grants": [
-        { "recommendation": "read", "grantees": [ { "type": "team", "id": "0193a000-0000-7000-8000-000000000011", "includeSubteams": true } ] },
+        { "recommendation": "read", "grantees": [ { "type": "team", "id": "0193a000-0000-7000-8000-000000000011", "shouldIncludeSubteams": true } ] },
         { "recommendation": "write", "grantees": [ { "type": "user", "id": "{bob}" }, { "type": "team", "id": "0193a000-0000-7000-8000-000000000012" } ] }
       ] } } }
       """
@@ -43,7 +43,7 @@ Feature: Apply the recommended permissions of a server
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
         "serverId": "{server}", "objectType": "tool", "objectId": "{createIssue}", "access": "tools",
-        "subjectType": "user", "subjectId": "{bob}", "includeSubteams": false } }
+        "subjectType": "user", "subjectId": "{bob}", "shouldIncludeSubteams": false } }
       """
 
   @operation:applyRecommendedPermissions:200 @operation:deletePermission:204 @operation:getPermission:200

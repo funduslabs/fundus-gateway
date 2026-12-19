@@ -15,7 +15,7 @@ export const listCatalogVirtualServersQuerySchema = z.object({
     .refine((search) => !isUnstorableText(search), "Must not hold NUL or an unpaired surrogate.")
     .optional(),
   /** `true` for the tools the caller can use now only, `false` for those they cannot. */
-  "filter[usable]": z.enum(["true", "false"]).optional(),
+  "filter[isUsable]": z.enum(["true", "false"]).optional(),
   /** Comma-separated, `-` for descending. Fields: `name`, `slug`. */
   sort: z.string().optional(),
 });

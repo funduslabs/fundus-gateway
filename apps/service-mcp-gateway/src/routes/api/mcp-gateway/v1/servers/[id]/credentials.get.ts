@@ -13,7 +13,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Get the credential configuration of a server",
     description:
-      "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`secretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+      "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
     servers: [
       {
         url: "https://{tenantHost}",

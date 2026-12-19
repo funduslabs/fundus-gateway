@@ -54,11 +54,11 @@ Feature: Get a virtual server of the catalog
     And the response value "/data/attributes/mcpPath" is "/api/mcp-gateway/v1/mcp/support"
     And the response value "/data/type" is "catalog-virtual-servers"
     And the response value "/data/attributes/tools/0/exposedName" is "jira__search"
-    And the response value "/data/attributes/tools/0/usable" is "true"
+    And the response value "/data/attributes/tools/0/isUsable" is "true"
     And the response value "/data/attributes/tools/0/reason" is "null"
     And the response value "/data/attributes/tools/0/connection" is "not_required"
     And the response value "/data/attributes/tools/1/exposedName" is "wiki__read"
-    And the response value "/data/attributes/tools/1/usable" is "false"
+    And the response value "/data/attributes/tools/1/isUsable" is "false"
     And the response value "/data/attributes/tools/1/reason" is "permission_missing"
 
   @operation:getCatalogVirtualServer:200

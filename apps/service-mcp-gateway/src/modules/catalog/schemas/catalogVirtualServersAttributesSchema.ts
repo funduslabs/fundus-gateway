@@ -18,7 +18,7 @@ export const catalogVirtualServersAttributesSchema = z.strictObject({
       descriptionSource: z.enum(["template", "server"]),
       serverId: z.string(),
       serverName: z.string(),
-      usable: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      isUsable: z.boolean(),
       reason: z.enum(CATALOG_TOOL_REASONS).nullable(),
       connection: z.enum(CATALOG_CONNECTION_STATES),
     }),

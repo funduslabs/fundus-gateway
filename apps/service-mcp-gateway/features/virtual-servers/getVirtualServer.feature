@@ -38,7 +38,7 @@ Feature: Get a virtual server
     And the response matches the documented schema
     And the response value "/data/attributes/slug" is "support"
     And the response value "/data/attributes/tools/0/exposedName" is "jira__search"
-    And the response value "/data/attributes/tools/0/available" is "true"
+    And the response value "/data/attributes/tools/0/isAvailable" is "true"
     And the response value "/data/attributes/tools/1/exposedName" is "wiki__read"
 
   @operation:getVirtualServer:200
@@ -50,8 +50,8 @@ Feature: Get a virtual server
     When "alice" calls GET "/v1/virtual-servers/{virtualServer}" on "mcp-gateway"
     Then the response status is 200
     And the response value "/data/attributes/tools/0/toolId" is "{jiraSearch}"
-    And the response value "/data/attributes/tools/0/available" is "false"
-    And the response value "/data/attributes/tools/1/available" is "true"
+    And the response value "/data/attributes/tools/0/isAvailable" is "false"
+    And the response value "/data/attributes/tools/1/isAvailable" is "true"
 
   @operation:getVirtualServer:200
   Scenario: The tools of a removed server stay selected with their names but are unavailable
@@ -61,8 +61,8 @@ Feature: Get a virtual server
     And the response value "/data/attributes/tools/1/toolId" is "{wikiRead}"
     And the response value "/data/attributes/tools/1/exposedName" is "wiki__read"
     And the response value "/data/attributes/tools/1/serverId" is "{wikiServer}"
-    And the response value "/data/attributes/tools/1/available" is "false"
-    And the response value "/data/attributes/tools/0/available" is "true"
+    And the response value "/data/attributes/tools/1/isAvailable" is "false"
+    And the response value "/data/attributes/tools/0/isAvailable" is "true"
 
   Scenario Outline: A virtual server that does not exist is not found
     Given "dave" is a user of "acme"

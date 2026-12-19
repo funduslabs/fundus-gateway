@@ -20,7 +20,7 @@ export async function discoverServer(
 ): Promise<IResult<IMcpOutcome, never>> {
   const { attributes } = context.virtualServer;
   const capabilities: Record<string, unknown> = {};
-  if (servedMethods.includes("tools/list") && attributes.tools.some((tool) => tool.available)) {
+  if (servedMethods.includes("tools/list") && attributes.tools.some((tool) => tool.isAvailable)) {
     capabilities["tools"] = {};
   }
   return ok({

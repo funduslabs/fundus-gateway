@@ -79,7 +79,7 @@ export async function listWouldBeDenials(
         to: to.toISOString(),
         groupBy,
         ...counted.totals,
-        truncated: counted.groups.length > MAX_WOULD_BE_DENIAL_GROUPS,
+        hasMoreGroups: counted.groups.length > MAX_WOULD_BE_DENIAL_GROUPS,
       },
     },
   });

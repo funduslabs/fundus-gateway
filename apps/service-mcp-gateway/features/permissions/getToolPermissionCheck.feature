@@ -34,7 +34,7 @@ Feature: Check whether a person may call a tool
       """
       { "data": { "type": "tool-permission-checks", "attributes": {
         "subject": { "type": "user", "id": "{bob}" },
-        "allowed": true, "call": true, "granted": true, "available": true, "admitted": true },
+        "isAllowed": true, "canCall": true, "isGranted": true, "isAvailable": true, "isAdmitted": true },
         "relationships": { "tool": { "data": { "type": "tools", "id": "{tool}" } } } } }
       """
 
@@ -44,7 +44,7 @@ Feature: Check whether a person may call a tool
     Then the response status is 200
     And the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "granted": false, "available": true, "admitted": true } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isGranted": false, "isAvailable": true, "isAdmitted": true } } }
       """
 
   @operation:getToolPermissionCheck:200
@@ -53,7 +53,7 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": true, "call": false, "granted": false } } }
+      { "data": { "attributes": { "isAllowed": true, "canCall": false, "isGranted": false } } }
       """
 
   @operation:getToolPermissionCheck:200
@@ -62,7 +62,7 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "granted": false } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isGranted": false } } }
       """
 
   @operation:getToolPermissionCheck:200
@@ -77,7 +77,7 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "granted": true, "available": false, "admitted": false } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isGranted": true, "isAvailable": false, "isAdmitted": false } } }
       """
 
   @operation:getToolPermissionCheck:200
@@ -94,7 +94,7 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=service_account&subjectId={agent}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "granted": true, "available": false, "admitted": true } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isGranted": true, "isAvailable": false, "isAdmitted": true } } }
       """
 
   @operation:getToolPermissionCheck:200
@@ -104,7 +104,7 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "available": false } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isAvailable": false } } }
       """
 
   @operation:getToolPermissionCheck:200
@@ -119,7 +119,7 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "available": false, "admitted": true } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isAvailable": false, "isAdmitted": true } } }
       """
 
     Examples:
@@ -141,7 +141,7 @@ Feature: Check whether a person may call a tool
         "relationships": { "server": { "data": { "type": "servers", "id": "{server}" } } } } }
       """
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "false"
+    Then the response value "/data/attributes/isAllowed" is "false"
     Given "alice" granted the permission "wikiGrant" with:
       """
       { "data": { "type": "permissions",
@@ -149,13 +149,13 @@ Feature: Check whether a person may call a tool
         "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
       """
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
     Given SpiceDB lost the relationship "mcp_gateway/server:{wikiServer}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "false"
+    Then the response value "/data/attributes/isAllowed" is "false"
     Given SpiceDB lost the relationship "mcp_gateway/tool:{tool}#server@mcp_gateway/server:{wikiServer}"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
 
   @operation:getToolPermissionCheck:200
   Scenario: A tool linked to two servers is in observe mode only while both are
@@ -166,11 +166,11 @@ Feature: Check whether a person may call a tool
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "available": true } } }
+      { "data": { "attributes": { "isAllowed": false, "isAvailable": true } } }
       """
     Given "alice" switched observe mode of "{wikiServer}" "on"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
 
   Scenario Outline: A malformed question is refused
     When "alice" calls GET "/v1/tools/{tool}/permission-check?<query>" on "mcp-gateway"

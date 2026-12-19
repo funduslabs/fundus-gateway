@@ -57,11 +57,11 @@ export async function updateServer(
   const { serverId } = input;
   const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
   if (!sameId.isOk) return sameId;
-  const { status, reason, observed } = input.document.data.attributes;
+  const { status, reason, isObserved } = input.document.data.attributes;
   if (status !== undefined)
     return changeServerStatus(context, { serverId, ifMatch: input.ifMatch, status, reason });
-  if (observed !== undefined) {
-    return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, isObserved: observed });
+  if (isObserved !== undefined) {
+    return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, isObserved });
   }
   const notFound = notFoundError("The server");
   const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);

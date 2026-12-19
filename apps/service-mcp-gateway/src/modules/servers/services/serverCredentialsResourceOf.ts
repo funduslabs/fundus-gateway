@@ -21,7 +21,7 @@ export function serverCredentialsResourceOf(
     attributes: {
       mode: serverCredentialsAttributesSchema.shape.mode.parse(row.credentialMode),
       reference: row.credentialReference,
-      secretStored: row.credentialSecret !== null,
+      isSecretStored: row.credentialSecret !== null,
       injection: serverCredentialsAttributesSchema.shape.injection.parse(row.credentialInjection),
       headerName: row.credentialHeaderName,
       oauth:
@@ -31,7 +31,7 @@ export function serverCredentialsResourceOf(
               issuer: oauth.issuer,
               clientId: oauth.client?.clientId ?? null,
               clientSecretReference: oauth.client?.clientSecretReference ?? null,
-              clientSecretStored: (oauth.client?.clientSecret ?? null) !== null,
+              isClientSecretStored: (oauth.client?.clientSecret ?? null) !== null,
               tokenEndpointAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
               scopes: oauth.scopes === null ? null : [...oauth.scopes],
               redirectUri: redirectUri ?? null,

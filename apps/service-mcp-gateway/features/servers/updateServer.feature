@@ -402,35 +402,35 @@ Feature: Update a server
     And "bob" holds the permission "mcp-gateway.approve_servers"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
-      { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": true } } }
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "isObserved": true } } }
       """
     Then the response status is 200
     And the response matches the documented schema
-    And the response value "/data/attributes/observed" is "true"
+    And the response value "/data/attributes/isObserved" is "true"
     And the response value "/data/attributes/status" is "pending_approval"
     And I remember the response header "etag" as "observedEtag"
     And the value "observedEtag" differs from the value "serverEtag"
     And the platform received the event "mcp-gateway.server.observe_mode_changed" with:
       """
-      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "observed": true } }
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "isObserved": true } }
       """
     And SpiceDB has the relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{observedEtag}" and:
       """
-      { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": true } } }
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "isObserved": true } } }
       """
     Then the response status is 200
     And the response header "etag" is "{observedEtag}"
     And the outbox holds 1 event "mcp-gateway.server.observe_mode_changed" of "acme"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{observedEtag}" and:
       """
-      { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": false } } }
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "isObserved": false } } }
       """
     Then the response status is 200
-    And the response value "/data/attributes/observed" is "false"
+    And the response value "/data/attributes/isObserved" is "false"
     And the platform received the event "mcp-gateway.server.observe_mode_changed" with:
       """
-      { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "observed": false } }
+      { "actor": { "type": "user", "id": "{bob}" }, "data": { "serverId": "{server}", "isObserved": false } }
       """
     And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
@@ -445,7 +445,7 @@ Feature: Update a server
     And I remember the response header "etag" as "observedEtag"
     When "bob" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{observedEtag}" and:
       """
-      { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": true } } }
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "isObserved": true } } }
       """
     Then the response status is 200
     And the response header "etag" is "{observedEtag}"
@@ -455,7 +455,7 @@ Feature: Update a server
   @operation:getServer:200
   Scenario: A new server enforces its grants
     When "alice" calls GET "/v1/servers/{server}" on "mcp-gateway"
-    Then the response value "/data/attributes/observed" is "false"
+    Then the response value "/data/attributes/isObserved" is "false"
     And SpiceDB has no relationship "mcp_gateway/server:{server}#observed@mcp_gateway/gateway:{acme}"
 
   Scenario Outline: Observe mode is changed on its own
@@ -473,14 +473,14 @@ Feature: Update a server
     @operation:updateServer:400
     Examples:
       | attributes                                  |
-      | { "observed": true, "name": "Observed" }    |
+      | { "isObserved": true, "name": "Observed" }    |
       | { "observed": "yes" }                       |
 
   @operation:updateServer:404
   Scenario: An administrator who may not approve cannot switch observe mode
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """
-      { "data": { "type": "servers", "id": "{server}", "attributes": { "observed": true } } }
+      { "data": { "type": "servers", "id": "{server}", "attributes": { "isObserved": true } } }
       """
     Then the response status is 404
     And the response value "/errors/0/code" is "not_found"

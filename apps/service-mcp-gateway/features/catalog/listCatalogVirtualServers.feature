@@ -3,7 +3,7 @@ Feature: List the virtual servers of the catalog
   `mcp-gateway.use` sees the tenant's virtual servers with the tools of
   approved servers, and per tool whether they can use it now and, if not,
   why (.docs/api.md rule 6). Access is asked of SpiceDB for the
-  caller on every request. `filter[usable]=true` shows exactly the tools
+  caller on every request. `filter[isUsable]=true` shows exactly the tools
   granted to the caller or their teams.
 
   Background:
@@ -62,7 +62,7 @@ Feature: List the virtual servers of the catalog
     And the response value "/data/1/attributes/tools/1/descriptionSource" is "server"
     And the response value "/data/1/attributes/tools/1/serverId" is "{jiraServer}"
     And the response value "/data/1/attributes/tools/1/serverName" is "The jira server"
-    And the response value "/data/1/attributes/tools/1/usable" is "false"
+    And the response value "/data/1/attributes/tools/1/isUsable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "permission_missing"
     And the response value "/data/1/attributes/tools/1/connection" is "not_required"
 
@@ -82,24 +82,24 @@ Feature: List the virtual servers of the catalog
         "attributes": { "access": "tools", "subject": { "type": "team", "id": "{helpdesk}" } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
       """
-    When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[isUsable]=true" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
     And the response lists the resources "{docs}, {support}" in this order
     And the response value "/data/0/attributes/tools/0/exposedName" is "wiki__read"
-    And the response value "/data/0/attributes/tools/0/usable" is "true"
+    And the response value "/data/0/attributes/tools/0/isUsable" is "true"
     And the response value "/data/0/attributes/tools/0/reason" is "null"
     And the response value "/data/1/attributes/tools/0/exposedName" is "jira__search"
     And the response value "/data/1/attributes/tools/1/exposedName" is "wiki__read"
     And the response has no value "/data/1/attributes/tools/2"
-    When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=false" on "mcp-gateway"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[isUsable]=false" on "mcp-gateway"
     Then the response lists the resources "{support}" in this order
     And the response value "/data/0/attributes/tools/0/exposedName" is "jira__create_issue"
     And the response has no value "/data/0/attributes/tools/1"
 
   @operation:listCatalogVirtualServers:200
   Scenario: Someone without a grant sees nothing usable
-    When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[isUsable]=true" on "mcp-gateway"
     Then the response status is 200
     And the response lists 0 resources
 
@@ -134,12 +134,12 @@ Feature: List the virtual servers of the catalog
     And the relationship "mcp_gateway/tool:{jiraCreateIssue}#blocked@mcp_gateway/gateway:{acme}" exists
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/1/attributes/tools/0/exposedName" is "jira__search"
-    And the response value "/data/1/attributes/tools/0/usable" is "true"
+    And the response value "/data/1/attributes/tools/0/isUsable" is "true"
     And the response value "/data/1/attributes/tools/1/exposedName" is "wiki__read"
     Given the relationship "mcp_gateway/gateway:{acme}#blocked@user:{bob}" exists
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response value "/data/1/attributes/tools/0/reason" is "stopped"
-    And the response value "/data/1/attributes/tools/1/usable" is "false"
+    And the response value "/data/1/attributes/tools/1/isUsable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "stopped"
 
   @operation:listCatalogVirtualServers:200 @event:mcp-gateway.tool.definition_changed
@@ -186,10 +186,10 @@ Feature: List the virtual servers of the catalog
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/data/1/attributes/tools/1/exposedName" is "jira__search"
-    And the response value "/data/1/attributes/tools/1/usable" is "false"
+    And the response value "/data/1/attributes/tools/1/isUsable" is "false"
     And the response value "/data/1/attributes/tools/1/reason" is "awaiting_approval"
     And the response value "/data/1/attributes/tools/1/description/en" is "The search tool."
-    And the response value "/data/1/attributes/tools/0/usable" is "true"
+    And the response value "/data/1/attributes/tools/0/isUsable" is "true"
     When "bob" calls GET "/v1/catalog/virtual-servers?filter[search]=mails" on "mcp-gateway"
     Then the response lists 0 resources
 
@@ -206,15 +206,15 @@ Feature: List the virtual servers of the catalog
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/data/0/attributes/tools/0/exposedName" is "wiki__read"
-    And the response value "/data/0/attributes/tools/0/usable" is "false"
+    And the response value "/data/0/attributes/tools/0/isUsable" is "false"
     And the response value "/data/0/attributes/tools/0/reason" is "server_unavailable"
-    When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[isUsable]=true" on "mcp-gateway"
     Then the response lists 0 resources
 
   @operation:listCatalogVirtualServers:200
   Scenario: In observe mode an ungranted tool is usable
     Given "alice" switched observe mode of "{wikiServer}" "on"
-    When "bob" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
+    When "bob" calls GET "/v1/catalog/virtual-servers?filter[isUsable]=true" on "mcp-gateway"
     Then the response lists the resources "{docs}, {support}" in this order
     And the response value "/data/1/attributes/tools/0/exposedName" is "wiki__read"
 
@@ -350,7 +350,7 @@ Feature: List the virtual servers of the catalog
     Examples:
       | query               |
       | page[size]=51       |
-      | filter[usable]=yes  |
+      | filter[isUsable]=yes  |
       | sort=createdAt      |
 
   @operation:listCatalogVirtualServers:401

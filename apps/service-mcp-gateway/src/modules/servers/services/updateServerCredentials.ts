@@ -41,7 +41,7 @@ const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
  * of a `secret_reference` or `dynamic_secret` server with `If-Match`: the secret reference, never a value, and how the resolved value
  * is sent; for a `stored_secret` server the secret itself, which is
  * encrypted with the data key of the server's tenant, bound to the server and
- * its URL, and never answered (`secretStored`); for an `oauth_per_person` server its OAuth configuration
+ * its URL, and never answered (`isSecretStored`); for an `oauth_per_person` server its OAuth configuration
  * (`updateServerOAuthConfiguration`). Needs
  * `mcp_gateway/server#manage`; missing, of another tenant or not
  * manageable it is `404`, a configuration of another mode `409`

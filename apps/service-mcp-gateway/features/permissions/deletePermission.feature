@@ -30,7 +30,7 @@ Feature: Revoke a permission
   @event:mcp-gateway.permission.revoked
   Scenario: An administrator revokes a grant, and the next check denies
     Given "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    And the response value "/data/attributes/allowed" is "true"
+    And the response value "/data/attributes/isAllowed" is "true"
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
     Then the response status is 204
     And the response has no body
@@ -39,11 +39,11 @@ Feature: Revoke a permission
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
         "permissionId": "{permission}", "serverId": "{server}", "objectType": "tool", "objectId": "{tool}",
-        "access": "tools", "subjectType": "user", "subjectId": "{bob}", "includeSubteams": false } }
+        "access": "tools", "subjectType": "user", "subjectId": "{bob}", "shouldIncludeSubteams": false } }
       """
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "false"
-    And the response value "/data/attributes/granted" is "false"
+    Then the response value "/data/attributes/isAllowed" is "false"
+    And the response value "/data/attributes/isGranted" is "false"
     When "alice" calls GET "/v1/permissions/{permission}" on "mcp-gateway"
     Then the response status is 404
 
@@ -107,7 +107,7 @@ Feature: Revoke a permission
     When "alice" calls DELETE "/v1/permissions/{permission}" on "mcp-gateway" with the header "If-Match" "{permissionEtag}"
     Then the response status is 204
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tool_grantee@team:{platform}#member"
 
   @operation:createPermission:409 @operation:deletePermission:412 @operation:deletePermission:503

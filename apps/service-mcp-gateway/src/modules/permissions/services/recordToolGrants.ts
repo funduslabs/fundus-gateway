@@ -32,7 +32,7 @@ export async function recordToolGrants(
       access: "tools",
       subjectType: subject.type,
       subjectId: subject.id,
-      includeSubteams: subject.type === "team" && subject.includeSubteams === true,
+      includeSubteams: subject.type === "team" && subject.shouldIncludeSubteams === true,
       grantedByType: input.actor.type,
       grantedById: input.actor.id,
     })),

@@ -90,10 +90,8 @@ export async function getDenialsOverview(
           calls: group.calls,
           people: group.people,
         })),
-        truncated: {
-          servers: counted.byServer.length > OVERVIEW_TOP_COUNT,
-          tools: counted.byTool.length > OVERVIEW_TOP_COUNT,
-        },
+        hasMoreServers: counted.byServer.length > OVERVIEW_TOP_COUNT,
+        hasMoreTools: counted.byTool.length > OVERVIEW_TOP_COUNT,
       },
     },
   };

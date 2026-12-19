@@ -65,9 +65,9 @@ Feature: Changed tool definitions
     Given the relationship "mcp_gateway/tool:{search}#grantee@user:{bob}" exists
     When "alice" calls GET "/v1/tools/{search}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response status is 200
-    And the response value "/data/attributes/granted" is "true"
-    And the response value "/data/attributes/available" is "false"
-    And the response value "/data/attributes/allowed" is "false"
+    And the response value "/data/attributes/isGranted" is "true"
+    And the response value "/data/attributes/isAvailable" is "false"
+    And the response value "/data/attributes/isAllowed" is "false"
     When "bob" calls GET "/v1/approvals?filter[subject]={search}&filter[status]=pending" on "mcp-gateway"
     Then the response status is 200
     And the response matches the documented schema
@@ -195,7 +195,7 @@ Feature: Changed tool definitions
     When "alice" calls GET "/v1/tools/{deleteProject}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "granted": true, "available": false } } }
+      { "data": { "attributes": { "isAllowed": false, "isGranted": true, "isAvailable": false } } }
       """
     When "bob" calls GET "/v1/approvals?filter[subject]={deleteProject}" on "mcp-gateway"
     Then the response value "/data/0/attributes/snapshot/change" is "added"
@@ -206,7 +206,7 @@ Feature: Changed tool definitions
     And the outbox of "acme" delivered everything
     And SpiceDB has the relationship "mcp_gateway/tool:{deleteProject}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/tools/{deleteProject}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
 
   @operation:getApproval:200 @operation:listServerTools:200 @event:mcp-gateway.tool.definition_changed
   Scenario: A removed tool disappears with its relationships and its open request

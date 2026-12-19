@@ -9,7 +9,7 @@ import { serverOwnerSchema } from "../../../schemas/serverOwnerSchema.ts";
  * zod twin of `ServersUpdateDocument`: the request body of `updateServer`.
  * The prefix is immutable and the credential mode belongs
  * to the credentials work, so neither is accepted here. `status` blocks or
- * unblocks the server, with an optional `reason`, and `observed` switches
+ * unblocks the server, with an optional `reason`, and `isObserved` switches
  * observe mode; each needs another permission and has its own event, so
  * each is changed on its own.
  */
@@ -31,14 +31,14 @@ export const serversUpdateDocumentSchema = z.strictObject({
           .max(500)
           .refine((reason) => !isUnstorableText(reason), "Must not contain characters that cannot be stored.")
           .optional(),
-        observed: z.boolean().optional(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+        isObserved: z.boolean().optional(),
       })
       .refine(
         ({ reason: _reason, ...attributes }) =>
           attributes.status === undefined || Object.keys(attributes).length === 1,
         { path: ["status"], message: "Must be changed on its own." },
       )
-      .refine((attributes) => attributes.observed === undefined || Object.keys(attributes).length === 1, {
+      .refine((attributes) => attributes.isObserved === undefined || Object.keys(attributes).length === 1, {
         path: ["observed"],
         message: "Must be changed on its own.",
       })

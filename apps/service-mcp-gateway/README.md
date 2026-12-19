@@ -172,7 +172,7 @@ products:
       url: "${env:MCP_GATEWAY_VALKEY_URL}" # shared by every replica
     logLevel: info
     http:
-      validateResponses: false
+      shouldValidateResponses: false
       trustedProxies: []
       tls: # optional: mutual TLS inside the installation (see below); plain HTTP without it
         certificateFile: /run/fundus/tls/tls.crt # the gateway's certificate of the internal authority, for server and client
@@ -198,7 +198,7 @@ products:
     wayOut: # required: every call to a URL a tenant entered leaves through the platform's gateway
       url: https://fundus-service-gateway-way-out:3001 # its way out; https is called over mutual TLS with http.tls
     upstream: # requests to upstream MCP servers
-      allowHttp: false # http upstream URLs, and http authorization servers on loopback; https only otherwise; development and tests only
+      isHttpAllowed: false # http upstream URLs, and http authorization servers on loopback; https only otherwise; development and tests only
       timeout: 60s # per upstream request; a server may get up to maxTimeout
       maxTimeout: 60s
       discoveryTimeout: 25s # every page of a tool discovery; keep it a few seconds below the platform proxy's timeout
@@ -310,7 +310,7 @@ takes the tenant from the JWT there. Without it the gateway calls the platform a
 A `stored_secret` server keeps its fixed credential, such as an API key, in
 the gateway, for installations without a vault. `PATCH
 /v1/servers/{id}/credentials` with `secret` writes it; no answer, event,
-log or audit record holds it, and `GET` answers only `secretStored`. The
+log or audit record holds it, and `GET` answers only `isSecretStored`. The
 secret is envelope encrypted with `@fundusstack/secrets`: AES-256-GCM with
 the data key of the server's tenant, bound to the tenant, the server and
 its URL, so a ciphertext copied to another row or tenant does not decrypt
@@ -435,7 +435,7 @@ that cannot be reached `upstream_unreachable` or `upstream_timed_out`
 (`discovery_failed` at registration) and `oauth_target_unavailable`. A way
 out that cannot be reached, or that refuses the gateway itself, is `503`
 `upstream_guard_unavailable` and is logged. The gateway's own checks stay:
-a server's URL must be `https` (or `http` with `upstream.allowHttp`)
+a server's URL must be `https` (or `http` with `upstream.isHttpAllowed`)
 without user info, and an authorization server's `https`.
 
 The time and size limits are the gateway's (`upstream.timeout`,

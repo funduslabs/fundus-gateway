@@ -10,7 +10,7 @@
  * person's browser trusts no such authority, so the authorization endpoint
  * is plain HTTP on loopback, `http://127.0.0.1:4202/authorize`, through the
  * port this container publishes; the gateway allows an authorization
- * endpoint on loopback with `upstream.allowHttp`.
+ * endpoint on loopback with `upstream.isHttpAllowed`.
  *
  * The authorization server offers metadata (RFC 8414), Dynamic Client
  * Registration (RFC 7591), the code flow with PKCE S256 whose

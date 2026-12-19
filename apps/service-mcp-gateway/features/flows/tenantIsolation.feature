@@ -155,7 +155,7 @@ Feature: Tenants stay apart in the gateway's data
     Then the response status is 200
     And the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "granted": false, "admitted": false } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isGranted": false, "isAdmitted": false } } }
       """
     When "alice" calls GET "/v1/permissions/{globexGrant}" on "mcp-gateway"
     Then the resource of the other organization is not found
@@ -204,21 +204,21 @@ Feature: Tenants stay apart in the gateway's data
     When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={erin}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false, "admitted": false } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false, "isAdmitted": false } } }
       """
     When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
     Given the relationship "mcp_gateway/server:{acmeServer}#approved@mcp_gateway/gateway:{globex}" exists
     When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "false"
+    Then the response value "/data/attributes/isAllowed" is "false"
     Given SpiceDB lost the relationship "mcp_gateway/server:{acmeServer}#approved@mcp_gateway/gateway:{globex}"
     And "alice" switched observe mode of "{acmeServer}" "on"
     And the relationship "mcp_gateway/server:{acmeServer}#observed@mcp_gateway/gateway:{globex}" exists
     When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={dave}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "false"
+    Then the response value "/data/attributes/isAllowed" is "false"
     Given SpiceDB lost the relationship "mcp_gateway/server:{acmeServer}#observed@mcp_gateway/gateway:{globex}"
     When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={dave}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
 
   @operation:createKillSwitch:404 @operation:createKillSwitch:422 @operation:getKillSwitch:404
   @operation:listKillSwitches:200 @operation:releaseKillSwitch:404
