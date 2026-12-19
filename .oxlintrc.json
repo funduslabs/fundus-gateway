@@ -71,7 +71,13 @@
       }
     },
     {
-      "files": ["apps/module-mcp-gateway/src/**", "packages/*/src/**", "tooling/*/src/**"],
+      "files": [
+        "apps/module-mcp-gateway/src/**",
+        "apps/service-mcp-gateway/src/modules/mcp/**",
+        "apps/service-mcp-gateway/src/modules/servers/**",
+        "packages/*/src/**",
+        "tooling/*/src/**"
+      ],
       "rules": {
         "max-params": [
           "error",
