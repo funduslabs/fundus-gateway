@@ -14,7 +14,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * (metadata, registration, tokens, revocation) goes through the way out for
  * the tenant, which refuses internal addresses (policy § 9.5 (6)); the
  * client's own rules (HTTPS, no internal host) still apply, and
- * `upstream.allowHttp` lets it call loopback over plain HTTP, for tests.
+ * `upstream.isHttpAllowed` lets it call loopback over plain HTTP, for tests.
  */
 export function createOAuthConnections(
   context: Pick<IApplicationContext, "config" | "logger" | "secretResolver" | "storedSecrets" | "wayOut">,
@@ -31,7 +31,7 @@ export function createOAuthConnections(
         ...(previousKeyRing === undefined ? {} : { previousKeyRings: [previousKeyRing] }),
         secretResolver: context.secretResolver,
         authorizationTtl: config.connections.authorizationTtl,
-        allowLoopback: config.upstream.allowHttp,
+        allowLoopback: config.upstream.isHttpAllowed,
         wayOut: oauthWayOutOf(context, tenantId),
         // The way out decides which addresses are reached.
         isAllowedUrl: () => true,

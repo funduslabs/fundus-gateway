@@ -89,10 +89,8 @@ export async function getUsageOverview(
             virtualServerName: virtualServerNames.get(virtualServerId) ?? null,
             ...count,
           })),
-        truncated: {
-          servers: counted.byServer.length > OVERVIEW_TOP_COUNT,
-          virtualServers: counted.byVirtualServer.length > OVERVIEW_TOP_COUNT,
-        },
+        hasMoreServers: counted.byServer.length > OVERVIEW_TOP_COUNT,
+        hasMoreVirtualServers: counted.byVirtualServer.length > OVERVIEW_TOP_COUNT,
       },
     },
   };

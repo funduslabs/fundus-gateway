@@ -100,9 +100,9 @@ Feature: Observe mode records would-be denials without enforcing them
     When "alice" calls GET "/v1/tools/{jiraSearch}/permission-check?subjectType=user&subjectId={carol}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "call": false } } }
+      { "data": { "attributes": { "isAllowed": false, "canCall": false } } }
       """
-    When "carol" calls GET "/v1/catalog/virtual-servers?filter[usable]=true" on "mcp-gateway"
+    When "carol" calls GET "/v1/catalog/virtual-servers?filter[isUsable]=true" on "mcp-gateway"
     Then the response lists 0 resources
 
   Scenario Outline: A stopped tool is refused in both modes

@@ -9,7 +9,11 @@ export const upstreamConfigSchema = z
      * servers on loopback only; only `https` otherwise. For development
      * and tests: the way out still decides which addresses are reached.
      */
-    allowHttp: z.boolean().default(false), // oxlint-disable-line fundus/names -- config key, renamed with the wire names (FUN-262)
+    isHttpAllowed: z.boolean().default(false),
+    /** Renamed to `isHttpAllowed`. */
+    allowHttp: z
+      .never({ error: "gateway.upstream.allowHttp is renamed: set gateway.upstream.isHttpAllowed." })
+      .optional(),
     /** Timeout of one upstream request, until its answer is complete. */
     timeout: timerDurationSchema.prefault("60s"),
     /** The longest timeout a server may be given. */

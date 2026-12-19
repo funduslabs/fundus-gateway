@@ -17,7 +17,7 @@ export interface IFinalCallValues {
   /** The JSON-RPC code the client got, `null` without an error. */
   readonly errorCode: number | null;
   /** Whether the error or an `isError` result came from the upstream server. */
-  readonly upstreamError: boolean; // oxlint-disable-line fundus/names -- database column, renamed with the wire names (FUN-262)
+  readonly isUpstreamError: boolean;
   /** Wall time from the call's start to `finishedAt`, never negative. */
   readonly durationMs: number;
   /** Time spent waiting for the upstream server, `null` when it was not asked. */

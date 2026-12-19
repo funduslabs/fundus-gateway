@@ -406,14 +406,14 @@ Feature: Configure the credential of a server
         """
       Then the response status is 200
       And the response matches the documented schema
-      And the response value "/data/attributes/oauth/clientSecretStored" is "true"
+      And the response value "/data/attributes/oauth/isClientSecretStored" is "true"
       And the response value "/data/attributes/oauth/clientSecretReference" is "null"
       And the OAuth client secret of the server "wikiServer" is encrypted and does not contain "secret-of-atlas"
       When "alice" connected their account to the server "wikiServer"
       Then the OAuth authorization server "atlas" registered 1 client
       And the OAuth authorization server "atlas" received a token request of the client "fundus" authenticated with "client_secret_post"
       When "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
-      Then the response value "/data/attributes/oauth/clientSecretStored" is "true"
+      Then the response value "/data/attributes/oauth/isClientSecretStored" is "true"
       And no response of the scenario contains "secret-of-atlas"
       And the gateway's log does not contain "secret-of-atlas"
       And no event or message of the outbox contains "secret-of-atlas"

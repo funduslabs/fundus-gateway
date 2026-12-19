@@ -51,7 +51,7 @@ export async function changeObserveMode(
     const isUnchanged = current.observed === isObserved;
     const updated = isUnchanged
       ? ok(current)
-      : await updateServerRow(transaction, { serverId, changes: { observed: isObserved } });
+      : await updateServerRow(transaction, { serverId, changes: { isObserved } });
     if (!updated.isOk) return updated;
     const row = updated.value;
     const outbox = outboxTransactionOf(transaction);
@@ -59,7 +59,7 @@ export async function changeObserveMode(
       const emitted = await gatewayOutbox.emitEvent(outbox, {
         type: "mcp-gateway.server.observe_mode_changed",
         actor: { type: caller.principal.type, id: caller.principal.id },
-        data: { serverId, observed: isObserved },
+        data: { serverId, isObserved },
       });
       if (!emitted.isOk) return emitted;
     }

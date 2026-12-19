@@ -27,7 +27,7 @@ export function auditRecordFieldsOf(row: IAuditRecordRow): IAuditRecordFields {
     credentialKind: row.credentialKind,
     outcome: row.outcome,
     errorCode: row.errorCode,
-    upstreamError: row.upstreamError,
+    isUpstreamError: row.isUpstreamError,
     rounds: row.rounds,
     inputRequests: row.inputRequests,
     durationMs: row.durationMs,

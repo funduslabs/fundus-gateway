@@ -75,7 +75,7 @@ export const auditRecord = mcpGatewaySchema.table(
     /** The JSON-RPC code returned to the client; an upstream server's may be any safe integer. */
     errorCode: bigint("error_code", { mode: "number" }),
     /** Whether the error or an `isError` result came from the upstream server. */
-    upstreamError: boolean("upstream_error").notNull().default(false),
+    isUpstreamError: boolean("upstream_error").notNull().default(false),
     /** Rounds of the call. */
     rounds: integer("rounds").notNull().default(1),
     /** Per input request: type, elicitation mode and disposition; never its fields. */

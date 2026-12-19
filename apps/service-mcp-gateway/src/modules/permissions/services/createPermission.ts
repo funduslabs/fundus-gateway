@@ -61,7 +61,7 @@ export async function createPermission(
       access: attributes.access,
       subjectType: subject.type,
       subjectId: subject.id,
-      includeSubteams: subject.includeSubteams,
+      includeSubteams: subject.shouldIncludeSubteams,
       grantedByType: caller.principal.type,
       grantedById: caller.principal.id,
     });

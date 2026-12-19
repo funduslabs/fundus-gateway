@@ -12,7 +12,11 @@ import { grantPersonTypeSchema } from "../schemas/grantPersonTypeSchema.ts";
  */
 export function permissionSubjectOf(row: IGrantRow): IPermissionSubject {
   if (row.subjectType === "team") {
-    return { type: "team", id: row.subjectId, includeSubteams: row.includeSubteams };
+    return { type: "team", id: row.subjectId, shouldIncludeSubteams: row.includeSubteams };
   }
-  return { type: grantPersonTypeSchema.parse(row.subjectType), id: row.subjectId, includeSubteams: false };
+  return {
+    type: grantPersonTypeSchema.parse(row.subjectType),
+    id: row.subjectId,
+    shouldIncludeSubteams: false,
+  };
 }

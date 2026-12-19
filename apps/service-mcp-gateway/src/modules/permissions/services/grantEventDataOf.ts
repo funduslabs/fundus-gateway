@@ -13,6 +13,6 @@ export function grantEventDataOf(row: IGrantRow): IMcpGatewayEventData<"mcp-gate
     access: grantAccessSchema.parse(row.access),
     subjectType: permissionSubjectOf(row).type,
     subjectId: row.subjectId,
-    includeSubteams: row.includeSubteams,
+    shouldIncludeSubteams: row.includeSubteams,
   };
 }

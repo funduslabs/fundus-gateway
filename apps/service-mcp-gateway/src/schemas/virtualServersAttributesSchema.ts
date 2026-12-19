@@ -11,7 +11,7 @@ export const virtualServersAttributesSchema = z.strictObject({
       serverId: z.string(),
       name: z.string(),
       exposedName: z.string(),
-      available: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      isAvailable: z.boolean(),
     }),
   ),
   createdAt: z.iso.datetime({ offset: true }),

@@ -95,7 +95,7 @@ sed -e 's/^platform:$/platform:\
         perTenant: 100000\
         perCredential: 100000/' \
   -e 's/^    wayOut:$/    upstream:\
-      allowHttp: true\
+      isHttpAllowed: true\
     wayOut:/' \
   -e 's|^  mcp-gateway:$|  mcp-gateway:\
     templates:\

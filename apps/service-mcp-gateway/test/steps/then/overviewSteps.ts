@@ -119,11 +119,8 @@ Then(
     });
     const servers = groupBy(denied, (record) => record.serverId);
     const tools = groupBy(denied, (record) => record.toolId);
-    deepStrictEqual(
-      attributes["truncated"],
-      { servers: servers.size > 10, tools: tools.size > 10 },
-      "truncated",
-    );
+    strictEqual(attributes["hasMoreServers"], servers.size > 10, "hasMoreServers");
+    strictEqual(attributes["hasMoreTools"], tools.size > 10, "hasMoreTools");
     assertBreakdown({
       listed: attributes["byServer"],
       groups: servers,
@@ -156,11 +153,8 @@ Then(
     const virtualServers = groupBy(records, (record) => record.virtualServerId);
     strictEqual(attributes["servers"], servers.size, "servers");
     strictEqual(attributes["virtualServers"], virtualServers.size, "virtualServers");
-    deepStrictEqual(
-      attributes["truncated"],
-      { servers: servers.size > 10, virtualServers: virtualServers.size > 10 },
-      "truncated",
-    );
+    strictEqual(attributes["hasMoreServers"], servers.size > 10, "hasMoreServers");
+    strictEqual(attributes["hasMoreVirtualServers"], virtualServers.size > 10, "hasMoreVirtualServers");
     const members = ["calls", "people", "denied", "observed"];
     assertBreakdown({
       listed: attributes["byServer"],

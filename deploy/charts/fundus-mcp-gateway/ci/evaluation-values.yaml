@@ -65,7 +65,7 @@ fundus-platform:
               baseUrl: http://fundus.localhost:3000
             upstream:
               # The stub MCP server of the first run speaks plain HTTP.
-              allowHttp: true
+              isHttpAllowed: true
   secrets:
     generate: true
   postgresql:

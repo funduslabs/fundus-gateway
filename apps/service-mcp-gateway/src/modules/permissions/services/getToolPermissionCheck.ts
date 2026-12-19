@@ -21,7 +21,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * if not, why: the same checks as a `tools/call` and the grant
  * on their own, in one fully consistent evaluation, so a grant or
  * revocation shows on the next check. A tool whose listed definition is not
- * its approved, pinned one is not available, whatever SpiceDB holds yet, and observe mode widens `allowed` only while the server's
+ * its approved, pinned one is not available, whatever SpiceDB holds yet, and observe mode widens `isAllowed` only while the server's
  * record is observed too. Needs `mcp-gateway.manage_servers`
  * (`403`, before the tool is looked up); a tool that is missing or of
  * another tenant is `404`. The
@@ -74,11 +74,11 @@ export async function getToolPermissionCheck(
         id: `${tool.id}:${subjectId}`,
         attributes: {
           subject: { type: subjectType, id: subjectId },
-          allowed: isPinned && (call === true || (isObserved && admit === true)),
-          call: isPinned && call === true,
-          granted: toolGrant === true || serverGrant === true,
-          available: isPinned && available === true,
-          admitted: admitted === true,
+          isAllowed: isPinned && (call === true || (isObserved && admit === true)),
+          canCall: isPinned && call === true,
+          isGranted: toolGrant === true || serverGrant === true,
+          isAvailable: isPinned && available === true,
+          isAdmitted: admitted === true,
         },
         relationships: { tool: { data: { type: "tools", id: tool.id } } },
       },

@@ -27,7 +27,7 @@ Feature: List the permissions
     And "alice" granted the permission "platformJira" with:
       """
       { "data": { "type": "permissions",
-        "attributes": { "access": "resources", "subject": { "type": "team", "id": "{platform}", "includeSubteams": true } },
+        "attributes": { "access": "resources", "subject": { "type": "team", "id": "{platform}", "shouldIncludeSubteams": true } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{jiraServer}" } } } } }
       """
     And "alice" granted the permission "bobWiki" with:

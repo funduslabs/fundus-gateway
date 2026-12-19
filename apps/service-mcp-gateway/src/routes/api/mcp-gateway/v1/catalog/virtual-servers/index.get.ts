@@ -33,7 +33,7 @@ defineRouteMeta({
         in: "query",
         schema: { type: "integer", minimum: 1, maximum: 50, default: 20 },
         description:
-          "Virtual servers per page; a page can hold fewer when `filter[usable]` leaves one without tools.",
+          "Virtual servers per page; a page can hold fewer when `filter[isUsable]` leaves one without tools.",
       },
       { $ref: "#/components/parameters/PageAfter" },
       { $ref: "#/components/parameters/PageBefore" },
@@ -45,7 +45,7 @@ defineRouteMeta({
           "Text found, ignoring case, in the name, slug or description of a virtual server, or in the exposed name, name, title or description of one of its tools, including the template's descriptions in English and German; no NUL.",
       },
       {
-        name: "filter[usable]",
+        name: "filter[isUsable]",
         in: "query",
         schema: { type: "string", enum: ["true", "false"] },
         description:

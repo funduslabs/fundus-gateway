@@ -81,12 +81,12 @@ Feature: Register a remote MCP server
     And SpiceDB has the relationship "mcp_gateway/server:{server}#approved@mcp_gateway/gateway:{acme}"
     When "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     Then the response value "/data/0/attributes/status" is "approved"
-    And the response value "/data/0/attributes/decisions/0/byRequester" is "true"
+    And the response value "/data/0/attributes/decisions/0/isByRequester" is "true"
     And I remember the response value "/data/0/id" as "approval"
     And the platform received the event "mcp-gateway.server.approved" with:
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" },
-        "data": { "serverId": "{server}", "approvalId": "{approval}", "selfApproved": true } }
+        "data": { "serverId": "{server}", "approvalId": "{approval}", "isSelfApproved": true } }
       """
     When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
     Then I remember the response value "/data/0/id" as "tool"

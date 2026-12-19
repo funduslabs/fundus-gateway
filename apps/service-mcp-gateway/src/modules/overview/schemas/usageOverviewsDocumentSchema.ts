@@ -24,7 +24,8 @@ export const usageOverviewsDocumentSchema = z.strictObject({
           ...USAGE_COUNT_SHAPE,
         }),
       ),
-      truncated: z.strictObject({ servers: z.boolean(), virtualServers: z.boolean() }), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      hasMoreServers: z.boolean(),
+      hasMoreVirtualServers: z.boolean(),
     }),
   }),
 });

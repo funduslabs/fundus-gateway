@@ -17,7 +17,7 @@ export function finalValuesOf(
     permission: decision.permission ?? null,
     outcome: ending.outcome,
     errorCode: ending.errorCode ?? null,
-    upstreamError: ending.upstreamError ?? false,
+    isUpstreamError: ending.isUpstreamError ?? false,
     durationMs: Math.max(0, finishedAt.getTime() - call.startedAt.getTime()),
     upstreamDurationMs: ending.upstreamDurationMs ?? null,
     responseBytes: ending.responseBytes ?? null,

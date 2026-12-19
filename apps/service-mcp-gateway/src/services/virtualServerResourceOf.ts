@@ -4,7 +4,7 @@ import type { IVirtualServerToolRow } from "../interfaces/IVirtualServerToolRow.
 
 /**
  * Turns a virtual server row and its selected tools into its
- * `virtual-servers` resource; a tool is `available` while it is one of
+ * `virtual-servers` resource; a tool is `isAvailable` while it is one of
  * `availableToolIds`.
  */
 export function virtualServerResourceOf(
@@ -24,7 +24,7 @@ export function virtualServerResourceOf(
         serverId: tool.serverId,
         name: tool.name,
         exposedName: tool.exposedName,
-        available: availableToolIds.has(tool.toolId),
+        isAvailable: availableToolIds.has(tool.toolId),
       })),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),

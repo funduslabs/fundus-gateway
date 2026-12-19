@@ -52,7 +52,7 @@ Feature: Count the calls per server and virtual server
           { "serverId": "{wikiServer}", "serverName": "The wiki server", "calls": 1, "people": 1, "denied": 0, "observed": 0 } ],
         "byVirtualServer": [
           { "virtualServerId": "{support}", "virtualServerName": "The support tools", "calls": 7, "people": 2 } ],
-        "truncated": { "servers": false, "virtualServers": false } } } }
+        "hasMoreServers": false, "hasMoreVirtualServers": false } } }
       """
     And the usage overview matches the audit log of "acme"
     And the response does not contain "{carolPseudonym}"
@@ -92,8 +92,8 @@ Feature: Count the calls per server and virtual server
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/data/attributes/byServer/0/serverId" is "0193a000-0000-7001-8000-000000000011"
-    And the response value "/data/attributes/truncated/servers" is "true"
-    And the response value "/data/attributes/truncated/virtualServers" is "true"
+    And the response value "/data/attributes/hasMoreServers" is "true"
+    And the response value "/data/attributes/hasMoreVirtualServers" is "true"
     And the usage overview matches the audit log of "acme"
 
   @operation:getUsageOverview:200

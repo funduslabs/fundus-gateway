@@ -125,7 +125,7 @@ export async function applyRecommendedPermissions(
       }
       for (const tool of recommendation.attributes.tools) {
         for (const subject of accepted.grantees) {
-          const key = `${tool.id} ${subject.type}:${subject.id}:${subject.type === "team" && subject.includeSubteams}`;
+          const key = `${tool.id} ${subject.type}:${subject.id}:${subject.type === "team" && subject.shouldIncludeSubteams}`;
           grants.set(key, { toolId: tool.id, subject });
         }
       }

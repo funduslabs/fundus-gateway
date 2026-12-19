@@ -45,7 +45,7 @@ Feature: Every tool call leaves one audit record and no event
         "virtualServerId": "{support}", "serverId": "{jiraServer}", "method": "tools/call",
         "itemType": "tool", "itemId": "{jiraSearch}", "exposedName": "jira__search", "upstreamName": "search",
         "decision": "allowed", "reason": "granted", "permission": "mcp_gateway/tool#call",
-        "credentialKind": "none", "outcome": "succeeded", "errorCode": null, "upstreamError": false, "rounds": 1 }
+        "credentialKind": "none", "outcome": "succeeded", "errorCode": null, "isUpstreamError": false, "rounds": 1 }
       """
     And the outbox of "acme" holds no row after the mark
     And the audit records of "acme" never name "bob"
@@ -189,7 +189,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit record of "acme" has:
       """
       { "state": "final", "decision": "allowed", "reason": "granted", "outcome": "failed",
-        "errorCode": -32001, "upstreamError": true }
+        "errorCode": -32001, "isUpstreamError": true }
       """
     And the outbox of "acme" holds no row after the mark
 
@@ -203,7 +203,7 @@ Feature: Every tool call leaves one audit record and no event
     Then the event stream's last message has the value "-31005" at "/error/code"
     And the audit record of "acme" has:
       """
-      { "decision": "allowed", "outcome": "timed_out", "errorCode": -31005, "upstreamError": false }
+      { "decision": "allowed", "outcome": "timed_out", "errorCode": -31005, "isUpstreamError": false }
       """
     And the outbox of "acme" holds no row after the mark
 

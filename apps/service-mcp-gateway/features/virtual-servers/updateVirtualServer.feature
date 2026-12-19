@@ -75,8 +75,8 @@ Feature: Update a virtual server
         "tools": [ { "toolId": "{jiraSearch}" }, { "toolId": "{wikiRead}" } ] } } }
       """
     Then the response status is 200
-    And the response value "/data/attributes/tools/0/available" is "false"
-    And the response value "/data/attributes/tools/1/available" is "true"
+    And the response value "/data/attributes/tools/0/isAvailable" is "false"
+    And the response value "/data/attributes/tools/1/isAvailable" is "true"
     And I remember the response header "etag" as "bothEtag"
     When "alice" calls PATCH "/v1/virtual-servers/{virtualServer}" on "mcp-gateway" with the header "If-Match" "{bothEtag}" and:
       """
@@ -118,7 +118,7 @@ Feature: Update a virtual server
       """
     Then the response status is 200
     And the response value "/data/attributes/tools/0/toolId" is "{newJiraSearch}"
-    And the response value "/data/attributes/tools/0/available" is "true"
+    And the response value "/data/attributes/tools/0/isAvailable" is "true"
 
   @operation:updateVirtualServer:400
   Scenario: The slug cannot be changed

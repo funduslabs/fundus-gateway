@@ -27,7 +27,7 @@ import { templateToolsMatching } from "./templateToolsMatching.ts";
  * holder of `mcp-gateway.use` reads it; access is asked of SpiceDB for
  * the caller and never cached. A search matches the names and descriptions
  * of a virtual server, in which case all its tools are shown, or of its
- * tools, in which case only those are; `filter[usable]` keeps the tools
+ * tools, in which case only those are; `filter[isUsable]` keeps the tools
  * the caller can (or cannot) use. By default ordered by name.
  */
 export async function listCatalogVirtualServers(
@@ -67,7 +67,7 @@ export async function listCatalogVirtualServers(
   });
   if (!listed.isOk) return listed;
   const { page, entries } = listed.value;
-  const usable = query["filter[usable]"];
+  const usable = query["filter[isUsable]"];
   const resources = await catalogResourcesOf(
     context,
     entries,

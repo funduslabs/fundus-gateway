@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the benchmark of the call path (../README.md) against the
-# bundle of deploy/: writes the configuration it needs (`upstream.allowHttp` for the
+# bundle of deploy/: writes the configuration it needs (`upstream.isHttpAllowed` for the
 # stub, and request limits per client address, tenant and credential that one load
 # generator with one token does not hit; the counters still run on every
 # request), starts the bundle with one gateway instance from empty volumes unless
@@ -41,7 +41,7 @@ sed -e 's/^platform:$/platform:\
         perTenant: 100000000\
         perCredential: 100000000/' \
   -e 's/^    wayOut:$/    upstream:\
-      allowHttp: true\
+      isHttpAllowed: true\
     wayOut:/' \
   fundus.config.yaml > "$bench/.generated/fundus.config.yaml"
 

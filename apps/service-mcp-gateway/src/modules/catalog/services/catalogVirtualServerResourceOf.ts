@@ -52,7 +52,7 @@ export function catalogVirtualServerResourceOf(input: {
           ...catalogDescriptionOf(tool, input.templates),
           serverId: tool.serverId,
           serverName: tool.serverName,
-          usable: access.isUsable,
+          isUsable: access.isUsable,
           reason: access.reason,
           connection:
             tool.credentialMode !== "oauth_per_person"

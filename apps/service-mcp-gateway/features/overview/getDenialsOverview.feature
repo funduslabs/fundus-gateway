@@ -66,7 +66,7 @@ Feature: Count what was blocked
           { "toolId": "{jiraSearch}", "toolName": "search", "serverId": "{jiraServer}", "calls": 4, "people": 2 },
           { "toolId": "{jiraCreateIssue}", "toolName": "create_issue", "calls": 2, "people": 1 },
           { "toolId": "{wikiReadPage}", "toolName": "read_page", "serverName": "The wiki server", "calls": 1 } ],
-        "truncated": { "servers": false, "tools": false } } } }
+        "hasMoreServers": false, "hasMoreTools": false } } }
       """
     And the denials overview matches the audit log of "acme"
     And the response does not contain "{carolPseudonym}"
@@ -103,8 +103,8 @@ Feature: Count what was blocked
     And the response matches the documented schema
     And the response value "/data/attributes/byServer/0/serverId" is "0193a000-0000-7001-8000-000000000012"
     And the response value "/data/attributes/byServer/0/calls" is "12"
-    And the response value "/data/attributes/truncated/servers" is "true"
-    And the response value "/data/attributes/truncated/tools" is "true"
+    And the response value "/data/attributes/hasMoreServers" is "true"
+    And the response value "/data/attributes/hasMoreTools" is "true"
     And the denials overview matches the audit log of "acme"
 
   @operation:getDenialsOverview:200

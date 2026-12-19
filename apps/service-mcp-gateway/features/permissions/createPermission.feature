@@ -32,7 +32,7 @@ Feature: Grant a permission
     And the response content type is "application/vnd.api+json"
     And the response has the header "ETag"
     And the response matches the documented schema
-    And the response value "/data/attributes/subject/includeSubteams" is "false"
+    And the response value "/data/attributes/subject/shouldIncludeSubteams" is "false"
     And the response value "/data/relationships/server/data/id" is "{server}"
     And the response value "/data/relationships/tool/data/id" is "{tool}"
     And I remember the response value "/data/id" as "permission"
@@ -42,11 +42,11 @@ Feature: Grant a permission
       """
       { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": {
         "permissionId": "{permission}", "serverId": "{server}", "objectType": "tool", "objectId": "{tool}",
-        "access": "tools", "subjectType": "user", "subjectId": "{bob}", "includeSubteams": false } }
+        "access": "tools", "subjectType": "user", "subjectId": "{bob}", "shouldIncludeSubteams": false } }
       """
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
-    And the response value "/data/attributes/granted" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
+    And the response value "/data/attributes/isGranted" is "true"
 
   @operation:createPermission:201 @operation:getToolPermissionCheck:200
   Scenario: A team grant with subteams reaches the members of the team and its subteams, nobody else
@@ -60,7 +60,7 @@ Feature: Grant a permission
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """
       { "data": { "type": "permissions",
-        "attributes": { "access": "tools", "subject": { "type": "team", "id": "{platform}", "includeSubteams": true } },
+        "attributes": { "access": "tools", "subject": { "type": "team", "id": "{platform}", "shouldIncludeSubteams": true } },
         "relationships": { "server": { "data": { "type": "servers", "id": "{server}" } } } } }
       """
     Then the response status is 201
@@ -68,11 +68,11 @@ Feature: Grant a permission
     And the response value "/data/relationships/tool/data" is "null"
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tool_grantee@team:{platform}#all_members"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/call" is "true"
+    Then the response value "/data/attributes/canCall" is "true"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={carol}" on "mcp-gateway"
-    Then the response value "/data/attributes/call" is "true"
+    Then the response value "/data/attributes/canCall" is "true"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
-    Then the response value "/data/attributes/call" is "false"
+    Then the response value "/data/attributes/canCall" is "false"
 
   @operation:createPermission:201 @operation:getToolPermissionCheck:200
   Scenario: A team grant without subteams reaches the team's own members only
@@ -92,10 +92,10 @@ Feature: Grant a permission
     Then the response status is 201
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tool_grantee@team:{platform}#member"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
-    Then the response value "/data/attributes/granted" is "false"
-    And the response value "/data/attributes/allowed" is "false"
+    Then the response value "/data/attributes/isGranted" is "false"
+    And the response value "/data/attributes/isAllowed" is "false"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={carol}" on "mcp-gateway"
-    Then the response value "/data/attributes/allowed" is "true"
+    Then the response value "/data/attributes/isAllowed" is "true"
 
   Scenario Outline: A server grant gives the access it names
     Given "agent" is a service account of "acme"
@@ -131,7 +131,7 @@ Feature: Grant a permission
       | { "access": "prompts", "subject": { "type": "user", "id": "{bob}" } }                           | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                          |
       | { "access": "tools", "subject": { "type": "user", "id": "{bob}" } }                             | {}                                                                                                                   |
       | { "access": "tools", "subject": { "type": "user", "id": "{bob}" } }                             | { "server": { "data": { "type": "servers", "id": "{server}" } }, "tool": { "data": { "type": "tools", "id": "{tool}" } } } |
-      | { "access": "tools", "subject": { "type": "user", "id": "{bob}", "includeSubteams": true } }    | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                          |
+      | { "access": "tools", "subject": { "type": "user", "id": "{bob}", "shouldIncludeSubteams": true } }    | { "tool": { "data": { "type": "tools", "id": "{tool}" } } }                                                          |
       | { "access": "everything", "subject": { "type": "user", "id": "{bob}" } }                        | { "server": { "data": { "type": "servers", "id": "{server}" } } }                                                    |
 
   Scenario Outline: A server or tool that does not exist or is not managed by the caller is not found

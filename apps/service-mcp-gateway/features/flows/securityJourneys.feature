@@ -41,7 +41,7 @@ Feature: The console's journeys of the security and platform teams
     And "alice" calls GET "/v1/tools/{jiraSearch}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": true, "granted": true, "admitted": true } } }
+      { "data": { "attributes": { "isAllowed": true, "isGranted": true, "isAdmitted": true } } }
       """
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
@@ -53,7 +53,7 @@ Feature: The console's journeys of the security and platform teams
     And "alice" calls GET "/v1/tools/{jiraSearch}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response body contains:
       """
-      { "data": { "attributes": { "allowed": false, "granted": true, "admitted": false } } }
+      { "data": { "attributes": { "isAllowed": false, "isGranted": true, "isAdmitted": false } } }
       """
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31003"
@@ -174,7 +174,7 @@ Feature: The console's journeys of the security and platform teams
     When "alice" calls GET "/v1/approvals?filter[subject]={trackerServer}" on "mcp-gateway"
     Then the response lists 1 resource
     And the response value "/data/0/attributes/status" is "approved"
-    And the response value "/data/0/attributes/decisions/0/byRequester" is "true"
+    And the response value "/data/0/attributes/decisions/0/isByRequester" is "true"
     Given the outbox of "acme" delivered everything
     And "alice" calls GET "/v1/servers/{trackerServer}/tools?sort=name" on "mcp-gateway"
     And I remember the response value "/data/1/id" as "trackerSearch"

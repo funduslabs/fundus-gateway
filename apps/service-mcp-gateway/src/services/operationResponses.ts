@@ -7,7 +7,7 @@ import { withSparseFieldsets } from "./withSparseFieldsets.ts";
  * The last route middleware of every operation: `406` when `Accept` rules
  * out the successful response, then the handler's `OperationResult`
  * written as the response (media type, headers, `ETag`), validated against
- * `responses` when `http.validateResponses` is on (the test
+ * `responses` when `http.shouldValidateResponses` is on (the test
  * configuration). `responses` repeats the successful responses of
  * `defineRouteMeta` with their zod schemas. The `fields[<type>]` of a
  * `GET` trim the written document afterwards (`withSparseFieldsets`), so

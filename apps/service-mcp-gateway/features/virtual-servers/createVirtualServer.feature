@@ -42,7 +42,7 @@ Feature: Create a virtual server
     And the response value "/data/attributes/tools/0/exposedName" is "jira__create_issue"
     And the response value "/data/attributes/tools/0/name" is "create_issue"
     And the response value "/data/attributes/tools/0/serverId" is "{jiraServer}"
-    And the response value "/data/attributes/tools/0/available" is "true"
+    And the response value "/data/attributes/tools/0/isAvailable" is "true"
     And the response value "/data/attributes/tools/1/exposedName" is "servicenow__create_issue"
     And the response value "/data/attributes/tools/1/toolId" is "{snowCreate}"
     And I remember the response value "/data/id" as "virtualServer"

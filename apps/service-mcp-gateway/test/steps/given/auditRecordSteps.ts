@@ -29,7 +29,7 @@ const COLUMNS: Readonly<Record<string, string>> = {
   credentialKind: "credential_kind",
   outcome: "outcome",
   errorCode: "error_code",
-  upstreamError: "upstream_error",
+  isUpstreamError: "upstream_error",
   durationMs: "duration_ms",
   requestBytes: "request_bytes",
   responseBytes: "response_bytes",

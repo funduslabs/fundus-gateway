@@ -132,7 +132,7 @@ export function ocsfApiActivityOf(row: IAuditRecordRow): Record<string, unknown>
       upstreamName: fields.upstreamName,
       definitionHash: fields.definitionHash,
       credentialKind: fields.credentialKind,
-      upstreamError: fields.upstreamError,
+      isUpstreamError: fields.isUpstreamError,
       rounds: fields.rounds,
       inputRequests: fields.inputRequests,
       upstreamDurationMs: fields.upstreamDurationMs,

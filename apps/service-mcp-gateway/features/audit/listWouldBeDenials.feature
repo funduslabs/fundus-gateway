@@ -61,7 +61,7 @@ Feature: Count what enforcement would have blocked
     And the response value "/meta/people" is "2"
     And the response value "/meta/tools" is "2"
     And the response value "/meta/servers" is "1"
-    And the response value "/meta/truncated" is "false"
+    And the response value "/meta/hasMoreGroups" is "false"
     And the response does not contain "{carol}"
     And the response does not contain "{dave}"
     And the response does not contain "{carolPseudonym}"
