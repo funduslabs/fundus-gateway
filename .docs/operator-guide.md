@@ -356,9 +356,9 @@ platform:
         url: https://mcp-gateway-module:8080 # the console module: every replica of module-mcp-gateway, over mutual TLS
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
   internalSubscribers:
-    - name: mcp-gateway # deleted and deactivated people, deleted tenants and the gateway's data of a tenant
+    - name: mcp-gateway # deleted and deactivated people, suspended and deleted tenants, the gateway disabled or its data deleted
       url: https://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+      eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
       secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
 ```
 

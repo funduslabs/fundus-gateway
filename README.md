@@ -116,7 +116,7 @@ type, `mcp_gateway.server_registered` for `mcp-gateway.server.registered`.
   `mcp-gateway.kill_switch.released`
 - Connections (pseudonymised): `mcp-gateway.connection.created`, `mcp-gateway.connection.revoked`
 - Audit: `mcp-gateway.audit_records.exported`, `mcp-gateway.audit_records.expired`, `mcp-gateway.tenant_data.purged`
-- Platform lifecycle: `mcp-gateway.person.erased`, `mcp-gateway.background_work.paused`, `mcp-gateway.background_work.resumed`
+- Platform lifecycle: `mcp-gateway.person.erased`
 - Re-identification: `mcp-gateway.reidentification.requested`, `mcp-gateway.reidentification.approved`,
   `mcp-gateway.reidentification.rejected`, `mcp-gateway.reidentification.closed`, `mcp-gateway.pseudonym.reidentified`
 
@@ -144,9 +144,10 @@ included. It forwards each request with a short-lived product JWT, the only cred
 - Every `tools/call` is checked in SpiceDB without a cache, and every list is filtered the same way.
 - A call is no event: its audit record is committed in one transaction and goes only to the audit log.
   Changes of state are events; their types and schemas are in the contracts package.
-- The platform's `platform.user.*`, `platform.tenant.purge_due` and `platform.product.purge_due` events arrive
-  as signed webhooks: a deleted person is erased, a deactivated person's connections are revoked, and a
-  deleted tenant, or the gateway's data of a tenant, is purged and the deletion confirmed.
+- The platform's `platform.user.*`, `platform.tenant.*` and `platform.product.*` events arrive as signed
+  webhooks: a deleted person is erased, a deactivated person's connections are revoked, the definition checks
+  pause while a tenant is suspended or the gateway disabled for it, and a deleted tenant, or the gateway's data
+  of a tenant, is purged and the deletion confirmed.
 - Performance target: under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per instance, checked by a
   benchmark in CI ([bench/README.md](./apps/service-mcp-gateway/bench/README.md)).
 

@@ -264,8 +264,8 @@ fills three parts of the values of the platform chart's `service-platform`:
   `secretRef` (the secret of the gateway's service account, the same value
   as its `platform-client-secret`).
 - **`fundus-platform.service-platform.internalSubscribers.mcp-gateway`**, the platform events
-  the gateway handles (`platform.user.*`, `platform.tenant.purge_due`,
-  `platform.product.*`), posted to `<origin>/api/mcp-gateway/v1/webhooks/platform`
+  the gateway handles (`platform.user.*`, `platform.tenant.updated`,
+  `platform.tenant.purge_due`, `platform.product.*`), posted to `<origin>/api/mcp-gateway/v1/webhooks/platform`
   and signed with `webhook-secret` of the gateway's Secret.
 - **`fundus-platform.service-platform.config.sections.products.mcp-gateway`**,
   the gateway's section, which the

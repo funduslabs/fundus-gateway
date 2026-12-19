@@ -359,15 +359,21 @@ start moves them and the registered clients' secrets to the data keys
 remove `connections.encryptionKeys`.
 
 The platform delivers `platform.user.deleted`, `platform.user.deactivated`,
-`platform.tenant.purge_due` and `platform.product.purge_due` to
+`platform.tenant.updated`, `platform.tenant.purge_due`,
+`platform.product.enabled`, `platform.product.disabled` and
+`platform.product.purge_due` to
 `POST /api/mcp-gateway/v1/webhooks/platform` at the service address
-(subscribe to `platform.user.*`, `platform.tenant.purge_due` and
-`platform.product.*`; signed with `platform.webhookSecret`; module
+(subscribe to `platform.user.*`, `platform.tenant.updated`,
+`platform.tenant.purge_due` and `platform.product.*`; signed with `platform.webhookSecret`; module
 `lifecycle`). Each delivery is handled once, by its `webhook-id`. A deleted
 person's grants are revoked, their kill switches ended, their connections
 revoked at the target, the open re-identifications of their pseudonym
 closed and the pseudonym's mapping forgotten; a deactivated person's
-connections are revoked. `platform.tenant.purge_due` and
+connections are revoked. While the tenant is not `active` (suspended,
+marked for deletion) or the gateway is disabled for it, its definition
+checks pause, and they resume, due at once, when both are active again
+(`lifecycle_tenant_state` keeps the latest of each, so a late event
+changes nothing). `platform.tenant.purge_due` and
 `platform.product.purge_due` of the gateway delete all the tenant's data,
 its pseudonym keys included, and confirm the deletion to the platform
 (`handleDeletionEvent` of `@fundusstack/platform-sdk`); the tenant's

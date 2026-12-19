@@ -7,8 +7,14 @@ import type { ApplicationContext } from "../../../shared/interfaces/ApplicationC
 import { runInSpan } from "../../../shared/telemetry/runInSpan.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { handleDeletionEvent } from "@fundusstack/platform-sdk";
-import { platformEventSchema, userEventDataSchema } from "../schemas/platformEventSchema.ts";
+import {
+  platformEventSchema,
+  productEventDataSchema,
+  tenantUpdatedDataSchema,
+  userEventDataSchema,
+} from "../schemas/platformEventSchema.ts";
 import { erasePerson } from "./erasePerson.ts";
+import { followTenantState } from "./followTenantState.ts";
 import { purgeTenantData } from "./purgeTenantData.ts";
 import { revokeDeactivatedConnections } from "./revokeDeactivatedConnections.ts";
 import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
@@ -17,7 +23,10 @@ import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack
 const HANDLED: ReadonlySet<string> = new Set([
   "platform.user.deleted",
   "platform.user.deactivated",
+  "platform.tenant.updated",
   "platform.tenant.purge_due",
+  "platform.product.enabled",
+  "platform.product.disabled",
   "platform.product.purge_due",
 ]);
 
@@ -47,7 +56,9 @@ function dataOf<TSchema extends z.ZodType>(
  * (`401` otherwise, and always without a configured secret); `webhook-id`
  * must be the event's id. The tenant is the event's.
  * `platform.user.deleted` erases the person, `platform.user.deactivated`
- * revokes their connections, and `platform.tenant.purge_due` and
+ * revokes their connections, `platform.tenant.updated` and
+ * `platform.product.enabled` and `.disabled` of the gateway pause or resume
+ * the tenant's background work, and `platform.tenant.purge_due` and
  * `platform.product.purge_due` of the gateway purge the tenant's data
  * (`handleEvent`). Every delivery is handled once, by its
  * `webhook-id`; others are accepted and ignored. The handling of an event
@@ -87,7 +98,8 @@ export async function receivePlatformEvent(
 
 /**
  * Acts on one platform event: erases a deleted person, revokes the
- * connections of a deactivated one, and deletes the tenant's data for
+ * connections of a deactivated one, follows the state of the tenant and of
+ * its gateway (`followTenantState`), and deletes the tenant's data for
  * `platform.tenant.purge_due` and for `platform.product.purge_due` of the
  * gateway, confirmed to the platform by `handleDeletionEvent`. A failed
  * deletion fails the delivery, so the platform delivers it again.
@@ -103,6 +115,29 @@ async function handleEvent(
     return event.type === "platform.user.deleted"
       ? erasePerson(context, { event, userId })
       : revokeDeactivatedConnections(context, { event, userId });
+  }
+  if (event.type === "platform.tenant.updated") {
+    const data = dataOf(event, tenantUpdatedDataSchema);
+    if (!data.isOk) return data;
+    // The final deletion follows a mark that paused everything, and its purge deletes the state.
+    if (data.value.status === "being_deleted") return ok(undefined);
+    return followTenantState(context, {
+      event,
+      change: { kind: "tenant", status: data.value.status, occurredAt: event.occurredAt },
+    });
+  }
+  if (event.type === "platform.product.enabled" || event.type === "platform.product.disabled") {
+    const data = dataOf(event, productEventDataSchema);
+    if (!data.isOk) return data;
+    if (data.value.productId !== slug) return ok(undefined);
+    return followTenantState(context, {
+      event,
+      change: {
+        kind: "product",
+        enabled: event.type === "platform.product.enabled",
+        occurredAt: event.occurredAt,
+      },
+    });
   }
   const outcome = await handleDeletionEvent({
     // The parsed envelope; zod types an optional member as `T | undefined`.

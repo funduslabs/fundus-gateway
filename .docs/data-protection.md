@@ -275,6 +275,9 @@ platform's events (`platform.internalSubscribers`,
   counts records it, without the person or the pseudonym;
 - a deactivated person's connections are revoked; their grants and
   pseudonym stay, and they connect again once reactivated;
+- while the organisation is suspended or marked for deletion, or the
+  gateway is disabled for it, the gateway stops listing the tools of its
+  servers and deletes nothing; it starts again once both are active;
 - when the platform deletes the organisation, or the gateway's data in it
   (`platform.tenant.purge_due`, `platform.product.purge_due`), the gateway
   deletes all the organisation's data, its pseudonym keys included, and

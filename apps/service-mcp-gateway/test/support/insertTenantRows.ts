@@ -209,6 +209,17 @@ export async function insertTenantRows(url: string, tenantId: string): Promise<v
       },
     ],
     [
+      "lifecycle_tenant_state",
+      {
+        tenant_id: tenantId,
+        id: tenantId,
+        tenant_status: "active",
+        tenant_status_at: new Date(),
+        product_enabled: true,
+        product_enabled_at: new Date(),
+      },
+    ],
+    [
       "secrets_data_key",
       { tenant_id: tenantId, version: 1, wrapped_key: "contract", created_at: new Date() },
     ],

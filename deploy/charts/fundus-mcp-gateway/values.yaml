@@ -253,7 +253,7 @@ fundus-platform:
     internalSubscribers:
       mcp-gateway:
         url: https://fundus-fundus-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-        eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+        eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
         secretRef:
           name: fundus-mcp-gateway
           key: webhook-secret

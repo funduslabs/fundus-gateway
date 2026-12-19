@@ -190,6 +190,13 @@
       "when": 1797510470066,
       "tag": "0026_audit_client_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797675366330,
+      "tag": "0027_lifecycle_tenant_state",
+      "breakpoints": true
     }
   ]
 }

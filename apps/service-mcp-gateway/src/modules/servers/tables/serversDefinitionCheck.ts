@@ -32,8 +32,8 @@ export const serversDefinitionCheck = mcpGatewaySchema.table(
     leasedUntil: timestamp("leased_until", { withTimezone: true }),
     /**
      * The tenant's checks are paused: the check is not claimed until they are
-     * resumed. Nothing pauses them at the moment; later the tenant's state
-     * will (FUN-178).
+     * resumed. They pause while the tenant is not active or the gateway is
+     * disabled for it (`followTenantState`).
      */
     paused: boolean("paused").notNull().default(false),
   },
