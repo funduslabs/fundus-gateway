@@ -22,12 +22,12 @@ const stories = Object.values(index.entries).filter((entry) => entry.type === "s
 // One test per story, independent of each other: spread them over the workers.
 test.describe.configure({ mode: "parallel" });
 
-// Every story shows its page's heading once the data has loaded, and axe finds no violation, colour contrast
-// included.
+// Every story shows its page's heading once the data has loaded, or the dialog it opens above it (such as a
+// call's details), and axe finds no violation, colour contrast included.
 for (const story of stories)
   test(`${story.id} renders accessibly`, async ({ page }) => {
     await openStory(page, story.id);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("dialog")).first()).toBeVisible();
     await expectSettledAccessible(page);
   });
 

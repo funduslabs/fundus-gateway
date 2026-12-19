@@ -1,6 +1,6 @@
 import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
-import { gatewayFixtures } from "../../../../test/fixtures/constants/gatewayFixtures.ts";
-import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
+import { gatewayFixtures } from "../constants/gatewayFixtures.ts";
+import { fixtureId } from "./fixtureId.ts";
 
 /**
  * In tests, the audit records of the fixtures and 55 older ones, more than a page holds.

@@ -12,3 +12,15 @@ export const Reidentification = at({
   path: `/audit/reidentifications/${fixtureId("rid", 1)}`,
   permissions: analyst,
 });
+
+/** The test user's approved request, which they may reveal. */
+export const Approved = at({
+  path: `/audit/reidentifications/${fixtureId("rid", 2)}`,
+  permissions: analyst,
+});
+
+/** An approved request whose time to reveal has passed. */
+export const Expired = at({
+  path: `/audit/reidentifications/${fixtureId("rid", 4)}`,
+  permissions: analyst,
+});

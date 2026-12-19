@@ -25,3 +25,22 @@ export async function gatewayRequests(page: Page): Promise<IRecordedRequest[]> {
   );
   return requests.filter((request) => new URL(request.url).pathname.startsWith("/api/mcp-gateway/"));
 }
+
+/**
+ * Where the console in the open route story is: its path and its search
+ * parameters, as `window.consoleLocation` reads them from its router.
+ * @param page The test's page, with a route story open.
+ * @returns The path and the search parameters.
+ */
+export async function consoleLocationOf(
+  page: Page,
+): Promise<{ pathname: string; search: Record<string, unknown> }> {
+  return page.evaluate(() =>
+    (
+      Reflect.get(window, "consoleLocation") as () => Promise<{
+        pathname: string;
+        search: Record<string, unknown>;
+      }>
+    )(),
+  );
+}

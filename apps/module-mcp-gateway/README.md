@@ -333,8 +333,8 @@ revealed.
    Tests pass `fakeGateway()` as `fetch` where they need
    `changeDefinition` or `actAs`. Stories render inside a router, so links
    work. A new route `<name>Route.tsx` gets its stories in
-   `<name>Route.stories.tsx` next to it (`at({ path, permissions, language })`
-   of `test/fixtures/routeStories.tsx`), and a module test in `test/` that
+   `<name>Route.stories.tsx` next to it (`at({ path, permissions, language, principal }, fixtures)`
+   of `test/fixtures/routeStories.tsx`; the fake gateway answers as `principal`), and a module test in `test/` that
    opens one of them; `pnpm tests:missing` fails for a route without either.
 6. A changeset for `@fundusstack/module-mcp-gateway`.
 
@@ -373,7 +373,10 @@ The module tests (`test/*.spec.ts`, `@fundusstack/module-sdk/playwright`)
 open a story of the built Storybook in Chromium,
 `iframe.html?id=routes-servers--servers`, drive the page with the fake
 gateway's data and read the test platform's toasts and requests from
-`window.storyPlatform`; a request below `/api/` that no handler answers,
+`window.storyPlatform`, and the console's path and search parameters from
+`window.consoleLocation` (`test/support/storyPlatform.ts`); a story that
+opens a dialog through the URL, such as a call's details, shows it above
+the page. A request below `/api/` that no handler answers,
 or an uncaught error, fails the test. `test/stories.spec.ts` opens every
 story and checks it with axe-core for WCAG 2.2 AA, colour contrast
 included, fails for a route of the console that no story opens, and for a

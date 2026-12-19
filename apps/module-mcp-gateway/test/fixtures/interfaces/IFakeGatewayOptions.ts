@@ -10,4 +10,6 @@ export interface IFakeGatewayOptions {
    * the service does, so a filtered page can be empty with a next one; all on one page when left out.
    */
   readonly catalogPageSize?: number;
+  /** Whom the gateway answers as; the test user by default. */
+  readonly caller?: string;
 }
