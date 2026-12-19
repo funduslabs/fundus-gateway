@@ -11,6 +11,66 @@ function invalidLifecycleSteps(detail: string): IError {
 }
 
 /**
+ * The tenant purge steps in the order of `lifecycleOrder.tenantPurge`, and those no module registered.
+ *
+ * @param registered - Each module's steps, by module name.
+ * @returns The ordered steps and the missing ones.
+ */
+function tenantPurgeOf(registered: Readonly<Record<string, IModuleLifecycleSteps>>): {
+  readonly steps: ITenantPurgeStep[];
+  readonly missing: string[];
+} {
+  const steps: ITenantPurgeStep[] = [];
+  const missing: string[] = [];
+  for (const module of LIFECYCLE_ORDER.tenantPurge) {
+    const step = registered[module]?.tenantPurge;
+    if (step === undefined) missing.push(`tenant purge of ${module}`);
+    else steps.push(step);
+  }
+  return { steps, missing };
+}
+
+/**
+ * The erasure steps in the order of `lifecycleOrder.personErasure`, and those no module registered.
+ *
+ * @param registered - Each module's steps, by module name.
+ * @returns The ordered steps and the missing ones.
+ */
+function personErasureOf(registered: Readonly<Record<string, IModuleLifecycleSteps>>): {
+  readonly steps: IPersonErasureStep[];
+  readonly missing: string[];
+} {
+  const steps: IPersonErasureStep[] = [];
+  const missing: string[] = [];
+  for (const name of LIFECYCLE_ORDER.personErasure) {
+    const [module = "", stepName = ""] = name.split("/");
+    const step = registered[module]?.personErasure?.[stepName];
+    if (step === undefined) missing.push(`erasure step ${name}`);
+    else steps.push(step);
+  }
+  return { steps, missing };
+}
+
+/**
+ * The registered steps `lifecycleOrder` does not name.
+ *
+ * @param registered - Each module's steps, by module name.
+ * @returns The unordered steps, by module.
+ */
+function unorderedOf(registered: Readonly<Record<string, IModuleLifecycleSteps>>): string[] {
+  const ordered: ReadonlySet<string> = new Set<string>([
+    ...LIFECYCLE_ORDER.tenantPurge.map((module) => `tenant purge of ${module}`),
+    ...LIFECYCLE_ORDER.personErasure.map((name) => `erasure step ${name}`),
+  ]);
+  return Object.entries(registered).flatMap(([module, steps]) =>
+    [
+      ...(steps.tenantPurge === undefined ? [] : [`tenant purge of ${module}`]),
+      ...Object.keys(steps.personErasure ?? {}).map((stepName) => `erasure step ${module}/${stepName}`),
+    ].filter((step) => !ordered.has(step)),
+  );
+}
+
+/**
  * Puts the modules' registered lifecycle steps in the order of
  * `lifecycleOrder`. A step the order names that no module registered, or a
  * registered step the order does not name, is an error, so that no
@@ -22,32 +82,10 @@ function invalidLifecycleSteps(detail: string): IError {
 export function orderLifecycleSteps(
   registered: Readonly<Record<string, IModuleLifecycleSteps>>,
 ): IResult<Pick<ILifecycleOperations, "tenantPurge" | "personErasure">, IError> {
-  const missing: string[] = [];
-  const tenantPurge: ITenantPurgeStep[] = [];
-  for (const module of LIFECYCLE_ORDER.tenantPurge) {
-    const step = registered[module]?.tenantPurge;
-    if (step === undefined) missing.push(`tenant purge of ${module}`);
-    else tenantPurge.push(step);
-  }
-  const personErasure: IPersonErasureStep[] = [];
-  for (const name of LIFECYCLE_ORDER.personErasure) {
-    const [module = "", stepName = ""] = name.split("/");
-    const step = registered[module]?.personErasure?.[stepName];
-    if (step === undefined) missing.push(`erasure step ${name}`);
-    else personErasure.push(step);
-  }
-  const ordered: ReadonlySet<string> = new Set<string>([
-    ...LIFECYCLE_ORDER.tenantPurge.map((module) => `tenant purge of ${module}`),
-    ...LIFECYCLE_ORDER.personErasure.map((name) => `erasure step ${name}`),
-  ]);
-  const unordered: string[] = [];
-  for (const [module, steps] of Object.entries(registered)) {
-    if (steps.tenantPurge !== undefined && !ordered.has(`tenant purge of ${module}`))
-      unordered.push(`tenant purge of ${module}`);
-    for (const stepName of Object.keys(steps.personErasure ?? {}))
-      if (!ordered.has(`erasure step ${module}/${stepName}`))
-        unordered.push(`erasure step ${module}/${stepName}`);
-  }
+  const tenantPurge = tenantPurgeOf(registered);
+  const personErasure = personErasureOf(registered);
+  const missing = [...tenantPurge.missing, ...personErasure.missing];
+  const unordered = unorderedOf(registered);
   if (missing.length > 0 || unordered.length > 0) {
     const problems = [
       ...(missing.length > 0 ? [`not registered: ${missing.join(", ")}`] : []),
@@ -57,5 +95,5 @@ export function orderLifecycleSteps(
       invalidLifecycleSteps(`The lifecycle steps of the modules are incomplete; ${problems.join("; ")}.`),
     );
   }
-  return ok({ tenantPurge, personErasure });
+  return ok({ tenantPurge: tenantPurge.steps, personErasure: personErasure.steps });
 }

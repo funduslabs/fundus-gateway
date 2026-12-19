@@ -21,6 +21,46 @@ import { catalogResourcesOf } from "./catalogResourcesOf.ts";
 import { templateToolsMatching } from "./templateToolsMatching.ts";
 
 /**
+ * Reads a page of virtual servers and the catalog tools of each: all its
+ * tools when the virtual server matches the search, else those that match.
+ *
+ * @param context - The request's context with the configuration.
+ * @param query - The parsed query string with sort and page cursor.
+ * @param search - The search, undefined without one.
+ * @returns The page and each virtual server's row with its tools, or the error of an invalid query.
+ */
+async function readCatalogPage(
+  context: IRequestContext,
+  query: z.output<typeof listCatalogVirtualServersQuerySchema>,
+  search: ICatalogSearch | undefined,
+) {
+  return withTenantTransaction(context, async (transaction) => {
+    const read = await readListPage({
+      query,
+      sortable: ["name", "slug"],
+      defaultSort: [{ field: "name", direction: "ascending" }],
+      timestampFields: [],
+      readRows: (request) => listCatalogVirtualServerRows(transaction, { ...request, search }),
+      valueOf: catalogSortValueOf,
+    });
+    if (!read.isOk) return read;
+    const { rows } = read.value;
+    const tools = await findCatalogTools(transaction, {
+      virtualServerIds: rows.map((row) => row.id),
+      search,
+      staleAfterMs: 2 * context.config.definitionChecks.interval,
+    });
+    return ok({
+      page: read.value,
+      entries: rows.map((row) => ({
+        row,
+        tools: tools.filter((tool) => tool.virtualServerId === row.id && (row.isMatching || tool.isMatching)),
+      })),
+    });
+  });
+}
+
+/**
  * `listCatalogVirtualServers`: a page of the tenant's virtual servers that
  * offer at least one tool, each with the tools of approved servers, their
  * descriptions and whether the caller can use them now. Every
@@ -45,30 +85,7 @@ export async function listCatalogVirtualServers(
     text === undefined || text === ""
       ? undefined
       : { pattern: likePatternOf(text), templateTools: templateToolsMatching(context.templates, text) };
-  const listed = await withTenantTransaction(context, async (transaction) => {
-    const read = await readListPage({
-      query,
-      sortable: ["name", "slug"],
-      defaultSort: [{ field: "name", direction: "ascending" }],
-      timestampFields: [],
-      readRows: (request) => listCatalogVirtualServerRows(transaction, { ...request, search }),
-      valueOf: catalogSortValueOf,
-    });
-    if (!read.isOk) return read;
-    const { rows } = read.value;
-    const tools = await findCatalogTools(transaction, {
-      virtualServerIds: rows.map((row) => row.id),
-      search,
-      staleAfterMs: 2 * context.config.definitionChecks.interval,
-    });
-    return ok({
-      page: read.value,
-      entries: rows.map((row) => ({
-        row,
-        tools: tools.filter((tool) => tool.virtualServerId === row.id && (row.isMatching || tool.isMatching)),
-      })),
-    });
-  });
+  const listed = await readCatalogPage(context, query, search);
   if (!listed.isOk) return listed;
   const { page, entries } = listed.value;
   const usable = query["filter[isUsable]"];

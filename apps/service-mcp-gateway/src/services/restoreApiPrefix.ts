@@ -13,5 +13,6 @@ const API_PREFIX = `/api/${SLUG}`;
  * @param event - The request, whose URL is changed in place when its path starts with `/v1/`.
  */
 export function restoreApiPrefix(event: H3Event): void {
-  if (event.url.pathname.startsWith("/v1/")) event.url.pathname = `${API_PREFIX}${event.url.pathname}`;
+  if (event.url.pathname.startsWith("/v1/"))
+    Object.assign(event.url, { pathname: `${API_PREFIX}${event.url.pathname}` });
 }

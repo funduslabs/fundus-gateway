@@ -16,23 +16,105 @@ import { lockTenantWriters } from "../repositories/lockTenantWriters.ts";
 import { deleteTenantPurge } from "../repositories/deleteTenantPurge.ts";
 import { findTenantPurge } from "../repositories/findTenantPurge.ts";
 import { leaseTenantPurge } from "../repositories/leaseTenantPurge.ts";
-import { renewTenantPurge } from "../repositories/renewTenantPurge.ts";
+import { PURGE_LEASE_MS } from "../constants/PURGE_LEASE_MS.ts";
+import type { ITenantPurgeRun } from "../interfaces/ITenantPurgeRun.ts";
+import { inPurgeLease } from "./inPurgeLease.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
-/** How long a delivery holds the purge without finishing a batch; another delivery takes it over then. */
-const LEASE_MS = 2 * 60_000;
-
-/** `503` `purge_running`: another delivery runs the tenant's purge now; the platform delivers this one again. */
+/**
+ * `503` `purge_running`: another delivery runs the tenant's purge now; the platform delivers this one again.
+ *
+ * @returns The request error.
+ */
 function purgeRunning(): RequestError {
   return { code: "purge_running", detail: "The data of this organization is being deleted already." };
 }
 
-/** `503` `purge_lease_lost`: another delivery took the purge over; it continues there. */
-function purgeLeaseLost(): RequestError {
-  return {
-    code: "purge_lease_lost",
-    detail: "Another delivery continues deleting this organization's data.",
-  };
+/**
+ * The start of a new purge: requests admitted before the purge end first; later ones see its record.
+ *
+ * @param transaction - The tenant transaction that writes the purge record.
+ * @returns The time the tenant's data is retained until.
+ */
+async function newPurgeStart(transaction: ITenantTransaction): Promise<Date> {
+  const until = new Date();
+  await lockTenantWriters(transaction);
+  return until;
+}
+
+/**
+ * Takes the purge under this delivery's lease, unless the delivery was
+ * handled before or another delivery holds it, and fences the pseudonymisation.
+ *
+ * @param run - The context, the tenant and the delivery's lease token.
+ * @param event - The platform event of the delivery.
+ * @returns The time the data is retained until, `undefined` for a delivery handled before, or `purge_running`.
+ */
+function takePurge(
+  run: ITenantPurgeRun,
+  event: IPlatformEvent,
+): Promise<IResult<Date | undefined, RequestError>> {
+  const { context, tenantId, leaseToken } = run;
+  return withPlatformEventTransaction(context, {
+    tenantId,
+    isPurge: true,
+    work: async (transaction): Promise<IResult<Date | undefined, RequestError>> => {
+      await lockTenantPurge(transaction);
+      if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
+      const started = await findTenantPurge(transaction);
+      if (started?.isLeased === true) return err(purgeRunning());
+      const until = started?.dataRetainedUntil ?? (await newPurgeStart(transaction));
+      await leaseTenantPurge(transaction, { dataRetainedUntil: until, leaseToken, leaseMs: PURGE_LEASE_MS });
+      const fenced = await context.pseudonymizer.purgeTenant({ sql: pseudonymSqlOf(transaction), tenantId });
+      if (!fenced.isOk) return err(requestErrorOfStack(fenced.error));
+      return ok(until);
+    },
+  });
+}
+
+/**
+ * Runs each module's purge step in batches of their own transaction, in the
+ * order of `lifecycleOrder.tenantPurge`, each until it deletes nothing more.
+ *
+ * @param run - The context, the tenant and the delivery's lease token.
+ * @returns Nothing, or the error of a batch.
+ */
+async function purgeModules(run: ITenantPurgeRun): Promise<IResult<void, RequestError>> {
+  for (const purge of run.context.lifecycle.tenantPurge) {
+    let purged = await inPurgeLease(run, (transaction) => purge(run.context, transaction));
+    while (purged.isOk && purged.value !== 0) {
+      purged = await inPurgeLease(run, (transaction) => purge(run.context, transaction));
+    }
+    if (!purged.isOk) return purged;
+  }
+  return ok(undefined);
+}
+
+/**
+ * Removes the purge record, emits `mcp-gateway.tenant_data.purged` and records the delivery.
+ *
+ * @param run - The context, the tenant and the delivery's lease token.
+ * @param input - The platform event of the delivery and the time the data was retained until.
+ * @returns Nothing, or the error of the event or the lease.
+ */
+function finishPurge(
+  run: ITenantPurgeRun,
+  input: { readonly event: IPlatformEvent; readonly retainedUntil: Date },
+): Promise<IResult<void, RequestError>> {
+  const { event } = input;
+  return inPurgeLease(run, async (transaction): Promise<IResult<void, RequestError>> => {
+    await lockTenantPurge(transaction);
+    const outbox = outboxTransactionOf(transaction);
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
+      type: "mcp-gateway.tenant_data.purged",
+      actor: GATEWAY_ACTOR,
+      data: { dataRetainedUntil: input.retainedUntil.toISOString() },
+    });
+    if (!emitted.isOk) return emitted;
+    await deleteTenantPurge(transaction);
+    await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
+    return ok(undefined);
+  });
 }
 
 /**
@@ -62,66 +144,26 @@ export async function purgeTenantData(
   input: { readonly event: IPlatformEvent; readonly tenantId: string },
 ): Promise<IResult<void, RequestError>> {
   const { event, tenantId } = input;
-  const leaseToken = randomUUID();
-  const inTenant = <TValue>(
-    work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
-  ) => withPlatformEventTransaction(context, { tenantId, work, isPurge: true });
-  // Every later step runs only while this delivery still holds the purge.
-  const inLease = <TValue>(
-    work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
-  ) =>
-    inTenant(async (transaction): Promise<IResult<TValue, RequestError>> => {
-      if (!(await renewTenantPurge(transaction, { leaseToken, leaseMs: LEASE_MS })))
-        return err(purgeLeaseLost());
-      return work(transaction);
-    });
-  const leased = await inTenant(async (transaction): Promise<IResult<Date | undefined, RequestError>> => {
-    await lockTenantPurge(transaction);
-    if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
-    const started = await findTenantPurge(transaction);
-    if (started?.isLeased === true) return err(purgeRunning());
-    let until = started?.dataRetainedUntil;
-    if (until === undefined) {
-      until = new Date();
-      // Requests admitted before the purge end first; later ones see its record.
-      await lockTenantWriters(transaction);
-    }
-    await leaseTenantPurge(transaction, { dataRetainedUntil: until, leaseToken, leaseMs: LEASE_MS });
-    const fenced = await context.pseudonymizer.purgeTenant({ sql: pseudonymSqlOf(transaction), tenantId });
-    if (!fenced.isOk) return err(requestErrorOfStack(fenced.error));
-    return ok(until);
-  });
+  const run = { context, tenantId, leaseToken: randomUUID() };
+  const leased = await takePurge(run, event);
   if (!leased.isOk) return leased;
   const retainedUntil = leased.value;
   if (retainedUntil === undefined) return ok(undefined);
   context.logger.info("tenant data purge started", { tenantId });
-  for (const purge of context.lifecycle.tenantPurge) {
-    for (;;) {
-      const purged = await inLease((transaction) => purge(context, transaction));
-      if (!purged.isOk) return purged;
-      if (purged.value === 0) break;
-    }
-  }
-  const finished = await inLease(async (transaction): Promise<IResult<void, RequestError>> => {
-    await lockTenantPurge(transaction);
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.tenant_data.purged",
-      actor: GATEWAY_ACTOR,
-      data: { dataRetainedUntil: retainedUntil.toISOString() },
-    });
-    if (!emitted.isOk) return emitted;
-    await deleteTenantPurge(transaction);
-    await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
-    return ok(undefined);
-  });
+  const modulesPurged = await purgeModules(run);
+  if (!modulesPurged.isOk) return modulesPurged;
+  const finished = await finishPurge(run, { event, retainedUntil });
   if (!finished.isOk) return finished;
-  const journalPurged = await inTenant(async (transaction): Promise<IResult<void, RequestError>> => {
-    const purged = await context.pseudonymizer.finishTenantPurge({
-      sql: pseudonymSqlOf(transaction),
-      tenantId,
-    });
-    return purged.isOk ? ok(undefined) : err(requestErrorOfStack(purged.error));
+  const journalPurged = await withPlatformEventTransaction(context, {
+    tenantId,
+    isPurge: true,
+    work: async (transaction): Promise<IResult<void, RequestError>> => {
+      const purged = await context.pseudonymizer.finishTenantPurge({
+        sql: pseudonymSqlOf(transaction),
+        tenantId,
+      });
+      return purged.isOk ? ok(undefined) : err(requestErrorOfStack(purged.error));
+    },
   });
   if (!journalPurged.isOk) return journalPurged;
   context.logger.info("tenant data purged", { tenantId });

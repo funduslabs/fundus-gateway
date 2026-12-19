@@ -1,5 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
+import {
+  type IUpstreamError,
+  type IUpstreamTool,
+  UPSTREAM_ERROR_CODES,
+} from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { requestErrorOfUpstream } from "../errors/requestErrorOfUpstream.ts";
@@ -16,6 +20,67 @@ const REFUSED_URL: readonly string[] = [
   UPSTREAM_ERROR_CODES.urlRefused,
   UPSTREAM_ERROR_CODES.addressForbidden,
 ];
+
+/**
+ * The discovered tools, unless one cannot be stored or the list repeats the
+ * credential, which would put it into stored definitions that approvers and the catalog read.
+ *
+ * @param tools - The listed tools.
+ * @param credentialHeaders - The credential headers sent, if any.
+ * @returns The discovery, or `discovery_failed`.
+ */
+function discoveredOf(
+  tools: readonly IUpstreamTool[],
+  credentialHeaders: Readonly<Record<string, string>> | undefined,
+): IResult<IDiscovery, RequestError> {
+  const storable = assertStorableTools(tools);
+  if (!storable.isOk) return storable;
+  if (repeatsCredential(tools, echoesOf(credentialHeaders ?? {}))) {
+    return err(discoveryFailed("credential_echoed"));
+  }
+  return ok({ kind: "discovered", tools });
+}
+
+/**
+ * The outcome of a refused `401`: a failure when the configured credential
+ * was refused or the mode needs none, else the next step the discovery waits for.
+ *
+ * @param input - The server's credential mode and the credential headers sent, if any.
+ * @returns The pending discovery, or `credential_rejected`; `undefined` for a mode without a credential.
+ */
+function unauthorizedOf(input: IDiscoverToolsArgs): IResult<IDiscovery, RequestError> | undefined {
+  if (input.credentialHeaders !== undefined) return err(discoveryFailed("credential_rejected"));
+  if (input.credentialMode === "none") return undefined;
+  return ok({
+    kind: "pending",
+    nextStep: input.credentialMode === "oauth_per_person" ? "connect_account" : "configure_credentials",
+  });
+}
+
+/**
+ * The outcome of a failed list.
+ *
+ * @param context - The request context, whose logger takes an unexplained failure.
+ * @param input - The server's credential mode and the credential headers sent, if any.
+ * @param failure - The upstream client's error and the discovery's deadline.
+ * @returns The pending discovery, or the discovery's error.
+ */
+function failedOf(
+  context: IRequestContext,
+  input: IDiscoverToolsArgs,
+  failure: { readonly error: IUpstreamError; readonly deadline: AbortSignal },
+): IResult<IDiscovery, RequestError> {
+  const { error } = failure;
+  if (error.code === "internal" || error.code === UPSTREAM_ERROR_CODES.guardUnavailable) {
+    return err(requestErrorOfUpstream(error));
+  }
+  const unauthorized = error.code === UPSTREAM_ERROR_CODES.unauthorized ? unauthorizedOf(input) : undefined;
+  if (unauthorized !== undefined) return unauthorized;
+  if (REFUSED_URL.includes(error.code)) return err(serverUrlRefused(error.code));
+  if (failure.deadline.aborted) return err(discoveryFailed(UPSTREAM_ERROR_CODES.timedOut));
+  context.logger.debug("tool discovery failed", { reason: error.code });
+  return err(discoveryFailed(error.code));
+}
 
 /**
  * Runs a tool discovery of a server through the upstream client:
@@ -46,31 +111,6 @@ export async function discoverTools(
       ...(input.credentialHeaders === undefined ? {} : { headers: input.credentialHeaders }),
     },
   );
-  if (listed.isOk) {
-    const tools = listed.value;
-    const storable = assertStorableTools(tools);
-    if (!storable.isOk) return storable;
-    // A list that repeats the credential would put it into stored definitions that approvers and the catalog read.
-    if (repeatsCredential(tools, echoesOf(input.credentialHeaders ?? {}))) {
-      return err(discoveryFailed("credential_echoed"));
-    }
-    return ok({ kind: "discovered", tools });
-  }
-  const error = listed.error;
-  if (error.code === "internal" || error.code === UPSTREAM_ERROR_CODES.guardUnavailable) {
-    return err(requestErrorOfUpstream(error));
-  }
-  if (error.code === UPSTREAM_ERROR_CODES.unauthorized && input.credentialHeaders !== undefined) {
-    return err(discoveryFailed("credential_rejected"));
-  }
-  if (error.code === UPSTREAM_ERROR_CODES.unauthorized && input.credentialMode !== "none") {
-    return ok({
-      kind: "pending",
-      nextStep: input.credentialMode === "oauth_per_person" ? "connect_account" : "configure_credentials",
-    });
-  }
-  if (REFUSED_URL.includes(error.code)) return err(serverUrlRefused(error.code));
-  if (deadline.aborted) return err(discoveryFailed(UPSTREAM_ERROR_CODES.timedOut));
-  context.logger.debug("tool discovery failed", { reason: error.code });
-  return err(discoveryFailed(error.code));
+  if (listed.isOk) return discoveredOf(listed.value, input.credentialHeaders);
+  return failedOf(context, input, { error: listed.error, deadline });
 }

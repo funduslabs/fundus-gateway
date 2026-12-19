@@ -9,6 +9,36 @@ import { rejectedValueOf } from "../services/rejectedValueOf.ts";
 import { secretsDataKey } from "../tables/secretsDataKey.ts";
 
 /**
+ * Replaces a data key's wrapped key, only while it is still wrapped as `from`.
+ *
+ * @param context - The database context whose pool runs the tenant transaction.
+ * @param input - The owner, the key's version, and the wrapped key before and after.
+ * @returns Nothing; rejects on a failure.
+ */
+function replaceDataKey(
+  context: IDatabaseContext,
+  input: Parameters<DataKeyStore["replace"]>[0],
+): Promise<void> {
+  const { owner, version, from, to } = input;
+  return runDataKeyTransaction(context, {
+    tenantId: owner,
+    work: async ({ database }) => {
+      await database
+        .update(secretsDataKey)
+        .set({ wrappedKey: to })
+        .where(
+          and(
+            eq(secretsDataKey.tenantId, owner),
+            eq(secretsDataKey.version, version),
+            eq(secretsDataKey.wrappedKey, from),
+          ),
+        );
+      return ok(undefined);
+    },
+  });
+}
+
+/**
  * The data keys in `secrets_data_key`. Every call runs in a transaction of
  * its owner, a tenant, so row-level security admits only that tenant's keys.
  * It is not refused while the tenant is purged: the purge removes the keys
@@ -39,23 +69,7 @@ export function createDataKeyStore(context: IDatabaseContext): DataKeyStore {
           return ok(undefined);
         },
       }),
-    replace: ({ owner, version, from, to }) =>
-      runDataKeyTransaction(context, {
-        tenantId: owner,
-        work: async ({ database }) => {
-          await database
-            .update(secretsDataKey)
-            .set({ wrappedKey: to })
-            .where(
-              and(
-                eq(secretsDataKey.tenantId, owner),
-                eq(secretsDataKey.version, version),
-                eq(secretsDataKey.wrappedKey, from),
-              ),
-            );
-          return ok(undefined);
-        },
-      }),
+    replace: (input) => replaceDataKey(context, input),
     remove: (owner) =>
       runDataKeyTransaction(context, {
         tenantId: owner,

@@ -14,6 +14,10 @@ import { startApplication } from "../services/startApplication.ts";
 import { zedTokenStores } from "../constants/zedTokenStores.ts";
 import { orderLifecycleSteps } from "../services/orderLifecycleSteps.ts";
 import type { ILifecycleOperations } from "../interfaces/ILifecycleOperations.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
+import type { IRunningApplication } from "../interfaces/IRunningApplication.ts";
+import type { IStartTask } from "../interfaces/IStartTask.ts";
+import type { PollingWorker } from "@fundusstack/events-server";
 import { dataKeyLifecycleSteps } from "../constants/dataKeyLifecycleSteps.ts";
 import { approvalLifecycleSteps } from "../modules/approvals/constants/approvalLifecycleSteps.ts";
 import { auditLifecycleSteps } from "../modules/audit/constants/auditLifecycleSteps.ts";
@@ -84,6 +88,54 @@ function lifecycleOperations(): ILifecycleOperations {
   return { ...ordered.value, revokeConnectionsOfPerson, pauseDefinitionChecks };
 }
 
+/** The modules' background workers, started once the database is migrated. */
+const WORKERS: readonly ((context: IApplicationContext) => PollingWorker)[] = [
+  (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
+  startAuditSweeper,
+  startReidentificationSweeper,
+];
+
+/** The modules' start tasks, each tried again until it succeeds. */
+const START_TASKS: readonly IStartTask[] = [
+  {
+    name: "move connections to data keys",
+    run: async (context) => {
+      const moved = await moveConnectionsToDataKeys(context);
+      if (!moved.isOk) return moved;
+      if (moved.value > 0) context.logger.info("connections moved to data keys", { moved: moved.value });
+      return ok(undefined);
+    },
+  },
+];
+
+/**
+ * Stops the service: the upstream client and its address guard, the
+ * argument validator's workers, the dispatcher and the workers, then the
+ * database pools and the Valkey connection; flushes traces and metrics last.
+ *
+ * @param application - The application context.
+ * @param running - The running application.
+ * @returns Nothing once everything is stopped.
+ */
+async function stopService(application: IApplicationContext, running: IRunningApplication): Promise<void> {
+  application.logger.info("service stopping");
+  application.upstream.close();
+  await stopArgumentValidators();
+  try {
+    await running.stop();
+    await Promise.allSettled([
+      application.database.$client.end({ timeout: 5 }),
+      application.exportDatabase.$client.end({ timeout: 5 }),
+      application.erasureJournalDatabase.end({ timeout: 5 }),
+      application.valkey.quit(),
+      application.platform.close(),
+      application.wayOut.close(),
+    ]);
+  } finally {
+    await application.telemetry.shutdown();
+  }
+}
+
 /**
  * The one Nitro plugin of the service: creates the application context at
  * start with the modules' ZedToken stores, lifecycle steps and overview reads, migrates the database and then
@@ -102,48 +154,13 @@ export default definePlugin((nitroApp) => {
   // The service cannot start with invalid configuration; Nitro reports the error and exits.
   if (!created.isOk) throw new Error(created.error.detail, { cause: created.error.cause });
   const application = created.value;
-  const running = startApplication(
-    application,
-    [
-      (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
-      startAuditSweeper,
-      startReidentificationSweeper,
-    ],
-    [
-      {
-        name: "move connections to data keys",
-        run: async (context) => {
-          const moved = await moveConnectionsToDataKeys(context);
-          if (!moved.isOk) return moved;
-          if (moved.value > 0) context.logger.info("connections moved to data keys", { moved: moved.value });
-          return ok(undefined);
-        },
-      },
-    ],
-  );
+  const running = startApplication(application, WORKERS, START_TASKS);
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
     if (!isH3Event(event)) return;
-    event.context[APPLICATION_CONTEXT_KEY] = application;
+    Object.assign(event.context, { [APPLICATION_CONTEXT_KEY]: application });
     restoreApiPrefix(event);
   });
-  nitroApp.hooks.hook("close", async () => {
-    application.logger.info("service stopping");
-    application.upstream.close();
-    await stopArgumentValidators();
-    try {
-      await running.stop();
-      await Promise.allSettled([
-        application.database.$client.end({ timeout: 5 }),
-        application.exportDatabase.$client.end({ timeout: 5 }),
-        application.erasureJournalDatabase.end({ timeout: 5 }),
-        application.valkey.quit(),
-        application.platform.close(),
-        application.wayOut.close(),
-      ]);
-    } finally {
-      await application.telemetry.shutdown();
-    }
-  });
+  nitroApp.hooks.hook("close", () => stopService(application, running));
 });

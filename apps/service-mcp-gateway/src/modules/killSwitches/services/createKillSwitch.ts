@@ -7,6 +7,8 @@ import { isForeignKeyViolation } from "../../../repositories/isForeignKeyViolati
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
+import type { IKillSwitchTarget } from "../interfaces/IKillSwitchTarget.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
@@ -25,6 +27,94 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /** What a `404` of a trigger says is missing, by scope. */
 const MISSING = { server: "The server", tool: "The tool", person: "The person" } as const;
+
+/**
+ * The checks before a person is resolved: who may not stop anyone learns
+ * nothing, not even whether the gateway is provisioned; a person is
+ * stopped on the gateway object, which exists only once the gateway is provisioned.
+ *
+ * @param context - The request context of the caller.
+ * @param missing - The `404` of the person.
+ * @returns Nothing, or the `404`, `409` `gateway_not_provisioned` or other error.
+ */
+async function requirePersonStoppable(
+  context: IRequestContext,
+  missing: RequestError,
+): Promise<IResult<void, RequestError>> {
+  const readable = await canReadKillSwitches(context);
+  if (!readable.isOk) return readable;
+  if (!readable.value) return err(missing);
+  const provisioned = await withTenantTransaction(context, requireProvisionedGateway);
+  if (!provisioned.isOk) return provisioned;
+  return ok(undefined);
+}
+
+/**
+ * The target the caller may stop: `404` when it is missing, of another
+ * tenant or not stoppable by the caller, `422` `subject_not_found` for a
+ * person not of the tenant.
+ *
+ * @param context - The request context of the caller.
+ * @param data - The request document's data.
+ * @param missing - The `404` of the target.
+ * @returns The target, or the error.
+ */
+async function stoppableTargetOf(
+  context: IRequestContext,
+  data: z.output<typeof killSwitchesCreateDocumentSchema>["data"],
+  missing: RequestError,
+): Promise<IResult<IKillSwitchTarget, RequestError>> {
+  const resolved = await resolveKillSwitchTarget(context, data);
+  if (!resolved.isOk) return resolved;
+  const target = resolved.value;
+  if (target === undefined) return err(missing);
+  const stoppable = await mayStop(context, { serverId: target.scope === "person" ? null : target.serverId });
+  if (!stoppable.isOk) return stoppable;
+  if (!stoppable.value) return err(missing);
+  if (target.scope !== "person") return ok(target);
+  const inTenant = await isSubjectInTenant(context, target.person);
+  if (!inTenant.isOk) return inTenant;
+  if (!inTenant.value) return err(personNotFound());
+  return ok(target);
+}
+
+/**
+ * Writes the kill switch, emits `mcp-gateway.kill_switch.triggered` and queues the `blocked` relationships.
+ *
+ * @param context - The request context of the caller.
+ * @param input - The target and the reason.
+ * @returns The new row and the queued messages, or the error of the transaction.
+ */
+async function trigger(
+  context: IRequestContext,
+  input: { readonly target: IKillSwitchTarget; readonly reason: string },
+): Promise<IResult<{ readonly row: IKillSwitchRow; readonly messageIds: string[] }, RequestError>> {
+  const { target } = input;
+  const { caller } = context;
+  return withTenantTransaction(context, async (transaction) => {
+    const rowWritten = await insertKillSwitch(transaction, {
+      id: createUuidV7(),
+      scope: target.scope,
+      serverId: target.scope === "person" ? null : target.serverId,
+      toolId: target.scope === "tool" ? target.toolId : null,
+      personType: target.scope === "person" ? target.person.type : null,
+      personId: target.scope === "person" ? target.person.id : null,
+      reason: input.reason,
+      triggeredByType: caller.principal.type,
+      triggeredById: caller.principal.id,
+    });
+    if (!rowWritten.isOk) return rowWritten;
+    const row = rowWritten.value;
+    const outbox = outboxTransactionOf(transaction);
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
+      type: "mcp-gateway.kill_switch.triggered",
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      data: killSwitchEventDataOf(row),
+    });
+    if (!emitted.isOk) return emitted;
+    return ok({ row, messageIds: await queueKillSwitchWrite(outbox, row) });
+  });
+}
 
 /**
  * `createKillSwitch`: stops a server, a tool or a person at once. Needs `mcp_gateway/server#stop` on the server (or
@@ -52,51 +142,12 @@ export async function createKillSwitch(
   const { attributes } = document.data;
   const missing = notFoundError(MISSING[attributes.scope]);
   if (attributes.scope === "person") {
-    // Who may not stop anyone learns nothing, not even whether the gateway is provisioned.
-    const readable = await canReadKillSwitches(context);
-    if (!readable.isOk) return readable;
-    if (!readable.value) return err(missing);
-    // A person is stopped on the gateway object, which exists only once the gateway is provisioned.
-    const provisioned = await withTenantTransaction(context, requireProvisionedGateway);
-    if (!provisioned.isOk) return provisioned;
+    const personStoppable = await requirePersonStoppable(context, missing);
+    if (!personStoppable.isOk) return personStoppable;
   }
-  const resolved = await resolveKillSwitchTarget(context, document.data);
-  if (!resolved.isOk) return resolved;
-  const target = resolved.value;
-  if (target === undefined) return err(missing);
-  const serverId = target.scope === "person" ? null : target.serverId;
-  const stoppable = await mayStop(context, { serverId });
-  if (!stoppable.isOk) return stoppable;
-  if (!stoppable.value) return err(missing);
-  if (target.scope === "person") {
-    const inTenant = await isSubjectInTenant(context, target.person);
-    if (!inTenant.isOk) return inTenant;
-    if (!inTenant.value) return err(personNotFound());
-  }
-  const { caller } = context;
-  const triggered = await withTenantTransaction(context, async (transaction) => {
-    const rowWritten = await insertKillSwitch(transaction, {
-      id: createUuidV7(),
-      scope: target.scope,
-      serverId,
-      toolId: target.scope === "tool" ? target.toolId : null,
-      personType: target.scope === "person" ? target.person.type : null,
-      personId: target.scope === "person" ? target.person.id : null,
-      reason: attributes.reason,
-      triggeredByType: caller.principal.type,
-      triggeredById: caller.principal.id,
-    });
-    if (!rowWritten.isOk) return rowWritten;
-    const row = rowWritten.value;
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.kill_switch.triggered",
-      actor: { type: caller.principal.type, id: caller.principal.id },
-      data: killSwitchEventDataOf(row),
-    });
-    if (!emitted.isOk) return emitted;
-    return ok({ row, messageIds: await queueKillSwitchWrite(outbox, row) });
-  });
+  const target = await stoppableTargetOf(context, document.data, missing);
+  if (!target.isOk) return target;
+  const triggered = await trigger(context, { target: target.value, reason: attributes.reason });
   if (!triggered.isOk) {
     if (isUniqueViolation(triggered.error.cause, "kill_switches_switch_target"))
       return err(killSwitchExists());

@@ -2,6 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
+  type ListRowsRequest,
   type OperationResult,
   parseFilters,
   readListPage,
@@ -14,12 +15,38 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { KILL_SWITCH_SCOPES } from "../../../constants/KILL_SWITCH_SCOPES.ts";
 import { KILL_SWITCH_STATUSES } from "../../../constants/KILL_SWITCH_STATUSES.ts";
 import { killSwitchResourceOf } from "./killSwitchResourceOf.ts";
+import type { IKillSwitchListFilters } from "../interfaces/IKillSwitchListFilters.ts";
 import { killSwitchSortValueOf } from "./killSwitchSortValueOf.ts";
 import { listKillSwitchRows } from "../repositories/listKillSwitchRows.ts";
 import type { listKillSwitchesQuerySchema } from "../schemas/listKillSwitchesQuerySchema.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
+
+/**
+ * The filters of the query: `invalid_request` for an undeclared status or scope.
+ *
+ * @param query - The parsed query.
+ * @returns The filters, each empty when not sent, or the error of the first undeclared value.
+ */
+function listFiltersOf(
+  query: z.output<typeof listKillSwitchesQuerySchema>,
+): IResult<Omit<IKillSwitchListFilters, keyof ListRowsRequest>, RequestError> {
+  const filters = parseFilters(query);
+  const statuses = filters["status"] ?? [];
+  const statusesDeclared = rejectUndeclared("filter[status]", statuses, KILL_SWITCH_STATUSES);
+  if (!statusesDeclared.isOk) return statusesDeclared;
+  const scopes = filters["scope"] ?? [];
+  const scopesDeclared = rejectUndeclared("filter[scope]", scopes, KILL_SWITCH_SCOPES);
+  if (!scopesDeclared.isOk) return scopesDeclared;
+  return ok({
+    statuses,
+    scopes,
+    serverIds: filters["server"] ?? [],
+    toolIds: filters["tool"] ?? [],
+    personIds: filters["person"] ?? [],
+  });
+}
 
 /**
  * `listKillSwitches`: a page of the tenant's kill switches, active and
@@ -36,13 +63,8 @@ export async function listKillSwitches(
   context: IRequestContext,
   query: z.output<typeof listKillSwitchesQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const filters = parseFilters(query);
-  const statuses = filters["status"] ?? [];
-  const statusesDeclared = rejectUndeclared("filter[status]", statuses, KILL_SWITCH_STATUSES);
-  if (!statusesDeclared.isOk) return statusesDeclared;
-  const scopes = filters["scope"] ?? [];
-  const scopesDeclared = rejectUndeclared("filter[scope]", scopes, KILL_SWITCH_SCOPES);
-  if (!scopesDeclared.isOk) return scopesDeclared;
+  const listFilters = listFiltersOf(query);
+  if (!listFilters.isOk) return listFilters;
   const readable = await canReadKillSwitches(context);
   if (!readable.isOk) return readable;
   if (!readable.value) return err(permissionMissingError([PERMISSIONS.useKillSwitch]));
@@ -52,15 +74,7 @@ export async function listKillSwitches(
       sortable: ["triggeredAt"],
       defaultSort: [{ field: "triggeredAt", direction: "descending" }],
       timestampFields: ["triggeredAt"],
-      readRows: async (request) =>
-        listKillSwitchRows(transaction, {
-          ...request,
-          statuses,
-          scopes,
-          serverIds: filters["server"] ?? [],
-          toolIds: filters["tool"] ?? [],
-          personIds: filters["person"] ?? [],
-        }),
+      readRows: async (request) => listKillSwitchRows(transaction, { ...request, ...listFilters.value }),
       valueOf: killSwitchSortValueOf,
     }),
   );

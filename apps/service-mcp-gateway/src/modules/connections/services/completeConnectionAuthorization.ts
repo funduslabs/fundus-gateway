@@ -1,25 +1,21 @@
 import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
+import type { OAuthGrant } from "@fundusstack/secrets";
 import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
-import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { discoverConnectedServer } from "../../../services/discoverConnectedServer.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import type { IServerRow } from "../../../interfaces/IServerRow.ts";
-import type { IConnectionServer } from "../../../interfaces/IConnectionServer.ts";
 import { CONNECTIONS_PAGE_PATH } from "../../../constants/CONNECTIONS_PAGE_PATH.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { connectionRowOf } from "../../../services/connectionRowOf.ts";
-import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
-import { saveConnection } from "../repositories/saveConnection.ts";
-import { connectionActorOf } from "./connectionActorOf.ts";
-import { sessionBindingOf } from "./sessionBindingOf.ts";
+import type { IExchangeAuthorizationCodeArgs } from "../interfaces/IExchangeAuthorizationCodeArgs.ts";
+import { connectionServerOf } from "./connectionServerOf.ts";
+import { exchangeAuthorizationCode } from "./exchangeAuthorizationCode.ts";
+import { saveConnectionGrant } from "./saveConnectionGrant.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
@@ -76,17 +72,69 @@ export async function completeConnectionAuthorization(
   return ok(pageOf(serverId, { error: code }));
 }
 
-/** What a grant is made for: the server's URL and its OAuth configuration. */
-function identityOf(server: IServerRow): IConnectionServer {
-  return { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt };
+/**
+ * The server, which must be `oauth_per_person` (`404` otherwise), and its target system as the gateway found it.
+ *
+ * @param context - The request's context.
+ * @param serverId - The server's ID from the callback URL.
+ * @returns The server and its target, if any, or the `404`.
+ */
+async function findServerAndTarget(context: IRequestContext, serverId: string) {
+  return withTenantTransaction(context, async (transaction) => {
+    const server = await findServer(transaction, { serverId });
+    if (server === undefined || server.credentialMode !== "oauth_per_person") {
+      return err(notFoundError("The server"));
+    }
+    const target = await findTarget(transaction, connectionServerOf(server));
+    return ok({ server, target });
+  });
 }
 
-/** Whether two identities of a server are the same. */
-function sameIdentity(left: IConnectionServer, right: IConnectionServer): boolean {
-  return left.url === right.url && left.configuredAt?.getTime() === right.configuredAt?.getTime();
+/**
+ * When the server waited for the caller, who registered it, to connect,
+ * discovers its tools with the new token; a failure there other than
+ * `internal` leaves the server waiting and the connection in place.
+ *
+ * @param context - The request's context.
+ * @param input - The tenant's client, the server, the grant, its owner and its row.
+ * @returns Success, or the error of the token or of an `internal` discovery failure.
+ */
+async function discoverIfPending(
+  context: IRequestContext,
+  input: Pick<IExchangeAuthorizationCodeArgs, "oauth" | "server" | "owner" | "associatedData"> & {
+    readonly grant: OAuthGrant;
+  },
+): Promise<IResult<void, RequestError>> {
+  const { server, owner } = input;
+  if (server.status !== "discovery_pending" || server.registeredById !== owner.principalId)
+    return ok(undefined);
+  const token = input.oauth.accessTokenOf({
+    grant: input.grant,
+    owner,
+    associatedData: input.associatedData,
+  });
+  if (!token.isOk) return err(requestErrorOfStack(token.error));
+  const discovered = await discoverConnectedServer(context, {
+    serverId: server.id,
+    url: server.url,
+    credentialHeaders: { authorization: `Bearer ${token.value}` },
+  });
+  if (discovered.isOk) return ok(undefined);
+  if (discovered.error.code === "internal") return discovered;
+  context.logger.debug("pending discovery after connecting failed", {
+    serverId: server.id,
+    reason: discovered.error.code,
+  });
+  return ok(undefined);
 }
 
-/** The callback's work; a refusal fails with an error whose code the console shows. */
+/**
+ * The callback's work; a refusal fails with an error whose code the console shows.
+ *
+ * @param context - The request context of the person completing the authorization.
+ * @param input - The server's ID and the callback's query parameters.
+ * @returns The path of the console page to redirect to, or the error of a refusal.
+ */
 async function complete(
   context: IRequestContext,
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
@@ -97,15 +145,7 @@ async function complete(
   const client = await context.oauthConnections.clientOf(caller.tenantId);
   if (!client.isOk) return client;
   const oauth = client.value;
-  const principalId = caller.principal.id;
-  const found = await withTenantTransaction(context, async (transaction) => {
-    const server = await findServer(transaction, { serverId });
-    if (server === undefined || server.credentialMode !== "oauth_per_person") {
-      return err(notFoundError("The server"));
-    }
-    const target = await findTarget(transaction, identityOf(server));
-    return ok({ server, target });
-  });
+  const found = await findServerAndTarget(context, serverId);
   if (!found.isOk) return found;
   const { server, target } = found.value;
   // The target changed since the authorization started: its state names another client or issuer.
@@ -114,65 +154,16 @@ async function complete(
   if (oauthRedirectUriOf(context, serverId) !== target.redirectUri) return fail("oauth_callback_invalid");
   // A new row id each time: connecting again replaces the person's connection, tokens bound to the new row.
   const connectionId = createUuidV7();
-  const owner = { tenantId: caller.tenantId, principalId };
+  const owner = { tenantId: caller.tenantId, principalId: caller.principal.id };
   const associatedData = connectionRowOf(connectionId);
-  const completed = await oauth.completeAuthorization({
-    target: target.target,
-    client: target.client,
-    owner,
-    sessionBinding: sessionBindingOf({ ...owner, serverId }),
-    redirectUri: target.redirectUri,
-    parameters,
-    associatedData,
-    // The secrets package takes a callback that rejects on failure.
-    consumeState: async (stateId) =>
-      rejectedValueOf(
-        await withTenantTransaction(context, async (transaction) =>
-          ok(await consumeAuthorization(transaction, { stateId, principalId, server: identityOf(server) })),
-        ),
-      ),
-    signal: context.request.signal,
-  });
-  if (!completed.isOk) return err(requestErrorOfStack(completed.error));
+  const exchanged = { oauth, server, target, owner, associatedData, parameters };
+  const completed = await exchangeAuthorizationCode(context, exchanged);
+  if (!completed.isOk) return completed;
   const grant = completed.value;
-  const saved = await withTenantTransaction(context, async (transaction) => {
-    // The server must still be reached at the URL and with the configuration the grant was made for.
-    const locked = await findServer(transaction, { serverId, shouldLock: true });
-    if (locked === undefined || !sameIdentity(identityOf(locked), identityOf(server))) return ok(false);
-    await saveConnection(transaction, {
-      id: connectionId,
-      principalId,
-      serverId,
-      serverUrl: server.url,
-      grant,
-    });
-    const actor = await connectionActorOf(context, transaction);
-    if (!actor.isOk) return actor;
-    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: "mcp-gateway.connection.created",
-      actor: actor.value,
-      data: { serverId },
-    });
-    if (!emitted.isOk) return emitted;
-    return ok(true);
-  });
+  const saved = await saveConnectionGrant(context, { server, connectionId, grant });
   if (!saved.isOk) return saved;
   if (!saved.value) return fail("oauth_state_invalid");
-  if (server.status === "discovery_pending" && server.registeredById === principalId) {
-    const token = oauth.accessTokenOf({ grant, owner, associatedData });
-    if (!token.isOk) return err(requestErrorOfStack(token.error));
-    const discovered = await discoverConnectedServer(context, {
-      serverId,
-      url: server.url,
-      credentialHeaders: { authorization: `Bearer ${token.value}` },
-    });
-    if (!discovered.isOk) {
-      if (discovered.error.code === "internal") return discovered;
-      context.logger.debug("pending discovery after connecting failed", {
-        serverId,
-        reason: discovered.error.code,
-      });
-    }
-  }
+  const discovered = await discoverIfPending(context, { ...exchanged, grant });
+  if (!discovered.isOk) return discovered;
   return ok(pageOf(serverId, { isConnected: true }));
 }

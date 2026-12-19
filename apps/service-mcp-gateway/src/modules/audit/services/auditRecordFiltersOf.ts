@@ -37,6 +37,82 @@ function clientNumbersOf(labels: readonly string[]): IResult<number[], RequestEr
   return ok(labels.map((label) => Number(CLIENT_LABEL.exec(label)?.[1])));
 }
 
+/** The filters whose values must be declared, with the values they accept. */
+const DECLARED_FILTERS = [
+  { name: "decision", allowed: AUDIT_DECISIONS },
+  { name: "reason", allowed: AUDIT_REASONS },
+  { name: "outcome", allowed: AUDIT_OUTCOMES },
+] as const;
+
+/**
+ * The values of a parsed filter, none when it was not sent.
+ *
+ * @param filters - The parsed filters.
+ * @param name - The filter's name.
+ * @returns Its values.
+ */
+function valuesOf(filters: Readonly<Record<string, readonly string[]>>, name: string): readonly string[] {
+  return filters[name] ?? [];
+}
+
+/**
+ * Refuses a list filter sent without a value, which would lift itself and
+ * widen a list or an export.
+ *
+ * @param query - The validated query.
+ * @param filters - Its parsed filters.
+ * @returns Nothing, or the `400` with one error object per empty filter.
+ */
+function rejectEmpty(
+  query: z.output<typeof auditRecordFilterQuerySchema>,
+  filters: Readonly<Record<string, readonly string[]>>,
+): IResult<void, RequestError> {
+  const empty = LIST_FILTERS.filter(
+    (name) => query[`filter[${name}]`] !== undefined && valuesOf(filters, name).length === 0,
+  );
+  if (empty.length === 0) return ok(undefined);
+  return err(
+    invalidQueryError(
+      empty.map((name) => ({ parameter: `filter[${name}]`, detail: "Must name at least one value." })),
+    ),
+  );
+}
+
+/**
+ * Refuses a decision, reason or outcome the record does not know, in that order.
+ *
+ * @param filters - The parsed filters.
+ * @returns Nothing, or the error of the first undeclared value.
+ */
+function rejectUndeclaredFilters(
+  filters: Readonly<Record<string, readonly string[]>>,
+): IResult<void, RequestError> {
+  for (const { name, allowed } of DECLARED_FILTERS) {
+    const declared = rejectUndeclared(`filter[${name}]`, valuesOf(filters, name), allowed);
+    if (!declared.isOk) return declared;
+  }
+  return ok(undefined);
+}
+
+/**
+ * The time range of the query: `400` for an end that is not after its start.
+ *
+ * @param query - The validated query.
+ * @returns The start and the end, each only when sent.
+ */
+function rangeOf(
+  query: z.output<typeof auditRecordFilterQuerySchema>,
+): IResult<Pick<IAuditRecordFilters, "from" | "to">, RequestError> {
+  const fromValue = query["filter[from]"];
+  const toValue = query["filter[to]"];
+  const from = fromValue === undefined ? undefined : new Date(fromValue);
+  const to = toValue === undefined ? undefined : new Date(toValue);
+  if (from !== undefined && to !== undefined && to <= from) {
+    return err(invalidQueryError([{ parameter: "filter[to]", detail: "Must be after filter[from]." }]));
+  }
+  return ok({ ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) });
+}
+
 /**
  * The filters of a validated list or export query: `400` for a list filter
  * without a value, for a decision, reason or outcome the record does not
@@ -50,43 +126,23 @@ export function auditRecordFiltersOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,
 ): IResult<IAuditRecordFilters, RequestError> {
   const filters = parseFilters(query);
-  // A filter sent without a value would lift itself and widen a list or an export.
-  const empty = LIST_FILTERS.filter(
-    (name) => query[`filter[${name}]`] !== undefined && (filters[name] ?? []).length === 0,
-  );
-  if (empty.length > 0) {
-    return err(
-      invalidQueryError(
-        empty.map((name) => ({ parameter: `filter[${name}]`, detail: "Must name at least one value." })),
-      ),
-    );
-  }
-  const decisions = filters["decision"] ?? [];
-  const decisionsDeclared = rejectUndeclared("filter[decision]", decisions, AUDIT_DECISIONS);
-  if (!decisionsDeclared.isOk) return decisionsDeclared;
-  const reasons = filters["reason"] ?? [];
-  const reasonsDeclared = rejectUndeclared("filter[reason]", reasons, AUDIT_REASONS);
-  if (!reasonsDeclared.isOk) return reasonsDeclared;
-  const outcomes = filters["outcome"] ?? [];
-  const outcomesDeclared = rejectUndeclared("filter[outcome]", outcomes, AUDIT_OUTCOMES);
-  if (!outcomesDeclared.isOk) return outcomesDeclared;
-  const from = query["filter[from]"] === undefined ? undefined : new Date(query["filter[from]"]);
-  const to = query["filter[to]"] === undefined ? undefined : new Date(query["filter[to]"]);
-  if (from !== undefined && to !== undefined && to <= from) {
-    return err(invalidQueryError([{ parameter: "filter[to]", detail: "Must be after filter[from]." }]));
-  }
-  const clientNumbers = clientNumbersOf(filters["client"] ?? []);
+  const notEmpty = rejectEmpty(query, filters);
+  if (!notEmpty.isOk) return notEmpty;
+  const declared = rejectUndeclaredFilters(filters);
+  if (!declared.isOk) return declared;
+  const range = rangeOf(query);
+  if (!range.isOk) return range;
+  const clientNumbers = clientNumbersOf(valuesOf(filters, "client"));
   if (!clientNumbers.isOk) return clientNumbers;
   return ok({
-    ...(from === undefined ? {} : { from }),
-    ...(to === undefined ? {} : { to }),
-    decisions,
-    reasons,
-    outcomes,
-    virtualServerIds: filters["virtualServer"] ?? [],
-    serverIds: filters["server"] ?? [],
-    toolIds: filters["tool"] ?? [],
-    principals: filters["principal"] ?? [],
+    ...range.value,
+    decisions: valuesOf(filters, "decision"),
+    reasons: valuesOf(filters, "reason"),
+    outcomes: valuesOf(filters, "outcome"),
+    virtualServerIds: valuesOf(filters, "virtualServer"),
+    serverIds: valuesOf(filters, "server"),
+    toolIds: valuesOf(filters, "tool"),
+    principals: valuesOf(filters, "principal"),
     clientNumbers: clientNumbers.value,
   });
 }

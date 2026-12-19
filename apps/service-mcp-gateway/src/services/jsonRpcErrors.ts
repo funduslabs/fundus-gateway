@@ -11,7 +11,7 @@ import { JSON_RPC_KEY } from "../constants/JSON_RPC_KEY.ts";
  */
 export function jsonRpcErrors(): Middleware {
   return (event, next) => {
-    event.context[JSON_RPC_KEY] = {};
+    Object.assign(event.context, { [JSON_RPC_KEY]: {} });
     return next();
   };
 }

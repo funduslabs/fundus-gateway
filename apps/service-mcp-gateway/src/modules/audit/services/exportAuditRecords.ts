@@ -7,79 +7,83 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { EXPORT_BATCH_SIZE } from "../constants/EXPORT_BATCH_SIZE.ts";
 import type { IAuditRecordFilters } from "../interfaces/IAuditRecordFilters.ts";
-import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { invalidQueryError } from "../errors/invalidQueryError.ts";
 import { auditExportLineOf } from "./auditExportLineOf.ts";
 import { ocsfApiActivityOf } from "./ocsfApiActivityOf.ts";
 import { countAuditRecords } from "../repositories/countAuditRecords.ts";
-import { listAuditRecordRows } from "../repositories/listAuditRecordRows.ts";
+import { streamAuditRecords } from "./streamAuditRecords.ts";
 import type { IExportAuditRecordsQuery } from "../interfaces/IExportAuditRecordsQuery.ts";
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
-import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
-
-/** The oldest first order of an export, the id last. */
-const EXPORT_ORDER = [
-  { field: "startedAt", direction: "ascending" },
-  { field: "id", direction: "ascending" },
-] as const;
 
 /**
- * Streams the records that match the filters as JSON lines, oldest first,
- * in batches read from the open snapshot the count was read from, so the
- * file holds exactly the records the event counted. The snapshot closes
- * when the stream ends, fails or the client goes away; a batch that fails
- * ends the stream with an error and the client sees a truncated download.
+ * The end of the export's range: `filter[to]` or the time of the export,
+ * whichever is earlier; `400` when it is not after `filter[from]`.
+ *
+ * @param from - The start of the range.
+ * @param requestedTo - The end the query asked for, if any.
+ * @returns The end of the range, or the `invalid_request` error at `filter[from]`.
  */
-function streamRecords(
+function rangeEndOf(from: Date, requestedTo: Date | undefined): IResult<Date, RequestError> {
+  const exportedAt = new Date();
+  const to = requestedTo === undefined || requestedTo > exportedAt ? exportedAt : requestedTo;
+  if (to <= from) {
+    return err(
+      invalidQueryError([
+        { parameter: "filter[from]", detail: "Must be before the end of the range and not in the future." },
+      ]),
+    );
+  }
+  return ok(to);
+}
+
+/**
+ * Counts the records of the export in the snapshot and commits
+ * `mcp-gateway.audit_records.exported` with the real actor, the format, the
+ * range and the count; closes the snapshot when either fails.
+ *
+ * @param context - The request's context.
+ * @param snapshot - The open snapshot the records are read from.
+ * @param input - The format and the filters, with the range.
+ * @returns Nothing, or the request error of the count or the event.
+ */
+async function countAndRecordExport(
   context: IRequestContext,
+  snapshot: ITenantSnapshot,
   input: {
-    readonly snapshot: ITenantSnapshot;
+    readonly format: IExportAuditRecordsQuery["format"];
     readonly filters: IAuditRecordFilters;
-    readonly lineOf: (row: IAuditRecordRow) => unknown;
+    readonly from: Date;
+    readonly to: Date;
   },
-): ReadableStream<Uint8Array> {
-  const encoder = new TextEncoder();
-  const { snapshot } = input;
-  let cursor: string[] | undefined;
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const read = await snapshot.read((transaction) =>
-        listAuditRecordRows(transaction, {
-          ...input.filters,
-          sort: EXPORT_ORDER,
-          ...(cursor === undefined ? {} : { cursor }),
-          limit: EXPORT_BATCH_SIZE,
-        }),
-      );
-      if (!read.isOk) {
-        snapshot.close();
-        // The answer has started, so the error handler never sees this failure.
-        const failure = read.error.cause ?? read.error;
-        context.logger.error("audit export failed while streaming", errorFieldsOf(failure));
-        controller.error(failure);
-        return;
-      }
-      const rows = read.value;
-      const last = rows.at(-1);
-      if (last !== undefined) {
-        controller.enqueue(
-          encoder.encode(rows.map((row) => `${JSON.stringify(input.lineOf(row))}\n`).join("")),
-        );
-        cursor = [last.startedAt.toISOString(), last.id];
-      }
-      if (rows.length < EXPORT_BATCH_SIZE) {
-        snapshot.close();
-        controller.close();
-      }
-    },
-    cancel() {
-      snapshot.close();
-    },
+): Promise<IResult<void, RequestError>> {
+  const { caller } = context;
+  const recordCount = await snapshot.read((transaction) => countAuditRecords(transaction, input.filters));
+  if (!recordCount.isOk) {
+    snapshot.close();
+    return recordCount;
+  }
+  const exported = await withTenantTransaction(context, async (transaction) => {
+    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+      type: "mcp-gateway.audit_records.exported",
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      data: {
+        format: input.format,
+        from: input.from.toISOString(),
+        to: input.to.toISOString(),
+        recordCount: recordCount.value,
+      },
+    });
+    if (!emitted.isOk) return emitted;
+    return ok(undefined);
   });
+  if (!exported.isOk) {
+    snapshot.close();
+    return exported;
+  }
+  return ok(undefined);
 }
 
 /**
@@ -106,53 +110,28 @@ export async function exportAuditRecords(
   if (!readable.value) return err(permissionMissingError([PERMISSIONS.readAudit]));
   const requested = auditRecordFiltersOf(query);
   if (!requested.isOk) return requested;
-  const exportedAt = new Date();
   const from = new Date(query["filter[from]"]);
-  const to =
-    requested.value.to === undefined || requested.value.to > exportedAt ? exportedAt : requested.value.to;
-  if (to <= from) {
-    return err(
-      invalidQueryError([
-        { parameter: "filter[from]", detail: "Must be before the end of the range and not in the future." },
-      ]),
-    );
-  }
+  const to = rangeEndOf(from, requested.value.to);
+  if (!to.isOk) return to;
   const headers = {
     "content-disposition": `attachment; filename="audit-records.${query.format === "ocsf" ? "ocsf." : ""}jsonl"`,
   };
   // A record belongs to the export once it reached its final state by the end of the range.
-  const filters: IAuditRecordFilters = { ...requested.value, from, to, finishedBy: to };
+  const filters: IAuditRecordFilters = { ...requested.value, from, to: to.value, finishedBy: to.value };
   const opened = await openTenantSnapshot(context);
   if (!opened.isOk) return opened;
   const snapshot = opened.value;
-  const { caller } = context;
-  const recordCount = await snapshot.read((transaction) => countAuditRecords(transaction, filters));
-  if (!recordCount.isOk) {
-    snapshot.close();
-    return recordCount;
-  }
-  const exported = await withTenantTransaction(context, async (transaction) => {
-    const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
-      type: "mcp-gateway.audit_records.exported",
-      actor: { type: caller.principal.type, id: caller.principal.id },
-      data: {
-        format: query.format,
-        from: from.toISOString(),
-        to: to.toISOString(),
-        recordCount: recordCount.value,
-      },
-    });
-    if (!emitted.isOk) return emitted;
-    return ok(undefined);
+  const recorded = await countAndRecordExport(context, snapshot, {
+    format: query.format,
+    filters,
+    from,
+    to: to.value,
   });
-  if (!exported.isOk) {
-    snapshot.close();
-    return exported;
-  }
+  if (!recorded.isOk) return recorded;
   return ok({
     status: 200,
     headers,
-    stream: streamRecords(context, {
+    stream: streamAuditRecords(context, {
       snapshot,
       filters,
       lineOf: query.format === "ocsf" ? ocsfApiActivityOf : auditExportLineOf,

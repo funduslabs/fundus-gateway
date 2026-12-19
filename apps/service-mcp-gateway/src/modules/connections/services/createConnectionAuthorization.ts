@@ -54,6 +54,58 @@ async function authorizationOf(
 }
 
 /**
+ * The server the caller connects to: `404` when it is missing, of another
+ * tenant or not one the person may connect to, `409` `connection_not_required` when it is not `oauth_per_person`.
+ *
+ * @param context - The request context of the person connecting.
+ * @param serverId - The server's ID.
+ * @returns The server's row, or the `404` or `409`.
+ */
+async function connectableServerOf(
+  context: IRequestContext,
+  serverId: string,
+): Promise<IResult<IServerRow, RequestError>> {
+  const found = await withTenantTransaction(context, async (transaction) =>
+    ok(await findServer(transaction, { serverId })),
+  );
+  if (!found.isOk) return found;
+  const server = found.value;
+  if (server === undefined || !mayConnect(server, context.caller.principal.id))
+    return err(notFoundError("The server"));
+  if (server.credentialMode !== "oauth_per_person") return err(connectionNotRequired(server.credentialMode));
+  return ok(server);
+}
+
+/**
+ * Stores the started authorization, its `state` bound to the person and the
+ * server's URL and configuration, usable once until it expires.
+ *
+ * @param context - The request context of the person connecting.
+ * @param input - The server and the started authorization.
+ * @returns The new authorization's ID, or the error of the transaction.
+ */
+async function storeAuthorization(
+  context: IRequestContext,
+  input: { readonly server: IServerRow; readonly authorization: AuthorizationRequest },
+): Promise<IResult<string, RequestError>> {
+  const { server, authorization } = input;
+  const id = createUuidV7();
+  const stored = await withTenantTransaction(context, async (transaction) => {
+    await insertAuthorization(transaction, {
+      id,
+      stateId: authorization.id,
+      principalId: context.caller.principal.id,
+      serverId: server.id,
+      serverUrl: server.url,
+      configuredAt: server.credentialUpdatedAt,
+      expiresAt: authorization.expiresAt,
+    });
+    return ok(undefined);
+  });
+  return stored.isOk ? ok(id) : stored;
+}
+
+/**
  * `createConnectionAuthorization`: starts a person's authorization at the
  * target system of an `oauth_per_person` server. It needs `mcp-gateway.use`
  * and `mcp-gateway.connect_accounts`, which only people hold (`403`
@@ -83,14 +135,9 @@ export async function createConnectionAuthorization(
   const connecting = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
   if (!connecting.isOk) return connecting;
   const { serverId } = document.data.attributes;
-  const found = await withTenantTransaction(context, async (transaction) =>
-    ok(await findServer(transaction, { serverId })),
-  );
-  if (!found.isOk) return found;
-  const server = found.value;
-  if (server === undefined || !mayConnect(server, caller.principal.id))
-    return err(notFoundError("The server"));
-  if (server.credentialMode !== "oauth_per_person") return err(connectionNotRequired(server.credentialMode));
+  const connectable = await connectableServerOf(context, serverId);
+  if (!connectable.isOk) return connectable;
+  const server = connectable.value;
   const oauthRead = await context.oauthConnections.clientOf(caller.tenantId);
   if (!oauthRead.isOk) return oauthRead;
   const oauth = oauthRead.value;
@@ -98,21 +145,10 @@ export async function createConnectionAuthorization(
   // A target URL the gateway may not call (`oauth_url_forbidden`) is the target's fault, like its other failures.
   const authorization = await authorizationOf(context, { oauth, server, owner });
   if (!authorization.isOk) return authorization;
-  const { id: stateId, url, expiresAt } = authorization.value;
-  const id = createUuidV7();
-  const stored = await withTenantTransaction(context, async (transaction) => {
-    await insertAuthorization(transaction, {
-      id,
-      stateId,
-      principalId: caller.principal.id,
-      serverId,
-      serverUrl: server.url,
-      configuredAt: server.credentialUpdatedAt,
-      expiresAt,
-    });
-    return ok(undefined);
-  });
+  const { url, expiresAt } = authorization.value;
+  const stored = await storeAuthorization(context, { server, authorization: authorization.value });
   if (!stored.isOk) return stored;
+  const id = stored.value;
   return ok(
     createResourceResult({
       status: 201,

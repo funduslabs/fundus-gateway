@@ -9,6 +9,55 @@ import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
 
 /**
+ * Whether the server, locked, still has the URL and configuration the target was found for.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param server - The server as it was when the target was found.
+ * @returns Whether it is unchanged.
+ */
+async function isServerUnchanged(
+  transaction: ITenantTransaction,
+  server: IConnectionServer,
+): Promise<boolean> {
+  const current = await findServer(transaction, { serverId: server.id, shouldLock: true });
+  return (
+    current !== undefined &&
+    current.url === server.url &&
+    current.credentialUpdatedAt?.getTime() === server.configuredAt?.getTime()
+  );
+}
+
+/**
+ * Deletes the server's targets found for another URL, callback URL or configuration.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param server - The server as it was when the target was found.
+ * @param redirectUri - The callback URL of the found target.
+ * @returns Nothing.
+ */
+async function deleteStaleTargets(
+  transaction: ITenantTransaction,
+  server: IConnectionServer,
+  redirectUri: string,
+): Promise<void> {
+  const { configuredAt } = server;
+  await transaction.database.delete(connectionsTarget).where(
+    and(
+      eq(connectionsTarget.tenantId, transaction.tenantId),
+      eq(connectionsTarget.serverId, server.id),
+      or(
+        ne(connectionsTarget.serverUrl, server.url),
+        // Made for another callback URL: the tenant's origin changed.
+        ne(connectionsTarget.redirectUri, redirectUri),
+        configuredAt === null
+          ? sql`${connectionsTarget.configuredAt} is not null`
+          : or(isNull(connectionsTarget.configuredAt), ne(connectionsTarget.configuredAt, configuredAt)),
+      ),
+    ),
+  );
+}
+
+/**
  * Stores the target found for a server of the transaction's tenant in place
  * of a stale one, while the server (locked) still has the URL and
  * configuration it was found for (`409` `server_changed` otherwise), and returns the stored target: when another request
@@ -26,31 +75,13 @@ export async function storeTarget(
   const { server, found } = input;
   const configuredAt = server.configuredAt;
   // A discovery that ran for an older URL or configuration never replaces the target of the current one.
-  const current = await findServer(transaction, { serverId: server.id, shouldLock: true });
-  if (
-    current === undefined ||
-    current.url !== server.url ||
-    current.credentialUpdatedAt?.getTime() !== configuredAt?.getTime()
-  ) {
+  if (!(await isServerUnchanged(transaction, server))) {
     return err({
       code: "server_changed",
       detail: "The server changed while its target was found; start again.",
     });
   }
-  await transaction.database.delete(connectionsTarget).where(
-    and(
-      eq(connectionsTarget.tenantId, transaction.tenantId),
-      eq(connectionsTarget.serverId, server.id),
-      or(
-        ne(connectionsTarget.serverUrl, server.url),
-        // Made for another callback URL: the tenant's origin changed.
-        ne(connectionsTarget.redirectUri, found.redirectUri),
-        configuredAt === null
-          ? sql`${connectionsTarget.configuredAt} is not null`
-          : or(isNull(connectionsTarget.configuredAt), ne(connectionsTarget.configuredAt, configuredAt)),
-      ),
-    ),
-  );
+  await deleteStaleTargets(transaction, server, found.redirectUri);
   await transaction.database
     .insert(connectionsTarget)
     .values({

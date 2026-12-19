@@ -16,6 +16,25 @@ import { storeZedToken } from "../repositories/storeZedToken.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
 /**
+ * The target of relationship changes: the platform's authorisation API,
+ * with the gateway's service account credential; the ZedToken of a change
+ * is stored with its resource.
+ *
+ * @param context - The application context so far: platform, service credentials and database.
+ * @returns The relationships target.
+ */
+function relationshipsTargetOf(context: Omit<IApplicationContext, "outboxDispatcher">) {
+  const { platformUrl, fetch } = context.platform;
+  return platformRelationshipTarget({
+    platformUrl,
+    credentials: context.serviceCredentials,
+    ...(fetch === undefined ? {} : { fetch }),
+    // The dispatcher's `onZedToken` rejects on a failure, so a failed store is thrown.
+    onZedToken: async (written) => rejectedValueOf(await storeZedToken(context, written)),
+  });
+}
+
+/**
  * The dispatcher of the gateway's outbox: every statement in its own
  * transaction under the `outbox_dispatcher` policy; events go to the
  * platform (`POST /events`) in the form fundus-platform 0.2 accepts
@@ -51,13 +70,7 @@ export function createOutboxDispatcher(
       events: {
         [PLATFORM_TARGET_NAME]: platformEvents,
       },
-      relationships: platformRelationshipTarget({
-        platformUrl,
-        credentials,
-        ...(fetch === undefined ? {} : { fetch }),
-        // The dispatcher's `onZedToken` rejects on a failure, so a failed store is thrown.
-        onZedToken: async (written) => rejectedValueOf(await storeZedToken(context, written)),
-      }),
+      relationships: relationshipsTargetOf(context),
     },
     logger: context.logger,
     batchSize: config.outbox.batchSize,

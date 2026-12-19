@@ -39,6 +39,28 @@ export function writeMcpReply(
   return new Response(eventOf(reply.response), { status: 200, headers: STREAM_HEADERS });
 }
 
+/**
+ * Runs the forwarded request and serialises its response here, so an
+ * answer that cannot be written (too deeply nested) still ends the stream
+ * with the JSON-RPC error of a server error, which is logged.
+ *
+ * @param reply - The forwarded request.
+ * @param input - The signal of the stream, the writer of a notification's event and the logger.
+ * @returns The last event of the stream.
+ */
+async function lastEventOf(
+  reply: Extract<IMcpReply, { readonly kind: "stream" }>,
+  input: { readonly signal: AbortSignal; readonly write: (text: string) => void; readonly logger: Logger },
+): Promise<string> {
+  const { signal, write } = input;
+  const answered = await attempt(async () =>
+    eventOf(await reply.run({ signal, notify: (method, params) => write(notification(method, params)) })),
+  );
+  if (answered.isOk) return answered.value;
+  input.logger.error("MCP request failed while streaming", errorFieldsOf(answered.error));
+  return eventOf({ jsonrpc: "2.0", id: reply.id, error: jsonRpcErrorOf(answered.error, 500) });
+}
+
 /** The event stream of a forwarded request. */
 function streamOf(
   reply: Extract<IMcpReply, { readonly kind: "stream" }>,
@@ -58,18 +80,8 @@ function streamOf(
       write(": stream open\n\n");
       heartbeat = setInterval(() => write(": keep-alive\n\n"), options.heartbeatMs);
       signal.addEventListener("abort", () => clearInterval(heartbeat), { once: true });
-      const fail = (error: unknown): string => {
-        options.logger.error("MCP request failed while streaming", errorFieldsOf(error));
-        return eventOf({ jsonrpc: "2.0", id: reply.id, error: jsonRpcErrorOf(error, 500) });
-      };
       const finish = async (): Promise<void> => {
-        // Serialised here, so an answer that cannot be written (too deeply nested) still ends the stream.
-        const answered = await attempt(async () =>
-          eventOf(
-            await reply.run({ signal, notify: (method, params) => write(notification(method, params)) }),
-          ),
-        );
-        const last = answered.isOk ? answered.value : fail(answered.error);
+        const last = await lastEventOf(reply, { signal, write, logger: options.logger });
         clearInterval(heartbeat);
         if (signal.aborted) return;
         write(last);

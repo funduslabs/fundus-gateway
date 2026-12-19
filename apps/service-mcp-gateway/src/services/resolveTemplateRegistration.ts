@@ -20,6 +20,76 @@ function invalid(path: readonly string[], message: string): RequestError {
 }
 
 /**
+ * Refuses a variable the template does not declare, and one it declares
+ * that is missing or holds more than letters, digits, `.` and `-` or does not match its pattern.
+ *
+ * @param template - The template.
+ * @param variables - The values of its URL variables by name.
+ * @returns Nothing, or the `400` at the first variable that is invalid.
+ */
+function checkVariables(
+  template: ITemplate,
+  variables: Readonly<Record<string, string>>,
+): IResult<void, RequestError> {
+  const declared = new Set(template.url.variables.map((variable) => variable.name));
+  const undeclared = Object.keys(variables).find((name) => !declared.has(name));
+  if (undeclared !== undefined)
+    return err(invalid(["variables", undeclared], "Is not a variable of the template."));
+  for (const variable of template.url.variables) {
+    const value = Object.hasOwn(variables, variable.name) ? variables[variable.name] : undefined;
+    if (value === undefined)
+      return err(invalid(["variables", variable.name], "Is required by the template."));
+    if (!URL_VARIABLE_CHARACTERS.test(value) || !new RegExp(`^(?:${variable.pattern})$`, "u").test(value)) {
+      return err(invalid(["variables", variable.name], `Must match ${variable.pattern}.`));
+    }
+  }
+  return ok(undefined);
+}
+
+/**
+ * The template's URL filled with the variables. Placeholders sit in the host
+ * and port only (templateSchema), and values hold no `/`, `@`, `?` or `#`;
+ * the filled URL must keep the path of the template filled with its
+ * examples, validated at start.
+ *
+ * @param template - The template.
+ * @param variables - The values of its URL variables by name, already checked.
+ * @returns The URL, or the `400` of an invalid host and port.
+ */
+function filledUrlOf(
+  template: ITemplate,
+  variables: Readonly<Record<string, string>>,
+): IResult<string, RequestError> {
+  const url = fillPattern(template.url.pattern, variables);
+  const example = fillPattern(
+    template.url.pattern,
+    Object.fromEntries(template.url.variables.map((variable) => [variable.name, variable.example])),
+  );
+  if (!URL.canParse(url) || new URL(url).pathname !== new URL(example).pathname) {
+    return err(invalid(["variables"], "Must give a valid host and port."));
+  }
+  return ok(url);
+}
+
+/**
+ * The template's fixed issuer filled with the variables; the values passed
+ * their patterns and characters, but the filled issuer must still stay as written.
+ *
+ * @param template - The template.
+ * @param variables - The values of its URL variables by name, already checked.
+ * @returns The issuer, `null` without a fixed one, or the `400` of an invalid issuer.
+ */
+function filledIssuerOf(
+  template: ITemplate,
+  variables: Readonly<Record<string, string>>,
+): IResult<string | null, RequestError> {
+  const { oauth } = template;
+  if (oauth?.authorizationServer.discovery !== "issuer") return ok(null);
+  const issuer = fillPattern(oauth.authorizationServer.issuer, variables);
+  return isFixedIssuer(issuer) ? ok(issuer) : err(invalid(["variables"], "Must give a valid issuer."));
+}
+
+/**
  * What registering from a template takes from it: the URL,
  * its pattern filled with the given variables, the credential mode with
  * its OAuth setup (a fixed issuer filled the same way, and the scopes), the template's id and version, and the defaults of name, English description
@@ -38,48 +108,20 @@ export function resolveTemplateRegistration(
 ): IResult<ITemplateRegistration, RequestError> {
   const template: ITemplate | undefined = catalog.get(reference.id);
   if (template === undefined) return err(invalid(["id"], "Must be the id of a template of the catalog."));
-  const declared = new Set(template.url.variables.map((variable) => variable.name));
-  for (const name of Object.keys(reference.variables)) {
-    if (!declared.has(name)) return err(invalid(["variables", name], "Is not a variable of the template."));
-  }
-  for (const variable of template.url.variables) {
-    const value = Object.hasOwn(reference.variables, variable.name)
-      ? reference.variables[variable.name]
-      : undefined;
-    if (value === undefined)
-      return err(invalid(["variables", variable.name], "Is required by the template."));
-    if (!URL_VARIABLE_CHARACTERS.test(value) || !new RegExp(`^(?:${variable.pattern})$`, "u").test(value)) {
-      return err(invalid(["variables", variable.name], `Must match ${variable.pattern}.`));
-    }
-  }
-  const url = fillPattern(template.url.pattern, reference.variables);
-  // Placeholders sit in the host and port only (templateSchema), and values hold no `/`, `@`, `?` or `#`;
-  // the filled URL must keep the path of the template filled with its examples, validated at start.
-  const example = fillPattern(
-    template.url.pattern,
-    Object.fromEntries(template.url.variables.map((variable) => [variable.name, variable.example])),
-  );
-  if (!URL.canParse(url) || new URL(url).pathname !== new URL(example).pathname) {
-    return err(invalid(["variables"], "Must give a valid host and port."));
-  }
+  const checked = checkVariables(template, reference.variables);
+  if (!checked.isOk) return checked;
+  const url = filledUrlOf(template, reference.variables);
+  if (!url.isOk) return url;
+  const issuer = filledIssuerOf(template, reference.variables);
+  if (!issuer.isOk) return issuer;
   const { oauth } = template;
-  const issuer =
-    oauth?.authorizationServer.discovery === "issuer"
-      ? fillPattern(oauth.authorizationServer.issuer, reference.variables)
-      : null;
-  // The values passed their patterns and characters; the filled issuer must still stay as written.
-  if (issuer !== null && !isFixedIssuer(issuer))
-    return err(invalid(["variables"], "Must give a valid issuer."));
   return ok({
-    url,
+    url: url.value,
     credentialMode: template.credentialMode,
     oauth:
       oauth === null
         ? null
-        : {
-            issuer,
-            scopes: oauth.scopes.length === 0 ? null : oauth.scopes,
-          },
+        : { issuer: issuer.value, scopes: oauth.scopes.length === 0 ? null : oauth.scopes },
     name: template.name,
     description: template.description.en,
     prefix: template.suggestedPrefix,

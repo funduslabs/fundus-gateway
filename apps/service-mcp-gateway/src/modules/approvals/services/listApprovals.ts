@@ -2,6 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
+  type ListRowsRequest,
   type OperationResult,
   parseFilters,
   readListPage,
@@ -16,10 +17,35 @@ import { APPROVAL_SUBJECT_TYPES } from "../../../constants/APPROVAL_SUBJECT_TYPE
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { approvalSortValueOf } from "./approvalSortValueOf.ts";
 import { listApprovalRows } from "../repositories/listApprovalRows.ts";
+import type { IApprovalListFilters } from "../interfaces/IApprovalListFilters.ts";
 import type { listApprovalsQuerySchema } from "../schemas/listApprovalsQuerySchema.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
+
+/**
+ * The filters of the query: `invalid_request` for an undeclared status or
+ * subject type. Requests of re-identifications are never listed here.
+ *
+ * @param query - The parsed query string.
+ * @returns The filters, or the error of the first undeclared value.
+ */
+function listFiltersOf(
+  query: z.output<typeof listApprovalsQuerySchema>,
+): IResult<Omit<IApprovalListFilters, keyof ListRowsRequest>, RequestError> {
+  const filters = parseFilters(query);
+  const statuses = filters["status"] ?? [];
+  const declaredStatuses = rejectUndeclared("filter[status]", statuses, APPROVAL_STATUSES);
+  if (!declaredStatuses.isOk) return declaredStatuses;
+  const subjectTypes = filters["subjectType"] ?? [];
+  const declaredSubjectTypes = rejectUndeclared("filter[subjectType]", subjectTypes, APPROVAL_SUBJECT_TYPES);
+  if (!declaredSubjectTypes.isOk) return declaredSubjectTypes;
+  return ok({
+    statuses,
+    subjectTypes: subjectTypes.length > 0 ? subjectTypes : APPROVAL_SUBJECT_TYPES,
+    subjectIds: filters["subject"] ?? [],
+  });
+}
 
 /**
  * `listApprovals`: a page of the tenant's approval requests, filtered by
@@ -35,13 +61,8 @@ export async function listApprovals(
   context: IRequestContext,
   query: z.output<typeof listApprovalsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const filters = parseFilters(query);
-  const statuses = filters["status"] ?? [];
-  const declaredStatuses = rejectUndeclared("filter[status]", statuses, APPROVAL_STATUSES);
-  if (!declaredStatuses.isOk) return declaredStatuses;
-  const subjectTypes = filters["subjectType"] ?? [];
-  const declaredSubjectTypes = rejectUndeclared("filter[subjectType]", subjectTypes, APPROVAL_SUBJECT_TYPES);
-  if (!declaredSubjectTypes.isOk) return declaredSubjectTypes;
+  const listFilters = listFiltersOf(query);
+  if (!listFilters.isOk) return listFilters;
   const readable = await canReadApprovals(context);
   if (!readable.isOk) return readable;
   if (!readable.value) {
@@ -53,14 +74,7 @@ export async function listApprovals(
       sortable: ["createdAt"],
       defaultSort: [{ field: "createdAt", direction: "descending" }],
       timestampFields: ["createdAt"],
-      readRows: async (request) =>
-        listApprovalRows(transaction, {
-          ...request,
-          statuses,
-          // Requests of re-identifications are never listed here.
-          subjectTypes: subjectTypes.length > 0 ? subjectTypes : APPROVAL_SUBJECT_TYPES,
-          subjectIds: filters["subject"] ?? [],
-        }),
+      readRows: async (request) => listApprovalRows(transaction, { ...request, ...listFilters.value }),
       valueOf: approvalSortValueOf,
     }),
   );

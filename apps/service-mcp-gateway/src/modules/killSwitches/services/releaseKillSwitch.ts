@@ -16,6 +16,45 @@ import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchDeletion } from "./queueKillSwitchDeletion.ts";
 
 /**
+ * Marks the locked kill switch `releasing`, emits
+ * `mcp-gateway.kill_switch.released` the first time, and queues the deletion of its relationships.
+ *
+ * @param context - The request context of the caller releasing the kill switch.
+ * @param input - The kill switch's ID and the reason for the release.
+ * @returns The IDs of the queued deletions, or the `404`, `409` `kill_switch_released` or other error.
+ */
+function queueRelease(
+  context: IRequestContext,
+  input: { readonly killSwitchId: string; readonly reason: string },
+): Promise<IResult<string[], RequestError>> {
+  const { killSwitchId } = input;
+  const { caller } = context;
+  return withTenantTransaction(context, async (transaction) => {
+    const current = await findKillSwitch(transaction, { killSwitchId, shouldLock: true });
+    if (current === undefined) return err(notFoundError("The kill switch"));
+    const status = killSwitchStatusOf(current);
+    if (status === "released") return err(killSwitchReleased());
+    const outbox = outboxTransactionOf(transaction);
+    if (status === "releasing") return ok(await queueKillSwitchDeletion(outbox, current));
+    const releasingWritten = await markKillSwitchReleasing(transaction, {
+      killSwitchId,
+      reason: input.reason,
+      releasedByType: caller.principal.type,
+      releasedById: caller.principal.id,
+    });
+    if (!releasingWritten.isOk) return releasingWritten;
+    const releasing = releasingWritten.value;
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
+      type: "mcp-gateway.kill_switch.released",
+      actor: { type: caller.principal.type, id: caller.principal.id },
+      data: killSwitchEventDataOf(releasing),
+    });
+    if (!emitted.isOk) return emitted;
+    return ok(await queueKillSwitchDeletion(outbox, releasing));
+  });
+}
+
+/**
  * `releaseKillSwitch`: lifts a kill switch with a reason. Needs the
  * permission that triggers it (`mayStop`); a kill switch that is missing,
  * of another tenant or on a target the caller may not stop is `404`. In
@@ -44,30 +83,7 @@ export async function releaseKillSwitch(
   const stoppable = await mayStop(context, found.value);
   if (!stoppable.isOk) return stoppable;
   if (!stoppable.value) return err(notFoundError("The kill switch"));
-  const { caller } = context;
-  const queued = await withTenantTransaction(context, async (transaction) => {
-    const current = await findKillSwitch(transaction, { killSwitchId, shouldLock: true });
-    if (current === undefined) return err(notFoundError("The kill switch"));
-    const status = killSwitchStatusOf(current);
-    if (status === "released") return err(killSwitchReleased());
-    const outbox = outboxTransactionOf(transaction);
-    if (status === "releasing") return ok(await queueKillSwitchDeletion(outbox, current));
-    const releasingWritten = await markKillSwitchReleasing(transaction, {
-      killSwitchId,
-      reason: input.reason,
-      releasedByType: caller.principal.type,
-      releasedById: caller.principal.id,
-    });
-    if (!releasingWritten.isOk) return releasingWritten;
-    const releasing = releasingWritten.value;
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.kill_switch.released",
-      actor: { type: caller.principal.type, id: caller.principal.id },
-      data: killSwitchEventDataOf(releasing),
-    });
-    if (!emitted.isOk) return emitted;
-    return ok(await queueKillSwitchDeletion(outbox, releasing));
-  });
+  const queued = await queueRelease(context, input);
   if (!queued.isOk) return queued;
   const applied = await applyRelationshipsInEffect(context, queued.value);
   if (!applied.isOk) return applied;

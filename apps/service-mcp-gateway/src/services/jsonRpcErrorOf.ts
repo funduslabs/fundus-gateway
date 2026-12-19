@@ -33,15 +33,26 @@ export function jsonRpcErrorOf(thrown: unknown, status: number): IJsonRpcErrorOb
 }
 
 /**
+ * The `data` of a thrown `HTTPError`, when it is an object.
+ *
+ * @param thrown - What the route or a route middleware threw.
+ * @returns The `data`, or `undefined` when there is none or it is no object.
+ */
+function errorDataOf(thrown: unknown): object | undefined {
+  if (typeof thrown !== "object" || thrown === null || !("data" in thrown)) return undefined;
+  const { data } = thrown;
+  return typeof data === "object" && data !== null ? data : undefined;
+}
+
+/**
  * The error that `toHttpError` of `@fundusstack/server` keeps as the `data`
  * of an h3 `HTTPError`: an `McpError` of the endpoint, or the
  * `RequestError` of a stack package, such as the `401` of the product
  * authentication.
  */
 function codedErrorOf(thrown: unknown): ICodedError | undefined {
-  if (typeof thrown !== "object" || thrown === null || !("data" in thrown)) return undefined;
-  const { data } = thrown;
-  if (typeof data !== "object" || data === null || !("code" in data)) return undefined;
+  const data = errorDataOf(thrown);
+  if (data === undefined || !("code" in data)) return undefined;
   const { code } = data;
   if (typeof code !== "string") return undefined;
   const jsonRpc = "jsonRpc" in data ? jsonRpcOf(data.jsonRpc) : undefined;

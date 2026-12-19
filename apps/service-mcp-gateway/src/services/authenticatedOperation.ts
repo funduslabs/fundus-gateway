@@ -30,7 +30,7 @@ const authenticateCaller: Middleware = async (event, next) => {
   });
   if (!verified.isOk) return toHttpError(verified.error);
   const caller = callerOf(verified.value, readBearerToken(event.req) ?? "");
-  event.context[CALLER_KEY] = caller;
+  Object.assign(event.context, { [CALLER_KEY]: caller });
   const fields = readRequestFields(event);
   if (!fields.isOk) return toHttpError(fields.error);
   setRequestLogger(event, fields.value.logger.child(callerFieldsOf(caller)));

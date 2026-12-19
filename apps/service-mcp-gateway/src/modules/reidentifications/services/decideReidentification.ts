@@ -4,6 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
@@ -18,6 +19,114 @@ import { closeReidentification } from "./closeReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
+
+/** The subject of the `404` of a missing re-identification. */
+const NOT_FOUND = "The re-identification";
+
+/**
+ * Reads the re-identification, locks its pseudonym's mapping row, then the
+ * request, and checks the caller's permissions again once the locks are
+ * held: a permission revoked while this decision waited counts.
+ *
+ * @param context - The request's context.
+ * @param transaction - The tenant transaction.
+ * @param reidentificationId - The re-identification's ID.
+ * @returns The locked view and whether the pseudonym is still mapped, or `404` or another error.
+ */
+async function lockForDecision(
+  context: IRequestContext,
+  transaction: ITenantTransaction,
+  reidentificationId: string,
+): Promise<IResult<{ readonly view: IReidentificationView; readonly isMapped: boolean }, RequestError>> {
+  const foundRead = await readReidentification(transaction, { reidentificationId });
+  if (!foundRead.isOk) return foundRead;
+  const found = foundRead.value;
+  if (found === undefined) return err(notFoundError(NOT_FOUND));
+  const isMapped = await lockPseudonymMapping(transaction, found.reidentification.pseudonym);
+  const viewRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
+  if (!viewRead.isOk) return viewRead;
+  const view = viewRead.value;
+  if (view === undefined) return err(notFoundError(NOT_FOUND));
+  const permittedNow = await canReidentify(context);
+  if (!permittedNow.isOk) return permittedNow;
+  if (!permittedNow.value) return err(notFoundError(NOT_FOUND));
+  return ok({ view, isMapped });
+}
+
+/**
+ * Closes a waiting request that can no longer be decided: `subject_erased`
+ * when the person was deleted meanwhile, `restored` when it was requested
+ * before a recorded database restore. Closed and committed, then answered
+ * with the refusal.
+ *
+ * @param context - The request's context, with the recorded restore time.
+ * @param transaction - The tenant transaction.
+ * @param locked - The locked view and whether the pseudonym is still mapped.
+ * @returns Why it was closed, `undefined` when it can be decided, or the error of the close.
+ */
+async function closeUndecidable(
+  context: IRequestContext,
+  transaction: ITenantTransaction,
+  locked: { readonly view: IReidentificationView; readonly isMapped: boolean },
+): Promise<IResult<"erased" | "restored" | undefined, RequestError>> {
+  const { view } = locked;
+  if (view.reidentification.status !== "requested") return ok(undefined);
+  if (!locked.isMapped) {
+    const closed = await closeReidentification(transaction, { view, reason: "subject_erased" });
+    return closed.isOk ? ok("erased" as const) : closed;
+  }
+  if (isBeforeRestore(context.config, view.reidentification)) {
+    const closed = await closeReidentification(transaction, { view, reason: "restored" });
+    return closed.isOk ? ok("restored" as const) : closed;
+  }
+  return ok(undefined);
+}
+
+/**
+ * Decides the approval request, moves the re-identification to `approved`
+ * (starting the reveal window) or `rejected`, and emits its event.
+ *
+ * @param context - The request's context, with the approver and the reveal window.
+ * @param transaction - The tenant transaction.
+ * @param input - The locked view, the outcome and the decider's comment.
+ * @returns The decided view, or the error of the decision, the update or the event.
+ */
+async function applyDecision(
+  context: IRequestContext,
+  transaction: ITenantTransaction,
+  input: { readonly view: IReidentificationView; readonly outcome: ApprovalOutcome; readonly reason: string },
+): Promise<IResult<IReidentificationView, RequestError>> {
+  const approver = { type: "user", id: context.caller.principal.id } as const;
+  const revealWindowMs = context.config.audit.reidentification.revealWindowHours * 3_600_000;
+  const reidentificationId = input.view.reidentification.id;
+  const decision = await decideApproval(transaction, {
+    row: input.view.approval,
+    approver,
+    outcome: input.outcome,
+    reason: input.reason,
+  });
+  if (!decision.isOk) return decision;
+  const { row: approval, change } = decision.value;
+  const now = new Date(change.occurredAt);
+  const isApproved = change.kind === "approved";
+  const dueAt = isApproved ? new Date(now.getTime() + revealWindowMs) : null;
+  const row = await updateReidentification(transaction, {
+    reidentificationId,
+    from: ["requested"],
+    changes: isApproved ? { status: "approved", approvedAt: now } : { status: "rejected", closedAt: now },
+    dueAt,
+  });
+  if (row === undefined) {
+    return err(requestErrorOf(new Error(`The re-identification ${reidentificationId} was not waiting.`)));
+  }
+  const announced = await emitReidentificationEvent(transaction, {
+    change: isApproved ? "approved" : "rejected",
+    row,
+    actor: approver,
+  });
+  if (!announced.isOk) return announced;
+  return ok({ reidentification: row, approval, dueAt });
+}
 
 /**
  * `approveReidentification` and `rejectReidentification`:
@@ -46,66 +155,17 @@ export async function decideReidentification(
     readonly reason: string;
   },
 ): Promise<IResult<OperationResult, RequestError>> {
-  const { reidentificationId } = input;
   const permitted = await requireReidentificationAccess(context);
   if (!permitted.isOk) return permitted;
-  const approver = { type: "user", id: context.caller.principal.id } as const;
-  const revealWindowMs = context.config.audit.reidentification.revealWindowHours * 3_600_000;
-  const notFound = notFoundError("The re-identification");
   const decided = await withTenantTransaction(
     context,
     async (transaction): Promise<IResult<IReidentificationView | "erased" | "restored", RequestError>> => {
-      const foundRead = await readReidentification(transaction, { reidentificationId });
-      if (!foundRead.isOk) return foundRead;
-      const found = foundRead.value;
-      if (found === undefined) return err(notFound);
-      const mapped = await lockPseudonymMapping(transaction, found.reidentification.pseudonym);
-      const viewRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
-      if (!viewRead.isOk) return viewRead;
-      const view = viewRead.value;
-      if (view === undefined) return err(notFound);
-      // Once the locks are held: a permission revoked while this decision waited counts.
-      const permittedNow = await canReidentify(context);
-      if (!permittedNow.isOk) return permittedNow;
-      if (!permittedNow.value) return err(notFound);
-      if (view.reidentification.status === "requested") {
-        // Closed and committed, then answered with the refusal.
-        if (!mapped) {
-          const closed = await closeReidentification(transaction, { view, reason: "subject_erased" });
-          return closed.isOk ? ok("erased" as const) : closed;
-        }
-        if (isBeforeRestore(context.config, view.reidentification)) {
-          const closed = await closeReidentification(transaction, { view, reason: "restored" });
-          return closed.isOk ? ok("restored" as const) : closed;
-        }
-      }
-      const decision = await decideApproval(transaction, {
-        row: view.approval,
-        approver,
-        outcome: input.outcome,
-        reason: input.reason,
-      });
-      if (!decision.isOk) return decision;
-      const { row: approval, change } = decision.value;
-      const now = new Date(change.occurredAt);
-      const isApproved = change.kind === "approved";
-      const dueAt = isApproved ? new Date(now.getTime() + revealWindowMs) : null;
-      const row = await updateReidentification(transaction, {
-        reidentificationId,
-        from: ["requested"],
-        changes: isApproved ? { status: "approved", approvedAt: now } : { status: "rejected", closedAt: now },
-        dueAt,
-      });
-      if (row === undefined) {
-        return err(requestErrorOf(new Error(`The re-identification ${reidentificationId} was not waiting.`)));
-      }
-      const announced = await emitReidentificationEvent(transaction, {
-        change: isApproved ? "approved" : "rejected",
-        row,
-        actor: approver,
-      });
-      if (!announced.isOk) return announced;
-      return ok({ reidentification: row, approval, dueAt });
+      const locked = await lockForDecision(context, transaction, input.reidentificationId);
+      if (!locked.isOk) return locked;
+      const undecidable = await closeUndecidable(context, transaction, locked.value);
+      if (!undecidable.isOk) return undecidable;
+      if (undecidable.value !== undefined) return ok(undecidable.value);
+      return applyDecision(context, transaction, { ...input, view: locked.value.view });
     },
   );
   if (!decided.isOk) return decided;

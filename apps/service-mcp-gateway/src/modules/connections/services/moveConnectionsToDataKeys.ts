@@ -52,11 +52,17 @@ export async function moveConnectionsToDataKeys(
   return ok(moved);
 }
 
-/** Moves the rows of the transaction's tenant; returns how many changed. */
-async function moveTenant(
+/**
+ * Moves the connections' grants of the transaction's tenant to the data key.
+ *
+ * @param context - The logger, for a grant that is not moved.
+ * @param input - The tenant's OAuth connections client and the tenant transaction.
+ * @returns How many grants changed.
+ */
+async function moveConnections(
   context: Pick<IApplicationContext, "logger">,
   input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
-): Promise<IResult<number, RequestError>> {
+): Promise<number> {
   const { oauth, transaction } = input;
   const { tenantId } = transaction;
   let moved = 0;
@@ -76,6 +82,23 @@ async function moveTenant(
     await updateConnectionTokens(transaction, { id: row.id, grant: next.value });
     moved += 1;
   }
+  return moved;
+}
+
+/**
+ * Moves the client secrets of the transaction's tenant's targets to the data key.
+ *
+ * @param context - The logger, for a secret that is not moved.
+ * @param input - The tenant's OAuth connections client and the tenant transaction.
+ * @returns How many clients changed.
+ */
+async function moveTargets(
+  context: Pick<IApplicationContext, "logger">,
+  input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
+): Promise<number> {
+  const { oauth, transaction } = input;
+  const { tenantId } = transaction;
+  let moved = 0;
   for (const row of await findTargetsOf(transaction)) {
     const { client } = connectionTargetOf(row);
     const reEncrypted = oauth.reEncryptClientSecret({ client, tenantId });
@@ -94,5 +117,21 @@ async function moveTenant(
     await updateTargetClient(transaction, { serverId: row.serverId, client: next.value });
     moved += 1;
   }
-  return ok(moved);
+  return moved;
+}
+
+/**
+ * Moves the rows of the transaction's tenant, the connections first.
+ *
+ * @param context - The logger.
+ * @param input - The tenant's OAuth connections client and the tenant transaction.
+ * @returns How many rows changed.
+ */
+async function moveTenant(
+  context: Pick<IApplicationContext, "logger">,
+  input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
+): Promise<IResult<number, RequestError>> {
+  const connections = await moveConnections(context, input);
+  const targets = await moveTargets(context, input);
+  return ok(connections + targets);
 }

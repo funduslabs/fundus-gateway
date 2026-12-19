@@ -61,23 +61,55 @@ export function startApplication(
   };
 }
 
-/** Runs the migrations and the role check until they succeed or the service stops. */
-async function migrateUntilDone(context: IApplicationContext, signal: AbortSignal): Promise<void> {
+/**
+ * Runs a step until it succeeds or the service stops, with growing pauses
+ * between the attempts; each failure is logged at `warn`.
+ *
+ * @param context - The application context, whose logger takes the failures.
+ * @param signal - Aborted when the service stops.
+ * @param step - The attempt, the message of a failure and the fields every failure is logged with.
+ * @returns The successful result, or `undefined` when the service stopped first.
+ */
+async function retryWithPauses<TValue, TError extends { readonly cause?: unknown }>(
+  context: IApplicationContext,
+  signal: AbortSignal,
+  step: {
+    readonly run: () => Promise<IResult<TValue, TError>>;
+    readonly failureMessage: string;
+    readonly fields?: Readonly<Record<string, unknown>>;
+  },
+): Promise<IResult<TValue, TError> | undefined> {
   let pauseMs = FIRST_RETRY_MS;
   while (!signal.aborted) {
-    const migrated = await migrateOnce(context, signal);
-    if (migrated.isOk) {
-      context.start.isDatabaseReady = true;
-      context.logger.info("database migrated");
-      return;
-    }
-    context.logger.warn("database migrations failed", {
-      ...errorFieldsOf(migrated.error.cause ?? migrated.error),
+    const result = await step.run();
+    if (result.isOk) return result;
+    context.logger.warn(step.failureMessage, {
+      ...step.fields,
+      ...errorFieldsOf(result.error.cause ?? result.error),
       retryInMs: pauseMs,
     });
     await pause(pauseMs, signal);
     pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
   }
+  return undefined;
+}
+
+/**
+ * Runs the migrations and the role check until they succeed or the service stops.
+ *
+ * @param context - The application context, whose start state becomes ready.
+ * @param signal - Aborted when the service stops.
+ * @returns Nothing once migrated or stopped.
+ */
+async function migrateUntilDone(context: IApplicationContext, signal: AbortSignal): Promise<void> {
+  const migrated = await retryWithPauses(context, signal, {
+    run: () => migrateOnce(context, signal),
+    failureMessage: "database migrations failed",
+  });
+  if (migrated === undefined) return;
+  // The start state is the one object the readiness check reads.
+  Object.assign(context.start, { isDatabaseReady: true });
+  context.logger.info("database migrated");
 }
 
 /** Runs the migrations of both databases and checks both application roles. */
@@ -108,22 +140,12 @@ async function pause(ms: number, signal: AbortSignal): Promise<void> {
  */
 async function rewrapDataKeys(context: IApplicationContext, signal: AbortSignal): Promise<void> {
   const { storedSecrets } = context;
-  let pauseMs = FIRST_RETRY_MS;
-  while (!signal.aborted) {
-    const rewrapped = await storedSecrets.rewrap();
-    if (rewrapped.isOk) {
-      if (rewrapped.value > 0) {
-        context.logger.info("data keys wrapped with the active master key", { rewrapped: rewrapped.value });
-      }
-      return;
-    }
-    context.logger.warn("data key rewrap failed", {
-      ...errorFieldsOf(rewrapped.error.cause ?? rewrapped.error),
-      retryInMs: pauseMs,
-    });
-    await pause(pauseMs, signal);
-    pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
-  }
+  const rewrapped = await retryWithPauses(context, signal, {
+    run: () => storedSecrets.rewrap(),
+    failureMessage: "data key rewrap failed",
+  });
+  if (rewrapped === undefined || !rewrapped.isOk || rewrapped.value === 0) return;
+  context.logger.info("data keys wrapped with the active master key", { rewrapped: rewrapped.value });
 }
 
 /** Runs each start task in turn, each tried again with growing pauses until it succeeds or the service stops. */
@@ -133,18 +155,13 @@ async function runTasks(
   signal: AbortSignal,
 ): Promise<void> {
   for (const task of tasks) {
-    let pauseMs = FIRST_RETRY_MS;
-    while (!signal.aborted) {
-      const ran = await attempt(() => task.run(context));
-      const result = ran.isOk ? ran.value : err(requestErrorOf(ran.error));
-      if (result.isOk) break;
-      context.logger.warn("start task failed", {
-        task: task.name,
-        ...errorFieldsOf(result.error.cause ?? result.error),
-        retryInMs: pauseMs,
-      });
-      await pause(pauseMs, signal);
-      pauseMs = Math.min(pauseMs * 2, MAX_RETRY_MS);
-    }
+    await retryWithPauses(context, signal, {
+      run: async () => {
+        const ran = await attempt(() => task.run(context));
+        return ran.isOk ? ran.value : err(requestErrorOf(ran.error));
+      },
+      failureMessage: "start task failed",
+      fields: { task: task.name },
+    });
   }
 }

@@ -8,7 +8,33 @@ import type { IConnectionRow } from "../../../interfaces/IConnectionRow.ts";
 import { connectionRowOf } from "../../../services/connectionRowOf.ts";
 import { grantOf } from "../../../services/grantOf.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
+import type { IConnectionTarget } from "../../../interfaces/IConnectionTarget.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
+
+/**
+ * The server's current target, when it issued the connection's grant to
+ * the gateway's client there and the server is still at the grant's URL.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param row - The connection's row.
+ * @returns The target, or `undefined` when the grant is not its.
+ */
+async function issuingTargetOf(
+  transaction: ITenantTransaction,
+  row: IConnectionRow,
+): Promise<IConnectionTarget | undefined> {
+  const server = await findServer(transaction, { serverId: row.serverId });
+  if (server === undefined || server.url !== row.serverUrl) return undefined;
+  const found = await findTarget(transaction, {
+    id: server.id,
+    url: server.url,
+    configuredAt: server.credentialUpdatedAt,
+  });
+  if (found === undefined || found.target.issuer !== row.issuer || found.client.clientId !== row.clientId) {
+    return undefined;
+  }
+  return found;
+}
 
 /**
  * Asks the target to revoke a connection's grant (RFC 7009), when it offers
@@ -26,16 +52,8 @@ export async function revokeAtTarget(
   input: { readonly transaction: ITenantTransaction; readonly row: IConnectionRow },
 ): Promise<IResult<boolean, RequestError>> {
   const { transaction, row } = input;
-  const server = await findServer(transaction, { serverId: row.serverId });
-  if (server === undefined || server.url !== row.serverUrl) return ok(false);
-  const found = await findTarget(transaction, {
-    id: server.id,
-    url: server.url,
-    configuredAt: server.credentialUpdatedAt,
-  });
-  if (found === undefined || found.target.issuer !== row.issuer || found.client.clientId !== row.clientId) {
-    return ok(false);
-  }
+  const found = await issuingTargetOf(transaction, row);
+  if (found === undefined) return ok(false);
   // Not the request's signal: the tokens are deleted even if the caller left.
   const signal = AbortSignal.timeout(REFRESH_TIMEOUT_MS);
   const oauth = await context.oauthConnections.clientOf(transaction.tenantId);

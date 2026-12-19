@@ -11,6 +11,18 @@ const MAX_NAME_BYTES = 512;
 const MAX_DEPTH = 64;
 
 /**
+ * Whether a string or a number is one the gateway does not store or pin:
+ * a string `jsonb` refuses, or a number without a canonical form.
+ *
+ * @param value - A decoded JSON value.
+ * @returns Whether it is such a string or number; `false` for anything else.
+ */
+function isUnstorableScalar(value: unknown): boolean {
+  if (typeof value === "string") return isUnstorableText(value);
+  return typeof value === "number" && !Number.isFinite(value);
+}
+
+/**
  * Whether a decoded JSON value holds what the gateway does not store or
  * pin: in a key or a string what `jsonb` refuses, a key `__proto__` (which
  * JavaScript readers, zod among them, drop or misread), a number without a
@@ -21,14 +33,12 @@ function holdsUnstorable(root: unknown): boolean {
   const pending: { readonly value: unknown; readonly depth: number }[] = [{ value: root, depth: 0 }];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     const { value, depth } = next;
-    if (typeof value === "string" && isUnstorableText(value)) return true;
-    if (typeof value === "number" && !Number.isFinite(value)) return true;
+    if (isUnstorableScalar(value)) return true;
     if (typeof value !== "object" || value === null) continue;
     if (depth >= MAX_DEPTH) return true;
-    for (const [key, member] of Object.entries(value)) {
-      if (key === "__proto__" || isUnstorableText(key)) return true;
-      pending.push({ value: member, depth: depth + 1 });
-    }
+    const entries = Object.entries(value);
+    if (entries.some(([key]) => key === "__proto__" || isUnstorableText(key))) return true;
+    for (const [, member] of entries) pending.push({ value: member, depth: depth + 1 });
   }
   return false;
 }
