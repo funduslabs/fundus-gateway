@@ -1,11 +1,11 @@
 import { decodeHeaderValue } from "@fundusstack/mcp-gateway-upstream";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { McpError } from "../interfaces/McpError.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import type { McpError } from "../../../interfaces/McpError.ts";
 import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
-import { mcpError } from "../errors/mcpError.ts";
+import { mcpError } from "../../../errors/mcpError.ts";
 import { metaKeys } from "../constants/metaKeys.ts";
 import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
 

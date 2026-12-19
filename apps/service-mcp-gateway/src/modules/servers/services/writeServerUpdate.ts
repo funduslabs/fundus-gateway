@@ -5,14 +5,14 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { openApproval } from "../../approvals/services/openApproval.ts";
+import { openApproval } from "../../../services/openApproval.ts";
 import { withdrawOpenApproval } from "../../approvals/services/withdrawOpenApproval.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
 import { serverCredentialOf } from "./serverCredentialOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
@@ -29,7 +29,7 @@ import { requestedChangesOf } from "./requestedChangesOf.ts";
 import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
 
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 
 /** The status, next step and discovery time a new discovery gives a server. */
 function discoveredStateOf(discovery: Discovery): ServerChanges {

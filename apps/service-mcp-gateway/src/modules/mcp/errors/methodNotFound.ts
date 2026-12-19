@@ -1,6 +1,6 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { McpError } from "../interfaces/McpError.ts";
-import { mcpError } from "./mcpError.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import type { McpError } from "../../../interfaces/McpError.ts";
+import { mcpError } from "../../../errors/mcpError.ts";
 
 /** `404` `-32601`: a method the endpoint does not serve. */
 export function methodNotFound(): McpError {

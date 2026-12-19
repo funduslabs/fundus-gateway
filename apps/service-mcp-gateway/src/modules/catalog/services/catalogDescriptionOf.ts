@@ -1,4 +1,4 @@
-import type { TemplateCatalog } from "../../templates/interfaces/TemplateCatalog.ts";
+import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
 import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
 
 /** A catalog description in both languages and where it comes from. */

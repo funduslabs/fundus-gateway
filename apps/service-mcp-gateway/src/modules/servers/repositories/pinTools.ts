@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversTool } from "../tables/serversTool.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 
 /**
  * Pins the listed definition of tools of the transaction's tenant: it becomes the approved definition with its hash, and the tools

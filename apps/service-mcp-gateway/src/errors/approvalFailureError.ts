@@ -1,0 +1,29 @@
+import type { ApprovalFailure } from "@fundusstack/approvals";
+import type { IErrorCode } from "@fundusstack/core";
+import type { RequestError } from "@fundusstack/server";
+import { notFoundError } from "./notFoundError.ts";
+import { requestErrorOf } from "./requestErrorOf.ts";
+
+/** The `409` codes of the refusals that depend on where the request stands. */
+const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> = {
+  request_closed: "approval_closed",
+  request_expired: "approval_expired",
+  already_decided: "approval_already_decided",
+  approver_is_requester: "approver_is_requester",
+};
+
+/**
+ * The error of a refusal of `@fundusstack/approvals`: a request of
+ * another tenant is `404` like a missing one, a missing reason `400`, and a
+ * request that can no longer be decided by this principal `409`.
+ */
+export function approvalFailureError(failure: ApprovalFailure): RequestError {
+  if (failure.code === "tenant_mismatch") return notFoundError("The approval");
+  const conflict = CONFLICTS[failure.code];
+  if (conflict !== undefined) return { code: conflict, detail: failure.message };
+  if (failure.code === "reason_required") {
+    return { code: "invalid_request", detail: failure.message, source: { pointer: "/meta/reason" } };
+  }
+  // invalid_request and not_expired: a stored request or input the gateway itself got wrong.
+  return requestErrorOf(new Error(failure.message));
+}

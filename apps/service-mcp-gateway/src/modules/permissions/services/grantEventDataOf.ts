@@ -1,5 +1,5 @@
 import type { McpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 
 type GrantEventData = McpGatewayEventData<"mcp-gateway.permission.granted">;
 

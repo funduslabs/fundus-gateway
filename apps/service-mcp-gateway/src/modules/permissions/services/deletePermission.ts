@@ -9,7 +9,7 @@ import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { grantEventDataOf } from "./grantEventDataOf.ts";
 import { permissionResourceOf } from "./permissionResourceOf.ts";
-import { findGrant } from "../repositories/findGrant.ts";
+import { findGrant } from "../../../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { queueGrantDeletion } from "./queueGrantDeletion.ts";

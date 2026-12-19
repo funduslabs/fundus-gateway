@@ -3,9 +3,9 @@ import { type Actor, err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import { approvalRequestOf } from "./approvalRequestOf.ts";
-import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
+import type { ApprovalRow } from "../../../interfaces/ApprovalRow.ts";
+import { approvalRequestOf } from "../../../services/approvalRequestOf.ts";
+import { updateApprovalRow } from "../../../repositories/updateApprovalRow.ts";
 
 /**
  * Closes a pending request past its `expiresAt` as `expired`, with

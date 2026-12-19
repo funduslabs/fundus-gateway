@@ -14,7 +14,7 @@ import { connectionRowOf } from "./connectionRowOf.ts";
 import { grantOf } from "./grantOf.ts";
 import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { expireAccessToken } from "../repositories/expireAccessToken.ts";
-import { findServer } from "../../servers/repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { findConnection } from "../repositories/findConnection.ts";
 import { findTarget } from "../repositories/findTarget.ts";
 import { markConnectionUsed } from "../repositories/markConnectionUsed.ts";

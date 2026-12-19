@@ -2,7 +2,7 @@ import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import { findServer } from "../../servers/repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { refreshTimeoutMs } from "../constants/refreshTimeoutMs.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import { connectionRowOf } from "./connectionRowOf.ts";

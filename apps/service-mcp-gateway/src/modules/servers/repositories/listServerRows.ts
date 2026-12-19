@@ -3,8 +3,8 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { likePatternOf } from "../../../repositories/likePatternOf.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { ServerListFilters } from "../interfaces/ServerListFilters.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import { serversServer } from "../tables/serversServer.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 import { serverSortColumns } from "./serverSortColumns.ts";
 
 /**

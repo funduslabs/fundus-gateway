@@ -1,6 +1,6 @@
 import type { VirtualServerResource } from "../../virtualServers/interfaces/VirtualServerResource.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { JsonRpcId } from "./JsonRpcId.ts";
+import type { JsonRpcId } from "../../../interfaces/JsonRpcId.ts";
 
 /**
  * The context of one MCP request after the protocol checks, which method

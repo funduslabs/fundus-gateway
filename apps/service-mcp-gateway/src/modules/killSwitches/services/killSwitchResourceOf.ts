@@ -1,5 +1,5 @@
 import type { KillSwitchResource } from "../interfaces/KillSwitchResource.ts";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 import { killSwitchStatusOf } from "./killSwitchStatusOf.ts";
 
 type Principal = NonNullable<KillSwitchResource["attributes"]["releasedBy"]>;

@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
-import { virtualServersServer } from "../tables/virtualServersServer.ts";
+import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /** Finds a virtual server of the transaction's tenant by the slug of its MCP URL. */
 export async function findVirtualServerBySlug(

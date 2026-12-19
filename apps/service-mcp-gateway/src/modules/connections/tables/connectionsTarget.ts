@@ -2,7 +2,7 @@ import { foreignKey, jsonb, primaryKey, text, timestamp } from "drizzle-orm/pg-c
 import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import { connectionKeyMovePolicy } from "./connectionKeyMovePolicy.ts";
-import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 
 /**
  * The target system of an `oauth_per_person` server as the gateway found

@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
 

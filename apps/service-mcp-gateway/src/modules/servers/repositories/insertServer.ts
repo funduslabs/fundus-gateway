@@ -3,8 +3,8 @@ import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { NewServer } from "../interfaces/NewServer.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import { serversServer } from "../tables/serversServer.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 
 /**
  * Inserts a server of the transaction's tenant. Fails with PostgreSQL's

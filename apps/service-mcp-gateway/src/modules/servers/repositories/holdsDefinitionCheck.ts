@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
+import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
 /**
  * Whether a claim still holds the definition check of a server of the

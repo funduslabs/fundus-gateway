@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { recommendationAudiences } from "../../templates/constants/recommendationAudiences.ts";
+import { recommendationAudiences } from "../../../constants/recommendationAudiences.ts";
 
 /** zod twin of `RecommendedPermissions`: a recommendation of the server's template, resolved against its tools. */
 export const recommendedPermissionsSchema = z.strictObject({

@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
-import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /**
  * The newest kill switches of the transaction's tenant that stop a server

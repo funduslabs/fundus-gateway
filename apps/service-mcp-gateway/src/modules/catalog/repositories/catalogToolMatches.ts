@@ -1,7 +1,7 @@
 import { ilike, or, sql, type SQL } from "drizzle-orm";
-import { serversServer } from "../../servers/tables/serversServer.ts";
-import { serversTool } from "../../servers/tables/serversTool.ts";
-import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
+import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import { shownDefinition } from "./shownDefinition.ts";
 

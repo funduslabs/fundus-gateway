@@ -1,4 +1,4 @@
-import type { gatewayTenant } from "../tables/gatewayTenant.ts";
+import type { gatewayTenant } from "../../../tables/gatewayTenant.ts";
 
 /** A row of `gateway_tenant`: the gateway of one tenant. */
 export type GatewayRow = typeof gatewayTenant.$inferSelect;

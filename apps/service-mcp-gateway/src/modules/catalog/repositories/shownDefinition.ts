@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { serversTool } from "../../servers/tables/serversTool.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 
 /**
  * The definition the catalog shows: the approved one, which a changed

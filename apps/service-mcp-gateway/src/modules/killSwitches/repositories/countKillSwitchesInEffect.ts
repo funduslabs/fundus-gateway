@@ -1,7 +1,7 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { killSwitchScopes } from "../constants/killSwitchScopes.ts";
-import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
+import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /**
  * Counts the kill switches of the transaction's tenant that stop their

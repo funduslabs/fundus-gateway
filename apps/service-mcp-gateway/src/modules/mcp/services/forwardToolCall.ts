@@ -1,13 +1,13 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { McpStream } from "../interfaces/McpStream.ts";
+import type { McpStream } from "../../../interfaces/McpStream.ts";
 import type { ToolCallForwarding } from "../interfaces/ToolCallForwarding.ts";
 import { nestingExceeds } from "./nestingExceeds.ts";
 import { upstreamOutcomeOf } from "./upstreamOutcomeOf.ts";

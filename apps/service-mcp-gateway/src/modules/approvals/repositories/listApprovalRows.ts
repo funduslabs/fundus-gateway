@@ -2,8 +2,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { ApprovalListFilters } from "../interfaces/ApprovalListFilters.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import { approvalsRequest } from "../tables/approvalsRequest.ts";
+import type { ApprovalRow } from "../../../interfaces/ApprovalRow.ts";
+import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
 import { approvalSortColumns } from "./approvalSortColumns.ts";
 
 /**

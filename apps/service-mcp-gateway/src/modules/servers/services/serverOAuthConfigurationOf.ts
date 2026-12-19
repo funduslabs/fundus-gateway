@@ -1,5 +1,5 @@
 import type { ServerOAuthConfiguration } from "../interfaces/ServerOAuthConfiguration.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import type { oauthClientAuthMethods } from "../constants/oauthClientAuthMethods.ts";
 
 /** The OAuth configuration of an `oauth_per_person` server row. */

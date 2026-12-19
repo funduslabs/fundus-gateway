@@ -6,7 +6,7 @@ import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
-import { openApproval } from "../../approvals/services/openApproval.ts";
+import { openApproval } from "../../../services/openApproval.ts";
 import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRecords.ts";
 import { invalidCitation } from "../errors/invalidCitation.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";

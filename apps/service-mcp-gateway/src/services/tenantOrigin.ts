@@ -1,6 +1,6 @@
 import { toHttpError } from "@fundusstack/server";
 import type { Middleware } from "nitro/h3";
-import { checkTenantOrigin } from "../modules/mcp/services/checkTenantOrigin.ts";
+import { checkTenantOrigin } from "./checkTenantOrigin.ts";
 
 /**
  * Route middleware of the MCP endpoint right after the product

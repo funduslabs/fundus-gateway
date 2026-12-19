@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversTool } from "../tables/serversTool.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 
 /** Marks a tool of the transaction's tenant `rejected`: its listed definition was refused. */
 export async function rejectTool(transaction: TenantTransaction, toolId: string): Promise<void> {

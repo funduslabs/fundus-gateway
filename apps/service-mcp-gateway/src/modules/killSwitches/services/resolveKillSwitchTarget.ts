@@ -3,8 +3,8 @@ import type { RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { findServer } from "../../servers/repositories/findServer.ts";
-import { findTool } from "../../servers/repositories/findTool.ts";
+import { findServer } from "../../../repositories/findServer.ts";
+import { findTool } from "../../../repositories/findTool.ts";
 import type { KillSwitchTarget } from "../interfaces/KillSwitchTarget.ts";
 import type { killSwitchesCreateDocumentSchema } from "../schemas/killSwitchesCreateDocumentSchema.ts";
 

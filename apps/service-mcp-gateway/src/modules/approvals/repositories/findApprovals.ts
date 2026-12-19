@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import { approvalsRequest } from "../tables/approvalsRequest.ts";
+import type { ApprovalRow } from "../../../interfaces/ApprovalRow.ts";
+import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
 
 /** The approval requests of the transaction's tenant with the given ids, in no order. */
 export async function findApprovals(

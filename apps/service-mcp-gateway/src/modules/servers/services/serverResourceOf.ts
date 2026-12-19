@@ -1,5 +1,5 @@
 import type { ServerResource } from "../interfaces/ServerResource.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 
 /**
  * Turns a server row into its `servers` resource. The registering principal

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { approvalDefinitionChanges } from "../constants/approvalDefinitionChanges.ts";
+import { approvalDefinitionChanges } from "../../../constants/approvalDefinitionChanges.ts";
 import { approvalStatuses } from "../constants/approvalStatuses.ts";
-import { approvalSubjectTypes } from "../constants/approvalSubjectTypes.ts";
-import { approvalWarnings } from "../constants/approvalWarnings.ts";
+import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
+import { approvalWarnings } from "../../../constants/approvalWarnings.ts";
 import { approvalActorSchema } from "./approvalActorSchema.ts";
 
 const time = z.iso.datetime({ offset: true });

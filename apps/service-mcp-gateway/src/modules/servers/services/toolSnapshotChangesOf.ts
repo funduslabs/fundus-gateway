@@ -1,5 +1,5 @@
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 import type { ToolSnapshotChanges } from "../interfaces/ToolSnapshotChanges.ts";
 import { definitionHashOf } from "./definitionHashOf.ts";
 import { newToolsOf } from "./newToolsOf.ts";

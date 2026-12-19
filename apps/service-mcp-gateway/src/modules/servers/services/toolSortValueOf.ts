@@ -1,4 +1,4 @@
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 
 /** The cursor value of a tool for a sort field of `listServerTools`. */
 export function toolSortValueOf(row: ToolRow, field: string): string {

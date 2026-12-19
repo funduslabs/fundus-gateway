@@ -1,5 +1,5 @@
-import type { Template } from "../interfaces/Template.ts";
-import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
+import type { Template } from "../../../interfaces/Template.ts";
+import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
 
 /**
  * The recommended permissions of a template as the catalog ships it now,

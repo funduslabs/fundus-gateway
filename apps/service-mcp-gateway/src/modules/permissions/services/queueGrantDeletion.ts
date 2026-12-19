@@ -1,8 +1,8 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";
-import { grantRecordType } from "../constants/grantRecordType.ts";
+import { grantRecordType } from "../../../constants/grantRecordType.ts";
 
 /**
  * Queues the deletion of a grant's relationship by an exact filter, which

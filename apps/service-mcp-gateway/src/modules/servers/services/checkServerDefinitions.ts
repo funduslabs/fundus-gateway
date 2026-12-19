@@ -9,9 +9,9 @@ import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.t
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
 import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
 import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import { serverCredentialOf } from "./serverCredentialOf.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { echoesOf } from "../../../services/echoesOf.ts";

@@ -1,7 +1,7 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
 import { connectionsPagePath } from "../../connections/constants/connectionsPagePath.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 

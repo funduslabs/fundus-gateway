@@ -1,7 +1,7 @@
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import type { NewGrant } from "../interfaces/NewGrant.ts";
-import { permissionsGrant } from "../tables/permissionsGrant.ts";
+import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 
 /**
  * Inserts grants of the transaction's tenant and returns the ones that

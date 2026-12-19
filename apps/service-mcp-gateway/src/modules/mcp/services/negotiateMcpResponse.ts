@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { McpError } from "../interfaces/McpError.ts";
-import { mcpError } from "../errors/mcpError.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import type { McpError } from "../../../interfaces/McpError.ts";
+import { mcpError } from "../../../errors/mcpError.ts";
 
 /** The two media types of a Streamable HTTP answer. */
 const JSON_TYPE = "application/json";

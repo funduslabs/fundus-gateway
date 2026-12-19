@@ -1,7 +1,7 @@
-import type { ServerApprovalSnapshot } from "../../approvals/interfaces/ServerApprovalSnapshot.ts";
+import type { ServerApprovalSnapshot } from "../../../interfaces/ServerApprovalSnapshot.ts";
 import type { NewTool } from "../interfaces/NewTool.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 import { sharedCredentialModes } from "../constants/sharedCredentialModes.ts";
 
 /**

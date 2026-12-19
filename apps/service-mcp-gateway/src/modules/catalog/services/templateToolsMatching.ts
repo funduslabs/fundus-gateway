@@ -1,4 +1,4 @@
-import type { TemplateCatalog } from "../../templates/interfaces/TemplateCatalog.ts";
+import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
 
 /**
  * The tools whose catalog description in a template contains `text` in

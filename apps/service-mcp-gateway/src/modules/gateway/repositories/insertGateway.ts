@@ -3,7 +3,7 @@ import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { GatewayRow } from "../interfaces/GatewayRow.ts";
-import { gatewayTenant } from "../tables/gatewayTenant.ts";
+import { gatewayTenant } from "../../../tables/gatewayTenant.ts";
 
 /**
  * Inserts the gateway of the transaction's tenant. Fails with PostgreSQL's

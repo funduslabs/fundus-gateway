@@ -18,7 +18,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
 import { serverCredentialOf } from "./serverCredentialOf.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";

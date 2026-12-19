@@ -9,9 +9,9 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { decideApproval } from "../../approvals/services/decideApproval.ts";
-import { openApproval } from "../../approvals/services/openApproval.ts";
-import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
+import { decideApproval } from "../../../services/decideApproval.ts";
+import { openApproval } from "../../../services/openApproval.ts";
+import { requireProvisionedGateway } from "../../../services/requireProvisionedGateway.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { insertDefinitionCheck } from "../repositories/insertDefinitionCheck.ts";
 import { insertServer } from "../repositories/insertServer.ts";

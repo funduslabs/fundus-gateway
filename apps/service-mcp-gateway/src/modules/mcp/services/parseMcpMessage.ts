@@ -1,9 +1,9 @@
 import { attemptSync, err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { McpError } from "../interfaces/McpError.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import type { McpError } from "../../../interfaces/McpError.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import { invalidMessage } from "../errors/invalidMessage.ts";
-import { mcpError } from "../errors/mcpError.ts";
+import { mcpError } from "../../../errors/mcpError.ts";
 import { mcpMessageSchema } from "../schemas/mcpMessageSchema.ts";
 
 /**

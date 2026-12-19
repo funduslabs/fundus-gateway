@@ -1,4 +1,4 @@
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 
 /** Whether a server waits for its credential before its tools can be discovered. */
 export function waitsForCredential(row: ServerRow): boolean {

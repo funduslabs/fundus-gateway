@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { definitionChecksLockKey } from "../../../repositories/definitionChecksLockKey.ts";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
+import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
 /**
  * Pauses or resumes every definition check of the transaction's tenant; a

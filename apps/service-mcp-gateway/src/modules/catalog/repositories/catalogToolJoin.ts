@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import { serversServer } from "../../servers/tables/serversServer.ts";
-import { serversTool } from "../../servers/tables/serversTool.ts";
-import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
+import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
 
 /**
  * The join of a selected tool to its stored tool and server: the tool is

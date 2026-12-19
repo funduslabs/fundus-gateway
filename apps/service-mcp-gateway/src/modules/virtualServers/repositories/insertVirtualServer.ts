@@ -4,7 +4,7 @@ import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { NewVirtualServer } from "../interfaces/NewVirtualServer.ts";
 import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
-import { virtualServersServer } from "../tables/virtualServersServer.ts";
+import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /**
  * Inserts a virtual server of the transaction's tenant. Fails with

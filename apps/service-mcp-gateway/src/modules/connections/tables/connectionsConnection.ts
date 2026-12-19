@@ -2,7 +2,7 @@ import { foreignKey, primaryKey, text, timestamp, uniqueIndex } from "drizzle-or
 import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import { connectionKeyMovePolicy } from "./connectionKeyMovePolicy.ts";
-import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 import { uuidV7IdCheck } from "../../../tables/uuidV7IdCheck.ts";
 
 /**

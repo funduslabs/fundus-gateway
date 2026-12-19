@@ -13,7 +13,7 @@ import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { toolResourceOf } from "./toolResourceOf.ts";
 import { toolSortValueOf } from "./toolSortValueOf.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { listToolRows } from "../repositories/listToolRows.ts";
 import type { listServerToolsQuerySchema } from "../schemas/listServerToolsQuerySchema.ts";
 import { canReadServers } from "./canReadServers.ts";

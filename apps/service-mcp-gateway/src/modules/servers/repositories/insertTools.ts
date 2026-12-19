@@ -1,6 +1,6 @@
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { NewTool } from "../interfaces/NewTool.ts";
-import { serversTool } from "../tables/serversTool.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 
 /** Tools per insert statement, well below PostgreSQL's limit of bind parameters. */
 const BATCH_SIZE = 500;

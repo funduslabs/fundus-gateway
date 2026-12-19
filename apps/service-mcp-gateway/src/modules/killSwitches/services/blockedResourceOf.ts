@@ -1,5 +1,5 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 
 /**
  * The resource of a kill switch in the schema fragment: the

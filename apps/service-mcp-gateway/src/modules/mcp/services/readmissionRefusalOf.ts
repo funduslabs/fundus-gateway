@@ -1,10 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { isToolStopped } from "./isToolStopped.ts";
 import { toolStopped } from "./toolStopped.ts";

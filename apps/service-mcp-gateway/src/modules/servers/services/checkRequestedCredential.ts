@@ -4,7 +4,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { credentialModes } from "../constants/credentialModes.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import { assertResolvable } from "./assertResolvable.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { discoverTools } from "./discoverTools.ts";

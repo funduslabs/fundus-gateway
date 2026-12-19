@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { Template } from "../interfaces/Template.ts";
-import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
+import type { Template } from "../../../interfaces/Template.ts";
+import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
 import type { TemplateRegistration } from "../interfaces/TemplateRegistration.ts";
-import { urlVariableCharacters } from "../constants/urlVariableCharacters.ts";
-import { fillPattern } from "./fillPattern.ts";
-import { isFixedIssuer } from "./isFixedIssuer.ts";
+import { urlVariableCharacters } from "../../../constants/urlVariableCharacters.ts";
+import { fillPattern } from "../../../services/fillPattern.ts";
+import { isFixedIssuer } from "../../../services/isFixedIssuer.ts";
 
 /** The `400` of a template reference that does not fit the template, at the member it names. */
 function invalid(path: readonly string[], message: string): RequestError {

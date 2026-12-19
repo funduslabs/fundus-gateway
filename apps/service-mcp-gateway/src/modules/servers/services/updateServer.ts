@@ -17,7 +17,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { writeServerUpdate } from "./writeServerUpdate.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
 import type { credentialModes } from "../constants/credentialModes.ts";
 import { applyRelationships } from "./applyRelationships.ts";

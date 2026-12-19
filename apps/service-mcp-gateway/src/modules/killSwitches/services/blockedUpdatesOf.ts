@@ -1,6 +1,6 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 import { blockedRelation } from "../constants/blockedRelation.ts";
 import { blockedResourceOf } from "./blockedResourceOf.ts";
 

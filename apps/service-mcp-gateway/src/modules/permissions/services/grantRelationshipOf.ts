@@ -1,6 +1,6 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import type { NewGrant } from "../interfaces/NewGrant.ts";
 import { type accesses } from "../constants/accesses.ts";
 import { serverGrantRelations } from "../constants/serverGrantRelations.ts";

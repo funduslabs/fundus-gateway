@@ -1,9 +1,9 @@
 import { and, eq, exists, sql, type SQL } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversServer } from "../../servers/tables/serversServer.ts";
-import { serversTool } from "../../servers/tables/serversTool.ts";
-import { virtualServersServer } from "../../virtualServers/tables/virtualServersServer.ts";
-import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
+import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
+import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
 import { catalogToolJoin } from "./catalogToolJoin.ts";
 import { catalogToolCondition } from "./catalogToolCondition.ts";
 

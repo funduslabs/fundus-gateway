@@ -4,7 +4,7 @@ import type { z } from "zod";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
 import { referencedCredentialModes } from "../constants/referencedCredentialModes.ts";
 import { storedCredentialMode } from "../constants/storedCredentialMode.ts";

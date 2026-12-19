@@ -1,6 +1,6 @@
 import { deleteTenantRowsOf } from "../../../repositories/deleteTenantRowsOf.ts";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { gatewayTenant } from "../tables/gatewayTenant.ts";
+import { gatewayTenant } from "../../../tables/gatewayTenant.ts";
 
 /** One batch of the tenant purge: up to `limit` gateway rows of the transaction's tenant. */
 export function purgeGatewayRows(transaction: TenantTransaction, limit: number): Promise<number> {

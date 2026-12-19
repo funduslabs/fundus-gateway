@@ -1,6 +1,6 @@
 import { deleteTenantRowsOf } from "../../../repositories/deleteTenantRowsOf.ts";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
+import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /** One batch of the tenant purge: up to `limit` kill switches of the transaction's tenant. */
 export function purgeKillSwitchRows(transaction: TenantTransaction, limit: number): Promise<number> {

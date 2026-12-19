@@ -14,7 +14,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
 import type { settableServerStatuses } from "../constants/settableServerStatuses.ts";
 import { serverStatusTransitionForbidden } from "../errors/serverStatusTransitionForbidden.ts";

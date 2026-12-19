@@ -1,4 +1,4 @@
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 
 /** The cursor value of a server for a sort field of `listServers`. */
 export function serverSortValueOf(row: ServerRow, field: string): string {

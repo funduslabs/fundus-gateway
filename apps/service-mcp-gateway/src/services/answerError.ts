@@ -4,7 +4,7 @@ import type { H3Event } from "nitro";
 import { findRequestLogger } from "./findRequestLogger.ts";
 import { setRequestLogger } from "./setRequestLogger.ts";
 import { jsonRpcIdOf } from "./jsonRpcIdOf.ts";
-import { jsonRpcErrorOf } from "../modules/mcp/services/jsonRpcErrorOf.ts";
+import { jsonRpcErrorOf } from "./jsonRpcErrorOf.ts";
 import { readApplicationContext } from "./readApplicationContext.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 
