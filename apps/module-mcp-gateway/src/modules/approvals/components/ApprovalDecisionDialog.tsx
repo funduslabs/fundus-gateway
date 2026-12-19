@@ -17,6 +17,7 @@ import type { IApprovalDecisionDialogProps } from "../interfaces/IApprovalDecisi
 import { approvalKindOf } from "../services/approvalKindOf.ts";
 import { approvalRefusalKeyOf } from "../services/approvalRefusalKeyOf.ts";
 import { focusAfterDialog } from "../services/focusAfterDialog.ts";
+import { dialogFormClass } from "../../../constants/dialogFormClass.ts";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";
@@ -47,7 +48,7 @@ export function ApprovalDecisionDialog({ approval, decision }: IApprovalDecision
           focusAfterDialog(decision.opener.current);
         }}
       >
-        <form onSubmit={decision.submit} noValidate>
+        <form onSubmit={decision.submit} noValidate className={dialogFormClass}>
           <DialogHeader>
             <DialogTitle>{i18n.t(`${DETAIL}.${outcome ?? "approve"}Title`)}</DialogTitle>
             <DialogDescription>

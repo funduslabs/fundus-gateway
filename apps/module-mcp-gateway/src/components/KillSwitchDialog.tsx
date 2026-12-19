@@ -15,6 +15,7 @@ import {
 import type { FormEvent } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IKillSwitchDialogProps } from "../interfaces/IKillSwitchDialogProps.ts";
+import { dialogFormClass } from "../constants/dialogFormClass.ts";
 
 /** Texts of `pages.killSwitches.stop`. */
 const STOP = "pages.killSwitches.stop";
@@ -52,7 +53,7 @@ export function KillSwitchDialog(props: IKillSwitchDialogProps) {
     >
       <DialogTrigger asChild>{props.trigger}</DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${STOP}.close`)}>
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={submit} noValidate className={dialogFormClass}>
           <DialogHeader>
             <DialogTitle>{props.title}</DialogTitle>
             <DialogDescription>{props.description}</DialogDescription>
