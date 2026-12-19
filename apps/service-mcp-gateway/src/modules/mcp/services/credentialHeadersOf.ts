@@ -117,7 +117,8 @@ export async function credentialHeadersOf(
     signal: context.request.signal,
   });
   if (headers.isOk) return headers.value;
-  const reason = String(headers.error.log?.["reason"] ?? headers.error.code);
+  const logged = headers.error.log?.["reason"];
+  const reason = typeof logged === "string" ? logged : headers.error.code;
   context.logger.warn("tool call credential unavailable", { toolId: tool.toolId, reason });
   return { error: credentialUnavailable(call.exposedName, reason) };
 }

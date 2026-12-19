@@ -43,7 +43,7 @@ export function createStoredSecrets(
     encrypt: async (input) => {
       const keyRing = await dataKeys.keyRingOf(input.tenantId);
       if (!keyRing.isOk) return err(requestErrorOfStack(keyRing.error));
-      const encrypted = await encryptSecret({
+      const encrypted = encryptSecret({
         keyRing: keyRing.value,
         plaintext: input.plaintext,
         associatedData: associatedDataOf(input),
@@ -53,7 +53,7 @@ export function createStoredSecrets(
     decrypt: async (input) => {
       const keyRing = await dataKeys.keyRingOf(input.tenantId);
       if (!keyRing.isOk) return err(requestErrorOfStack(keyRing.error));
-      const decrypted = await decryptSecret({
+      const decrypted = decryptSecret({
         keyRing: keyRing.value,
         ciphertext: input.ciphertext,
         associatedData: associatedDataOf(input),

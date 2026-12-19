@@ -155,7 +155,7 @@ When(
         return exchange.response.status;
       }),
     );
-    this.values.set("concurrentStatuses", statuses.toSorted().join(","));
+    this.values.set("concurrentStatuses", statuses.toSorted((left, right) => left - right).join(","));
   },
 );
 
@@ -176,7 +176,7 @@ When(
         return exchange.response.status;
       }),
     );
-    this.values.set("concurrentStatuses", statuses.toSorted().join(","));
+    this.values.set("concurrentStatuses", statuses.toSorted((left, right) => left - right).join(","));
   },
 );
 

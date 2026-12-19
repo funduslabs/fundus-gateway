@@ -3,5 +3,5 @@ export interface IAcquiredSecret {
   /** The value. Never log, store or answer it. */
   readonly value: string;
   /** Revokes a dynamic secret's lease; does nothing for a stored secret. Never throws; safe to call twice. */
-  release(): Promise<void>;
+  readonly release: () => Promise<void>;
 }
