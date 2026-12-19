@@ -4,10 +4,10 @@ import type { CookieJar } from "./CookieJar.ts";
 import { environment } from "./environment.ts";
 import { expectStatus } from "./expectStatus.ts";
 import { installationError } from "./installationError.ts";
-import type { AuthorizationServerMetadata } from "./interfaces/AuthorizationServerMetadata.ts";
-import type { ConnectedClient } from "./interfaces/ConnectedClient.ts";
-import type { HttpRequest } from "./interfaces/HttpRequest.ts";
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IAuthorizationServerMetadata } from "./interfaces/IAuthorizationServerMetadata.ts";
+import type { IConnectedClient } from "./interfaces/IConnectedClient.ts";
+import type { IHttpRequest } from "./interfaces/IHttpRequest.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 import { pkce } from "./pkce.ts";
 import { sendMcpRequest } from "./sendMcpRequest.ts";
 import { sendRequest } from "./sendRequest.ts";
@@ -19,13 +19,13 @@ const CHALLENGE = /^Bearer resource_metadata="([^"]+)"$/u;
 const REDIRECT_URI = "http://127.0.0.1:33418/callback";
 
 /** Sends a request and reads its JSON body, answered with `status`. */
-async function readJson<Body>(
-  request: HttpRequest,
+async function readJson<TBody>(
+  request: IHttpRequest,
   status: number,
   what: string,
-): Promise<IResult<Body, InstallationError>> {
+): Promise<IResult<TBody, IInstallationError>> {
   const answer = await sendRequest(request);
-  return answer.isOk ? expectStatus<Body>(answer.value, status, what) : answer;
+  return answer.isOk ? expectStatus<TBody>(answer.value, status, what) : answer;
 }
 
 /**
@@ -33,12 +33,17 @@ async function readJson<Body>(
  * `401`, registers a public client (RFC 7591) named `clientName` and, for every token, sends
  * the console session `browser` through the authorization request, the
  * consent of the first time and the token exchange (RFC 8707 `resource`).
+ *
+ * @param mcpUrl - The MCP URL of a server or virtual server at the installation.
+ * @param browser - The console session of the person the client acts for.
+ * @param clientName - The `client_name` the client registers with.
+ * @returns The registered client, which asks for tokens, or the step that failed.
  */
 export async function connectClient(
   mcpUrl: string,
   browser: CookieJar,
   clientName = "Benchmark",
-): Promise<IResult<ConnectedClient, InstallationError>> {
+): Promise<IResult<IConnectedClient, IInstallationError>> {
   const challenge = await sendMcpRequest(mcpUrl, "tools/list");
   if (!challenge.isOk) return challenge;
   const metadataUrl = CHALLENGE.exec(challenge.value.headers["www-authenticate"] ?? "")?.[1];
@@ -50,7 +55,7 @@ export async function connectClient(
     "The resource metadata",
   );
   if (!resource.isOk) return resource;
-  const read = await readJson<AuthorizationServerMetadata>(
+  const read = await readJson<IAuthorizationServerMetadata>(
     { url: new URL("/.well-known/oauth-authorization-server", resource.value.authorization_servers[0]).href },
     200,
     "The authorization server's metadata",
@@ -78,7 +83,7 @@ export async function connectClient(
   if (!registered.isOk) return registered;
   const clientId = registered.value.client_id;
 
-  const codeOf = async (url: URL): Promise<IResult<string, InstallationError>> => {
+  const codeOf = async (url: URL): Promise<IResult<string, IInstallationError>> => {
     const answer = await sendRequest({ url: url.href, jar: browser });
     if (!answer.isOk) return answer;
     const response = answer.value;

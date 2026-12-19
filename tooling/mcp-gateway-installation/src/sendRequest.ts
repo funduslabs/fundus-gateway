@@ -4,9 +4,9 @@ import type { LookupFunction } from "node:net";
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { environment } from "./environment.ts";
 import { installationError } from "./installationError.ts";
-import type { HttpRequest } from "./interfaces/HttpRequest.ts";
-import type { HttpResponse } from "./interfaces/HttpResponse.ts";
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IHttpRequest } from "./interfaces/IHttpRequest.ts";
+import type { IHttpResponse } from "./interfaces/IHttpResponse.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 
 /**
  * The address of `*.localhost`: the loopback address, as browsers resolve
@@ -39,8 +39,11 @@ const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
  * with a session cookie.
  * Redirects are returned, never followed, so the caller sees every hop of
  * the OAuth flow as a client and its browser would.
+ *
+ * @param input - The method, the URL at the bundle's origin, the headers, the body and the browser's cookies.
+ * @returns The response, read in full, or why it was not sent or could not be reached.
  */
-export async function sendRequest(input: HttpRequest): Promise<IResult<HttpResponse, InstallationError>> {
+export async function sendRequest(input: IHttpRequest): Promise<IResult<IHttpResponse, IInstallationError>> {
   const url = new URL(input.url);
   // Cookies, codes, verifiers and tokens go to the bundle only, wherever a server's metadata points.
   if (url.origin !== new URL(environment.baseUrl).origin) {
@@ -53,7 +56,7 @@ export async function sendRequest(input: HttpRequest): Promise<IResult<HttpRespo
 }
 
 /** Sends the request over `node:http`; rejects when the connection fails. */
-function exchange(url: URL, input: HttpRequest): Promise<HttpResponse> {
+function exchange(url: URL, input: IHttpRequest): Promise<IHttpResponse> {
   const headers: Record<string, string> = { ...input.headers };
   const cookie = input.jar?.header();
   if (cookie !== undefined) headers["cookie"] = cookie;

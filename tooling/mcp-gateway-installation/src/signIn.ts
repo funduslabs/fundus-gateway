@@ -3,33 +3,33 @@ import { callApi } from "./callApi.ts";
 import type { CookieJar } from "./CookieJar.ts";
 import { expectStatus } from "./expectStatus.ts";
 import { installationError } from "./installationError.ts";
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
+import type { IResourceDocument } from "./interfaces/IResourceDocument.ts";
 import { readMail } from "./mailpit.ts";
 import { totpOf } from "./totpOf.ts";
 
 /** The platform's authentication API. */
 const AUTH = "/api/platform/v1/auth";
 
-/** A resource document of the platform. */
-interface Document {
-  readonly data: { readonly id: string; readonly attributes: Record<string, unknown> };
-  readonly meta?: Record<string, unknown>;
-}
-
 /**
  * Signs a person in to the platform in the browser `jar`: starts a sign-in,
  * enters the code of the mail "Your sign-in code" and, for an operator,
  * enrols an authenticator app and enters its code.
+ *
+ * @param jar - The browser whose cookies hold the session afterwards.
+ * @param email - The person's email address.
+ * @param principalType - `operator` for an operator of the installation; a tenant's person otherwise.
+ * @returns Nothing, or the step that failed.
  */
 export async function signIn(
   jar: CookieJar,
   email: string,
   principalType?: "operator",
-): Promise<IResult<void, InstallationError>> {
+): Promise<IResult<void, IInstallationError>> {
   /** Sends a step of the sign-in and reads its document, answered with `status`. */
   const step = async (path: string, body: unknown, status: number, what: string) => {
     const answer = await callApi({ method: "POST", path, jar, body });
-    return answer.isOk ? expectStatus<Document>(answer.value, status, what) : answer;
+    return answer.isOk ? expectStatus<IResourceDocument>(answer.value, status, what) : answer;
   };
   const started = await step(
     `${AUTH}/sign-ins`,

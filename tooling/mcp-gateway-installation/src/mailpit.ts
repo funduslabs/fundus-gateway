@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import { environment } from "./environment.ts";
 import { installationError } from "./installationError.ts";
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 
 /** How long a mail may take to arrive. */
 const MAIL_TIMEOUT_MS = 30_000;
@@ -17,8 +17,12 @@ const read = new Set<string>();
 /**
  * The text of the newest unread mail to `to` whose subject contains
  * `subject`, waiting until it arrives; it then counts as read.
+ *
+ * @param to - The address the mail is sent to.
+ * @param subject - Part of the subject the mail must have.
+ * @returns The mail's text, or why none arrived in time.
  */
-export async function readMail(to: string, subject: string): Promise<IResult<string, InstallationError>> {
+export async function readMail(to: string, subject: string): Promise<IResult<string, IInstallationError>> {
   const deadline = Date.now() + MAIL_TIMEOUT_MS;
   while (Date.now() < deadline) {
     // The Mailpit fixtures of `@fundusstack/testing` reject when Mailpit fails.
@@ -37,8 +41,13 @@ export async function readMail(to: string, subject: string): Promise<IResult<str
   return err(installationError(`No mail "${subject}" to ${to} arrived within ${MAIL_TIMEOUT_MS} ms.`));
 }
 
-/** Marks every mail to `to` as read, so the next `readMail` waits for a new one. */
-export async function skipMails(to: string): Promise<IResult<void, InstallationError>> {
+/**
+ * Marks every mail to `to` as read, so the next `readMail` waits for a new one.
+ *
+ * @param to - The address whose mails are skipped.
+ * @returns Nothing, or why Mailpit could not be searched.
+ */
+export async function skipMails(to: string): Promise<IResult<void, IInstallationError>> {
   const found = await attempt(() => searchMails(mailpit, to));
   if (!found.isOk) return err(installationError("Mailpit could not be searched.", found.error));
   for (const { ID } of found.value) read.add(ID);

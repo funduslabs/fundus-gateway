@@ -1,8 +1,8 @@
 import type { CookieJar } from "./CookieJar.ts";
 import { environment } from "./environment.ts";
 import type { IResult } from "@fundusstack/core";
-import type { HttpResponse } from "./interfaces/HttpResponse.ts";
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IHttpResponse } from "./interfaces/IHttpResponse.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 import { sendRequest } from "./sendRequest.ts";
 
 /** The media type of the platform's and the gateway's resources. */
@@ -11,6 +11,9 @@ const JSON_API = "application/vnd.api+json";
 /**
  * Calls a JSON:API operation at the installation's origin with a browser's
  * cookies (`jar`) or a bearer token, as the console or a script would.
+ *
+ * @param input - The method, the path at the origin, the body, the browser or bearer token and further headers.
+ * @returns The response, read in full, or why the request could not be sent.
  */
 export function callApi(input: {
   readonly method?: string;
@@ -22,7 +25,7 @@ export function callApi(input: {
   readonly contentType?: string;
   /** Further request headers, such as `if-match`. */
   readonly headers?: Readonly<Record<string, string>>;
-}): Promise<IResult<HttpResponse, InstallationError>> {
+}): Promise<IResult<IHttpResponse, IInstallationError>> {
   return sendRequest({
     method: input.method ?? "GET",
     url: `${environment.baseUrl}${input.path}`,
