@@ -107,8 +107,6 @@ for (const prefix of consumed.prefixes) {
 const pendingRoutes = [
   "approvalRoute",
   "approvalsRoute",
-  "catalogRoute",
-  "catalogVirtualServerRoute",
   "consoleRoute",
   "editVirtualServerRoute",
   "newVirtualServerRoute",
