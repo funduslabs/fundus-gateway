@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { OAuthConnectionClient } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { connectionTargetOf } from "../mappers/connectionTargetOf.ts";
 import { grantOf } from "../mappers/grantOf.ts";

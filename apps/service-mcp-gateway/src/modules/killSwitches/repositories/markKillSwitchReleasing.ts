@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 

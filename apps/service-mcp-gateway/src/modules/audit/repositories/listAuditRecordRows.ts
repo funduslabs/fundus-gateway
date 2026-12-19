@@ -1,6 +1,6 @@
 import { and } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { AuditRecordListFilters } from "../interfaces/AuditRecordListFilters.ts";
 import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
 import { auditRecord } from "../tables/auditRecord.ts";

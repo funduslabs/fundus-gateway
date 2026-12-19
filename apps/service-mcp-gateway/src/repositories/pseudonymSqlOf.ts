@@ -1,0 +1,15 @@
+import type { PseudonymSql } from "@fundusstack/pseudonymization";
+import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import { executeStatement } from "./executeStatement.ts";
+
+/**
+ * The pseudonymisation's view of a tenant transaction: its statements run
+ * in it, so a pseudonym is assigned in the transaction that writes the
+ * call's first audit row.
+ */
+export function pseudonymSqlOf(transaction: TenantTransaction): PseudonymSql {
+  return {
+    query: (text, values) =>
+      executeStatement<Record<string, unknown>>(transaction.database, { text, values }),
+  };
+}

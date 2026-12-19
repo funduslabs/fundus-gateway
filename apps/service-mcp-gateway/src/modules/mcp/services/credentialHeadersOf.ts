@@ -1,9 +1,9 @@
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
-import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
+import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
 import { connectionsPagePath } from "../../connections/connectionConstants.ts";
 import type { PersonalCredential } from "../../connections/interfaces/PersonalCredential.ts";
 import { personalCredentialOf } from "../../connections/services/personalCredentialOf.ts";

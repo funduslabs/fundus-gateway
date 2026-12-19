@@ -1,7 +1,7 @@
 import type { IResult } from "@fundusstack/core";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";

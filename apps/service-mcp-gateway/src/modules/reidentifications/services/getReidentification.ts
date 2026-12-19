@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { requireReidentificationAccess } from "./canReidentify.ts";

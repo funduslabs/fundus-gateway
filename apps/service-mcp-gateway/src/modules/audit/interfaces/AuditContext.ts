@@ -1,4 +1,4 @@
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
 /** What recording a call needs of the request: the caller, its trace, the pseudonymisation and the database. */
 export type AuditContext = Pick<

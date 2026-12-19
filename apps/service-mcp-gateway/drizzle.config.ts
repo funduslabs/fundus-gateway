@@ -7,11 +7,7 @@ import { defineConfig } from "drizzle-kit";
  */
 export default defineConfig({
   dialect: "postgresql",
-  schema: [
-    "./src/shared/database/mcpGatewaySchema.ts",
-    "./src/shared/**/tables/*.ts",
-    "./src/modules/**/tables/*.ts",
-  ],
+  schema: ["./src/tables/*.ts", "./src/modules/**/tables/*.ts"],
   out: "./migrations",
   schemaFilter: ["mcp_gateway"],
 });

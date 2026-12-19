@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { openApproval } from "../../approvals/services/openApproval.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";

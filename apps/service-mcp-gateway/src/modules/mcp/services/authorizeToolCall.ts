@@ -12,7 +12,7 @@ import { isToolStopped, toolStopped } from "../mappers/toolRefusalOf.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { evaluateForCaller } from "./evaluateForCaller.ts";
-import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
+import { forwardedOriginOf } from "../../../services/forwardedOriginOf.ts";
 
 /**
  * Step 1 of the call path: the authorisation of the call.

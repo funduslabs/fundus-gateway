@@ -1,8 +1,8 @@
 import { jsonApiMediaType, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
-import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
-import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
+import { authenticatedOperation } from "../../../../../../services/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../services/operationResponses.ts";
+import { readRequestContext } from "../../../../../../services/readRequestContext.ts";
 import { reidentificationPathSchema } from "../../../../../../modules/reidentifications/schemas/reidentificationPathSchema.ts";
 import { revealedReidentificationDocumentSchema } from "../../../../../../modules/reidentifications/schemas/revealedReidentificationDocumentSchema.ts";
 import { revealReidentification } from "../../../../../../modules/reidentifications/services/revealReidentification.ts";

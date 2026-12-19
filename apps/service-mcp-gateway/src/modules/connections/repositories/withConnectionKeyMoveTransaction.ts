@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { DatabaseContext } from "../../../shared/database/interfaces/DatabaseContext.ts";
-import type { GatewayTransaction } from "../../../shared/database/interfaces/GatewayTransaction.ts";
+import type { DatabaseContext } from "../../../interfaces/DatabaseContext.ts";
+import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
 import { connectionKeyMoveSetting } from "../connectionKeyMoveSetting.ts";
 
 /**

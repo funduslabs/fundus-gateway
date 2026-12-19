@@ -1,5 +1,5 @@
 import { count } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 import { auditRecordConditionsOf } from "./auditRecordConditionsOf.ts";

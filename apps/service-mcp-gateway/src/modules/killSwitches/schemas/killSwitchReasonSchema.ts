@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
+import { isUnstorableText } from "../../../services/isUnstorableText.ts";
 
 /** Why a kill switch is triggered or released: not blank, at most 1000 characters, nothing PostgreSQL cannot store. */
 export const killSwitchReasonSchema = z

@@ -3,7 +3,7 @@ import type { AuditedCall } from "../interfaces/AuditedCall.ts";
 import type { CallDecision } from "../interfaces/CallDecision.ts";
 import type { CallPrincipal } from "../interfaces/CallPrincipal.ts";
 import type { auditRecord } from "../tables/auditRecord.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /** The columns of a new record: who, the call, its decision and the request's trace; `in_flight` until finished. */
 export function recordValuesOf(

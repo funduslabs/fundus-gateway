@@ -1,5 +1,5 @@
 import { and, eq, lt, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { lifecycleDelivery } from "../tables/lifecycleDelivery.ts";
 
 /** How long a handled delivery is remembered: far beyond the platform's retries of one delivery. */

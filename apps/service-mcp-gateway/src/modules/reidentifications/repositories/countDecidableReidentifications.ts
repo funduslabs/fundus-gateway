@@ -1,5 +1,5 @@
 import { and, count, eq, gt, min, ne, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 

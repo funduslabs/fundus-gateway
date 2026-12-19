@@ -1,11 +1,11 @@
 import type { LogFields } from "@fundusstack/core";
 import { createErrorHandler } from "@fundusstack/server";
 import { defineErrorHandler, type H3Event } from "nitro";
-import { findRequestLogger, setRequestLogger } from "./http/requestLogger.ts";
-import { jsonRpcIdOf } from "./http/middlewares/jsonRpcErrors.ts";
+import { findRequestLogger, setRequestLogger } from "./services/requestLogger.ts";
+import { jsonRpcIdOf } from "./services/jsonRpcErrors.ts";
 import { jsonRpcErrorOf } from "./modules/mcp/mappers/jsonRpcErrorOf.ts";
-import { readApplicationContext } from "./readApplicationContext.ts";
-import { errorFieldsOf } from "./shared/telemetry/errorFieldsOf.ts";
+import { readApplicationContext } from "./services/readApplicationContext.ts";
+import { errorFieldsOf } from "./services/errorFieldsOf.ts";
 
 /** Writes every error as a JSON:API error document. */
 const handleError = createErrorHandler({ applicationOf: readApplicationContext });

@@ -1,13 +1,13 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { auditRecordResourceOf } from "../mappers/auditRecordResourceOf.ts";
 import { findAuditRecord } from "../repositories/findAuditRecord.ts";
 import { canReadAudit } from "./canReadAudit.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**
  * `getAuditRecord`: one record of the tenant with the explanation of its

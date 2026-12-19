@@ -1,5 +1,5 @@
 import { defineHandler, defineRouteMeta } from "nitro";
-import { answerNotFound } from "../../http/answerNotFound.ts";
+import { answerNotFound } from "../../services/answerNotFound.ts";
 
 // The OpenAPI components of the MCP endpoint (see `components.get.ts`):
 // the JSON-RPC messages of MCP 2026-07-28 it reads and writes; zod twins

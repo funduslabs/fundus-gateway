@@ -7,15 +7,15 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { virtualServerSortValueOf } from "../mappers/virtualServerSortValueOf.ts";
 import { listVirtualServerRows } from "../repositories/listVirtualServerRows.ts";
 import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServersQuerySchema.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**
  * `listVirtualServers`: a page of the tenant's virtual servers with their

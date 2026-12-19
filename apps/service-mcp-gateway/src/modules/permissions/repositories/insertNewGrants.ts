@@ -1,4 +1,4 @@
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { GrantRow } from "../interfaces/GrantRow.ts";
 import type { NewGrant } from "../interfaces/NewGrant.ts";
 import { permissionsGrant } from "../tables/permissionsGrant.ts";

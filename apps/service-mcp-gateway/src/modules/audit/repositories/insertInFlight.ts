@@ -1,4 +1,4 @@
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { auditInFlight } from "../tables/auditInFlight.ts";
 
 /** Records the deadline of an `in_flight` record of the transaction's tenant. */

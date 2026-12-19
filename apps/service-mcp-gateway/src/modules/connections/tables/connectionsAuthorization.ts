@@ -1,8 +1,8 @@
 import { foreignKey, index, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";
-import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
+import { uuidV7IdCheck } from "../../../tables/uuidV7IdCheck.ts";
 
 /**
  * An authorization a person started at a target system and has not

@@ -5,7 +5,7 @@ import { auditDecisions, auditOutcomes, auditReasons } from "../auditConstants.t
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
 import { invalidQueryError } from "../invalidQueryError.ts";
-import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /** The filters that take a comma-separated list. */
 const LIST_FILTERS = [

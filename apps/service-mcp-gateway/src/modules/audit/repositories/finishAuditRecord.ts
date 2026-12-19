@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 

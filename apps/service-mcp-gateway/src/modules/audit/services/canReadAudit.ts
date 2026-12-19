@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
 /**
  * Whether the caller may read and export the audit log:

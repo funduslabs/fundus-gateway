@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
+import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
 import { recommendedPermissionsSchema } from "./recommendedPermissionsSchema.ts";
 
 /** zod twin of `RecommendedPermissionsListDocument`: every recommendation of a server's template. */

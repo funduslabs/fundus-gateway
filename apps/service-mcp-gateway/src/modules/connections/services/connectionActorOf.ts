@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * The actor of a person's connection event:

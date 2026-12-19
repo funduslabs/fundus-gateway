@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { virtualServersServer } from "../tables/virtualServersServer.ts";
 
 /** The current names of the transaction's tenant's virtual servers with the given ids, by id; a deleted one is missing. */

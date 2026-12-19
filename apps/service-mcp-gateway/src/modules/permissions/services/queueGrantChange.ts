@@ -1,6 +1,6 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { GrantRow } from "../interfaces/GrantRow.ts";
 import { grantRelationshipOf } from "../mappers/grantRelationshipOf.ts";
 import { grantRecordType } from "../permissionConstants.ts";

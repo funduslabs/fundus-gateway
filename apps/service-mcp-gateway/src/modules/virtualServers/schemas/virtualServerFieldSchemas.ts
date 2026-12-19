@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
+import { isUnstorableText } from "../../../services/isUnstorableText.ts";
 import { maxVirtualServerTools } from "../virtualServerConstants.ts";
 
 /** A tool id, a UUIDv7. */

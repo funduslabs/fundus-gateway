@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { check, foreignKey, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import { serversServer } from "./serversServer.ts";
-import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
+import { uuidV7IdCheck } from "../../../tables/uuidV7IdCheck.ts";
 
 /**
  * A tool of a registered server as its last discovery or check found it,

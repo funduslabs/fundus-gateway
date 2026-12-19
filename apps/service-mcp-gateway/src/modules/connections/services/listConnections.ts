@@ -8,10 +8,10 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
 import { connectionSortValueOf } from "../mappers/connectionSortValueOf.ts";
 import { listConnectionRows } from "../repositories/listConnectionRows.ts";

@@ -1,5 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ReidentificationChanges } from "../interfaces/ReidentificationChanges.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";

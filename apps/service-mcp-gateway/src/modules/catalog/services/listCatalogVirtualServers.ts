@@ -7,11 +7,11 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { likePatternOf } from "../../../repositories/likePatternOf.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import { catalogSortValueOf } from "../mappers/catalogSortValueOf.ts";
 import { findCatalogTools } from "../repositories/findCatalogTools.ts";

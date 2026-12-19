@@ -8,10 +8,10 @@ export default defineConfig({
   // File routing: `src/routes/` (one file per operation) and `src/middleware/`
   // (request fields, error hand-over, client certificates).
   serverDir: "./src",
-  // `serverDir` makes Nitro scan more than routes: `src/modules/*/index.ts`
-  // would load as Nitro build modules, `src/plugins/` as plugins and
-  // `src/tasks/` as tasks. Only `routes/` and `middleware/` are Nitro's here.
-  ignore: ["modules/**", "plugins/**", "tasks/**", "api/**"],
+  // `serverDir` makes Nitro scan more than routes: `src/routes/`,
+  // `src/middleware/` and `src/plugins/` are Nitro's here; `src/modules/`
+  // would load as Nitro build modules and `src/tasks/` as tasks.
+  ignore: ["modules/**", "tasks/**", "api/**"],
   // No custom server entry: Nitro's own serves the routes. A server entry
   // would also be a catch-all route, which turns every 405 into a 404.
   serverEntry: false,
@@ -30,7 +30,6 @@ export const builtinWorkerExports = {};`,
   // Loaded by the argument validator's worker threads at run time, not imported, so
   // it is traced into `.output/server/node_modules` instead of bundled.
   traceDeps: ["ajv"],
-  plugins: ["./src/plugin.ts"],
   // Errors of file routes and middleware as JSON:API error documents.
   errorHandler: "./src/errorHandler.ts",
   experimental: { openAPI: true },

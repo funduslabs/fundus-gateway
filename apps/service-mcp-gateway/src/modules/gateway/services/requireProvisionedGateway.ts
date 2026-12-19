@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { gatewayNotProvisioned } from "../gatewayNotProvisioned.ts";
 import { gatewayExistsFor } from "../repositories/gatewayExistsFor.ts";
 

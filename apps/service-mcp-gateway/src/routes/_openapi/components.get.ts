@@ -1,5 +1,5 @@
 import { defineHandler, defineRouteMeta } from "nitro";
-import { answerNotFound } from "../../http/answerNotFound.ts";
+import { answerNotFound } from "../../services/answerNotFound.ts";
 
 // The shared OpenAPI components of the gateway API (.docs/api.md §2): security schemes, schemas, responses, parameters and
 // headers that operations of more than one module reference with

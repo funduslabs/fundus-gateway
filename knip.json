@@ -14,7 +14,7 @@
     },
     "apps/service-mcp-gateway": {
       "entry": [
-        "src/plugin.ts",
+        "src/plugins/*.ts",
         "src/errorHandler.ts",
         "src/middleware/*.ts",
         "src/routes/**/*.ts",

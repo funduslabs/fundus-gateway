@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import { and, eq, sql } from "drizzle-orm";
-import { auditClientsLockKey } from "../../../shared/database/auditClientsLockKey.ts";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { auditClientsLockKey } from "../../../repositories/auditClientsLockKey.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { auditClient } from "../tables/auditClient.ts";
 
 /** The number of a client the tenant already has. */

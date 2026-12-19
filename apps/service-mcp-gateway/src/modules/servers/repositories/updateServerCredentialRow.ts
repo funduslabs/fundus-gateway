@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { serversServer } from "../tables/serversServer.ts";

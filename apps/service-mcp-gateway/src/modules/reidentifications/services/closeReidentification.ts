@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { gatewayActor, gatewayApprovalActor } from "../../../shared/gatewayActor.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { gatewayActor, gatewayApprovalActor } from "../../../constants/gatewayActor.ts";
 import { expireApproval } from "../../approvals/services/expireApproval.ts";
 import { withdrawApproval } from "../../approvals/services/withdrawApproval.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";

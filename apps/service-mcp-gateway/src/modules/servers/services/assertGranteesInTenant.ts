@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { productPlatformClientOf } from "../../../shared/clients/platform/productPlatformClientOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";
 import type { Grantee } from "../interfaces/Grantee.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** Checks per request of the platform's evaluations. */
 const CHECKS_PER_REQUEST = 500;

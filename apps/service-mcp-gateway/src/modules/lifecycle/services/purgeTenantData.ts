@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
-import { gatewayActor } from "../../../shared/gatewayActor.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
-import { purgeDataKeyRows } from "../../../shared/secrets/purgeDataKeyRows.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
+import { gatewayActor } from "../../../constants/gatewayActor.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
+import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
+import { purgeDataKeyRows } from "../../../repositories/purgeDataKeyRows.ts";
 import { purgeApprovalRows } from "../../approvals/repositories/purgeApprovalRows.ts";
 import { purgeAuditRows } from "../../audit/repositories/purgeAuditRows.ts";
 import { purgeConnectionRows } from "../../connections/services/purgeConnectionRows.ts";
@@ -30,7 +30,7 @@ import {
   leaseTenantPurge,
   renewTenantPurge,
 } from "../repositories/tenantPurgeRecord.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** Rows one transaction of the purge deletes. */
 const BATCH_SIZE = 500;

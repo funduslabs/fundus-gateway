@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { concurrentEvaluations, maxChecksPerEvaluation } from "../catalogConstants.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * The access to one tool from its checks, refusals in the precedence of

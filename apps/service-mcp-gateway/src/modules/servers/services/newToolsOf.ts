@@ -2,7 +2,7 @@ import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { NewTool } from "../interfaces/NewTool.ts";
 import { definitionHashOf } from "./definitionHashOf.ts";
 import { exposedNameOf, plainExposedNameOf } from "./exposedNameOf.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**
  * The records of newly discovered tools of a server: a fresh id each and an

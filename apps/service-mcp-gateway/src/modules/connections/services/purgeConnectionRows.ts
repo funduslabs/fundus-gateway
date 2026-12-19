@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { findConnectionsOf } from "../repositories/findConnectionsOf.ts";
 import { purgeConnectionMetadataRows } from "../repositories/purgeConnectionMetadataRows.ts";

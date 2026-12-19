@@ -1,5 +1,5 @@
 import { err } from "@fundusstack/core";
-import { rejectedValueOf } from "../../../shared/results/rejectedValueOf.ts";
+import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
 import { type IResult, ok } from "@fundusstack/core";
 import {
   createCollectionDocument,
@@ -9,9 +9,9 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { reidentificationSortValueOf } from "../mappers/reidentificationSortValueOf.ts";
 import { reidentificationStatuses } from "../reidentificationConstants.ts";
@@ -20,7 +20,7 @@ import type { ReidentificationView } from "../interfaces/ReidentificationView.ts
 import { listReidentificationRecords } from "../repositories/listReidentificationRecords.ts";
 import type { listReidentificationsQuerySchema } from "../schemas/listReidentificationsQuerySchema.ts";
 import { requireReidentificationAccess } from "./canReidentify.ts";
-import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /**
  * `listReidentifications`: a page of the tenant's re-identifications,

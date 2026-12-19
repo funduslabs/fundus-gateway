@@ -8,12 +8,12 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { exposedNameTaken } from "../exposedNameTaken.ts";
 import type { VirtualServerChanges } from "../interfaces/VirtualServerChanges.ts";
 import { deleteVirtualServerTools } from "../repositories/deleteVirtualServerTools.ts";

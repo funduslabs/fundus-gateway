@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { virtualServersServer } from "../tables/virtualServersServer.ts";
 
 /** Whether a virtual server of the transaction's tenant has the slug. */

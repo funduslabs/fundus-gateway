@@ -1,12 +1,12 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { clientSetupResourceOf } from "../mappers/clientSetupResourceOf.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
 

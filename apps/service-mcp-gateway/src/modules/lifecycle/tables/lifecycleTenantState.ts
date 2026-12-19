@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 
 /**
  * The state of the tenant and of its gateway as the platform's events last

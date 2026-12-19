@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
+import { isUnstorableText } from "../../../services/isUnstorableText.ts";
 
 /** Why an approver decided: not blank, at most 1000 characters, nothing PostgreSQL cannot store. */
 export const approvalReasonSchema = z

@@ -1,5 +1,5 @@
 import { and, count, eq, isNull } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { killSwitchScopes } from "../killSwitchConstants.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 

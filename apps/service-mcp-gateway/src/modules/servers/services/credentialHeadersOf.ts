@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import type { AcquiredSecret } from "../../../shared/secrets/interfaces/AcquiredSecret.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { AcquiredSecret } from "../../../interfaces/AcquiredSecret.ts";
 import { credentialUnavailable } from "../credentialUnavailable.ts";
 import { storedSecretBindingOf } from "../mappers/storedSecretBindingOf.ts";
 import { assertCredentialKind } from "./assertCredentialKind.ts";

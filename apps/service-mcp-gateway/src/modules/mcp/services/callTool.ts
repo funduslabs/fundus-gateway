@@ -2,15 +2,15 @@ import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { CallDecision } from "../../audit/interfaces/CallDecision.ts";
 import type { CallEnding } from "../../audit/interfaces/CallEnding.ts";
 import { finishCallRecord } from "../../audit/services/finishCallRecord.ts";
 import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
 import { openCallRecord } from "../../audit/services/openCallRecord.ts";
-import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
-import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { measureUpstream } from "../../../services/measureUpstream.ts";
+import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpForward } from "../interfaces/McpForward.ts";
@@ -35,9 +35,9 @@ import { authorizeToolCall } from "./authorizeToolCall.ts";
 import { connectionMissing, credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { paramHeadersOf } from "./paramHeadersOf.ts";
 import { notRecorded, recordToolCall } from "./recordToolCall.ts";
-import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
+import { echoesOf, repeatsCredential } from "../../../services/credentialEchoes.ts";
 import { withoutEchoedCredential } from "./withoutEchoedCredential.ts";
-import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /**
  * `tools/call`: the exposed name is looked up

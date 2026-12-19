@@ -2,8 +2,8 @@ import { type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
 

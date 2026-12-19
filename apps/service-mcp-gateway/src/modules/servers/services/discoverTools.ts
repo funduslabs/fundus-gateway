@@ -1,13 +1,13 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import { discoveryFailed } from "../discoveryFailed.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
 import { serverUrlRefused } from "../serverUrlRefused.ts";
-import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
+import { echoesOf, repeatsCredential } from "../../../services/credentialEchoes.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 
 /** Codes of the upstream client that refuse the URL itself, before anything is sent. */

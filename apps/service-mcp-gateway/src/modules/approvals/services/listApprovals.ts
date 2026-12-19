@@ -8,17 +8,17 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { approvalStatuses, approvalSubjectTypes } from "../approvalConstants.ts";
 import { approvalResourceOf } from "../mappers/approvalResourceOf.ts";
 import { approvalSortValueOf } from "../mappers/approvalSortValueOf.ts";
 import { listApprovalRows } from "../repositories/listApprovalRows.ts";
 import type { listApprovalsQuerySchema } from "../schemas/listApprovalsQuerySchema.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /**
  * `listApprovals`: a page of the tenant's approval requests, filtered by

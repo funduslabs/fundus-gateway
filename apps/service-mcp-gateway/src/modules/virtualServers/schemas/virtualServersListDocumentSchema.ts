@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
+import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
 import { virtualServersSchema } from "./virtualServersSchema.ts";
 
 /** zod twin of `VirtualServersListDocument`: a page of virtual servers. */

@@ -1,5 +1,5 @@
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
+import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
+import type { ZedTokenStore } from "../../../interfaces/ZedTokenStore.ts";
 import { updateGatewayZedToken } from "../repositories/updateGatewayZedToken.ts";
 
 /**

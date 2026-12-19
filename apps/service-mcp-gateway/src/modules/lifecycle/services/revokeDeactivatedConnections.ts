@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { revokeConnectionsOfPerson } from "../../connections/services/revokeConnectionsOfPerson.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";

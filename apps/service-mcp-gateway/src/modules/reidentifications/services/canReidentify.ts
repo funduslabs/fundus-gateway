@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
-import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
 /**
  * Whether the caller takes part in re-identifications: whoever holds both

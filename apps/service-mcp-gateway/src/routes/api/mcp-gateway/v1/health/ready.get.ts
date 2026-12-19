@@ -1,6 +1,6 @@
 import { describeOperation, handleReadiness } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { readApplicationContext } from "../../../../../readApplicationContext.ts";
+import { readApplicationContext } from "../../../../../services/readApplicationContext.ts";
 
 /** The outcome of every readiness check, by its name (`postgres:connection`). */
 const checksSchema = {

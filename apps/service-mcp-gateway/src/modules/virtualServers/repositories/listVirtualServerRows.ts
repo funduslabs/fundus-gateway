@@ -1,7 +1,7 @@
 import { and, eq, ilike, or } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { likePatternOf } from "../../../shared/database/likePatternOf.ts";
-import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { likePatternOf } from "../../../repositories/likePatternOf.ts";
+import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { VirtualServerListFilters } from "../interfaces/VirtualServerListFilters.ts";
 import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
 import { virtualServersServer } from "../tables/virtualServersServer.ts";

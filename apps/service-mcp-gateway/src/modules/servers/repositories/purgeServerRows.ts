@@ -1,5 +1,5 @@
-import { deleteTenantRowsOf } from "../../../shared/database/deleteTenantRowsOf.ts";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { deleteTenantRowsOf } from "../../../repositories/deleteTenantRowsOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
 import { serversServer } from "../tables/serversServer.ts";
 import { serversTool } from "../tables/serversTool.ts";

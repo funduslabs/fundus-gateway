@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import type { ReidentificationDeadline } from "../interfaces/ReidentificationDeadline.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { closeReidentification } from "./closeReidentification.ts";

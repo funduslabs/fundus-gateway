@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 
 /**
  * The gateway of a tenant: at most one row per tenant, whose id is the

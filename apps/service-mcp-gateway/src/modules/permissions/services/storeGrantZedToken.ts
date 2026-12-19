@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { ZedTokenStore } from "../../../shared/outbox/interfaces/ZedTokenStore.ts";
+import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
+import type { ZedTokenStore } from "../../../interfaces/ZedTokenStore.ts";
 import { recordGatewayZedToken } from "../../gateway/services/recordGatewayZedToken.ts";
 import { recordServerZedToken } from "../../servers/services/recordServerZedToken.ts";
 import { deleteRevokedGrant } from "../repositories/deleteRevokedGrant.ts";

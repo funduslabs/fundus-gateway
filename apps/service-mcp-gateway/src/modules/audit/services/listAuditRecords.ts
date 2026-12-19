@@ -7,16 +7,16 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { auditRecordResourceOf } from "../mappers/auditRecordResourceOf.ts";
 import { auditRecordSortValueOf } from "../mappers/auditRecordSortValueOf.ts";
 import { listAuditRecordRows } from "../repositories/listAuditRecordRows.ts";
 import type { listAuditRecordsQuerySchema } from "../schemas/listAuditRecordsQuerySchema.ts";
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**
  * `listAuditRecords`: a page of the tenant's audit records, each with the

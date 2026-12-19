@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { measureUpstream } from "../../../shared/upstream/measureUpstream.ts";
-import { requestErrorOfUpstream } from "../../../shared/upstream/requestErrorOfUpstream.ts";
+import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
+import { measureUpstream } from "../../../services/measureUpstream.ts";
+import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
 import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
 import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
@@ -14,12 +14,12 @@ import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
-import { echoesOf, repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
+import { echoesOf, repeatsCredential } from "../../../services/credentialEchoes.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
 import { followToolDefinitions } from "./followToolDefinitions.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
-import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /** The statuses whose servers are checked: approved ones, and blocked ones, so an unblocked server is current. */
 const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];

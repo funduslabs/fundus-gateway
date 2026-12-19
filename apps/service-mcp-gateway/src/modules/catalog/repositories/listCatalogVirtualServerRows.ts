@@ -1,6 +1,6 @@
 import { and, eq, getTableColumns, ilike, or, sql, type SQL } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import { virtualServersServer } from "../../virtualServers/tables/virtualServersServer.ts";
 import type { CatalogListFilters } from "../interfaces/CatalogListFilters.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";

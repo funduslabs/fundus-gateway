@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";

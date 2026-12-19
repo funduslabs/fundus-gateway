@@ -132,13 +132,13 @@ scripts/exportOpenApi.ts        writes the snapshot
 src/
   routes/                       one file per operation (URL-shaped names)
   middleware/                   trace context, error hand-over
-  plugin.ts                     the application context and shutdown
+  plugins/application.ts        the application context and shutdown
   errorHandler.ts
   config/                       the products.mcp-gateway section
-  http/                         route middleware, request context
   modules/<module>/             services, repositories, tables, mappers, schemas, interfaces; imported by the defining file
-  shared/                       application context, database, outbox, platform client, Valkey, start, upstream client
-  zedTokenStores.ts             which module stores the ZedToken of a SpiceDB type
+  services/, repositories/, …   shared by the modules: application context, database, outbox, platform client,
+                                Valkey, start, upstream client, route middleware, request context
+  constants/zedTokenStores.ts   which module stores the ZedToken of a SpiceDB type
 migrations/                     Drizzle migrations, applied at start
 test/
   support/ steps/{given,when,then}/ coverage/
@@ -463,7 +463,7 @@ The data layer:
 - A state change queues its event, in the plain envelope and parsed with
   the contracts' `eventSchema`, and its relationship changes in
   `mcp_gateway.outbox_message` in the same transaction
-  (`gatewayOutbox.emitEvent` of `src/shared/outbox/`). Each replica's dispatcher
+  (`gatewayOutbox.emitEvent` of `src/services/gatewayOutbox.ts`). Each replica's dispatcher
   delivers events to the platform (`POST /events`; for fundus-platform 0.2
   under the earlier type, `earlierPlatformEventOf`) and relationship changes
   to `/authz/relationships`, with the service account's JWT of the tenant; the

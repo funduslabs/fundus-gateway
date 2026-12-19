@@ -1,4 +1,4 @@
-import type { GatewayConfig } from "../../../config/interfaces/GatewayConfig.ts";
+import type { GatewayConfig } from "../../../interfaces/GatewayConfig.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
 
 /**

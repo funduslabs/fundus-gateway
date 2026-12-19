@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
 /** Deletes a connection of the transaction's tenant. */

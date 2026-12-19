@@ -1,7 +1,7 @@
 import { describeOperation } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { operationResponses } from "../../http/middlewares/operationResponses.ts";
-import { manifest } from "../../shared/manifest/manifest.ts";
+import { operationResponses } from "../../services/operationResponses.ts";
+import { manifest } from "../../constants/manifest.ts";
 import { manifestSchema } from "@fundusstack/manifest";
 
 /** Localized text in the OpenAPI document. */

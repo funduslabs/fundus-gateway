@@ -3,17 +3,17 @@ import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { OperationResult, RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { productPlatformClientOf } from "../../../shared/clients/platform/productPlatformClientOf.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";
 import { findTool } from "../../servers/repositories/findTool.ts";
 import { serverGrantRelations, toolGrantRelation } from "../permissionConstants.ts";
 import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermissionCheckQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * `getToolPermissionCheck`: whether a person or agent may call a tool now, and
