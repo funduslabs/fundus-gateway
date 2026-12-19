@@ -7,18 +7,13 @@ import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObjec
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 import type { IListedToolRow } from "../interfaces/IListedToolRow.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
-import { DISCOVERY_TTL_MS } from "../constants/DISCOVERY_TTL_MS.ts";
-import { META_KEYS } from "../constants/META_KEYS.ts";
 import { TOOLS_PAGE_BYTES } from "../constants/TOOLS_PAGE_BYTES.ts";
 import { findListedTools } from "../repositories/findListedTools.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";
 import { evaluateForCaller } from "./evaluateForCaller.ts";
-import { toolsCursorOf } from "./toolsCursorOf.ts";
 import { toolsCursorPosition } from "./toolsCursorPosition.ts";
-
-/** Members of a listed definition that are cache hints of the upstream list, not part of the tool. */
-const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
+import { toolsListResultOf } from "./toolsListResultOf.ts";
 
 /** `-32602` for a cursor this gateway did not issue. */
 const INVALID_CURSOR: IJsonRpcErrorObject = {
@@ -62,26 +57,80 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
     const refusal = await admitCaller(context, context.message.method);
     return refusal.isOk ? ok({ error: refusal.value ?? INVALID_CURSOR }) : refusal;
   }
-  const intervalMs = context.config.definitionChecks.interval;
-  const found = await withTenantTransaction(context, async (transaction) =>
-    ok(
-      await findListedTools(transaction, {
-        virtualServerId: context.virtualServer.id,
-        staleAfterMs: 2 * intervalMs,
-      }),
-    ),
-  );
+  const found = await readListedTools(context);
   if (!found.isOk) return found;
   const rows = found.value;
-  const unavailable = new Map<string, { readonly prefix: string; readonly name: string }>();
-  for (const row of rows) {
-    if (row.servingForMs === 0)
-      unavailable.set(row.serverId, { prefix: row.serverPrefix, name: row.serverName });
-  }
   // In code unit order, which the cursor's comparison uses, whatever the database's collation.
   const remaining = rows
     .filter((row) => after === undefined || row.exposedName > after)
     .toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1));
+  const admitted = await admittedToolIdsOf(context, remaining);
+  if (!admitted.isOk) return admitted;
+  if ("error" in admitted.value) return ok(admitted.value);
+  const { page, hasMore } = pageOf(remaining, admitted.value.toolIds);
+  // Read again for the page: a tool deselected, changed, of a server blocked (its status) or no longer
+  // checked in time since the first read is withheld, and its time left counts from now.
+  const reread = await readListedTools(
+    context,
+    page.map((row) => row.toolId),
+  );
+  if (!reread.isOk) return reread;
+  const intervalMs = context.config.definitionChecks.interval;
+  const unavailable = unavailableServersOf(rows);
+  return ok({ result: toolsListResultOf({ listed: reread.value, page, hasMore, unavailable, intervalMs }) });
+}
+
+/**
+ * The tools of the virtual server that `tools/list` may list, in a transaction of their own.
+ *
+ * @param context - The MCP request's context with the virtual server and configuration.
+ * @param toolIds - The tools of the page, whose definitions are read too; all tools without definitions when undefined.
+ * @returns The listed tool rows, or an error of the transaction.
+ */
+function readListedTools(
+  context: IMcpRequestContext,
+  toolIds?: readonly string[],
+): Promise<IResult<readonly IListedToolRow[], RequestError>> {
+  return withTenantTransaction(context, async (transaction) =>
+    ok(
+      await findListedTools(transaction, {
+        virtualServerId: context.virtualServer.id,
+        staleAfterMs: 2 * context.config.definitionChecks.interval,
+        ...(toolIds === undefined ? {} : { toolIds, shouldReadDefinitions: true }),
+      }),
+    ),
+  );
+}
+
+/**
+ * The servers whose last full listing is too old to vouch for their tools, by ID.
+ *
+ * @param rows - The listed tool rows.
+ * @returns The unavailable servers' prefixes and names.
+ */
+function unavailableServersOf(
+  rows: readonly IListedToolRow[],
+): ReadonlyMap<string, { readonly prefix: string; readonly name: string }> {
+  return new Map(
+    rows
+      .filter((row) => row.servingForMs === 0)
+      .map((row) => [row.serverId, { prefix: row.serverPrefix, name: row.serverName }]),
+  );
+}
+
+/**
+ * The tools after the cursor that the caller is admitted to, in one evaluation with `gateway#admitted`.
+ *
+ * @param context - The MCP request's context with the caller.
+ * @param remaining - The tools after the cursor, in exposed name order.
+ * @returns The admitted tool IDs, the caller's refusal, or an error when SpiceDB could not be asked.
+ */
+async function admittedToolIdsOf(
+  context: IMcpRequestContext,
+  remaining: readonly IListedToolRow[],
+): Promise<
+  IResult<{ readonly toolIds: ReadonlySet<string> } | { readonly error: IJsonRpcErrorObject }, RequestError>
+> {
   const evaluated = remaining.filter((row) => row.servingForMs > 0);
   // `tool#admit` where PostgreSQL has the server in observe mode, `tool#call` elsewhere, as a call
   // is decided: a server switched back to enforcing lists only granted tools at once.
@@ -98,63 +147,29 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
     return refusal.isOk ? ok({ error: refusal.value }) : refusal;
   }
   const { results } = evaluation.value;
-  const admitted = new Set(evaluated.filter((_, index) => results[index] === true).map((row) => row.toolId));
+  return ok({
+    toolIds: new Set(evaluated.filter((_, index) => results[index] === true).map((row) => row.toolId)),
+  });
+}
+
+/**
+ * The page of admitted tools: at most `toolsPageBytes` of definitions, and at least one tool.
+ *
+ * @param remaining - The tools after the cursor, in exposed name order.
+ * @param admitted - The IDs of the tools the caller is admitted to.
+ * @returns The page and whether more admitted tools follow it.
+ */
+function pageOf(
+  remaining: readonly IListedToolRow[],
+  admitted: ReadonlySet<string>,
+): { readonly page: readonly IListedToolRow[]; readonly hasMore: boolean } {
   const page: IListedToolRow[] = [];
   let bytes = 0;
-  let hasMore = false;
   for (const row of remaining) {
     if (!admitted.has(row.toolId)) continue;
-    if (page.length > 0 && bytes + row.definitionBytes > TOOLS_PAGE_BYTES) {
-      hasMore = true;
-      break;
-    }
+    if (page.length > 0 && bytes + row.definitionBytes > TOOLS_PAGE_BYTES) return { page, hasMore: true };
     page.push(row);
     bytes += row.definitionBytes;
   }
-  // Read again for the page: a tool deselected, changed, of a server blocked (its status) or no longer
-  // checked in time since the first read is withheld, and its time left counts from now.
-  const reread = await withTenantTransaction(context, async (transaction) =>
-    ok(
-      await findListedTools(transaction, {
-        virtualServerId: context.virtualServer.id,
-        staleAfterMs: 2 * intervalMs,
-        toolIds: page.map((row) => row.toolId),
-        shouldReadDefinitions: true,
-      }),
-    ),
-  );
-  if (!reread.isOk) return reread;
-  const listed = reread.value;
-  const tools: Record<string, unknown>[] = [];
-  let ttlMs = Math.min(DISCOVERY_TTL_MS, intervalMs);
-  for (const row of listed.toSorted((one, other) => (one.exposedName < other.exposedName ? -1 : 1))) {
-    if (row.definition === null || row.servingForMs === 0) continue;
-    const tool = Object.fromEntries(
-      Object.entries(row.definition).filter(([member]) => !CACHE_HINTS.includes(member)),
-    );
-    tools.push({ ...tool, name: row.exposedName });
-    ttlMs = Math.min(ttlMs, row.servingForMs);
-  }
-  // The last tool of the planned page, which the caller is admitted to, never a withheld one.
-  const last = page.at(-1);
-  const nextCursor = hasMore && last !== undefined ? toolsCursorOf(last.exposedName) : undefined;
-  return ok({
-    result: {
-      resultType: "complete",
-      tools,
-      ...(nextCursor === undefined ? {} : { nextCursor }),
-      ttlMs,
-      cacheScope: "private",
-      ...(unavailable.size === 0
-        ? {}
-        : {
-            _meta: {
-              [META_KEYS.unavailableServers]: [...unavailable.values()].map((server) => ({
-                ...server,
-                reason: "server_unavailable",
-              })),
-            },
-          }),
-    },
-  });
+  return { page, hasMore: false };
 }

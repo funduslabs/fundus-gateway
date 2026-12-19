@@ -11,6 +11,9 @@ import { holdsObjectPermission } from "../../../services/holdsObjectPermission.t
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ICaller } from "../../../interfaces/ICaller.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
@@ -54,49 +57,90 @@ export async function changeServerStatus(
     readonly reason: string | undefined;
   },
 ): Promise<IResult<OperationResult, RequestError>> {
-  const { serverId, status } = input;
+  const { serverId } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
-  const { caller } = context;
-  const changed = await withTenantTransaction(context, async (transaction) => {
-    const current = await findServer(transaction, { serverId, shouldLock: true });
-    if (current === undefined) return err(notFoundError("The server"));
-    const matches = checkIfMatch({
-      ifMatch: input.ifMatch,
-      currentEtag: computeEtag(serverResourceOf(current)),
-    });
-    if (!matches.isOk) return matches;
-    if (current.status === status) return ok({ row: current, messageIds: [] });
-    if (current.status !== ALLOWED_FROM[status]) {
-      return err(serverStatusTransitionForbidden(current.status, status));
-    }
-    const rowWritten = await updateServerRow(transaction, {
-      serverId,
-      changes: { status, statusReason: input.reason ?? null },
-    });
-    if (!rowWritten.isOk) return rowWritten;
-    const row = rowWritten.value;
-    const outbox = outboxTransactionOf(transaction);
-    const isBlocked = status === "blocked";
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: isBlocked ? "mcp-gateway.server.blocked" : "mcp-gateway.server.unblocked",
-      actor: { type: caller.principal.type, id: caller.principal.id },
-      data: { serverId },
-    });
-    if (!emitted.isOk) return emitted;
-    const messageIds = await queueRelationshipChanges(outbox, {
+  const changed = await withTenantTransaction(context, (transaction) =>
+    writeServerStatus(transaction, context.caller, input),
+  );
+  if (!changed.isOk) return changed;
+  const { row, messageIds } = changed.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: serverResourceOf(row) }));
+}
+
+/**
+ * Writes the new status of the locked server when `If-Match` matches and the transition is allowed, emits the
+ * change and queues the relationships it changes; the current status changes nothing.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param caller - The caller, the event's actor.
+ * @param input - The server's ID, the `If-Match` value, the new status and the optional reason.
+ * @returns The server's row and the IDs of the queued relationship messages, or the `404`, `409`, `412` or write error.
+ */
+async function writeServerStatus(
+  transaction: ITenantTransaction,
+  caller: ICaller,
+  input: {
+    readonly serverId: string;
+    readonly ifMatch: string;
+    readonly status: (typeof SETTABLE_SERVER_STATUSES)[number];
+    readonly reason: string | undefined;
+  },
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, RequestError>> {
+  const { serverId, status } = input;
+  const current = await findServer(transaction, { serverId, shouldLock: true });
+  if (current === undefined) return err(notFoundError("The server"));
+  const matches = checkIfMatch({
+    ifMatch: input.ifMatch,
+    currentEtag: computeEtag(serverResourceOf(current)),
+  });
+  if (!matches.isOk) return matches;
+  if (current.status === status) return ok({ row: current, messageIds: [] });
+  if (current.status !== ALLOWED_FROM[status]) {
+    return err(serverStatusTransitionForbidden(current.status, status));
+  }
+  const rowWritten = await updateServerRow(transaction, {
+    serverId,
+    changes: { status, statusReason: input.reason ?? null },
+  });
+  if (!rowWritten.isOk) return rowWritten;
+  const messageIds = await announceStatus(transaction, caller, { serverId, isBlocked: status === "blocked" });
+  if (!messageIds.isOk) return messageIds;
+  return ok({ row: rowWritten.value, messageIds: messageIds.value });
+}
+
+/**
+ * Emits `mcp-gateway.server.blocked` or `mcp-gateway.server.unblocked` and queues the relationships: blocking
+ * withdraws the server's approval in SpiceDB, unblocking writes it again.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param caller - The caller, the event's actor.
+ * @param input - The server's ID and whether it is blocked now.
+ * @returns The IDs of the queued relationship messages, or the error of the event.
+ */
+async function announceStatus(
+  transaction: ITenantTransaction,
+  caller: ICaller,
+  input: { readonly serverId: string; readonly isBlocked: boolean },
+): Promise<IResult<string[], RequestError>> {
+  const { serverId, isBlocked } = input;
+  const outbox = outboxTransactionOf(transaction);
+  const emitted = await gatewayOutbox.emitEvent(outbox, {
+    type: isBlocked ? "mcp-gateway.server.blocked" : "mcp-gateway.server.unblocked",
+    actor: { type: caller.principal.type, id: caller.principal.id },
+    data: { serverId },
+  });
+  if (!emitted.isOk) return emitted;
+  return ok(
+    await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
       writes: isBlocked ? [] : approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds: [] }),
       removedToolIds: [],
       isServerRemoved: false,
       isApprovalWithdrawn: isBlocked,
-    });
-    return ok({ row, messageIds });
-  });
-  if (!changed.isOk) return changed;
-  const { row, messageIds } = changed.value;
-  await applyRelationships(context, messageIds);
-  return ok(createResourceResult({ status: 200, resource: serverResourceOf(row) }));
+    }),
+  );
 }

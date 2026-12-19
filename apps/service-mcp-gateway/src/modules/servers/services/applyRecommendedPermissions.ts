@@ -8,7 +8,11 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IGrantee } from "../interfaces/IGrantee.ts";
 import type { IGrantTools } from "../interfaces/IGrantTools.ts";
-import type { IToolGrant } from "../interfaces/IToolGrant.ts";
+import type { IAcceptedRecommendation } from "../interfaces/IAcceptedRecommendation.ts";
+import { toolGrantsOf } from "./toolGrantsOf.ts";
+import type { IRecommendedPermissionResource } from "../interfaces/IRecommendedPermissionResource.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
@@ -17,18 +21,6 @@ import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { assertGranteesInTenant } from "./assertGranteesInTenant.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";
-
-/** The most grants one application writes: one atomic relationship write of the outbox. */
-const MAX_GRANTS = 500;
-
-/** The `400` of a member of the document that does not fit the server, at the member it names. */
-function invalid(path: readonly (string | number)[], message: string): RequestError {
-  return {
-    code: "invalid_request",
-    detail: "The request does not match the API document.",
-    errors: [{ detail: message, source: { pointer: path.map((key) => `/${key}`).join("") } }],
-  };
-}
 
 /** A `409` whose code says why the server has nothing to apply. */
 function conflict(
@@ -74,75 +66,20 @@ export async function applyRecommendedPermissions(
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
-  const grantees = new Map<string, { readonly grantee: IGrantee; readonly pointer: string }>();
-  for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
-    for (const [position, grantee] of accepted.grantees.entries()) {
-      const key = `${grantee.type}:${grantee.id}`;
-      if (!grantees.has(key)) {
-        grantees.set(key, { grantee, pointer: `/data/attributes/grants/${index}/grantees/${position}/id` });
-      }
-    }
-  }
-  const known = await assertGranteesInTenant(context, [...grantees.values()]);
+  const { grants } = input.document.data.attributes;
+  const known = await assertGranteesInTenant(context, granteesOf(grants));
   if (!known.isOk) return known;
-  const { caller } = context;
   const applied = await withTenantTransaction(context, async (transaction) => {
-    const server = await findServer(transaction, { serverId, shouldLock: true });
-    if (server === undefined) return err(notFoundError("The server"));
-    if (server.status === "discovery_pending") {
-      return err(
-        conflict(
-          "server_tools_not_discovered",
-          "The server's tools are not discovered yet; apply the recommended permissions once they are.",
-        ),
-      );
-    }
-    const recommendations = recommendationsOfServer(
-      context.templates,
-      server,
-      await findServerTools(transaction, serverId),
-    );
-    if (recommendations.length === 0) {
-      return err(
-        conflict("server_without_template", "The server has no template with recommended permissions."),
-      );
-    }
-    if (input.ifMatch !== recommendationsEtagOf(server, recommendations)) {
-      return err({
-        code: "precondition_failed",
-        detail: "The recommended permissions changed; read them again and confirm the current ones.",
-      });
-    }
-    const byId = new Map(
-      recommendations.map((recommendation) => [recommendation.attributes.recommendation, recommendation]),
-    );
-    const grants = new Map<string, IToolGrant>();
-    for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
-      const recommendation = byId.get(accepted.recommendation);
-      if (recommendation === undefined) {
-        return err(
-          invalid(
-            ["data", "attributes", "grants", index, "recommendation"],
-            "Must be a recommended permission of the server's template.",
-          ),
-        );
-      }
-      for (const tool of recommendation.attributes.tools) {
-        for (const subject of accepted.grantees) {
-          const key = `${tool.id} ${subject.type}:${subject.id}:${subject.type === "team" && subject.shouldIncludeSubteams}`;
-          grants.set(key, { toolId: tool.id, subject });
-        }
-      }
-    }
-    if (grants.size > MAX_GRANTS) {
-      return err(
-        invalid(["data", "attributes", "grants"], `Would grant more than ${MAX_GRANTS} permissions at once.`),
-      );
-    }
+    const resolved = await recommendationsToApply(transaction, context, input);
+    if (!resolved.isOk) return resolved;
+    const { server, recommendations } = resolved.value;
+    const toolGrants = toolGrantsOf(recommendations, grants);
+    if (!toolGrants.isOk) return toolGrants;
+    const { principal } = context.caller;
     const ids = await input.grantTools(transaction, {
       serverId,
-      actor: { type: caller.principal.type, id: caller.principal.id },
-      grants: [...grants.values()],
+      actor: { type: principal.type, id: principal.id },
+      grants: toolGrants.value,
     });
     if (!ids.isOk) return ids;
     return ok({ server, messageIds: ids.value });
@@ -151,4 +88,75 @@ export async function applyRecommendedPermissions(
   const { server, messageIds } = applied.value;
   await applyRelationships(context, messageIds);
   return ok(createResourceResult({ status: 200, resource: serverResourceOf(server) }));
+}
+
+/**
+ * Every grantee the document names, once, with the pointer of its first mention.
+ *
+ * @param grants - The accepted recommendations of the document with their grantees.
+ * @returns The grantees in the order of the document.
+ */
+function granteesOf(
+  grants: readonly IAcceptedRecommendation[],
+): readonly { readonly grantee: IGrantee; readonly pointer: string }[] {
+  const grantees = new Map<string, { readonly grantee: IGrantee; readonly pointer: string }>();
+  const mentions = grants.flatMap((accepted, index) =>
+    accepted.grantees.map((grantee, position) => ({
+      grantee,
+      pointer: `/data/attributes/grants/${index}/grantees/${position}/id`,
+    })),
+  );
+  for (const mention of mentions) {
+    const key = `${mention.grantee.type}:${mention.grantee.id}`;
+    if (!grantees.has(key)) grantees.set(key, mention);
+  }
+  return [...grantees.values()];
+}
+
+/**
+ * The locked server and the recommendations of its template, while `If-Match` is their `ETag`.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param context - The request, with the loaded template catalog.
+ * @param input - The server's ID and the `If-Match` value.
+ * @returns The server and its recommendations, or the `404`, `409` or `412` error.
+ */
+async function recommendationsToApply(
+  transaction: ITenantTransaction,
+  context: IRequestContext,
+  input: { readonly serverId: string; readonly ifMatch: string },
+): Promise<
+  IResult<
+    { readonly server: IServerRow; readonly recommendations: readonly IRecommendedPermissionResource[] },
+    RequestError
+  >
+> {
+  const { serverId } = input;
+  const server = await findServer(transaction, { serverId, shouldLock: true });
+  if (server === undefined) return err(notFoundError("The server"));
+  if (server.status === "discovery_pending") {
+    return err(
+      conflict(
+        "server_tools_not_discovered",
+        "The server's tools are not discovered yet; apply the recommended permissions once they are.",
+      ),
+    );
+  }
+  const recommendations = recommendationsOfServer(
+    context.templates,
+    server,
+    await findServerTools(transaction, serverId),
+  );
+  if (recommendations.length === 0) {
+    return err(
+      conflict("server_without_template", "The server has no template with recommended permissions."),
+    );
+  }
+  if (input.ifMatch !== recommendationsEtagOf(server, recommendations)) {
+    return err({
+      code: "precondition_failed",
+      detail: "The recommended permissions changed; read them again and confirm the current ones.",
+    });
+  }
+  return ok({ server, recommendations });
 }

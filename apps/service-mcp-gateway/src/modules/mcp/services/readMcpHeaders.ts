@@ -31,27 +31,8 @@ export function readMcpHeaders(headers: Headers, message: IMcpMessage): IResult<
   if (protocolVersion === null) {
     return err(headerMismatch("MCP-Protocol-Version", "MCP-Protocol-Version is required."));
   }
-  if (!supportedProtocolVersions.includes(protocolVersion)) {
-    // A body that states another version makes it a mismatch, not a negotiation.
-    const meta = message.params["_meta"];
-    const stated = isObjectRecord(meta) ? meta[META_KEYS.protocolVersion] : undefined;
-    if (typeof stated === "string" && stated !== protocolVersion) {
-      return err(
-        headerMismatch(
-          "MCP-Protocol-Version",
-          `MCP-Protocol-Version must repeat params._meta["${META_KEYS.protocolVersion}"].`,
-        ),
-      );
-    }
-    return err(
-      mcpError({
-        code: MCP_ERROR_CODES.unsupportedProtocolVersion,
-        reason: "unsupported_protocol_version",
-        message: `Unsupported protocol version; the MCP gateway supports ${supportedProtocolVersions.join(", ")}.`,
-        data: { supported: [...supportedProtocolVersions], requested: protocolVersion },
-      }),
-    );
-  }
+  if (!supportedProtocolVersions.includes(protocolVersion))
+    return err(unsupportedVersionOf(protocolVersion, message));
   const method = headers.get("mcp-method");
   const name = headers.get("mcp-name");
   // Without a prototype: `Mcp-Param-__proto__` is a header like any other.
@@ -65,5 +46,31 @@ export function readMcpHeaders(headers: Headers, message: IMcpMessage): IResult<
     ...(method === null ? {} : { method }),
     ...(name === null ? {} : { name: decodeHeaderValue(name) ?? null }),
     params,
+  });
+}
+
+/**
+ * The refusal of a protocol version the gateway does not support: a mismatch (`-32020`) when the body states another
+ * version, `-32022` listing the supported ones otherwise.
+ *
+ * @param protocolVersion - The `MCP-Protocol-Version` header.
+ * @param message - The parsed message, whose `_meta` may state a protocol version.
+ * @returns The JSON-RPC error.
+ */
+function unsupportedVersionOf(protocolVersion: string, message: IMcpMessage): IMcpError {
+  // A body that states another version makes it a mismatch, not a negotiation.
+  const meta = message.params["_meta"];
+  const stated = isObjectRecord(meta) ? meta[META_KEYS.protocolVersion] : undefined;
+  if (typeof stated === "string" && stated !== protocolVersion) {
+    return headerMismatch(
+      "MCP-Protocol-Version",
+      `MCP-Protocol-Version must repeat params._meta["${META_KEYS.protocolVersion}"].`,
+    );
+  }
+  return mcpError({
+    code: MCP_ERROR_CODES.unsupportedProtocolVersion,
+    reason: "unsupported_protocol_version",
+    message: `Unsupported protocol version; the MCP gateway supports ${supportedProtocolVersions.join(", ")}.`,
+    data: { supported: [...supportedProtocolVersions], requested: protocolVersion },
   });
 }

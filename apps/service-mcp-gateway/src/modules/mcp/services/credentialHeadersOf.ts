@@ -73,40 +73,77 @@ export async function credentialHeadersOf(
 ): Promise<IToolCredential | { readonly error: IJsonRpcErrorObject }> {
   const { tool } = call;
   if (tool.credentialMode === "none") return { headers: {}, release: keep };
-  if (tool.credentialMode === "oauth_per_person") {
-    let credential: IPersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> };
-    // The OAuth connections client still throws (FUN-261).
-    const attempted = await attempt(() =>
-      personalCredentialOf(context, {
-        tenantId: context.caller.tenantId,
-        principalId: context.caller.principal.id,
-        server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
-        transact: (work) => withTenantTransaction(context, work),
-      }),
-    );
-    const personal = attempted.isOk ? attempted.value : err(requestErrorOf(attempted.error));
-    if (personal.isOk) {
-      credential = personal.value;
-    } else {
-      // Never past the audit: a grant the key ring cannot read wants a new connection, anything else is a failure.
-      const reason = personal.error.code === "internal" ? "connection_failed" : personal.error.code;
-      context.logger.warn("tool call connection unusable", { toolId: tool.toolId, reason });
-      credential = UNREADABLE.includes(reason)
-        ? { missing: "connection_unreadable" }
-        : { unavailable: reason };
-    }
-    if ("missing" in credential) return { error: connectionMissing(context, call, credential.missing) };
-    if ("unavailable" in credential) {
-      return {
-        error: {
-          code: MCP_ERROR_CODES.upstreamUnavailable,
-          message: `The authorization server of the target system of ${call.exposedName} did not renew your access (${credential.unavailable}); try again later.`,
-          data: { reason: "connection_unavailable", cause: credential.unavailable },
-        },
-      };
-    }
-    return { ...credential, release: keep };
+  if (tool.credentialMode === "oauth_per_person") return personalCredentialHeadersOf(context, call);
+  return sharedCredentialHeadersOf(context, call);
+}
+
+/**
+ * The caller's access token for an `oauth_per_person` server, or the refusal without a usable connection.
+ *
+ * @param context - The MCP request's context with the caller and tenant.
+ * @param call - The call with the tool and its server.
+ * @returns The upstream headers with `rejected`, or the JSON-RPC error that refuses the call.
+ */
+async function personalCredentialHeadersOf(
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+): Promise<IToolCredential | { readonly error: IJsonRpcErrorObject }> {
+  const credential = await callerCredentialOf(context, call);
+  if ("missing" in credential) return { error: connectionMissing(context, call, credential.missing) };
+  if ("unavailable" in credential) {
+    return {
+      error: {
+        code: MCP_ERROR_CODES.upstreamUnavailable,
+        message: `The authorization server of the target system of ${call.exposedName} did not renew your access (${credential.unavailable}); try again later.`,
+        data: { reason: "connection_unavailable", cause: credential.unavailable },
+      },
+    };
   }
+  return { ...credential, release: keep };
+}
+
+/**
+ * The caller's personal credential for the tool's server; a failure to get it is logged and told as a missing or
+ * unavailable connection.
+ *
+ * @param context - The MCP request's context with the caller and tenant.
+ * @param call - The call with the tool and its server.
+ * @returns The personal credential, a missing connection or an unavailable one.
+ */
+async function callerCredentialOf(
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+): Promise<IPersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> }> {
+  const { tool } = call;
+  // The OAuth connections client still throws (FUN-261).
+  const attempted = await attempt(() =>
+    personalCredentialOf(context, {
+      tenantId: context.caller.tenantId,
+      principalId: context.caller.principal.id,
+      server: { id: tool.serverId, url: tool.serverUrl, configuredAt: tool.credentialUpdatedAt },
+      transact: (work) => withTenantTransaction(context, work),
+    }),
+  );
+  const personal = attempted.isOk ? attempted.value : err(requestErrorOf(attempted.error));
+  if (personal.isOk) return personal.value;
+  // Never past the audit: a grant the key ring cannot read wants a new connection, anything else is a failure.
+  const reason = personal.error.code === "internal" ? "connection_failed" : personal.error.code;
+  context.logger.warn("tool call connection unusable", { toolId: tool.toolId, reason });
+  return UNREADABLE.includes(reason) ? { missing: "connection_unreadable" } : { unavailable: reason };
+}
+
+/**
+ * The shared credential of a server, resolved, issued or decrypted for this call, or `-31004` without one.
+ *
+ * @param context - The MCP request's context with the caller and tenant.
+ * @param call - The call with the tool and its server's credential mode and configured credential.
+ * @returns The upstream headers with their release, or the JSON-RPC error that refuses the call.
+ */
+async function sharedCredentialHeadersOf(
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+): Promise<IToolCredential | { readonly error: IJsonRpcErrorObject }> {
+  const { tool } = call;
   if (tool.credential === undefined)
     return { error: credentialUnavailable(call.exposedName, "not_configured") };
   const headers = await serverCredentialHeadersOf(context, {

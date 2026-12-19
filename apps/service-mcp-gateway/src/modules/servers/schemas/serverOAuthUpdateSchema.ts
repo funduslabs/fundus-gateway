@@ -1,6 +1,8 @@
 import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
 import { OAUTH_CLIENT_AUTH_METHODS } from "../../../constants/OAUTH_CLIENT_AUTH_METHODS.ts";
+import type { ISchemaIssue } from "../interfaces/ISchemaIssue.ts";
+import type { IOAuthClientSettings } from "../interfaces/IOAuthClientSettings.ts";
 
 /** A scope token (RFC 6749 §3.3): visible ASCII without `"` and `\`. */
 const scopeSchema = z
@@ -38,42 +40,82 @@ export const serverOAuthUpdateSchema = z
     scopes: z.array(scopeSchema).min(1).max(50).optional(),
   })
   .superRefine((oauth, context) => {
-    for (const field of ["clientSecretReference", "clientSecret", "tokenEndpointAuthMethod"] as const) {
-      if (oauth[field] !== undefined && oauth.clientId === undefined) {
-        context.addIssue({ code: "custom", path: [field], message: "Needs a clientId." });
-      }
-    }
-    if (oauth.clientSecretReference !== undefined && oauth.clientSecret !== undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["clientSecret"],
-        message: "Must be left out with a clientSecretReference.",
-      });
-    }
-    const secretField = oauth.clientSecret === undefined ? "clientSecretReference" : "clientSecret";
-    const hasSecret = oauth.clientSecretReference !== undefined || oauth.clientSecret !== undefined;
-    // A client secret goes only to the issuer the administrator named, never to one the server's metadata names.
-    if (hasSecret && oauth.issuer === undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["issuer"],
-        message: `Is required with a ${secretField}.`,
-      });
-    }
-    if (oauth.clientId === undefined) return;
-    const method = oauth.tokenEndpointAuthMethod;
-    if (method === "none" && hasSecret) {
-      context.addIssue({
-        code: "custom",
-        path: [secretField],
-        message: "Must be left out for the method none.",
-      });
-    }
-    if (method !== undefined && method !== "none" && !hasSecret) {
-      context.addIssue({
-        code: "custom",
-        path: ["clientSecretReference"],
-        message: "Is required for a client that authenticates with a secret, or clientSecret.",
-      });
+    for (const issue of oauthIssuesOf(oauth)) {
+      context.addIssue({ code: "custom", path: [...issue.path], message: issue.message });
     }
   });
+
+/**
+ * The issues of OAuth settings: a client's fields need its ID, one secret at most and with an issuer, and a secret
+ * exactly when the method authenticates with one.
+ *
+ * @param oauth - The settings.
+ * @returns The issues, in the order they are reported.
+ */
+function oauthIssuesOf(oauth: IOAuthClientSettings): readonly ISchemaIssue[] {
+  const clientIssues = (["clientSecretReference", "clientSecret", "tokenEndpointAuthMethod"] as const)
+    .filter((field) => oauth[field] !== undefined && oauth.clientId === undefined)
+    .map((field) => ({ path: [field], message: "Needs a clientId." }));
+  return [...clientIssues, ...secretIssuesOf(oauth), ...methodIssuesOf(oauth)];
+}
+
+/**
+ * The issues of a client secret: not both forms, and only with the issuer the administrator named.
+ *
+ * @param oauth - The settings.
+ * @returns The issues, in the order they are reported.
+ */
+function secretIssuesOf(oauth: IOAuthClientSettings): readonly ISchemaIssue[] {
+  const issues: ISchemaIssue[] = [];
+  if (oauth.clientSecretReference !== undefined && oauth.clientSecret !== undefined) {
+    issues.push({ path: ["clientSecret"], message: "Must be left out with a clientSecretReference." });
+  }
+  // A client secret goes only to the issuer the administrator named, never to one the server's metadata names.
+  if (hasSecret(oauth) && oauth.issuer === undefined) {
+    issues.push({ path: ["issuer"], message: `Is required with a ${secretFieldOf(oauth)}.` });
+  }
+  return issues;
+}
+
+/**
+ * The issues of a client's authentication method: no secret for `none`, one for every other method.
+ *
+ * @param oauth - The settings.
+ * @returns The issues, in the order they are reported.
+ */
+function methodIssuesOf(oauth: IOAuthClientSettings): readonly ISchemaIssue[] {
+  if (oauth.clientId === undefined) return [];
+  const method = oauth.tokenEndpointAuthMethod;
+  if (method === "none" && hasSecret(oauth)) {
+    return [{ path: [secretFieldOf(oauth)], message: "Must be left out for the method none." }];
+  }
+  if (method !== undefined && method !== "none" && !hasSecret(oauth)) {
+    return [
+      {
+        path: ["clientSecretReference"],
+        message: "Is required for a client that authenticates with a secret, or clientSecret.",
+      },
+    ];
+  }
+  return [];
+}
+
+/**
+ * Whether the settings carry a client secret, in either form.
+ *
+ * @param oauth - The settings.
+ * @returns `true` with a `clientSecretReference` or a `clientSecret`.
+ */
+function hasSecret(oauth: IOAuthClientSettings): boolean {
+  return oauth.clientSecretReference !== undefined || oauth.clientSecret !== undefined;
+}
+
+/**
+ * The field an issue about the client secret names.
+ *
+ * @param oauth - The settings.
+ * @returns `clientSecret` when it is given, `clientSecretReference` otherwise.
+ */
+function secretFieldOf(oauth: IOAuthClientSettings): string {
+  return oauth.clientSecret === undefined ? "clientSecretReference" : "clientSecret";
+}

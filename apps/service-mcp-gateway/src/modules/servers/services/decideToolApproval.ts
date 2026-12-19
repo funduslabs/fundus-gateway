@@ -8,6 +8,9 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { IApprovalDecisionArgs } from "../../../interfaces/IApprovalDecisionArgs.ts";
+import type { IApprovalRow } from "../../../interfaces/IApprovalRow.ts";
+import type { IToolRow } from "../../../interfaces/IToolRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
@@ -56,55 +59,105 @@ export async function decideToolApproval(
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFound);
-  const toolId = found.subjectId;
+  const decided = await withTenantTransaction(context, (transaction) =>
+    recordToolDecision(transaction, context, { ...input, serverId, toolId: found.subjectId }),
+  );
+  if (!decided.isOk) return decided;
+  if (decided.value === undefined) return err(notFound);
+  const { approval, messageIds } = decided.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: approvalResourceOf(approval) }));
+}
+
+/**
+ * Records the decision with the server, the tool and then the request locked and, once it is final, applies it to
+ * the tool.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param context - The request, with the caller who decides.
+ * @param input - The approval request's ID, the outcome, the reason and the IDs of the server and the tool.
+ * @returns The decided request and the IDs of the queued relationship messages, or the `404`, `409`, `422` or write
+ *   error.
+ */
+async function recordToolDecision(
+  transaction: ITenantTransaction,
+  context: IRequestContext,
+  input: IApprovalDecisionArgs & { readonly serverId: string; readonly toolId: string },
+): Promise<IResult<{ readonly approval: IApprovalRow; readonly messageIds: string[] }, RequestError>> {
+  const { approvalId, serverId, toolId } = input;
+  const { principal } = context.caller;
+  // Server, tool, request: the order every change of a tool locks them in.
+  await findServer(transaction, { serverId, shouldLock: true });
+  const tool = await findTool(transaction, toolId, { shouldLock: true });
+  const row = await findApproval(transaction, { approvalId, shouldLock: true });
+  if (row === undefined) return err(notFoundError("The approval"));
+  const decision = await decideApproval(transaction, {
+    row,
+    approver: { type: principal.type, id: principal.id },
+    outcome: input.outcome,
+    reason: input.reason,
+  });
+  if (!decision.isOk) return decision;
+  const { row: approval, change } = decision.value;
+  if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
+  const current = "current" in approval.snapshot ? approval.snapshot.current : undefined;
+  // An open request always names the listed definition; a newer one withdrew it.
+  if (tool === undefined || current === undefined || tool.definitionHash !== current.definitionHash) {
+    return err(
+      requestErrorOf(new Error(`The approval ${approvalId} names a definition its tool no longer has.`)),
+    );
+  }
+  const messageIds = await applyToolDecision(transaction, context, {
+    ...input,
+    tool,
+    definitionHash: current.definitionHash,
+    isApproved: change.kind === "approved",
+  });
+  return messageIds.isOk ? ok({ approval, messageIds: messageIds.value }) : messageIds;
+}
+
+/**
+ * Applies a final decision to the tool: an approval pins the request's definition, a rejection rejects the tool; the
+ * event is emitted and the relationships queued.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param context - The request, with the caller who decides.
+ * @param input - The IDs of the request, server and tool, the locked tool, the request's definition hash and the
+ *   outcome.
+ * @returns The IDs of the queued relationship messages, or the `422` or write error.
+ */
+async function applyToolDecision(
+  transaction: ITenantTransaction,
+  context: IRequestContext,
+  input: {
+    readonly approvalId: string;
+    readonly serverId: string;
+    readonly toolId: string;
+    readonly tool: IToolRow;
+    readonly definitionHash: string;
+    readonly isApproved: boolean;
+  },
+): Promise<IResult<string[], RequestError>> {
+  const { approvalId, serverId, toolId, tool, isApproved } = input;
   const { caller } = context;
-  const actor = { type: caller.principal.type, id: caller.principal.id };
-  const decided = await withTenantTransaction(context, async (transaction) => {
-    // Server, tool, request: the order every change of a tool locks them in.
-    await findServer(transaction, { serverId, shouldLock: true });
-    const tool = await findTool(transaction, toolId, { shouldLock: true });
-    const row = await findApproval(transaction, { approvalId, shouldLock: true });
-    if (row === undefined) return err(notFound);
-    const decision = await decideApproval(transaction, {
-      row,
-      approver: actor,
-      outcome: input.outcome,
-      reason: input.reason,
-    });
-    if (!decision.isOk) return decision;
-    const { row: approval, change } = decision.value;
-    if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
-    const current = "current" in approval.snapshot ? approval.snapshot.current : undefined;
-    // An open request always names the listed definition; a newer one withdrew it.
-    if (tool === undefined || current === undefined || tool.definitionHash !== current.definitionHash) {
-      return err(
-        requestErrorOf(new Error(`The approval ${approvalId} names a definition its tool no longer has.`)),
-      );
-    }
-    const isApproved = change.kind === "approved";
-    if (isApproved && !isPinnableDefinition(tool.definition)) return err(toolSchemaTooLarge(tool.name));
-    if (isApproved) await pinTools(transaction, [toolId]);
-    else await rejectTool(transaction, toolId);
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: isApproved ? "mcp-gateway.tool.approved" : "mcp-gateway.tool.rejected",
-      actor,
-      data: { serverId, toolId, definitionHash: current.definitionHash, approvalId },
-    });
-    if (!emitted.isOk) return emitted;
-    const messageIds = await queueRelationshipChanges(outbox, {
+  if (isApproved && !isPinnableDefinition(tool.definition)) return err(toolSchemaTooLarge(tool.name));
+  if (isApproved) await pinTools(transaction, [toolId]);
+  else await rejectTool(transaction, toolId);
+  const outbox = outboxTransactionOf(transaction);
+  const emitted = await gatewayOutbox.emitEvent(outbox, {
+    type: isApproved ? "mcp-gateway.tool.approved" : "mcp-gateway.tool.rejected",
+    actor: { type: caller.principal.type, id: caller.principal.id },
+    data: { serverId, toolId, definitionHash: input.definitionHash, approvalId },
+  });
+  if (!emitted.isOk) return emitted;
+  return ok(
+    await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
       writes: isApproved ? approvalUpdatesOf({ tenantId: caller.tenantId, toolIds: [toolId] }) : [],
       removedToolIds: [],
       isServerRemoved: false,
       isApprovalWithdrawn: false,
-    });
-    return ok({ approval, messageIds });
-  });
-  if (!decided.isOk) return decided;
-  if (decided.value === undefined) return err(notFound);
-  const { approval, messageIds } = decided.value;
-  await applyRelationships(context, messageIds);
-  return ok(createResourceResult({ status: 200, resource: approvalResourceOf(approval) }));
+    }),
+  );
 }

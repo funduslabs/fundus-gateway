@@ -4,6 +4,7 @@ import { CREDENTIAL_INJECTIONS } from "../../../constants/CREDENTIAL_INJECTIONS.
 import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
 import { serverIdSchema } from "../../../schemas/serverIdSchema.ts";
 import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";
+import type { ISchemaIssue } from "../interfaces/ISchemaIssue.ts";
 
 /** Visible ASCII with inner spaces: a value a header can carry without being split. */
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
@@ -50,42 +51,61 @@ export const serverCredentialsUpdateDocumentSchema = z.strictObject({
         oauth: serverOAuthUpdateSchema.nullable().optional(),
       })
       .superRefine((attributes, context) => {
-        const given = SOURCES.filter((source) => attributes[source] !== undefined);
-        if (given.length !== 1) {
-          context.addIssue({
-            code: "custom",
-            path: [given[1] ?? "reference"],
-            message:
-              "Give exactly one of reference (a secret reference), secret (a stored secret) or oauth (OAuth per person).",
-          });
-          return;
-        }
-        if (attributes.oauth !== undefined || attributes.reference === null || attributes.secret === null) {
-          for (const field of ["injection", "headerName"] as const) {
-            if (attributes[field] !== undefined) {
-              context.addIssue({
-                code: "custom",
-                path: [field],
-                message: "Must be left out without a reference or a secret.",
-              });
-            }
-          }
-          return;
-        }
-        if (attributes.injection === undefined) {
-          context.addIssue({
-            code: "custom",
-            path: ["injection"],
-            message: "Is required with a reference or a secret.",
-          });
-        }
-        if ((attributes.injection === "header") !== (attributes.headerName !== undefined)) {
-          context.addIssue({
-            code: "custom",
-            path: ["headerName"],
-            message: "Is required with the injection header, and only then.",
-          });
+        for (const issue of credentialIssuesOf(attributes)) {
+          context.addIssue({ code: "custom", path: [...issue.path], message: issue.message });
         }
       }),
   }),
 });
+
+/**
+ * The issues of a credential configuration: exactly one source, and an injection (with a header name for `header`)
+ * only with a reference or a secret.
+ *
+ * @param attributes - The attributes of the document.
+ * @returns The issues, in the order they are reported.
+ */
+function credentialIssuesOf(attributes: {
+  readonly reference?: string | null | undefined;
+  readonly secret?: string | null | undefined;
+  readonly oauth?: unknown;
+  readonly injection?: string | undefined;
+  readonly headerName?: string | undefined;
+}): readonly ISchemaIssue[] {
+  const given = SOURCES.filter((source) => attributes[source] !== undefined);
+  if (given.length !== 1) {
+    return [
+      {
+        path: [given[1] ?? "reference"],
+        message:
+          "Give exactly one of reference (a secret reference), secret (a stored secret) or oauth (OAuth per person).",
+      },
+    ];
+  }
+  if (attributes.oauth !== undefined || attributes.reference === null || attributes.secret === null) {
+    return (["injection", "headerName"] as const)
+      .filter((field) => attributes[field] !== undefined)
+      .map((field) => ({ path: [field], message: "Must be left out without a reference or a secret." }));
+  }
+  return injectionIssuesOf(attributes);
+}
+
+/**
+ * The issues of the injection of a reference or a secret.
+ *
+ * @param attributes - The injection and header name of the document.
+ * @returns The issues, in the order they are reported.
+ */
+function injectionIssuesOf(attributes: {
+  readonly injection?: string | undefined;
+  readonly headerName?: string | undefined;
+}): readonly ISchemaIssue[] {
+  return [
+    ...(attributes.injection === undefined
+      ? [{ path: ["injection"], message: "Is required with a reference or a secret." }]
+      : []),
+    ...((attributes.injection === "header") === (attributes.headerName !== undefined)
+      ? []
+      : [{ path: ["headerName"], message: "Is required with the injection header, and only then." }]),
+  ];
+}

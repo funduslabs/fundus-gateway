@@ -18,9 +18,9 @@ export async function cancelled(
   upstreamDurationMs: number | undefined,
 ): Promise<IMcpOutcome> {
   context.logger.debug("tool call cancelled by the client", { auditRecordId: record.id });
-  await finishToolCall(context, record, {
-    outcome: "cancelled",
-    ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
+  await finishToolCall(context, {
+    record,
+    ending: { outcome: "cancelled", ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }) },
   });
   return { error: mayHaveRun() };
 }

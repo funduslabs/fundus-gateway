@@ -6,7 +6,8 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { ARGUMENT_VALIDATOR_SOURCE } from "../constants/ARGUMENT_VALIDATOR_SOURCE.ts";
 import { ARGUMENT_VALIDATOR_POOL_SIZE } from "../constants/ARGUMENT_VALIDATOR_POOL_SIZE.ts";
 import type { IArgumentValidatorWorker } from "../interfaces/IArgumentValidatorWorker.ts";
-import { argumentValidatorWorkers } from "./argumentValidatorWorkers.ts";
+import type { IArgumentValidatorMessage } from "../interfaces/IArgumentValidatorMessage.ts";
+import { useArgumentValidatorPool } from "../clients/useArgumentValidatorPool.ts";
 
 /** The longest one validation may take, compilation included; the worker is replaced after it. */
 const DEADLINE_MS = 1000;
@@ -19,8 +20,6 @@ const MAX_COMPILED = 1000;
 
 /** Most failing paths named in one refusal. */
 const MAX_PATHS = 20;
-
-let nextId = 0;
 
 /**
  * Validates a tool call's arguments against the pinned input schema
@@ -62,9 +61,10 @@ async function validate(
   pin: { readonly hash: string; readonly inputSchema: unknown },
   args: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly paths?: readonly string[]; readonly unusable?: string } | undefined> {
-  const id = nextId++;
+  const pool = useArgumentValidatorPool();
+  const id = pool.nextId();
   const slot = id % ARGUMENT_VALIDATOR_POOL_SIZE;
-  const entry = argumentValidatorWorkers[slot] ?? startWorker(slot);
+  const entry = pool.workers.get(slot) ?? startWorker(slot);
   // Starting a worker is not part of the deadline: a busy host may take longer than one validation may.
   if (!(await entry.ready)) {
     stopWorker(slot, entry);
@@ -94,6 +94,34 @@ function startWorker(slot: number): IArgumentValidatorWorker {
   });
   // The pool never keeps the process alive.
   worker.unref();
+  const { ready, started } = readinessOf();
+  const entry: IArgumentValidatorWorker = { worker, pending: new Map(), ready };
+  worker.on("message", (message: IArgumentValidatorMessage) => {
+    if (message.isReady === true) {
+      started(true);
+      return;
+    }
+    settle(entry, message);
+  });
+  const fail = (error: unknown): void => {
+    started(false);
+    failWorker(slot, entry, error);
+  };
+  worker.on("error", fail);
+  worker.on("exit", (code) => fail(new Error(`The argument validator exited with ${code}.`)));
+  useArgumentValidatorPool().workers.set(slot, entry);
+  return entry;
+}
+
+/**
+ * The promise that settles once a new worker has loaded its validator, and the function that settles it.
+ *
+ * @returns `ready`, `false` after the start deadline, and `started`, which settles it earlier.
+ */
+function readinessOf(): {
+  readonly ready: Promise<boolean>;
+  readonly started: (isLoaded: boolean) => void;
+} {
   let started: (isLoaded: boolean) => void = () => {};
   const ready = new Promise<boolean>((resolve) => {
     const timer = setTimeout(() => resolve(false), START_DEADLINE_MS);
@@ -103,44 +131,44 @@ function startWorker(slot: number): IArgumentValidatorWorker {
       resolve(isLoaded);
     };
   });
-  const entry: IArgumentValidatorWorker = { worker, pending: new Map(), ready };
-  worker.on(
-    "message",
-    (message: {
-      readonly isReady?: boolean;
-      readonly id: number;
-      readonly paths?: readonly string[];
-      readonly unusable?: string;
-    }) => {
-      if (message.isReady === true) {
-        started(true);
-        return;
-      }
-      const pending = entry.pending.get(message.id);
-      if (pending === undefined) return;
-      entry.pending.delete(message.id);
-      clearTimeout(pending.timer);
-      pending.resolve(message);
-    },
-  );
-  const fail = (error: unknown): void => {
-    started(false);
-    if (argumentValidatorWorkers[slot] === entry) argumentValidatorWorkers[slot] = undefined;
-    for (const pending of entry.pending.values()) {
-      clearTimeout(pending.timer);
-      pending.reject(error);
-    }
-    entry.pending.clear();
-  };
-  worker.on("error", fail);
-  worker.on("exit", (code) => fail(new Error(`The argument validator exited with ${code}.`)));
-  argumentValidatorWorkers[slot] = entry;
-  return entry;
+  return { ready, started };
+}
+
+/**
+ * Settles the validation that a worker's message answers; a message of a validation no longer waiting is dropped.
+ *
+ * @param entry - The worker that answered.
+ * @param message - Its answer.
+ */
+function settle(entry: IArgumentValidatorWorker, message: IArgumentValidatorMessage): void {
+  const pending = entry.pending.get(message.id);
+  if (pending === undefined) return;
+  entry.pending.delete(message.id);
+  clearTimeout(pending.timer);
+  pending.resolve(message);
+}
+
+/**
+ * Frees the slot of a worker that failed or exited and rejects its validations.
+ *
+ * @param slot - The slot of the worker.
+ * @param entry - The worker.
+ * @param error - Why it failed.
+ */
+function failWorker(slot: number, entry: IArgumentValidatorWorker, error: unknown): void {
+  const { workers } = useArgumentValidatorPool();
+  if (workers.get(slot) === entry) workers.delete(slot);
+  for (const pending of entry.pending.values()) {
+    clearTimeout(pending.timer);
+    pending.reject(error);
+  }
+  entry.pending.clear();
 }
 
 /** Ends a worker whose validation ran past the deadline; the slot starts a new one on demand. */
 function stopWorker(slot: number, entry: IArgumentValidatorWorker): void {
-  if (argumentValidatorWorkers[slot] === entry) argumentValidatorWorkers[slot] = undefined;
+  const { workers } = useArgumentValidatorPool();
+  if (workers.get(slot) === entry) workers.delete(slot);
   // Its other validations could not finish in time either.
   for (const pending of entry.pending.values()) {
     clearTimeout(pending.timer);

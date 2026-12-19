@@ -30,33 +30,28 @@ export async function findSelectedTool(
     }
   | undefined
 > {
+  const row = await selectedToolRow(transaction, input);
+  if (row === undefined) return undefined;
+  return {
+    selected: { toolId: row.selectedToolId, serverId: row.selectedServerId },
+    tool: callableToolOf(row),
+  };
+}
+
+/**
+ * The row of the tool a virtual server selects under an exposed name, with the stored tool, its server and its last
+ * full listing, each null once deleted.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The virtual server's ID and the exposed name the call names.
+ * @returns The row, or undefined without a selection of the name.
+ */
+async function selectedToolRow(
+  transaction: ITenantTransaction,
+  input: { readonly virtualServerId: string; readonly exposedName: string },
+) {
   const [row] = await transaction.database
-    .select({
-      selectedToolId: virtualServersTool.toolId,
-      selectedServerId: virtualServersTool.serverId,
-      toolId: serversTool.id,
-      serverId: serversTool.serverId,
-      name: serversTool.name,
-      status: serversTool.status,
-      approvedDefinition: serversTool.approvedDefinition,
-      approvedDefinitionHash: serversTool.approvedDefinitionHash,
-      approvedAt: serversTool.approvedAt,
-      isStopped: stoppedCondition({
-        tenantId: serversTool.tenantId,
-        serverId: serversTool.serverId,
-        toolId: serversTool.id,
-      }),
-      serverStatus: serversServer.status,
-      isServerObserved: serversServer.isObserved,
-      serverUrl: serversServer.url,
-      credentialMode: serversServer.credentialMode,
-      credentialReference: serversServer.credentialReference,
-      credentialSecret: serversServer.credentialSecret,
-      credentialInjection: serversServer.credentialInjection,
-      credentialHeaderName: serversServer.credentialHeaderName,
-      credentialUpdatedAt: serversServer.credentialUpdatedAt,
-      checkedAt: serversDefinitionCheck.checkedAt,
-    })
+    .select(selectedToolColumns())
     .from(virtualServersTool)
     .leftJoin(
       serversTool,
@@ -84,19 +79,49 @@ export async function findSelectedTool(
       ),
     )
     .limit(1);
-  if (row === undefined) return undefined;
-  const {
-    selectedToolId,
-    selectedServerId,
-    toolId,
-    serverId,
-    name,
-    status,
-    serverStatus,
-    isServerObserved,
-    serverUrl,
-    credentialMode,
-  } = row;
+  return row;
+}
+
+/** The columns of the selection, the stored tool, its server and its last full listing. */
+function selectedToolColumns() {
+  return {
+    selectedToolId: virtualServersTool.toolId,
+    selectedServerId: virtualServersTool.serverId,
+    toolId: serversTool.id,
+    serverId: serversTool.serverId,
+    name: serversTool.name,
+    status: serversTool.status,
+    approvedDefinition: serversTool.approvedDefinition,
+    approvedDefinitionHash: serversTool.approvedDefinitionHash,
+    approvedAt: serversTool.approvedAt,
+    isStopped: stoppedCondition({
+      tenantId: serversTool.tenantId,
+      serverId: serversTool.serverId,
+      toolId: serversTool.id,
+    }),
+    serverStatus: serversServer.status,
+    isServerObserved: serversServer.isObserved,
+    serverUrl: serversServer.url,
+    credentialMode: serversServer.credentialMode,
+    credentialReference: serversServer.credentialReference,
+    credentialSecret: serversServer.credentialSecret,
+    credentialInjection: serversServer.credentialInjection,
+    credentialHeaderName: serversServer.credentialHeaderName,
+    credentialUpdatedAt: serversServer.credentialUpdatedAt,
+    checkedAt: serversDefinitionCheck.checkedAt,
+  };
+}
+
+/**
+ * The stored tool of a selection row; undefined once the tool or its server is deleted.
+ *
+ * @param row - The row of the selection.
+ * @returns The callable tool, or undefined.
+ */
+function callableToolOf(
+  row: NonNullable<Awaited<ReturnType<typeof selectedToolRow>>>,
+): ICallableTool | undefined {
+  const { toolId, serverId, name, status, serverStatus, isServerObserved, serverUrl, credentialMode } = row;
   const stored =
     toolId !== null &&
     serverId !== null &&
@@ -106,26 +131,22 @@ export async function findSelectedTool(
     isServerObserved !== null &&
     serverUrl !== null &&
     credentialMode !== null;
+  if (!stored) return undefined;
   return {
-    selected: { toolId: selectedToolId, serverId: selectedServerId },
-    tool: stored
-      ? {
-          toolId,
-          serverId,
-          name,
-          status,
-          approvedDefinition: row.approvedDefinition,
-          approvedDefinitionHash: row.approvedDefinitionHash,
-          approvedAt: row.approvedAt,
-          isStopped: row.isStopped === true,
-          serverStatus,
-          isServerObserved,
-          serverUrl,
-          credentialMode,
-          credential: serverCredentialOf(row),
-          credentialUpdatedAt: row.credentialUpdatedAt,
-          checkedAt: row.checkedAt,
-        }
-      : undefined,
+    toolId,
+    serverId,
+    name,
+    status,
+    approvedDefinition: row.approvedDefinition,
+    approvedDefinitionHash: row.approvedDefinitionHash,
+    approvedAt: row.approvedAt,
+    isStopped: row.isStopped,
+    serverStatus,
+    isServerObserved,
+    serverUrl,
+    credentialMode,
+    credential: serverCredentialOf(row),
+    credentialUpdatedAt: row.credentialUpdatedAt,
+    checkedAt: row.checkedAt,
   };
 }

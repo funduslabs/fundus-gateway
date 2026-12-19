@@ -2,20 +2,19 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { openCallRecord } from "../../../services/openCallRecord.ts";
-import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import type { IMcpForward } from "../interfaces/IMcpForward.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
-import type { IToolCallDecision } from "../interfaces/IToolCallDecision.ts";
 import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
+import type { IToolCallForwarding } from "../interfaces/IToolCallForwarding.ts";
+import type { IAuditedCall } from "../../../interfaces/IAuditedCall.ts";
+import { checkToolCallInput } from "./checkToolCallInput.ts";
 import { auditedToolCallOf } from "./auditedToolCallOf.ts";
 import { toolRefusalOf } from "./toolRefusalOf.ts";
 import { toolUnavailable } from "./toolUnavailable.ts";
 import { toolCallParamsSchema } from "../schemas/toolCallParamsSchema.ts";
-import { argumentErrorsOf } from "./argumentErrorsOf.ts";
 import { authorizeToolCall } from "./authorizeToolCall.ts";
 import { credentialHeadersOf } from "./credentialHeadersOf.ts";
-import { paramHeadersOf } from "./paramHeadersOf.ts";
 import { notRecorded } from "./notRecorded.ts";
 import { recordToolCall } from "./recordToolCall.ts";
 import { echoesOf } from "../../../services/echoesOf.ts";
@@ -24,8 +23,6 @@ import { forwardToolCall } from "./forwardToolCall.ts";
 import { selectedToolOf } from "./selectedToolOf.ts";
 import { refused } from "./refused.ts";
 import { admittedOr } from "./admittedOr.ts";
-import { internalFailure } from "./internalFailure.ts";
-import { schemaUnusable } from "./schemaUnusable.ts";
 import { unknownTool } from "./unknownTool.ts";
 
 /**
@@ -72,86 +69,79 @@ export async function callTool(
   if (found.value === undefined) return admittedOr(context, unknownTool(exposedName));
   const { selected, tool } = found.value;
   if (tool === undefined) return admittedOr(context, toolUnavailable(exposedName));
-  const audited = auditedToolCallOf(context, { exposedName, selected, tool });
   const call: IToolCallRequest = {
     exposedName,
     tool,
     arguments: args,
     ...(meta.progressToken === undefined ? {} : { progressToken: meta.progressToken }),
   };
-  const recorded = (decision: IToolCallDecision, error: IJsonRpcErrorObject) =>
-    recordToolCall(context, { call: audited, decision, error }).then(ok);
+  return callSelectedTool(context, call, selected);
+}
 
+/**
+ * The call path of a call whose tool is selected and stored: authorisation, the check of its input, its credential,
+ * its `in_flight` record and its forward.
+ *
+ * @param context - The MCP request's context.
+ * @param call - The call with its exposed name, tool and arguments.
+ * @param selected - The tool and server IDs the virtual server selected.
+ * @returns The outcome of a call that ends before the forward, the forward that streams the answer, or an error.
+ */
+async function callSelectedTool(
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+  selected: { readonly toolId: string; readonly serverId: string },
+): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>> {
+  const { exposedName, tool } = call;
+  const audited = auditedToolCallOf(context, { exposedName, selected, tool });
   // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old.
   const checkedBefore = new Date(Date.now() - 2 * context.config.definitionChecks.interval);
   const authorized = await authorizeToolCall(
     context,
     call,
-    toolRefusalOf(exposedName, selected, tool, checkedBefore),
+    toolRefusalOf({ exposedName, selected, tool, checkedBefore }),
   );
   if (!authorized.isOk) return authorized;
   const { decision, error: denied } = authorized.value;
-  if (denied !== undefined) return recorded(decision, denied);
-  const inputSchema = tool.approvedDefinition?.["inputSchema"];
-  const paramHeaders = paramHeadersOf(inputSchema, args, context.paramHeaders);
-  if (!paramHeaders.isOk) {
-    if (paramHeaders.error.code !== "tool_header_annotation_invalid") return paramHeaders;
-    // Nobody refused the call: the gateway cannot check it, a failure under its decision.
-    return recorded(decision, schemaUnusable(exposedName));
-  }
-  const checked = await argumentErrorsOf({ hash: tool.approvedDefinitionHash ?? "", inputSchema }, args);
-  if (!checked.isOk) {
-    context.logger.error("argument check failed", {
-      toolId: tool.toolId,
-      ...errorFieldsOf(checked.error.cause ?? checked.error),
-    });
-    return recorded(decision, internalFailure());
-  }
-  if ("unusable" in checked.value) {
-    context.logger.warn("pinned input schema unusable", {
-      toolId: tool.toolId,
-      reason: checked.value.unusable,
-    });
-    return recorded(decision, schemaUnusable(exposedName));
-  }
-  const invalid = "isTimedOut" in checked.value ? undefined : checked.value.paths;
-  if (invalid === undefined || invalid.length > 0) {
-    const error =
-      invalid === undefined
-        ? {
-            code: MCP_ERROR_CODES.invalidParams,
-            message: `The arguments of ${exposedName} could not be checked against its input schema in time; shorten them or ask an administrator to review the tool.`,
-            data: { reason: "arguments_unchecked" },
-          }
-        : {
-            code: MCP_ERROR_CODES.invalidParams,
-            message: `The arguments of ${exposedName} do not match its input schema at ${invalid.map((path) => (path === "" ? "/" : path)).join(", ")}.`,
-            data: { reason: "invalid_arguments", paths: invalid },
-          };
-    return recorded(refused(decision, "invalid_request"), error);
-  }
+  if (denied !== undefined)
+    return ok(await recordToolCall(context, { call: audited, decision, error: denied }));
+  const checked = await checkToolCallInput(context, call, decision);
+  if (!checked.isOk) return checked;
+  if ("error" in checked.value) return ok(await recordToolCall(context, { call: audited, ...checked.value }));
   // 2. Credential injection (FUN-77, FUN-82).
   const credential = await credentialHeadersOf(context, call);
-  if ("error" in credential) return recorded(refused(decision, "connection_missing"), credential.error);
+  if ("error" in credential) {
+    const refusal = { decision: refused(decision, "connection_missing"), error: credential.error };
+    return ok(await recordToolCall(context, { call: audited, ...refusal }));
+  }
+  const forwarding = { call, decision, credential, paramHeaders: checked.value.paramHeaders };
+  return ok(await forwardOf(context, audited, forwarding));
+}
 
+/**
+ * Opens the `in_flight` record before the first upstream request and returns the forward that streams the answer.
+ *
+ * @param context - The MCP request's context.
+ * @param audited - The call as the audit records it.
+ * @param forwarding - The call, its decision, credential and `Mcp-Param-*` headers.
+ * @returns The forward, or `-32603` when the record could not be opened.
+ */
+async function forwardOf(
+  context: IMcpRequestContext,
+  audited: IAuditedCall,
+  forwarding: Omit<IToolCallForwarding, "record" | "echoes">,
+): Promise<IMcpOutcome | { readonly forward: IMcpForward }> {
+  const { decision, credential } = forwarding;
   // The `in_flight` record, before the first upstream request.
   const opened = await openCallRecord(context, { call: audited, decision });
   if (!opened.isOk) {
     context.logger.error("tool call not recorded", errorFieldsOf(opened.error.cause ?? opened.error));
     // No upstream request follows: a dynamic secret's lease ends here.
     await credential.release();
-    return ok({ error: notRecorded(false) });
+    return { error: notRecorded(false) };
   }
   const record = opened.value;
-
   // 3. Forward, while the answer streams; nothing of the answer that repeats the credential reaches the client.
   const echoes = echoesOf(credential.headers);
-  return ok({
-    forward: (stream) =>
-      forwardToolCall(
-        context,
-        { call, record, decision, credential, paramHeaders: paramHeaders.value, echoes },
-        stream,
-      ),
-  });
+  return { forward: (stream) => forwardToolCall(context, { ...forwarding, record, echoes }, stream) };
 }

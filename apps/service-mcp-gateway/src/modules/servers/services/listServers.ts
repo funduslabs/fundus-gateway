@@ -2,6 +2,8 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
+  type ListPage,
+  type ListRowsRequest,
   type OperationResult,
   parseFilters,
   readListPage,
@@ -11,6 +13,8 @@ import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import type { IServerListFilters } from "../interfaces/IServerListFilters.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { serverSortValueOf } from "./serverSortValueOf.ts";
 import { listServerRows } from "../repositories/listServerRows.ts";
@@ -38,33 +42,13 @@ export async function listServers(
   const declared = rejectUndeclared("filter[status]", statuses, SERVER_STATUSES);
   if (!declared.isOk) return declared;
   const search = query["filter[search]"]?.trim();
-  const readable = await canReadServers(context);
+  const readable = await checkReadable(context);
   if (!readable.isOk) return readable;
-  if (!readable.value) {
-    return err(
-      permissionMissingError([
-        PERMISSIONS.manageServers,
-        PERMISSIONS.approveServers,
-        PERMISSIONS.useKillSwitch,
-      ]),
-    );
-  }
-  const page = await withTenantTransaction(context, (transaction) =>
-    readListPage({
-      query,
-      sortable: ["createdAt", "name"],
-      defaultSort: [{ field: "createdAt", direction: "ascending" }],
-      timestampFields: ["createdAt"],
-      readRows: async (request) =>
-        listServerRows(transaction, {
-          ...request,
-          statuses,
-          ownerIds: filters["owner"] ?? [],
-          search: search === "" ? undefined : search,
-        }),
-      valueOf: serverSortValueOf,
-    }),
-  );
+  const page = await readServerPage(context, query, {
+    statuses,
+    ownerIds: filters["owner"] ?? [],
+    search: search === "" ? undefined : search,
+  });
   if (!page.isOk) return page;
   const { rows, nextCursor, previousCursor } = page.value;
   return ok({
@@ -76,4 +60,48 @@ export async function listServers(
       ...(previousCursor === undefined ? {} : { previousCursor }),
     }),
   });
+}
+
+/**
+ * Reads a page of the tenant's servers, in a transaction of its own.
+ *
+ * @param context - The request, with the caller's tenant.
+ * @param query - The parsed query with the sort, page size and cursor.
+ * @param filters - The statuses and owners to keep, and the search in name, description and prefix.
+ * @returns The page's rows and cursors, or the cursor or read error.
+ */
+function readServerPage(
+  context: IRequestContext,
+  query: z.output<typeof listServersQuerySchema>,
+  filters: Omit<IServerListFilters, keyof ListRowsRequest>,
+): Promise<IResult<ListPage<IServerRow>, RequestError>> {
+  return withTenantTransaction(context, (transaction) =>
+    readListPage({
+      query,
+      sortable: ["createdAt", "name"],
+      defaultSort: [{ field: "createdAt", direction: "ascending" }],
+      timestampFields: ["createdAt"],
+      readRows: async (request) => listServerRows(transaction, { ...request, ...filters }),
+      valueOf: serverSortValueOf,
+    }),
+  );
+}
+
+/**
+ * Checks that the caller holds a console permission that reads servers.
+ *
+ * @param context - The request, with the caller whose permissions are checked.
+ * @returns Nothing, or the `403` or the error of the check.
+ */
+async function checkReadable(context: IRequestContext): Promise<IResult<void, RequestError>> {
+  const readable = await canReadServers(context);
+  if (!readable.isOk) return readable;
+  if (readable.value) return ok(undefined);
+  return err(
+    permissionMissingError([
+      PERMISSIONS.manageServers,
+      PERMISSIONS.approveServers,
+      PERMISSIONS.useKillSwitch,
+    ]),
+  );
 }

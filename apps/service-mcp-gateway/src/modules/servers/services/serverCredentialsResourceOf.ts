@@ -18,7 +18,6 @@ export function serverCredentialsResourceOf(
   row: IServerRow,
   redirectUri: string | undefined,
 ): IServerCredentialsResource {
-  const oauth = row.credentialMode === "oauth_per_person" ? serverOAuthConfigurationOf(row) : undefined;
   return {
     type: "server-credentials",
     id: row.id,
@@ -28,19 +27,43 @@ export function serverCredentialsResourceOf(
       isSecretStored: row.credentialSecret !== null,
       injection: serverCredentialsAttributesSchema.shape.injection.parse(row.credentialInjection),
       headerName: row.credentialHeaderName,
-      oauth:
-        oauth === undefined
-          ? null
-          : {
-              issuer: oauth.issuer,
-              clientId: oauth.client?.clientId ?? null,
-              clientSecretReference: oauth.client?.clientSecretReference ?? null,
-              isClientSecretStored: (oauth.client?.clientSecret ?? null) !== null,
-              tokenEndpointAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
-              scopes: oauth.scopes === null ? null : [...oauth.scopes],
-              redirectUri: redirectUri ?? null,
-            },
+      oauth: oauthAttributesOf(row, redirectUri),
       updatedAt: row.credentialUpdatedAt?.toISOString() ?? null,
     },
+  };
+}
+
+/**
+ * The OAuth configuration of an `oauth_per_person` server as the resource shows it: of a client secret only whether
+ * one is stored.
+ *
+ * @param row - The server's row.
+ * @param redirectUri - The server's OAuth callback URL; undefined shows `null`.
+ * @returns The OAuth attributes, or `null` for another mode.
+ */
+function oauthAttributesOf(
+  row: IServerRow,
+  redirectUri: string | undefined,
+): IServerCredentialsResource["attributes"]["oauth"] {
+  if (row.credentialMode !== "oauth_per_person") return null;
+  const oauth = serverOAuthConfigurationOf(row);
+  const { client } = oauth;
+  return {
+    issuer: oauth.issuer,
+    ...(client === null
+      ? {
+          clientId: null,
+          clientSecretReference: null,
+          isClientSecretStored: false,
+          tokenEndpointAuthMethod: null,
+        }
+      : {
+          clientId: client.clientId,
+          clientSecretReference: client.clientSecretReference,
+          isClientSecretStored: client.clientSecret !== null,
+          tokenEndpointAuthMethod: client.tokenEndpointAuthMethod,
+        }),
+    scopes: oauth.scopes === null ? null : [...oauth.scopes],
+    redirectUri: redirectUri ?? null,
   };
 }

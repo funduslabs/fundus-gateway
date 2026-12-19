@@ -10,6 +10,9 @@ import { readmissionRefusalOf } from "./readmissionRefusalOf.ts";
 import { selectedToolOf } from "./selectedToolOf.ts";
 import { samePin } from "./samePin.ts";
 import { unknownTool } from "./unknownTool.ts";
+import type { ICallableTool } from "../interfaces/ICallableTool.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { findSelectedTool } from "../repositories/findSelectedTool.ts";
 
 /**
  * The outcome the client gets: none of the old server's answer, result or
@@ -32,16 +35,8 @@ export async function finalOutcomeOf(
 ): Promise<IResult<IMcpOutcome, RequestError>> {
   const found = await selectedToolOf(context, call.exposedName);
   if (!found.isOk) return found;
-  const now = found.value;
-  if (now === undefined || now.selected.toolId !== call.tool.toolId)
-    return ok({ error: unknownTool(call.exposedName) });
-  if (now.tool === undefined) return ok({ error: toolUnavailable(call.exposedName) });
-  const refusal = toolRefusalOf(
-    call.exposedName,
-    now.selected,
-    samePin(call.tool, now.tool) ? now.tool : { ...now.tool, status: "changed" },
-  );
-  if (refusal !== undefined) return ok({ error: refusal });
+  const now = currentToolOf(call, found.value);
+  if ("error" in now) return ok(now);
   const withdrawn = await readmissionRefusalOf(context, now.tool);
   if (!withdrawn.isOk) return withdrawn;
   if (withdrawn.value !== undefined) return ok({ error: withdrawn.value });
@@ -49,4 +44,26 @@ export async function finalOutcomeOf(
     return ok({ error: inputRefused(call.exposedName) });
   }
   return ok(outcome);
+}
+
+/**
+ * The tool still selected under the call's name, approved under the same pin and approval at the same server.
+ *
+ * @param call - The call with its exposed name and the tool as it was when the call was admitted.
+ * @param now - The selection and stored tool as they are now.
+ * @returns The stored tool now, or the refusal that replaces the outcome.
+ */
+function currentToolOf(
+  call: IToolCallRequest,
+  now: Awaited<ReturnType<typeof findSelectedTool>>,
+): { readonly tool: ICallableTool } | { readonly error: IJsonRpcErrorObject } {
+  if (now === undefined || now.selected.toolId !== call.tool.toolId)
+    return { error: unknownTool(call.exposedName) };
+  if (now.tool === undefined) return { error: toolUnavailable(call.exposedName) };
+  const refusal = toolRefusalOf({
+    exposedName: call.exposedName,
+    selected: now.selected,
+    tool: samePin(call.tool, now.tool) ? now.tool : { ...now.tool, status: "changed" },
+  });
+  return refusal === undefined ? { tool: now.tool } : { error: refusal };
 }

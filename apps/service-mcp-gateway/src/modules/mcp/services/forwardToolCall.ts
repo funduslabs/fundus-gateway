@@ -1,20 +1,21 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import type { IUpstreamError, IUpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
-import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import type { IMcpStream } from "../../../interfaces/IMcpStream.ts";
 import type { IToolCallForwarding } from "../interfaces/IToolCallForwarding.ts";
+import type { IUpstreamToolAnswer } from "../interfaces/IUpstreamToolAnswer.ts";
 import { nestingExceeds } from "./nestingExceeds.ts";
 import { upstreamOutcomeOf } from "./upstreamOutcomeOf.ts";
 import { upstreamFailureOf } from "./upstreamFailureOf.ts";
 import { connectionMissing } from "./connectionMissing.ts";
 import { notRecorded } from "./notRecorded.ts";
-import { repeatsCredential } from "../../../services/repeatsCredential.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { passedOn } from "./passedOn.ts";
 import { cancelled } from "./cancelled.ts";
@@ -22,6 +23,7 @@ import { finishToolCall } from "./finishToolCall.ts";
 import { MAX_RESULT_NESTING } from "../constants/MAX_RESULT_NESTING.ts";
 import { unusableAnswer } from "./unusableAnswer.ts";
 import { mayHaveRun } from "./mayHaveRun.ts";
+import { askUpstreamTool } from "./askUpstreamTool.ts";
 
 /**
  * The forward of an admitted call while its answer streams (step 3 of
@@ -39,84 +41,102 @@ export async function forwardToolCall(
   forwarding: IToolCallForwarding,
   stream: IMcpStream,
 ): Promise<IMcpOutcome> {
-  const { call, record, decision, credential, paramHeaders, echoes } = forwarding;
-  const { tool, exposedName, arguments: args } = call;
-  const started = performance.now();
-  let upstreamDurationMs: number | undefined;
-  const forwarded = await attempt(async (): Promise<IResult<IMcpOutcome, RequestError>> => {
-    // A dynamic secret's lease ends with the upstream call.
-    const answered = await attempt(() =>
-      measureUpstream(context.telemetry, { method: "tools/call" }, () =>
-        context.upstream.callTool(
-          { url: tool.serverUrl, tenantId: context.caller.tenantId },
-          {
-            name: tool.name,
-            arguments: args,
-            paramHeaders,
-            // The gateway relays no input requests yet, so it declares no capability upstream.
-            clientCapabilities: {},
-            ...(call.progressToken === undefined
-              ? {}
-              : {
-                  progressToken: call.progressToken,
-                  onProgress: (progress) => {
-                    // A progress message that repeats the credential is dropped, never relayed.
-                    if (!repeatsCredential(progress, echoes))
-                      stream.notify("notifications/progress", progress);
-                  },
-                }),
-          },
-          { headers: credential.headers, trace: context.trace, signal: stream.signal },
-        ),
-      ),
-    );
-    // The secret sources still throw (FUN-261).
-    const released = await attempt(() => credential.release());
-    upstreamDurationMs = Math.round(performance.now() - started);
-    if (!answered.isOk) return err(requestErrorOf(answered.error));
-    if (!released.isOk) return err(requestErrorOf(released.error));
-    const answer = answered.value;
-    let outcome: IMcpOutcome;
-    if (answer.isOk) {
-      outcome =
-        answer.value.result !== undefined && nestingExceeds(answer.value.result, MAX_RESULT_NESTING)
-          ? { error: unusableAnswer(exposedName) }
-          : upstreamOutcomeOf(answer.value, exposedName);
-    } else {
-      if (stream.signal.aborted) return ok(await cancelled(context, record, upstreamDurationMs));
-      const failure = answer.error;
-      // A request the upstream client could not build is a failure of the gateway.
-      if (failure.code === "internal") return err(requestErrorOfUpstream(failure));
-      outcome = { error: upstreamFailureOf({ ...failure, code: failure.code }, exposedName) };
-      // The target refused the person's token: renewed on the next call, and the person learns how to reconnect.
-      if (outcome.error.data?.["reason"] === UPSTREAM_ERROR_CODES.unauthorized && credential.rejected) {
-        const marked = await credential.rejected();
-        if (!marked.isOk) return marked;
-        outcome = { error: connectionMissing(context, call, "connection_rejected") };
-      }
-      context.logger.warn("tool call failed upstream", {
-        toolId: tool.toolId,
-        reason: String(outcome.error.data?.["reason"]),
-      });
-    }
-    return passedOn(context, { call, record, decision, echoes, stream }, outcome, upstreamDurationMs);
-  });
-  const failure = forwarded.isOk
-    ? forwarded.value.isOk
-      ? undefined
-      : forwarded.value.error
-    : requestErrorOf(forwarded.error);
-  if (failure === undefined && forwarded.isOk && forwarded.value.isOk) return forwarded.value.value;
-  if (stream.signal.aborted) return cancelled(context, record, upstreamDurationMs);
+  const asked = await attempt(() => askUpstreamTool(context, forwarding, stream));
+  const upstreamDurationMs = asked.isOk ? asked.value.upstreamDurationMs : undefined;
+  const forwarded = asked.isOk
+    ? await attempt(() => answeredOutcomeOf(context, { forwarding, stream, asked: asked.value }))
+    : asked;
+  const settled = forwarded.isOk ? forwarded.value : err(requestErrorOf(forwarded.error));
+  if (settled.isOk) return settled.value;
+  const failure = settled.error;
+  if (stream.signal.aborted) return cancelled(context, forwarding.record, upstreamDurationMs);
   // The upstream request may have run: the call is `unknown`, and the client must check before repeating it.
   context.logger.error("tool call failed after its forward", {
-    toolId: tool.toolId,
-    ...errorFieldsOf(failure?.cause ?? failure),
+    toolId: forwarding.call.tool.toolId,
+    ...errorFieldsOf(failure.cause ?? failure),
   });
-  const finished = await finishToolCall(context, record, {
-    outcome: "unknown",
-    errorCode: MCP_ERROR_CODES.internalError,
-    ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
+  const finished = await finishToolCall(context, {
+    record: forwarding.record,
+    ending: {
+      outcome: "unknown",
+      errorCode: MCP_ERROR_CODES.internalError,
+      ...(upstreamDurationMs === undefined ? {} : { upstreamDurationMs }),
+    },
   });
   return { error: finished ? mayHaveRun() : notRecorded(true) };
+}
+
+/**
+ * The outcome of the upstream answer, passed on to the client (`passedOn`); a call whose client went away is
+ * `cancelled`.
+ *
+ * @param context - The MCP request's context.
+ * @param input - The forwarding, the client's stream and the upstream answer.
+ * @returns The outcome the client gets, or an error when the request or the gateway failed.
+ */
+async function answeredOutcomeOf(
+  context: IMcpRequestContext,
+  input: {
+    readonly forwarding: IToolCallForwarding;
+    readonly stream: IMcpStream;
+    readonly asked: IUpstreamToolAnswer;
+  },
+): Promise<IResult<IMcpOutcome, RequestError>> {
+  const { forwarding, stream } = input;
+  const { answered, upstreamDurationMs } = input.asked;
+  if (!answered.isOk) return answered;
+  const answer = answered.value;
+  const { call, record, decision, echoes } = forwarding;
+  const passed = { call, record, decision, echoes, stream, upstreamDurationMs };
+  if (answer.isOk)
+    return passedOn(context, { ...passed, answer: resultOutcomeOf(answer.value, call.exposedName) });
+  if (stream.signal.aborted) return ok(await cancelled(context, record, upstreamDurationMs));
+  const failed = await failureOutcomeOf(context, forwarding, answer.error);
+  if (!failed.isOk) return failed;
+  return passedOn(context, { ...passed, answer: failed.value });
+}
+
+/**
+ * The outcome of an upstream result; one nested deeper than the gateway passes on is unusable.
+ *
+ * @param answer - The upstream client's outcome.
+ * @param exposedName - The name the client called the tool by.
+ * @returns The outcome of the result.
+ */
+function resultOutcomeOf(answer: IUpstreamOutcome, exposedName: string): IMcpOutcome {
+  return answer.result !== undefined && nestingExceeds(answer.result, MAX_RESULT_NESTING)
+    ? { error: unusableAnswer(exposedName) }
+    : upstreamOutcomeOf(answer, exposedName);
+}
+
+/**
+ * The outcome of a failed upstream request; a target that refused the person's token marks it for renewal.
+ *
+ * @param context - The MCP request's context.
+ * @param forwarding - The call and its credential.
+ * @param failure - The upstream client's error.
+ * @returns The error outcome, or an error when the request could not be built or the token not be marked.
+ */
+async function failureOutcomeOf(
+  context: IMcpRequestContext,
+  forwarding: IToolCallForwarding,
+  failure: IUpstreamError,
+): Promise<IResult<{ readonly error: IJsonRpcErrorObject }, RequestError>> {
+  // A request the upstream client could not build is a failure of the gateway.
+  if (failure.code === "internal") return err(requestErrorOfUpstream(failure));
+  const { call, credential } = forwarding;
+  let outcome: { readonly error: IJsonRpcErrorObject } = {
+    error: upstreamFailureOf({ ...failure, code: failure.code }, call.exposedName),
+  };
+  // The target refused the person's token: renewed on the next call, and the person learns how to reconnect.
+  if (outcome.error.data?.["reason"] === UPSTREAM_ERROR_CODES.unauthorized && credential.rejected) {
+    const marked = await credential.rejected();
+    if (!marked.isOk) return marked;
+    outcome = { error: connectionMissing(context, call, "connection_rejected") };
+  }
+  context.logger.warn("tool call failed upstream", {
+    toolId: call.tool.toolId,
+    reason: String(outcome.error.data?.["reason"]),
+  });
+  return ok(outcome);
 }

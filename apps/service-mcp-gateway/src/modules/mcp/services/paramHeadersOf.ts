@@ -2,38 +2,9 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";
-import { PARAM_HEADER_TYPES } from "../constants/PARAM_HEADER_TYPES.ts";
 import type { IParamHeaderAnnotation } from "../interfaces/IParamHeaderAnnotation.ts";
 import { isObjectRecord } from "./isObjectRecord.ts";
-
-/** An HTTP token (RFC 9110 §5.1), the characters a header name may have. */
-const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
-
-/** Keywords whose value maps names to subschemas. */
-const SCHEMA_MAPS = new Set(["properties", "patternProperties", "$defs", "definitions", "dependentSchemas"]);
-
-/**
- * Keywords whose value is a subschema or a list of them; instance data
- * (`const`, `enum`, `default`, `examples`) is never mistaken for a schema.
- */
-const SCHEMA_KEYWORDS = new Set([
-  "additionalProperties",
-  "items",
-  "prefixItems",
-  "additionalItems",
-  "contains",
-  "not",
-  "if",
-  "then",
-  "else",
-  "allOf",
-  "anyOf",
-  "oneOf",
-  "propertyNames",
-  "unevaluatedItems",
-  "unevaluatedProperties",
-  "contentSchema",
-]);
+import { paramHeaderAnnotationsOf } from "./paramHeaderAnnotationsOf.ts";
 
 /**
  * Compares the `Mcp-Param-*` headers of a `tools/call` with the arguments
@@ -61,7 +32,7 @@ export function paramHeadersOf(
   args: Readonly<Record<string, unknown>>,
   sent: Readonly<Record<string, string | null>>,
 ): IResult<Record<string, string>, IMcpError | RequestError> {
-  const annotations = annotationsOf(inputSchema);
+  const annotations = paramHeaderAnnotationsOf(inputSchema);
   if (annotations === undefined) {
     return err({
       code: "tool_header_annotation_invalid",
@@ -70,68 +41,41 @@ export function paramHeadersOf(
   }
   // Without a prototype: a header named `__proto__` is a header like any other.
   const headers: Record<string, string> = Object.create(null);
-  const expected = new Set<string>();
   for (const annotation of annotations) {
-    const key = annotation.name.toLowerCase();
-    expected.add(key);
-    const value = valueAt(args, annotation.path);
-    const header = Object.hasOwn(sent, key) ? sent[key] : undefined;
-    if (value === undefined || value === null) {
-      if (header !== undefined) return err(mismatch(annotation.name, "its argument is absent"));
-      continue;
-    }
-    const text = textOf(value, annotation.type);
-    if (header === undefined || header === null || !matches(header, value, text)) {
-      return err(mismatch(annotation.name, "it must repeat its argument of the body"));
-    }
-    headers[annotation.name] = text ?? header;
+    const header = headerOf(annotation, args, sent);
+    if ("error" in header) return err(header.error);
+    if (header.text !== undefined) headers[annotation.name] = header.text;
   }
-  for (const key of Object.keys(sent)) {
-    if (!expected.has(key)) return err(mismatch(key, "it mirrors no argument of the tool"));
-  }
+  const expected = new Set(annotations.map((annotation) => annotation.name.toLowerCase()));
+  const unexpected = Object.keys(sent).find((key) => !expected.has(key));
+  if (unexpected !== undefined) return err(mismatch(unexpected, "it mirrors no argument of the tool"));
   return ok(headers);
 }
 
-/** The annotations of an input schema; `undefined` when any breaks the rules of MCP 2026-07-28. */
-function annotationsOf(inputSchema: unknown): IParamHeaderAnnotation[] | undefined {
-  const annotations: IParamHeaderAnnotation[] = [];
-  const names = new Set<string>();
-  // `false` once an annotation breaks the rules.
-  const visit = (node: unknown, path: readonly string[] | undefined): boolean => {
-    if (Array.isArray(node)) return node.every((item) => visit(item, undefined));
-    if (!isObjectRecord(node)) return true;
-    const schema = node;
-    if (Object.hasOwn(schema, "x-mcp-header")) {
-      const name = schema["x-mcp-header"];
-      const type = schema["type"];
-      if (
-        path === undefined ||
-        path.length === 0 ||
-        typeof name !== "string" ||
-        !TOKEN.test(name) ||
-        names.has(name.toLowerCase()) ||
-        !isParamHeaderType(type)
-      ) {
-        return false;
-      }
-      names.add(name.toLowerCase());
-      annotations.push({ name, path, type });
-    }
-    for (const [keyword, child] of Object.entries(schema)) {
-      if (!isObjectRecord(child)) continue;
-      if (SCHEMA_MAPS.has(keyword) && !Array.isArray(child)) {
-        for (const [property, subschema] of Object.entries(child)) {
-          // Only a chain of `properties` keys keeps an annotation reachable.
-          const nested = keyword === "properties" && path !== undefined ? [...path, property] : undefined;
-          if (!visit(subschema, nested)) return false;
-        }
-      } else if (SCHEMA_KEYWORDS.has(keyword) && !visit(child, undefined)) {
-        return false;
-      }
-    }
-    return true;
-  };
-  return visit(inputSchema, []) ? annotations : undefined;
+/**
+ * The header to send upstream for one annotated argument, checked against the header the client sent.
+ *
+ * @param annotation - The annotation.
+ * @param args - The arguments of the call.
+ * @param sent - The `Mcp-Param-*` headers the client sent, by lower-case name.
+ * @returns The header text, none for an absent argument, or the `-32020` mismatch.
+ */
+function headerOf(
+  annotation: IParamHeaderAnnotation,
+  args: Readonly<Record<string, unknown>>,
+  sent: Readonly<Record<string, string | null>>,
+): { readonly text?: string } | { readonly error: IMcpError } {
+  const key = annotation.name.toLowerCase();
+  const value = valueAt(args, annotation.path);
+  const header = Object.hasOwn(sent, key) ? sent[key] : undefined;
+  if (value === undefined || value === null) {
+    return header === undefined ? {} : { error: mismatch(annotation.name, "its argument is absent") };
+  }
+  const text = textOf(value, annotation.type);
+  if (header === undefined || header === null || !matches(header, value, text)) {
+    return { error: mismatch(annotation.name, "it must repeat its argument of the body") };
+  }
+  return { text: text ?? header };
 }
 
 /** The argument at a chain of property names; `undefined` when a step is missing. */
@@ -151,11 +95,6 @@ function textOf(value: unknown, type: IParamHeaderAnnotation["type"]): string | 
   if (type === "boolean" && typeof value === "boolean") return String(value);
   if (type === "integer" && typeof value === "number" && Number.isSafeInteger(value)) return String(value);
   return undefined;
-}
-
-/** Whether an annotated argument's declared type is one a header may mirror. */
-function isParamHeaderType(type: unknown): type is IParamHeaderAnnotation["type"] {
-  return PARAM_HEADER_TYPES.some((headerType) => headerType === type);
 }
 
 /** Whether a header repeats its argument: integers compare as numbers (`42.0` is `42`). */
