@@ -1,4 +1,4 @@
-import type { DenialsOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IDenialsOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useDenialsOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
@@ -62,7 +62,7 @@ function DeniedCardAnswer({
   period,
   named,
 }: {
-  readonly data: DenialsOverview;
+  readonly data: IDenialsOverview;
   readonly period: OverviewPeriod;
   readonly named: boolean;
 }) {
@@ -87,7 +87,7 @@ function DeniedCardAnswer({
 }
 
 /** The denied calls per reason, server and tool, each table only when it has rows. */
-function DeniedCardTables({ data, named }: { readonly data: DenialsOverview; readonly named: boolean }) {
+function DeniedCardTables({ data, named }: { readonly data: IDenialsOverview; readonly named: boolean }) {
   const i18n = useI18n();
   return (
     <>
@@ -119,14 +119,14 @@ function DeniedCardTables({ data, named }: { readonly data: DenialsOverview; rea
   );
 }
 
-function reasonColumns(i18n: ConsoleI18n): IDataTableColumn<DenialsOverview["byReason"][number]>[] {
+function reasonColumns(i18n: ConsoleI18n): IDataTableColumn<IDenialsOverview["byReason"][number]>[] {
   return [
     {
       id: "reason",
       header: i18n.t(`${DENIED}.columnReason`),
       cell: (row) => i18n.t(`pages.audit.rule.${row.reason}.title`),
     },
-    ...countColumns<DenialsOverview["byReason"][number]>(i18n),
+    ...countColumns<IDenialsOverview["byReason"][number]>(i18n),
   ];
 }
 
@@ -134,7 +134,7 @@ function serverColumns(
   i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): IDataTableColumn<DenialsOverview["byServer"][number]>[] {
+): IDataTableColumn<IDenialsOverview["byServer"][number]>[] {
   return [
     {
       id: "server",
@@ -145,7 +145,7 @@ function serverColumns(
         </AuditLink>
       ),
     },
-    ...countColumns<DenialsOverview["byServer"][number]>(i18n),
+    ...countColumns<IDenialsOverview["byServer"][number]>(i18n),
   ];
 }
 
@@ -153,7 +153,7 @@ function toolColumns(
   i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): IDataTableColumn<DenialsOverview["byTool"][number]>[] {
+): IDataTableColumn<IDenialsOverview["byTool"][number]>[] {
   return [
     {
       id: "tool",
@@ -169,6 +169,6 @@ function toolColumns(
       header: i18n.t(`${OVERVIEW}.columnServer`),
       cell: (row) => <NameOrId name={named ? row.serverName : null} id={row.serverId} />,
     },
-    ...countColumns<DenialsOverview["byTool"][number]>(i18n),
+    ...countColumns<IDenialsOverview["byTool"][number]>(i18n),
   ];
 }

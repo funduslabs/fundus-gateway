@@ -1,4 +1,4 @@
-import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import {
   Accordion,
   AccordionContent,
@@ -53,7 +53,13 @@ export function ServerToolsTab({ server }: IServerToolsTabProps) {
 }
 
 /** The tools, each opening to its definition. */
-function ServerToolsTabList({ server, tools }: { readonly server: Server; readonly tools: readonly Tool[] }) {
+function ServerToolsTabList({
+  server,
+  tools,
+}: {
+  readonly server: IServer;
+  readonly tools: readonly ITool[];
+}) {
   const i18n = useI18n();
   return (
     <Accordion type="multiple">

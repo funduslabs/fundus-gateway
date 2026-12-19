@@ -1,4 +1,4 @@
-import type { ClientSetup } from "@fundusstack/mcp-gateway-sdk";
+import type { IClientSetup } from "@fundusstack/mcp-gateway-sdk";
 import { useClientSetup } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
@@ -76,7 +76,7 @@ function SetupLoadFailed({ retry }: { readonly retry: () => void }) {
 }
 
 /** One tab per client. */
-function ClientSetupTabs({ setup }: { readonly setup: ClientSetup }) {
+function ClientSetupTabs({ setup }: { readonly setup: IClientSetup }) {
   const i18n = useI18n();
   return (
     <>
@@ -104,7 +104,7 @@ function ClientInstructions({
   configuration,
 }: {
   readonly client: CatalogClient;
-  readonly configuration: ClientSetup["clients"][CatalogClient];
+  readonly configuration: IClientSetup["clients"][CatalogClient];
 }) {
   const i18n = useI18n();
   const config = JSON.stringify(configuration.config, null, 2);

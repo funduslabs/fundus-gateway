@@ -1,4 +1,4 @@
-import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 
 /**
@@ -6,6 +6,6 @@ import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
  * @param state The fake gateway's state.
  * @returns The kill switches in effect.
  */
-export function fakeKillSwitchesInEffect(state: IFakeGatewayState): KillSwitch[] {
+export function fakeKillSwitchesInEffect(state: IFakeGatewayState): IKillSwitch[] {
   return [...state.killSwitches.values()].filter((killSwitch) => killSwitch.status !== "released");
 }

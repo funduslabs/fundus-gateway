@@ -1,4 +1,4 @@
-import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,7 +29,7 @@ export function useChangeServerStatus({ reason, onChanged }: IUseChangeServerSta
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (target: VersionedServer) =>
+    mutationFn: async (target: IVersionedServer) =>
       valueOrThrow(
         await client.servers.update(
           target.id,

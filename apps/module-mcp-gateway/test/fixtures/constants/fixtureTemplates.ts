@@ -1,7 +1,7 @@
-import type { Template } from "@fundusstack/mcp-gateway-sdk";
+import type { ITemplate } from "@fundusstack/mcp-gateway-sdk";
 
 /** Two catalog templates: Atlassian's Rovo server with OAuth per person, and a service desk with a site variable. */
-export const fixtureTemplates: Template[] = [
+export const fixtureTemplates: ITemplate[] = [
   {
     id: "atlassian-rovo",
     version: 1,

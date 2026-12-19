@@ -1,4 +1,4 @@
-import type { Template } from "@fundusstack/mcp-gateway-sdk";
+import type { ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
  */
 export function isRefusalAtField(
   refusal: RegistrationRefusal | undefined,
-  template: Template | undefined,
+  template: ITemplate | undefined,
 ): boolean {
   return (
     refusal?.field === "prefix" ||

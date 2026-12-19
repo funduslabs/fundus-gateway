@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import type { NextStepLink } from "../interfaces/NextStepLink.ts";
 
@@ -11,7 +11,7 @@ const serverPage = [PERMISSIONS.manageServers, PERMISSIONS.approveServers];
  * @param record The record whose next step is linked.
  * @returns The links, each with the permissions that open its page.
  */
-export function nextStepLinks(record: AuditRecord): NextStepLink[] {
+export function nextStepLinks(record: IAuditRecord): NextStepLink[] {
   const rule = record.explanation.rule;
   const server = record.serverId;
   const links: NextStepLink[] = [];

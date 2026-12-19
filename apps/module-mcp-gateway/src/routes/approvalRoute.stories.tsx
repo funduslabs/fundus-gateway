@@ -1,4 +1,4 @@
-import type { Approval as ApprovalRequest } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval as ApprovalRequest } from "@fundusstack/mcp-gateway-sdk";
 import type { Meta } from "@storybook/react-vite";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
 import { approver, at, routeMeta } from "../../test/fixtures/routeStories.tsx";

@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { StoppedOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IStoppedOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
@@ -18,9 +18,9 @@ import { QuestionCard } from "./QuestionCard.tsx";
 /** Texts of `pages.overview.stopped`. */
 const STOPPED = `${OVERVIEW}.stopped`;
 
-type KillSwitches = StoppedOverview["killSwitches"];
+type KillSwitches = IStoppedOverview["killSwitches"];
 
-type BlockedServers = StoppedOverview["blockedServers"];
+type BlockedServers = IStoppedOverview["blockedServers"];
 
 type LatestKillSwitch = NonNullable<KillSwitches>["latest"][number];
 

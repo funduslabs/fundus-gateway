@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { KillSwitch, Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch, IServer } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -146,7 +146,7 @@ function ServersSection() {
 }
 
 /** A server's name linking to who has access to it, and its prefix. */
-function ServerName({ server }: { readonly server: Server }) {
+function ServerName({ server }: { readonly server: IServer }) {
   const path = useConsolePath();
   return (
     <>
@@ -161,8 +161,8 @@ function ServerName({ server }: { readonly server: Server }) {
 /** The columns of the servers: name, status with the server's kill switch, mode. */
 function serverColumns(
   i18n: ConsoleI18n,
-  killSwitches: readonly KillSwitch[] | undefined,
-): IDataTableColumn<Server>[] {
+  killSwitches: readonly IKillSwitch[] | undefined,
+): IDataTableColumn<IServer>[] {
   return [
     { id: "name", header: i18n.t(`${ACCESS}.columnServer`), cell: (row) => <ServerName server={row} /> },
     {

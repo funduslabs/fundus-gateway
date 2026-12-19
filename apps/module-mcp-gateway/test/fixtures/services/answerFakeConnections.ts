@@ -1,4 +1,4 @@
-import type { Connection } from "@fundusstack/mcp-gateway-sdk";
+import type { IConnection } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDocument } from "./fakeDocument.ts";
 import { fakeEtagOf } from "./fakeEtagOf.ts";
@@ -6,7 +6,7 @@ import { fakeFailure } from "./fakeFailure.ts";
 import { fakeResource } from "./fakeResource.ts";
 
 /** The resource object of a connection: its server is a relationship. */
-function connectionResource({ serverId, ...connection }: Connection): unknown {
+function connectionResource({ serverId, ...connection }: IConnection): unknown {
   return {
     ...(fakeResource("connections", connection) as object),
     relationships: { server: { data: { type: "servers", id: serverId } } },

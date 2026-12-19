@@ -1,4 +1,4 @@
-import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { Spinner } from "@fundusstack/ui";
 import { useState } from "react";
@@ -47,7 +47,7 @@ function EditVirtualServer({ virtualServerId }: { readonly virtualServerId: stri
  * started from, so another person's change in the meantime is a `412`
  * instead of being overwritten; refetches do not reset what was typed.
  */
-function ChangeVirtualServer(props: { readonly virtualServer: VersionedVirtualServer }) {
+function ChangeVirtualServer(props: { readonly virtualServer: IVersionedVirtualServer }) {
   const [virtualServer] = useState(props.virtualServer);
   const path = useConsolePath();
   const detailPath = path(consoleAreas.virtualServers, virtualServer.id);

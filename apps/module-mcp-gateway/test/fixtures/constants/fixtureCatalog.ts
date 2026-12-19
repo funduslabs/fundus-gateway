@@ -1,4 +1,4 @@
-import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "../interfaces/FixtureTool.ts";
 import type { GatewayFixtures } from "../interfaces/GatewayFixtures.ts";
 import { fixtureId } from "../services/fixtureId.ts";
@@ -10,10 +10,10 @@ function catalogTool(
   serverName: string,
   description: { readonly en: string; readonly de: string },
   options: {
-    readonly reason?: CatalogVirtualServer["tools"][number]["reason"];
-    readonly connection?: CatalogVirtualServer["tools"][number]["connection"];
+    readonly reason?: ICatalogVirtualServer["tools"][number]["reason"];
+    readonly connection?: ICatalogVirtualServer["tools"][number]["connection"];
   } = {},
-): CatalogVirtualServer["tools"][number] {
+): ICatalogVirtualServer["tools"][number] {
   const reason = options.reason ?? null;
   return {
     toolId: of.id,

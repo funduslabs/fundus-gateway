@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { fakeResource } from "./fakeResource.ts";
 
 /**
@@ -6,7 +6,7 @@ import { fakeResource } from "./fakeResource.ts";
  * @param approval The approval.
  * @returns The resource object.
  */
-export function fakeApprovalResource({ subject, ...approval }: Approval): unknown {
+export function fakeApprovalResource({ subject, ...approval }: IApproval): unknown {
   return {
     ...(fakeResource("approvals", approval) as object),
     relationships: { subject: { data: subject } },

@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { useLanguage, usePlatform, usePlugin } from "@fundusstack/module-sdk";
 import { Spinner, Tabs, TabsContent, TabsList, TabsTrigger } from "@fundusstack/ui";
@@ -92,7 +92,7 @@ function ServerDetailTabContents({
   server,
   visible,
 }: {
-  readonly server: Server;
+  readonly server: IServer;
   readonly visible: readonly ServerTab[];
 }) {
   const plugins = usePlugin(serverTabs);

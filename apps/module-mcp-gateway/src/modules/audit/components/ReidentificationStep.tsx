@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -44,7 +44,7 @@ export function ReidentificationStep({ request, onRevealed }: IReidentificationS
 }
 
 /** How a request ended: rejected, revealed or closed. */
-function Ended({ request }: { readonly request: Reidentification }) {
+function Ended({ request }: { readonly request: IReidentification }) {
   const i18n = useI18n();
   if (request.status === "rejected")
     return (

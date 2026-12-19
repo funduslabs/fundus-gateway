@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { fixtureId } from "../services/fixtureId.ts";
 import { minutesAgo } from "../services/minutesAgo.ts";
 import { pseudonyms } from "./pseudonyms.ts";
@@ -10,9 +10,9 @@ function reidentification(
   pseudonym: string,
   requester: string,
   auditRecordIds: readonly string[],
-  status: Reidentification["status"],
-  decision: Reidentification["decision"],
-): Reidentification {
+  status: IReidentification["status"],
+  decision: IReidentification["decision"],
+): IReidentification {
   const created = minutesAgo(60 * number);
   return {
     id: fixtureId("rid", number),
@@ -40,7 +40,7 @@ function reidentification(
  * (they may reveal it), one about the third was rejected, and one about
  * the third was approved but not revealed in time.
  */
-export const fixtureReidentifications: Reidentification[] = [
+export const fixtureReidentifications: IReidentification[] = [
   reidentification(
     1,
     pseudonyms[0],

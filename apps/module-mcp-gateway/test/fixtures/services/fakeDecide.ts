@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { testPrincipal as me } from "../constants/testPrincipal.ts";
 import { definitionOf } from "./definitionOf.ts";
@@ -9,7 +9,7 @@ import { fakeNow as now } from "./fakeNow.ts";
 import { fakeSetServer } from "./fakeSetServer.ts";
 
 /** Decides what the approval is about: a server with its tools, or a tool. */
-function decideSubject(state: IFakeGatewayState, approval: Approval, outcome: "approved" | "rejected") {
+function decideSubject(state: IFakeGatewayState, approval: IApproval, outcome: "approved" | "rejected") {
   const { servers, tools, pinned } = state;
   if (approval.subjectType === "servers") {
     const server = servers.get(approval.subject.id);
@@ -48,14 +48,14 @@ function decideSubject(state: IFakeGatewayState, approval: Approval, outcome: "a
  */
 export function fakeDecide(
   state: IFakeGatewayState,
-  approval: Approval,
+  approval: IApproval,
   outcome: "approved" | "rejected",
   reason: string | undefined,
 ): Response {
   if (approval.status !== "pending") return fakeFailure(409, "approval_closed");
   if (outcome === "rejected" && (reason ?? "").trim() === "")
     return fakeFailure(400, "invalid_request", "/meta/reason");
-  const decided: Approval = {
+  const decided: IApproval = {
     ...approval,
     status: outcome,
     decisions: [

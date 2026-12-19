@@ -1,4 +1,4 @@
-import type { UsageOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IUsageOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useUsageOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
@@ -63,7 +63,7 @@ function UsageCardAnswer({
   period,
   names,
 }: {
-  readonly data: UsageOverview;
+  readonly data: IUsageOverview;
   readonly period: OverviewPeriod;
   readonly names: ReturnType<typeof overviewNamesOf>;
 }) {
@@ -95,7 +95,7 @@ function UsageCardAnswer({
 }
 
 /** The calls of the period counted in a sentence. */
-function summaryOf(i18n: ConsoleI18n, data: UsageOverview, period: OverviewPeriod): string {
+function summaryOf(i18n: ConsoleI18n, data: IUsageOverview, period: OverviewPeriod): string {
   return i18n.t(`${USAGE}.summary`, {
     calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
     people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
@@ -109,7 +109,7 @@ function virtualServerColumns(
   i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): IDataTableColumn<UsageOverview["byVirtualServer"][number]>[] {
+): IDataTableColumn<IUsageOverview["byVirtualServer"][number]>[] {
   return [
     {
       id: "virtualServer",
@@ -120,7 +120,7 @@ function virtualServerColumns(
         </AuditLink>
       ),
     },
-    ...usageColumns<UsageOverview["byVirtualServer"][number]>(i18n),
+    ...usageColumns<IUsageOverview["byVirtualServer"][number]>(i18n),
   ];
 }
 
@@ -128,7 +128,7 @@ function serverColumns(
   i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): IDataTableColumn<UsageOverview["byServer"][number]>[] {
+): IDataTableColumn<IUsageOverview["byServer"][number]>[] {
   return [
     {
       id: "server",
@@ -139,6 +139,6 @@ function serverColumns(
         </AuditLink>
       ),
     },
-    ...usageColumns<UsageOverview["byServer"][number]>(i18n),
+    ...usageColumns<IUsageOverview["byServer"][number]>(i18n),
   ];
 }

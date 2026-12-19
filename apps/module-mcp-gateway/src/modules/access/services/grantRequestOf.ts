@@ -1,4 +1,4 @@
-import type { Permission, PermissionGrant } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission, IPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
 import type { Subject } from "../../../interfaces/Subject.ts";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
 
@@ -17,8 +17,8 @@ export function grantRequestOf(
   subject: Subject,
   includeSubteams: boolean,
   on: string,
-  access: Permission["access"],
-): PermissionGrant {
+  access: IPermission["access"],
+): IPermissionGrant {
   const recipient =
     subject.type === "team"
       ? { type: "team" as const, id: subject.id, includeSubteams }

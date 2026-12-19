@@ -1,10 +1,10 @@
-import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { fixtureId } from "../services/fixtureId.ts";
 import { fixtureServers } from "./fixtureServers.ts";
 import { fixtureTools as tools } from "./fixtureTools.ts";
 
 /** The kill switches: Jira's `create_issue` is stopped, and a person's stop was lifted. */
-export const fixtureKillSwitches: KillSwitch[] = [
+export const fixtureKillSwitches: IKillSwitch[] = [
   {
     id: fixtureId("ksw", 1),
     scope: "tool",

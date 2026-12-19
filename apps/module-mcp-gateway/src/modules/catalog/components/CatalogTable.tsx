@@ -1,4 +1,4 @@
-import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Button, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -36,7 +36,7 @@ export function CatalogTable({ rows, isLoading }: ICatalogTableProps) {
 function listColumns(
   i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
-): IDataTableColumn<CatalogVirtualServer>[] {
+): IDataTableColumn<ICatalogVirtualServer>[] {
   return [
     {
       id: "name",
@@ -74,7 +74,7 @@ function listColumns(
 }
 
 /** The tools of a virtual server, with how many the person cannot use. */
-function Tools({ virtualServer }: { readonly virtualServer: CatalogVirtualServer }) {
+function Tools({ virtualServer }: { readonly virtualServer: ICatalogVirtualServer }) {
   const i18n = useI18n();
   const usable = virtualServer.tools.filter((tool) => tool.usable).length;
   return (
@@ -95,7 +95,7 @@ function Tools({ virtualServer }: { readonly virtualServer: CatalogVirtualServer
 }
 
 /** Whether the person's accounts are connected, or which are missing. */
-function Account({ virtualServer }: { readonly virtualServer: CatalogVirtualServer }) {
+function Account({ virtualServer }: { readonly virtualServer: ICatalogVirtualServer }) {
   const i18n = useI18n();
   const servers = serversToConnectOf(virtualServer);
   return servers.length === 0 ? (

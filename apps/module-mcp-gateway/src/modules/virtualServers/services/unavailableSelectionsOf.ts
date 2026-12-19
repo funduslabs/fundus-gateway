@@ -1,4 +1,4 @@
-import type { Server, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 import type { PickedTool } from "../interfaces/PickedTool.ts";
 import type { UnavailableSelection } from "../interfaces/UnavailableSelection.ts";
@@ -7,13 +7,13 @@ import { unavailabilityOf } from "./unavailabilityOf.ts";
 /** Everything `unavailableSelectionsOf` looks at. */
 interface IUnavailableSelectionsArgs {
   /** The virtual server the form changes, if any. */
-  readonly initial: VirtualServer | undefined;
+  readonly initial: IVirtualServer | undefined;
   /** The selectable tools by id. */
   readonly selectableTools: ReadonlyMap<string, PickedTool>;
   /** Tools picked in the form that are no longer selectable. */
   readonly gone: readonly PickedTool[];
   /** The tenant's servers. */
-  readonly servers: readonly Server[];
+  readonly servers: readonly IServer[];
   /** The console's texts. */
   readonly i18n: ConsoleI18n;
 }

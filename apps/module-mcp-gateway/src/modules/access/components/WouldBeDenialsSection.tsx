@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { WouldBeDenials, WouldBeDenialsSummary as Summary } from "@fundusstack/mcp-gateway-sdk";
+import type { IWouldBeDenials, IWouldBeDenialsSummary as Summary } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Code, DataTable, type IDataTableColumn, Link, PageSection, Text } from "@fundusstack/ui";
@@ -95,7 +95,7 @@ function DeniedTool({
   serverName,
   linkServer,
 }: {
-  readonly row: WouldBeDenials;
+  readonly row: IWouldBeDenials;
   readonly serverName: string;
   readonly linkServer: boolean;
 }) {
@@ -115,7 +115,7 @@ function DeniedTool({
 }
 
 /** The link to a row's audit records in the counted range. */
-function DenialRecords({ row, range }: { readonly row: WouldBeDenials; readonly range: Range }) {
+function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly range: Range }) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
@@ -141,7 +141,7 @@ function denialColumns(
   serverName: (id: string) => string,
   range: Range,
   linkServers: boolean,
-): IDataTableColumn<WouldBeDenials>[] {
+): IDataTableColumn<IWouldBeDenials>[] {
   return [
     {
       id: "tool",

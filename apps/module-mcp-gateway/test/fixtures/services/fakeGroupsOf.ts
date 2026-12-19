@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 
 /**
  * The records per value of `key`, most calls first, the ten with the most kept.
@@ -7,10 +7,10 @@ import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
  * @returns The ten groups kept, and whether there were more.
  */
 export function fakeGroupsOf<TKey extends string>(
-  records: readonly AuditRecord[],
-  keyOf: (record: AuditRecord) => TKey | null,
+  records: readonly IAuditRecord[],
+  keyOf: (record: IAuditRecord) => TKey | null,
 ) {
-  const groups = new Map<TKey, AuditRecord[]>();
+  const groups = new Map<TKey, IAuditRecord[]>();
   for (const record of records) {
     const key = keyOf(record);
     if (key !== null) groups.set(key, [...(groups.get(key) ?? []), record]);

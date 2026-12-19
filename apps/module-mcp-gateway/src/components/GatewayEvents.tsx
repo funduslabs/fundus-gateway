@@ -1,5 +1,5 @@
 import { eventTypes } from "@fundusstack/mcp-gateway-contracts";
-import { mcpGatewayQueryKey, type McpGatewayQueryScope } from "@fundusstack/mcp-gateway-sdk/react";
+import { mcpGatewayQueryKey, type IMcpGatewayQueryScope } from "@fundusstack/mcp-gateway-sdk/react";
 import { type IServerEvent, serverEvent, useEvent } from "@fundusstack/module-sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
@@ -17,7 +17,7 @@ import { eventRefetchDelayMs } from "../constants/eventRefetchDelayMs.ts";
  * @param props The tenant and principal whose answers are refetched.
  * @returns One listener per event type, rendering nothing.
  */
-export function GatewayEvents({ scope }: { readonly scope: McpGatewayQueryScope }) {
+export function GatewayEvents({ scope }: { readonly scope: IMcpGatewayQueryScope }) {
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const queryKey = mcpGatewayQueryKey(scope);

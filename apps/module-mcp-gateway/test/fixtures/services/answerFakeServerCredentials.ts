@@ -1,4 +1,4 @@
-import type { Server, ServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeAttributesOf } from "./fakeAttributesOf.ts";
 import { fakeBump } from "./fakeBump.ts";
@@ -12,9 +12,9 @@ import { fakeResource } from "./fakeResource.ts";
 
 /** The changed credentials a write document asks for, or the error answer when they cannot be configured. */
 function changedCredentialsOf(
-  current: ServerCredentials,
+  current: IServerCredentials,
   attributes: Record<string, unknown>,
-): ServerCredentials | Response {
+): IServerCredentials | Response {
   // A stored secret is only written: the fake keeps whether one is stored, never its value.
   const stored = current.mode === "stored_secret";
   if (stored !== "secret" in attributes) return fakeFailure(409, "credentials_not_configurable");
@@ -28,7 +28,7 @@ function changedCredentialsOf(
     ...current,
     reference,
     secretStored: stored && configured,
-    injection: configured ? (attributes["injection"] as ServerCredentials["injection"]) : null,
+    injection: configured ? (attributes["injection"] as IServerCredentials["injection"]) : null,
     headerName: configured ? ((attributes["headerName"] as string | undefined) ?? null) : null,
     updatedAt: now(),
   };
@@ -46,12 +46,12 @@ function changedCredentialsOf(
 export async function answerFakeServerCredentials(
   state: IFakeGatewayState,
   request: Request,
-  server: Server,
+  server: IServer,
 ): Promise<Response> {
   const id = server.id;
   const current = fakeCredentialsOf(state, server);
   const credentialsKey = `credentials:${id}`;
-  const answerCredentials = (item: ServerCredentials) =>
+  const answerCredentials = (item: IServerCredentials) =>
     fakeDocument({ data: fakeResource("server-credentials", item) }, 200, {
       etag: fakeEtagOf(state, credentialsKey),
     });
@@ -65,7 +65,7 @@ export async function answerFakeServerCredentials(
   // Configured: a reference is set, or a secret is stored.
   const configured = changed.reference !== null || changed.secretStored;
   if (configured && server.status === "discovery_pending") {
-    const discovered: Server = {
+    const discovered: IServer = {
       ...server,
       status: "pending_approval",
       discoveryNextStep: null,

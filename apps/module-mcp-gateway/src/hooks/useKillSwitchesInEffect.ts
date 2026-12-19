@@ -1,4 +1,4 @@
-import { collect, type KillSwitch, type KillSwitchFilter } from "@fundusstack/mcp-gateway-sdk";
+import { collect, type IKillSwitch, type IKillSwitchFilter } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
@@ -14,8 +14,8 @@ import { stopPermission } from "../constants/stopPermission.ts";
  * @returns The query of the kill switches in effect.
  */
 export function useKillSwitchesInEffect(
-  filter: Omit<KillSwitchFilter, "status"> = {},
-): UseQueryResult<readonly KillSwitch[]> {
+  filter: Omit<IKillSwitchFilter, "status"> = {},
+): UseQueryResult<readonly IKillSwitch[]> {
   const { client, ...scope } = useMcpGatewayClient();
   const { permissions: granted } = usePlatform();
   const mayRead = granted.has(stopPermission);
@@ -34,5 +34,5 @@ export function useKillSwitchesInEffect(
     enabled: mayRead,
   });
   // A disabled query still holds what it read before: a session that lost the permission sees none of it.
-  return mayRead ? query : ({ ...query, data: undefined } as UseQueryResult<readonly KillSwitch[]>);
+  return mayRead ? query : ({ ...query, data: undefined } as UseQueryResult<readonly IKillSwitch[]>);
 }

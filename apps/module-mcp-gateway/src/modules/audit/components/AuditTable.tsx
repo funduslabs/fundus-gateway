@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Code, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -39,7 +39,11 @@ export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps)
  * Identifiers break anywhere, so long tool names and pseudonyms do not push
  * the decision out of view.
  */
-function columns(i18n: ConsoleI18n, search: AuditSearch, names: AuditNames): IDataTableColumn<AuditRecord>[] {
+function columns(
+  i18n: ConsoleI18n,
+  search: AuditSearch,
+  names: AuditNames,
+): IDataTableColumn<IAuditRecord>[] {
   return [
     {
       id: "startedAt",
@@ -60,12 +64,7 @@ function columns(i18n: ConsoleI18n, search: AuditSearch, names: AuditNames): IDa
         </>
       ),
     },
-    {
-      id: "virtualServer",
-      header: i18n.t(`${AUDIT}.columnVirtualServer`),
-      cell: (row) =>
-        names.virtualServer(row.virtualServerId) ?? <Code className="break-all">{row.virtualServerId}</Code>,
-    },
+    virtualServerColumn(i18n, names),
     { id: "decision", header: i18n.t(`${AUDIT}.columnDecision`), cell: (row) => <Decision record={row} /> },
     {
       id: "outcome",
@@ -80,8 +79,18 @@ function columns(i18n: ConsoleI18n, search: AuditSearch, names: AuditNames): IDa
   ];
 }
 
+/** The virtual server of the call by its name, or by its id when the session cannot read the name. */
+function virtualServerColumn(i18n: ConsoleI18n, names: AuditNames): IDataTableColumn<IAuditRecord> {
+  return {
+    id: "virtualServer",
+    header: i18n.t(`${AUDIT}.columnVirtualServer`),
+    cell: (row) =>
+      names.virtualServer(row.virtualServerId) ?? <Code className="break-all">{row.virtualServerId}</Code>,
+  };
+}
+
 /** The client of the call by its label, never by its id or name. */
-function clientColumn(i18n: ConsoleI18n): IDataTableColumn<AuditRecord> {
+function clientColumn(i18n: ConsoleI18n): IDataTableColumn<IAuditRecord> {
   return {
     id: "client",
     header: i18n.t(`${AUDIT}.columnClient`),
@@ -90,7 +99,7 @@ function clientColumn(i18n: ConsoleI18n): IDataTableColumn<AuditRecord> {
 }
 
 /** When the call started, as the link that opens its explanation. */
-function TimeLink({ record, search }: { readonly record: AuditRecord; readonly search: AuditSearch }) {
+function TimeLink({ record, search }: { readonly record: IAuditRecord; readonly search: AuditSearch }) {
   const i18n = useI18n();
   const path = useConsolePath();
   const time = i18n.formatDate(record.startedAt, { dateStyle: "medium", timeStyle: "medium" });
@@ -109,7 +118,7 @@ function TimeLink({ record, search }: { readonly record: AuditRecord; readonly s
 }
 
 /** The decision of a call and the rule that made it. */
-function Decision({ record }: { readonly record: AuditRecord }) {
+function Decision({ record }: { readonly record: IAuditRecord }) {
   const i18n = useI18n();
   return (
     <>

@@ -1,4 +1,4 @@
-import type { RevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IRevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { Alert, Code, DescriptionList, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationRevealedIdentityProps } from "../interfaces/IReidentificationRevealedIdentityProps.ts";
@@ -7,7 +7,7 @@ import type { IReidentificationRevealedIdentityProps } from "../interfaces/IReid
 const DETAIL = "pages.reidentifications.detail";
 
 /** A client of the revealed identity, per cited call. */
-type RevealedClient = RevealedReidentification["identity"]["clients"][number];
+type RevealedClient = IRevealedReidentification["identity"]["clients"][number];
 
 /**
  * The identity behind the pseudonym, for the cited calls only, marked as a

@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Code, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -19,7 +19,7 @@ export function virtualServerListColumns(
   i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   serverName: (id: string) => string | undefined,
-): IDataTableColumn<VirtualServer>[] {
+): IDataTableColumn<IVirtualServer>[] {
   return [
     {
       id: "name",
@@ -44,7 +44,7 @@ export function virtualServerListColumns(
 }
 
 /** How many tools, and how many of them are unavailable. */
-function toolsColumn(i18n: ConsoleI18n): IDataTableColumn<VirtualServer> {
+function toolsColumn(i18n: ConsoleI18n): IDataTableColumn<IVirtualServer> {
   return {
     id: "tools",
     header: i18n.t(`${LIST}.columnTools`),
@@ -69,7 +69,7 @@ function toolsColumn(i18n: ConsoleI18n): IDataTableColumn<VirtualServer> {
 function serversColumn(
   i18n: ConsoleI18n,
   serverName: (id: string) => string | undefined,
-): IDataTableColumn<VirtualServer> {
+): IDataTableColumn<IVirtualServer> {
   return {
     id: "servers",
     header: i18n.t(`${LIST}.columnServers`),

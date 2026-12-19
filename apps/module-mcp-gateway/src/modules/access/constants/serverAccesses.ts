@@ -1,4 +1,4 @@
-import type { Permission } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 
 /** What a grant on a whole server can give. */
 export const serverAccesses = [
@@ -6,4 +6,4 @@ export const serverAccesses = [
   "prompts",
   "resources",
   "sampling",
-] as const satisfies readonly Permission["access"][];
+] as const satisfies readonly IPermission["access"][];

@@ -1,4 +1,4 @@
-import type { Approval, Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval, IServer } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "../interfaces/FixtureTool.ts";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { testPrincipal as me } from "../constants/testPrincipal.ts";
@@ -8,7 +8,7 @@ import { fakeNextId } from "./fakeNextId.ts";
 import { fakeNow as now } from "./fakeNow.ts";
 
 /** The tool `search` a registered server lists, awaiting approval. */
-function searchToolOf(state: IFakeGatewayState, server: Server): FixtureTool {
+function searchToolOf(state: IFakeGatewayState, server: IServer): FixtureTool {
   return {
     id: fakeNextId(state, "tol"),
     serverId: server.id,
@@ -33,11 +33,11 @@ function searchToolOf(state: IFakeGatewayState, server: Server): FixtureTool {
  * @param state The fake gateway's state.
  * @param server The server whose tools were discovered.
  */
-export function fakeDiscover(state: IFakeGatewayState, server: Server): void {
+export function fakeDiscover(state: IFakeGatewayState, server: IServer): void {
   const tool = searchToolOf(state, server);
   const id = tool.id;
   state.tools.set(id, tool);
-  const approval: Approval = {
+  const approval: IApproval = {
     id: fakeNextId(state, "apv"),
     subject: { type: "servers", id: server.id },
     subjectType: "servers",

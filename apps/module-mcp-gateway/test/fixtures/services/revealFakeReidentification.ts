@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDocument } from "./fakeDocument.ts";
 import { fakeFailure } from "./fakeFailure.ts";
@@ -12,7 +12,7 @@ import { fakeReidentificationResource } from "./fakeReidentificationResource.ts"
  * @param item The re-identification to reveal.
  * @returns The answer.
  */
-export function revealFakeReidentification(state: IFakeGatewayState, item: Reidentification): Response {
+export function revealFakeReidentification(state: IFakeGatewayState, item: IReidentification): Response {
   if (item.requester.id !== state.caller) return fakeFailure(403, "not_requester");
   if (item.status === "revealed") return fakeFailure(409, "already_revealed");
   if (item.status !== "approved") return fakeFailure(409, "reidentification_not_approved");
@@ -30,7 +30,7 @@ export function revealFakeReidentification(state: IFakeGatewayState, item: Reide
     });
     return fakeFailure(409, "subject_erased");
   }
-  const revealed: Reidentification = { ...item, status: "revealed", revealedAt: fakeNow(), expiresAt: null };
+  const revealed: IReidentification = { ...item, status: "revealed", revealedAt: fakeNow(), expiresAt: null };
   state.reidentifications.set(item.id, revealed);
   return fakeDocument({
     data: fakeReidentificationResource(revealed),

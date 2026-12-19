@@ -1,4 +1,4 @@
-import type { KillSwitch, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { Code, DataTable, type IDataTableColumn, PageSection, StatusIndicator, Text } from "@fundusstack/ui";
 import { StopButton } from "../../../components/StopButton.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -11,8 +11,8 @@ const SERVER = "pages.access.server";
 
 /** A tool of the server with the kill switch that stops it, if any. */
 interface ToolRow {
-  readonly tool: Tool;
-  readonly stop: KillSwitch | undefined;
+  readonly tool: ITool;
+  readonly stop: IKillSwitch | undefined;
 }
 
 /**

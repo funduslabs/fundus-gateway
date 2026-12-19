@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "../interfaces/FixtureTool.ts";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { definitionOf } from "./definitionOf.ts";
@@ -38,7 +38,7 @@ function snapshotOf(
   tool: FixtureTool,
   changed: FixtureTool,
   pin: { definition: Record<string, unknown>; definitionHash: string } | null,
-): Approval["snapshot"] {
+): IApproval["snapshot"] {
   return {
     serverId,
     tool: { id: tool.id, name: tool.name, exposedName: tool.exposedName },
@@ -74,7 +74,7 @@ export function fakeChangeDefinition(
   // A newer definition withdraws the request of the one before.
   withdrawOpenRequests(state, tool.id);
   const pin = state.pinned.get(tool.id) ?? null;
-  const approval: Approval = {
+  const approval: IApproval = {
     id: fakeNextId(state, "apv"),
     subject: { type: "tools", id: tool.id },
     subjectType: "tools",

@@ -1,15 +1,15 @@
-import type { ServerRegistration, Template } from "@fundusstack/mcp-gateway-sdk";
+import type { IServerRegistration, ITemplate } from "@fundusstack/mcp-gateway-sdk";
 
 /** What the registration form registers from, the state of its request, and what it does. */
 export interface IRegistrationFormProps {
   /** The template to register from; without it the server is given directly. */
-  readonly template: Template | undefined;
+  readonly template: ITemplate | undefined;
   /** Whether the registration is being sent. */
   readonly pending: boolean;
   /** The error of the last registration, if it was refused. */
   readonly error: unknown;
   /** Sends the registration. */
-  readonly onSubmit: (registration: ServerRegistration) => void;
+  readonly onSubmit: (registration: IServerRegistration) => void;
   /** The path the cancel button leads to. */
   readonly cancelPath: string;
 }

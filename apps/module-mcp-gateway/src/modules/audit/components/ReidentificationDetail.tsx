@@ -1,4 +1,4 @@
-import type { RevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IRevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { useReidentification } from "@fundusstack/mcp-gateway-sdk/react";
 import { Alert, Button, EmptyState, NavigationIcon, Spinner } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
@@ -25,7 +25,7 @@ const DETAIL = "pages.reidentifications.detail";
 export function ReidentificationDetail({ reidentificationId }: IReidentificationDetailProps) {
   const i18n = useI18n();
   const request = useReidentification(reidentificationId);
-  const [revealed, setRevealed] = useState<RevealedReidentification | undefined>(undefined);
+  const [revealed, setRevealed] = useState<IRevealedReidentification | undefined>(undefined);
   if (request.data === undefined) {
     if (request.isError) return <LoadProblem error={request.error} />;
     return <Spinner label={i18n.t(`${DETAIL}.loading`)} />;

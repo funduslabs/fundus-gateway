@@ -1,11 +1,11 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "../interfaces/FixtureTool.ts";
 import { fixtureId } from "../services/fixtureId.ts";
 import { fixtureCreatedAt as createdAt } from "./fixtureCreatedAt.ts";
 import { fixtureTools as tools } from "./fixtureTools.ts";
 
 /** The selection entry of a tool in a virtual server. */
-function selected(selectedTool: FixtureTool, available: boolean): VirtualServer["tools"][number] {
+function selected(selectedTool: FixtureTool, available: boolean): IVirtualServer["tools"][number] {
   return {
     toolId: selectedTool.id,
     serverId: selectedTool.serverId,
@@ -19,7 +19,7 @@ function selected(selectedTool: FixtureTool, available: boolean): VirtualServer[
  * Two virtual servers: "Support desk", which still selects a tool of the
  * blocked CRM and the changed `update_page`, and "Engineering".
  */
-export const fixtureVirtualServers: VirtualServer[] = [
+export const fixtureVirtualServers: IVirtualServer[] = [
   {
     id: fixtureId("vsr", 1),
     name: "Support desk",

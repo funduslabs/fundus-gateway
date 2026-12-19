@@ -1,4 +1,4 @@
-import type { CatalogVirtualServer, ClientSetup } from "@fundusstack/mcp-gateway-sdk";
+import type { ICatalogVirtualServer, IClientSetup } from "@fundusstack/mcp-gateway-sdk";
 import type { GatewayFixtures } from "../interfaces/GatewayFixtures.ts";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeGatewayApiPath as API } from "../constants/fakeGatewayApiPath.ts";
@@ -11,7 +11,7 @@ import { fakeResource } from "./fakeResource.ts";
 function catalogEntry(
   state: IFakeGatewayState,
   entry: GatewayFixtures["catalog"][number],
-): Omit<CatalogVirtualServer, "mcpUrl"> {
+): Omit<ICatalogVirtualServer, "mcpUrl"> {
   return {
     ...entry,
     tools: entry.tools.map((tool) =>
@@ -79,7 +79,7 @@ export function answerFakeCatalog(
   if (setup === undefined)
     return fakeDocument({ data: fakeResource("catalog-virtual-servers", catalogEntry(state, fixture)) });
   const mcpUrl = new URL(fixture.mcpPath, request.url).href;
-  const clientSetup: ClientSetup = {
+  const clientSetup: IClientSetup = {
     id: fixture.id,
     name: fixture.name,
     slug: fixture.slug,

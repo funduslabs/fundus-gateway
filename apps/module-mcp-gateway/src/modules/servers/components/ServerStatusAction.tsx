@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -44,7 +44,7 @@ function refusalKeyOf(error: unknown): string {
 export function ServerStatusAction({ server: current }: IServerStatusActionProps) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
+  const [confirming, setConfirming] = useState<IVersionedServer | undefined>(undefined);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const server = confirming ?? current;
@@ -81,7 +81,7 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
 /** What the form of the dialog shows and changes. */
 interface ServerStatusActionFormProps {
   /** The server at the version the dialog was opened for. */
-  readonly server: VersionedServer;
+  readonly server: IVersionedServer;
   /** The reason as entered. */
   readonly reason: string;
   /** Changes the reason. */

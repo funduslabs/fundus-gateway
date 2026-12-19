@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { type FormEvent, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecision } from "../interfaces/IReidentificationDecision.ts";
@@ -12,7 +12,7 @@ import { useDecideReidentification } from "./useDecideReidentification.ts";
  * @param request The request to decide.
  * @returns The state of the decision.
  */
-export function useReidentificationDecision(request: Reidentification): IReidentificationDecision {
+export function useReidentificationDecision(request: IReidentification): IReidentificationDecision {
   const i18n = useI18n();
   const [outcome, setOutcome] = useState<ReidentificationOutcome | undefined>(undefined);
   const [comment, setComment] = useState("");

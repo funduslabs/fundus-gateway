@@ -1,4 +1,4 @@
-import type { WouldBeDenials, WouldBeDenialsSummary } from "@fundusstack/mcp-gateway-sdk";
+import type { IWouldBeDenials, IWouldBeDenialsSummary } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
@@ -70,7 +70,7 @@ function WouldBeDeniedCardAnswer({
   period,
   named,
 }: {
-  readonly data: WouldBeDenialsSummary;
+  readonly data: IWouldBeDenialsSummary;
   readonly period: OverviewPeriod;
   readonly named: boolean;
 }) {
@@ -114,7 +114,7 @@ function toolColumns(
   i18n: ConsoleI18n,
   range: OverviewRange,
   named: boolean,
-): IDataTableColumn<WouldBeDenials>[] {
+): IDataTableColumn<IWouldBeDenials>[] {
   return [
     {
       id: "tool",
@@ -140,6 +140,6 @@ function toolColumns(
       header: i18n.t(`${OVERVIEW}.columnServer`),
       cell: (row) => (named ? <ServerName id={row.serverId} /> : <NameOrId name={null} id={row.serverId} />),
     },
-    ...countColumns<WouldBeDenials>(i18n),
+    ...countColumns<IWouldBeDenials>(i18n),
   ];
 }

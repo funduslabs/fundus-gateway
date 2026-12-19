@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 
 /** The tone of a request's status. */
 export const approvalStatusTone = {
@@ -7,4 +7,4 @@ export const approvalStatusTone = {
   rejected: "danger",
   withdrawn: "neutral",
   expired: "neutral",
-} as const satisfies Record<Approval["status"], string>;
+} as const satisfies Record<IApproval["status"], string>;

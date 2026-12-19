@@ -1,4 +1,4 @@
-import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation } from "@tanstack/react-query";
@@ -34,7 +34,7 @@ export function useExportAuditRecords() {
       range,
     }: {
       format: IExportFormat;
-      range: AuditRecordFilter & { from: string };
+      range: IAuditRecordFilter & { from: string };
     }) => {
       const stream = valueOrThrow(await client.auditRecords.exportRecords({ format, filter: range }));
       // Kept as the bytes the gateway sent, never as one string: an export can be large.

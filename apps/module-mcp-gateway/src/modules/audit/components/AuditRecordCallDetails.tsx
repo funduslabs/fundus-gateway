@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
@@ -34,7 +34,7 @@ function optional(i18n: ConsoleI18n, key: string, term: string, value: string | 
 }
 
 /** When, by whom, through which client and what was called. */
-function whatItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem[] {
+function whatItems(i18n: ConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
   return [
     {
       key: "startedAt",
@@ -61,7 +61,7 @@ function whatItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem
 }
 
 /** Through which virtual server and server, and the decision. */
-function whereItems(i18n: ConsoleI18n, record: AuditRecord, names: AuditNames): IDescriptionListItem[] {
+function whereItems(i18n: ConsoleI18n, record: IAuditRecord, names: AuditNames): IDescriptionListItem[] {
   return [
     {
       key: "virtualServer",
@@ -90,7 +90,7 @@ function whereItems(i18n: ConsoleI18n, record: AuditRecord, names: AuditNames): 
 }
 
 /** The permission, how it ended, with which credential and how long it took. */
-function howItems(i18n: ConsoleI18n, record: AuditRecord): IDescriptionListItem[] {
+function howItems(i18n: ConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
   return [
     ...optional(i18n, "permission", "permission", record.permission),
     {

@@ -1,4 +1,4 @@
-import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 
 /** A tool of the catalog. */
-export type CatalogTool = CatalogVirtualServer["tools"][number];
+export type CatalogTool = ICatalogVirtualServer["tools"][number];

@@ -1,4 +1,4 @@
-import { collect, type Permission, type PermissionFilter } from "@fundusstack/mcp-gateway-sdk";
+import { collect, type IPermission, type IPermissionFilter } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
@@ -8,7 +8,7 @@ import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
  * @param filter The filter of the grants.
  * @returns The query of the grants.
  */
-export function useAllPermissions(filter: PermissionFilter): UseQueryResult<readonly Permission[]> {
+export function useAllPermissions(filter: IPermissionFilter): UseQueryResult<readonly IPermission[]> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "permissions", "all", filter),

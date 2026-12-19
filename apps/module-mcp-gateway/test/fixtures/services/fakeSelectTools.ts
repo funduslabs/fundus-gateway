@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeFailure } from "./fakeFailure.ts";
 
@@ -12,9 +12,9 @@ import { fakeFailure } from "./fakeFailure.ts";
 export function fakeSelectTools(
   state: IFakeGatewayState,
   toolIds: readonly string[],
-  current: VirtualServer["tools"],
-): VirtualServer["tools"] | Response {
-  const selection: VirtualServer["tools"][number][] = [];
+  current: IVirtualServer["tools"],
+): IVirtualServer["tools"] | Response {
+  const selection: IVirtualServer["tools"][number][] = [];
   for (const [index, toolId] of toolIds.entries()) {
     const kept = current.find((entry) => entry.toolId === toolId);
     const tool = state.tools.get(toolId);

@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import type { Dispatch, SetStateAction } from "react";
 
 /** The values of the registration form, as entered, and their setters. */
@@ -24,9 +24,9 @@ export interface IRegistrationForm {
   /** Changes the description. */
   readonly setDescription: (description: string) => void;
   /** The credential mode, for a server given directly. */
-  readonly credentialMode: Server["credentialMode"];
+  readonly credentialMode: IServer["credentialMode"];
   /** Changes the credential mode. */
-  readonly setCredentialMode: (credentialMode: Server["credentialMode"]) => void;
+  readonly setCredentialMode: (credentialMode: IServer["credentialMode"]) => void;
   /** Whether the session's user or a team owns the server. */
   readonly ownerType: "me" | "team";
   /** Changes who owns the server. */

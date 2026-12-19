@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Field, Fieldset, RadioGroup, RadioGroupItem, Textarea } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRegistrationDirectFieldsProps } from "../interfaces/IRegistrationDirectFieldsProps.ts";
@@ -34,7 +34,7 @@ export function RegistrationDirectFields({ form }: IRegistrationDirectFieldsProp
       <Fieldset legend={i18n.t(`${REGISTER}.credentialMode`)}>
         <RadioGroup
           value={form.credentialMode}
-          onValueChange={(value) => form.setCredentialMode(value as Server["credentialMode"])}
+          onValueChange={(value) => form.setCredentialMode(value as IServer["credentialMode"])}
         >
           {credentialModes.map((mode) => (
             <RadioGroupItem

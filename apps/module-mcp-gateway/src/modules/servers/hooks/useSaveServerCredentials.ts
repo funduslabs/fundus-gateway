@@ -1,4 +1,4 @@
-import type { ServerCredentialsChanges } from "@fundusstack/mcp-gateway-sdk";
+import type { IServerCredentialsChanges } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +28,7 @@ export function useSaveServerCredentials({ serverId, etag }: IUseSaveServerCrede
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (changes: ServerCredentialsChanges) =>
+    mutationFn: async (changes: IServerCredentialsChanges) =>
       valueOrThrow(await client.servers.updateCredentials(serverId, changes, { ifMatch: etag })),
     onSuccess: async (saved) => {
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "credentials", serverId), saved);

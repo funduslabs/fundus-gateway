@@ -1,13 +1,13 @@
 import type {
-  Approval,
-  AuditRecord,
-  Connection,
-  KillSwitch,
-  Permission,
-  Reidentification,
-  Server,
-  ServerCredentials,
-  VirtualServer,
+  IApproval,
+  IAuditRecord,
+  IConnection,
+  IKillSwitch,
+  IPermission,
+  IReidentification,
+  IServer,
+  IServerCredentials,
+  IVirtualServer,
 } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "./FixtureTool.ts";
 import type { GatewayFixtures } from "./GatewayFixtures.ts";
@@ -20,29 +20,29 @@ export interface IFakeGatewayState {
   /** The options of `fakeGateway`. */
   readonly options: IFakeGatewayOptions;
   /** The servers, by id. */
-  readonly servers: Map<string, Server>;
+  readonly servers: Map<string, IServer>;
   /** The tools, by id. */
   readonly tools: Map<string, FixtureTool>;
   /** The virtual servers, by id. */
-  readonly virtualServers: Map<string, VirtualServer>;
+  readonly virtualServers: Map<string, IVirtualServer>;
   /** The approval requests, by id. */
-  readonly approvals: Map<string, Approval>;
+  readonly approvals: Map<string, IApproval>;
   /** The grants, by id. */
-  readonly grants: Map<string, Permission>;
+  readonly grants: Map<string, IPermission>;
   /** The kill switches, by id. */
-  readonly killSwitches: Map<string, KillSwitch>;
+  readonly killSwitches: Map<string, IKillSwitch>;
   /** The session's connections, by id. */
-  readonly connections: Map<string, Connection>;
+  readonly connections: Map<string, IConnection>;
   /** The audit log, newest first. */
-  readonly auditRecords: readonly AuditRecord[];
+  readonly auditRecords: readonly IAuditRecord[];
   /** The re-identifications, by id. */
-  readonly reidentifications: Map<string, Reidentification>;
+  readonly reidentifications: Map<string, IReidentification>;
   /** The exports answered, with their format and filters. */
   readonly exports: { format: string; filter: Record<string, string> }[];
   /** The user the gateway answers as: the test user, or whom `actAs` names. */
   caller: string;
   /** The credentials configured since the start, by server id. */
-  readonly credentials: Map<string, ServerCredentials>;
+  readonly credentials: Map<string, IServerCredentials>;
   /** The definition each tool's pin is the hash of, once approved. */
   readonly pinned: Map<string, { definition: Record<string, unknown>; definitionHash: string }>;
   /** The version of each resource with an `ETag`, by key; 1 when missing. */

@@ -1,4 +1,4 @@
-import type { ConnectionAuthorization } from "@fundusstack/mcp-gateway-sdk";
+import type { IConnectionAuthorization } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeAttributesOf } from "./fakeAttributesOf.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -37,7 +37,7 @@ export async function answerFakeConnectionAuthorizations(
     lastUsedAt: null,
     scopes: null,
   });
-  const authorization: ConnectionAuthorization = {
+  const authorization: IConnectionAuthorization = {
     id: fakeNextId(state, "mca"),
     serverId,
     authorizationUrl: `https://auth.example.com/authorize?state=${id}`,

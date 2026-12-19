@@ -1,4 +1,4 @@
-import type { Connection } from "@fundusstack/mcp-gateway-sdk";
+import type { IConnection } from "@fundusstack/mcp-gateway-sdk";
 import { useConnections } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
@@ -109,7 +109,7 @@ function ConnectionsLoadFailed({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 /** The columns of the list: server, status, connected, last used, actions. */
-function listColumns(i18n: ConsoleI18n): IDataTableColumn<Connection>[] {
+function listColumns(i18n: ConsoleI18n): IDataTableColumn<IConnection>[] {
   return [
     { id: "server", header: i18n.t(`${TEXTS}.columnServer`), cell: (row) => row.serverName },
     {

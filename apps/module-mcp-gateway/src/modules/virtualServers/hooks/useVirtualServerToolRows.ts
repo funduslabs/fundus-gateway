@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
@@ -13,7 +13,7 @@ import { unavailabilityOf } from "../services/unavailabilityOf.ts";
  * @param virtualServer The virtual server.
  * @returns The rows of the tools table and the state of reading them.
  */
-export function useVirtualServerToolRows(virtualServer: VirtualServer): IVirtualServerToolRows {
+export function useVirtualServerToolRows(virtualServer: IVirtualServer): IVirtualServerToolRows {
   const i18n = useI18n();
   const servers = useAllServers();
   // The definitions' approval: a tool whose definition is not approved is not served either.

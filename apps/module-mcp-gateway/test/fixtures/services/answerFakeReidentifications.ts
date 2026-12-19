@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { decideFakeReidentification } from "./decideFakeReidentification.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -47,7 +47,7 @@ async function requestReidentification(state: IFakeGatewayState, request: Reques
   const pseudonym = pseudonymOf(state, reason, ids);
   if (pseudonym instanceof Response) return pseudonym;
   const createdAt = fakeNow();
-  const requested: Reidentification = {
+  const requested: IReidentification = {
     id: fakeNextId(state, "rid"),
     status: "requested",
     closeReason: null,

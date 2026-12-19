@@ -1,4 +1,4 @@
-import type { Permission, Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission, IServer } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { answerFakeServerCredentials } from "./answerFakeServerCredentials.ts";
 import { fakeAddGrant } from "./fakeAddGrant.ts";
@@ -50,12 +50,12 @@ function listRecommendations(state: IFakeGatewayState, id: string): Response {
 }
 
 /** `POST /v1/servers/{id}/apply-recommended-permissions`: grants the recommended tools to the grantees. */
-async function applyRecommendations(state: IFakeGatewayState, request: Request, server: Server) {
+async function applyRecommendations(state: IFakeGatewayState, request: Request, server: IServer) {
   const id = server.id;
   if (request.headers.get("if-match") !== fakeEtagOf(state, `recommendations:${id}`))
     return fakeFailure(412, "precondition_failed");
   const applied = (await request.json()) as {
-    data: { attributes: { grants: { recommendation: string; grantees: Permission["subject"][] }[] } };
+    data: { attributes: { grants: { recommendation: string; grantees: IPermission["subject"][] }[] } };
   };
   for (const { recommendation, grantees } of applied.data.attributes.grants) {
     const recommended = (state.fixtures.recommendations[id] ?? []).find(
@@ -72,7 +72,7 @@ async function applyRecommendations(state: IFakeGatewayState, request: Request, 
 }
 
 /** `PATCH /v1/servers/{id}`: observe mode, or a status the server may change to. */
-async function changeServer(state: IFakeGatewayState, request: Request, server: Server) {
+async function changeServer(state: IFakeGatewayState, request: Request, server: IServer) {
   const id = server.id;
   const attributes = await fakeAttributesOf(request);
   if (typeof attributes["observed"] === "boolean") {
@@ -92,7 +92,7 @@ async function changeServer(state: IFakeGatewayState, request: Request, server: 
 }
 
 /** The answers below `/v1/servers/{id}/…`. */
-function answerChild(state: IFakeGatewayState, request: Request, server: Server, child: string) {
+function answerChild(state: IFakeGatewayState, request: Request, server: IServer, child: string) {
   const method = request.method;
   if (child === "tools" && method === "GET")
     return fakeList(

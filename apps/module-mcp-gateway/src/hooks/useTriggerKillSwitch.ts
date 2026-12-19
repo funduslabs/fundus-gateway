@@ -1,4 +1,4 @@
-import type { KillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -23,7 +23,7 @@ export function useTriggerKillSwitch(onDone: () => void) {
   const queryClient = useQueryClient();
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: async (trigger: KillSwitchTrigger) => {
+    mutationFn: async (trigger: IKillSwitchTrigger) => {
       const payload = JSON.stringify(trigger);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);

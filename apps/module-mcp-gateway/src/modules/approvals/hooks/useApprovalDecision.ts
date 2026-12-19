@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { type FormEvent, useRef, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ApprovalOutcome } from "../interfaces/ApprovalOutcome.ts";
@@ -13,7 +13,7 @@ import { useDecideApproval } from "./useDecideApproval.ts";
  * @param approval The request to decide.
  * @returns The state of the decision.
  */
-export function useApprovalDecision(approval: Approval): IApprovalDecision {
+export function useApprovalDecision(approval: IApproval): IApprovalDecision {
   const i18n = useI18n();
   const [outcome, setOutcome] = useState<ApprovalOutcome | undefined>(undefined);
   // The button that opened the dialog, which gets the focus back when it closes (Radix restores it only to a trigger).

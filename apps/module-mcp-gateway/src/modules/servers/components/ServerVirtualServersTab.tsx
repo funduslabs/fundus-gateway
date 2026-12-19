@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import {
   Alert,
   Button,
@@ -23,7 +23,7 @@ const USED = "pages.servers.virtualServers";
 /** A virtual server that uses tools of the server, with how many. */
 interface UsingRow {
   /** The virtual server. */
-  readonly virtualServer: VirtualServer;
+  readonly virtualServer: IVirtualServer;
   /** How many of its tools are the server's. */
   readonly toolCount: number;
 }

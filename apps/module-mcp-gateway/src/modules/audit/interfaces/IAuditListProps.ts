@@ -1,4 +1,4 @@
-import type { AuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
 import type { AuditNames } from "./AuditNames.ts";
 
@@ -7,7 +7,7 @@ export interface IAuditListProps {
   /** The explorer's state without the open record. */
   readonly search: AuditSearch;
   /** The filter of the query. */
-  readonly filter: AuditRecordFilter;
+  readonly filter: IAuditRecordFilter;
   /** The names of servers and virtual servers by id. */
   readonly names: AuditNames;
   /** Moves a preset range to end now; absent for a custom range. */

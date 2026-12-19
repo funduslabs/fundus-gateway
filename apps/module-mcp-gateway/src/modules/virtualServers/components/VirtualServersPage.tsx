@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServers } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
@@ -122,7 +122,7 @@ function VirtualServerListSearch(props: {
 /** The table of the current page, or why it cannot be read. */
 function VirtualServerListTable(props: {
   readonly virtualServers: ReturnType<typeof useVirtualServers>;
-  readonly columns: IDataTableColumn<VirtualServer>[];
+  readonly columns: IDataTableColumn<IVirtualServer>[];
 }) {
   const i18n = useI18n();
   const { virtualServers, columns } = props;

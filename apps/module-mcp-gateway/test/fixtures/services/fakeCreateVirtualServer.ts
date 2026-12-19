@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeFailure } from "./fakeFailure.ts";
 import { fakeNextId } from "./fakeNextId.ts";
@@ -20,7 +20,7 @@ export function fakeCreateVirtualServer(state: IFakeGatewayState, body: string):
     return fakeFailure(409, "virtual_server_slug_taken", "/data/attributes/slug");
   const selection = fakeSelectTools(state, fakeToolIdsOf(attributes) ?? [], []);
   if (selection instanceof Response) return selection;
-  const virtualServer: VirtualServer = {
+  const virtualServer: IVirtualServer = {
     id: fakeNextId(state, "vsr"),
     name: (attributes["name"] as string).trim(),
     slug,

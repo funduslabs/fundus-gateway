@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDocument } from "./fakeDocument.ts";
 import { fakeFailure } from "./fakeFailure.ts";
@@ -6,7 +6,7 @@ import { fakeInDirectory } from "./fakeInDirectory.ts";
 import { fakeKillSwitchesInEffect } from "./fakeKillSwitchesInEffect.ts";
 
 /** Whether the subject holds a grant of the tool, directly or through a team. */
-function grantedTo(state: IFakeGatewayState, toolId: string, server: Server, subjectId: string): boolean {
+function grantedTo(state: IFakeGatewayState, toolId: string, server: IServer, subjectId: string): boolean {
   const teams = Object.entries(state.fixtures.teamMembers)
     .filter(([, members]) => members.includes(subjectId))
     .map(([team]) => team);

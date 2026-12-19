@@ -1,4 +1,4 @@
-import type { Permission } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeAddGrant } from "./fakeAddGrant.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -10,7 +10,7 @@ import { fakeInDirectory } from "./fakeInDirectory.ts";
 import { fakeResource } from "./fakeResource.ts";
 
 /** The resource object of a grant: its server and tool are relationships. */
-function permissionResource({ serverId, toolId, ...grant }: Permission): unknown {
+function permissionResource({ serverId, toolId, ...grant }: IPermission): unknown {
   return {
     ...(fakeResource("permissions", grant) as object),
     relationships: {
@@ -37,7 +37,7 @@ function listPermissions(state: IFakeGatewayState, query: URLSearchParams): Resp
 function createPermission(state: IFakeGatewayState, body: string): Response {
   const { data } = JSON.parse(body) as {
     data: {
-      attributes: { access: Permission["access"]; subject: Permission["subject"] };
+      attributes: { access: IPermission["access"]; subject: IPermission["subject"] };
       relationships: { server?: { data: { id: string } }; tool?: { data: { id: string } } };
     };
   };

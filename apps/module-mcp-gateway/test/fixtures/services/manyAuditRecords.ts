@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { gatewayFixtures } from "../constants/gatewayFixtures.ts";
 import { fixtureId } from "./fixtureId.ts";
 
@@ -6,7 +6,7 @@ import { fixtureId } from "./fixtureId.ts";
  * In tests, the audit records of the fixtures and 55 older ones, more than a page holds.
  * @returns The records.
  */
-export function manyAuditRecords(): AuditRecord[] {
+export function manyAuditRecords(): IAuditRecord[] {
   const many = Array.from({ length: 55 }, (_, index) => ({
     ...gatewayFixtures.auditRecords[1]!,
     id: fixtureId("aud", 100 + index),

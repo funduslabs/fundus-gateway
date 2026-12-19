@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { Approval, Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval, IServer } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button } from "@fundusstack/ui";
@@ -47,7 +47,7 @@ function NextStepDiscovery({
   mayManage,
   onOpenTab,
 }: {
-  readonly server: Server;
+  readonly server: IServer;
   readonly mayManage: boolean;
   readonly onOpenTab: (tab: ServerTab) => void;
 }) {
@@ -90,7 +90,7 @@ function NextStepApproval({
 }: {
   readonly toolCount: number;
   readonly mayApprove: boolean;
-  readonly approval: Approval | undefined;
+  readonly approval: IApproval | undefined;
 }) {
   const i18n = useI18n();
   const path = useConsolePath();
@@ -112,7 +112,7 @@ function NextStepApproval({
 }
 
 /** Why the server is blocked, and who unblocks it. */
-function NextStepBlocked({ server, mayApprove }: { readonly server: Server; readonly mayApprove: boolean }) {
+function NextStepBlocked({ server, mayApprove }: { readonly server: IServer; readonly mayApprove: boolean }) {
   const i18n = useI18n();
   return (
     <Alert tone="danger" title={i18n.t(`${NEXT}.blockedTitle`)}>

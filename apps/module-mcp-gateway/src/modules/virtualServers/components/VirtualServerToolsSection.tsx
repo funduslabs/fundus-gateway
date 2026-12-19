@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Alert, Button, DataTable, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useVirtualServerToolRows } from "../hooks/useVirtualServerToolRows.ts";
@@ -13,7 +13,7 @@ const DETAIL = "pages.virtualServers.detail";
  * @param props The virtual server.
  * @returns The section with the tools table.
  */
-export function VirtualServerToolsSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+export function VirtualServerToolsSection({ virtualServer }: { readonly virtualServer: IVirtualServer }) {
   const i18n = useI18n();
   const tools = useVirtualServerToolRows(virtualServer);
   const columns = virtualServerToolColumns(i18n);

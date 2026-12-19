@@ -1,4 +1,4 @@
-import type { VersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { useState } from "react";
 import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
 
@@ -8,7 +8,7 @@ import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
  * @param current The credentials as read.
  * @returns The values and their setters.
  */
-export function useCredentialsForm(current: VersionedServerCredentials): ICredentialsForm {
+export function useCredentialsForm(current: IVersionedServerCredentials): ICredentialsForm {
   const [reference, setReference] = useState(current.reference ?? "");
   const [secret, setSecret] = useState("");
   const [injection, setInjection] = useState<ICredentialsForm["injection"]>(

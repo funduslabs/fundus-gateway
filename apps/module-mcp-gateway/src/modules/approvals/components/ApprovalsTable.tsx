@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
@@ -35,7 +35,7 @@ export function ApprovalsTable({ rows, isLoading }: IApprovalsTableProps) {
 }
 
 /** The columns of the inbox: what, who, why, when and the status. */
-function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<Approval>[] {
+function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<IApproval>[] {
   return [
     {
       id: "what",
@@ -73,7 +73,7 @@ function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): ID
 }
 
 /** The reason of a request with its warnings. */
-function Why({ approval }: { readonly approval: Approval }) {
+function Why({ approval }: { readonly approval: IApproval }) {
   const i18n = useI18n();
   return (
     <>

@@ -1,4 +1,4 @@
-import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button, Text } from "@fundusstack/ui";
 import type { ReactNode } from "react";
@@ -31,7 +31,7 @@ export function ReleaseButton({
   killSwitch,
   name,
 }: {
-  readonly killSwitch: KillSwitch;
+  readonly killSwitch: IKillSwitch;
   readonly name: ReactNode;
 }) {
   const i18n = useI18n();
