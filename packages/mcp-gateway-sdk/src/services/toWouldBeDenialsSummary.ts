@@ -49,22 +49,22 @@ function isSummaryMeta(
 
 /** One group of a `would-be-denials` document; anything malformed is a malformed answer of `operation`. */
 function toWouldBeDenials(value: unknown, operation: string): IResult<IWouldBeDenials, ApiError> {
-  const resource = isRecord(value) ? value : undefined;
-  const attributes = resource?.["attributes"];
-  const relationships = resource?.["relationships"];
+  if (!isRecord(value)) return err(jsonApi.malformedAnswer(operation));
+  const attributes = value["attributes"];
+  const relationships = value["relationships"];
   const serverId = relatedId(isRecord(relationships) ? relationships["server"] : undefined, "servers");
   const toolId = relatedId(isRecord(relationships) ? relationships["tool"] : undefined, "tools");
+  const id = value["id"];
   if (
-    resource === undefined ||
-    resource["type"] !== "would-be-denials" ||
-    typeof resource["id"] !== "string" ||
+    value["type"] !== "would-be-denials" ||
+    typeof id !== "string" ||
     !isGroupAttributes(attributes) ||
     typeof serverId !== "string" ||
     toolId === undefined
   ) {
     return err(jsonApi.malformedAnswer(operation));
   }
-  return ok({ ...attributes, id: resource["id"], serverId, toolId });
+  return ok({ ...attributes, id, serverId, toolId });
 }
 
 /**

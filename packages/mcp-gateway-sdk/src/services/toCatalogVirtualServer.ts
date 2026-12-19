@@ -1,5 +1,6 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isNullableString } from "./isNullableString.ts";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
 import type { ICatalogVirtualServer } from "../interfaces/ICatalogVirtualServer.ts";
@@ -23,23 +24,33 @@ function isLocalizedText(value: unknown): boolean {
   return isRecord(value) && typeof value["en"] === "string" && typeof value["de"] === "string";
 }
 
+/** Whether a tool of the catalog holds its ids, names, title and descriptions. */
+function hasNames(tool: Readonly<Record<string, unknown>>): boolean {
+  return (
+    typeof tool["toolId"] === "string" &&
+    typeof tool["exposedName"] === "string" &&
+    typeof tool["name"] === "string" &&
+    isNullableString(tool["title"]) &&
+    isLocalizedText(tool["description"]) &&
+    (tool["descriptionSource"] === "template" || tool["descriptionSource"] === "server")
+  );
+}
+
+/** Whether a tool of the catalog holds its server, its usability with the reason and its connection. */
+function hasUsability(tool: Readonly<Record<string, unknown>>): boolean {
+  return (
+    typeof tool["serverId"] === "string" &&
+    typeof tool["serverName"] === "string" &&
+    typeof tool["isUsable"] === "boolean" &&
+    REASONS.includes(tool["reason"]) &&
+    tool["isUsable"] === (tool["reason"] === null) &&
+    CONNECTIONS.includes(tool["connection"])
+  );
+}
+
 /** Whether a value is a tool of the catalog with what a caller decides on. */
 function isCatalogTool(tool: unknown): boolean {
-  return (
-    isRecord(tool) &&
-    typeof tool.toolId === "string" &&
-    typeof tool.exposedName === "string" &&
-    typeof tool.name === "string" &&
-    (tool.title === null || typeof tool.title === "string") &&
-    isLocalizedText(tool.description) &&
-    (tool.descriptionSource === "template" || tool.descriptionSource === "server") &&
-    typeof tool.serverId === "string" &&
-    typeof tool.serverName === "string" &&
-    typeof tool.isUsable === "boolean" &&
-    REASONS.includes(tool.reason) &&
-    tool.isUsable === (tool.reason === null) &&
-    CONNECTIONS.includes(tool.connection)
-  );
+  return isRecord(tool) && hasNames(tool) && hasUsability(tool);
 }
 
 /**

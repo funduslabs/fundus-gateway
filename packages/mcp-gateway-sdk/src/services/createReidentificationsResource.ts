@@ -14,6 +14,147 @@ const LIST = "GET /v1/reidentifications";
 const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+json" };
 
 /**
+ * `create` of the re-identifications: `POST /v1/reidentifications`.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The operation that requests a re-identification.
+ */
+function reidentificationCreateOf(api: IGatewayApi): IReidentificationsResource["create"] {
+  return (request, options) => {
+    const operation = "POST /v1/reidentifications";
+    return jsonApi.readDocument(
+      () =>
+        api.POST("/api/mcp-gateway/v1/reidentifications", {
+          headers: {
+            ...JSON_API_WRITE,
+            ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
+          },
+          body: {
+            data: {
+              type: "reidentifications",
+              attributes: { reason: request.reason },
+              relationships: {
+                auditRecords: {
+                  data: request.auditRecordIds.map((id) => ({ type: "audit-records" as const, id })),
+                },
+              },
+            },
+          },
+          ...signalOption(options?.signal),
+        }),
+      operation,
+      (value) => toReidentification(value, operation),
+    );
+  };
+}
+
+/**
+ * `get` of the re-identifications: `GET /v1/reidentifications/{id}`.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The operation that reads one re-identification.
+ */
+function reidentificationGetOf(api: IGatewayApi): IReidentificationsResource["get"] {
+  return async (id, options) => {
+    const operation = "GET /v1/reidentifications/{id}";
+    const checkedId = requireResourceId(id, "a re-identification");
+    if (!checkedId.isOk) return checkedId;
+    return jsonApi.readDocument(
+      () =>
+        api.GET("/api/mcp-gateway/v1/reidentifications/{id}", {
+          params: { path: { id: checkedId.value } },
+          headers: jsonApiAccept,
+          ...signalOption(options?.signal),
+        }),
+      operation,
+      (value) => toReidentification(value, operation),
+    );
+  };
+}
+
+/**
+ * `approve` of the re-identifications: `POST /v1/reidentifications/{id}/approve`.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The operation that approves a re-identification.
+ */
+function reidentificationApproveOf(api: IGatewayApi): IReidentificationsResource["approve"] {
+  return async (id, options) => {
+    const operation = "POST /v1/reidentifications/{id}/approve";
+    const checkedId = requireResourceId(id, "a re-identification");
+    if (!checkedId.isOk) return checkedId;
+    return jsonApi.readDocument(
+      () =>
+        api.POST("/api/mcp-gateway/v1/reidentifications/{id}/approve", {
+          params: { path: { id: checkedId.value } },
+          headers: JSON_API_WRITE,
+          body: { meta: { reason: options.reason } },
+          ...signalOption(options.signal),
+        }),
+      operation,
+      (value) => toReidentification(value, operation),
+    );
+  };
+}
+
+/**
+ * `reject` of the re-identifications: `POST /v1/reidentifications/{id}/reject`.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The operation that rejects a re-identification.
+ */
+function reidentificationRejectOf(api: IGatewayApi): IReidentificationsResource["reject"] {
+  return async (id, options) => {
+    const operation = "POST /v1/reidentifications/{id}/reject";
+    const checkedId = requireResourceId(id, "a re-identification");
+    if (!checkedId.isOk) return checkedId;
+    return jsonApi.readDocument(
+      () =>
+        api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reject", {
+          params: { path: { id: checkedId.value } },
+          headers: JSON_API_WRITE,
+          body: { meta: { reason: options.reason } },
+          ...signalOption(options.signal),
+        }),
+      operation,
+      (value) => toReidentification(value, operation),
+    );
+  };
+}
+
+/**
+ * `reveal` of the re-identifications: `POST /v1/reidentifications/{id}/reveal`.
+ *
+ * @param api - The `openapi-fetch` client the requests are sent with.
+ * @returns The operation that reveals the identity of an approved re-identification.
+ */
+function reidentificationRevealOf(api: IGatewayApi): IReidentificationsResource["reveal"] {
+  return async (id, options) => {
+    const operation = "POST /v1/reidentifications/{id}/reveal";
+    const checkedId = requireResourceId(id, "a re-identification");
+    if (!checkedId.isOk) return checkedId;
+    let meta: unknown;
+    const reidentification = await jsonApi.readDocument(
+      async () => {
+        const answer = await api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reveal", {
+          params: { path: { id: checkedId.value } },
+          headers: jsonApiAccept,
+          ...signalOption(options?.signal),
+        });
+        meta = answer.data?.meta;
+        return answer;
+      },
+      operation,
+      (value) => toReidentification(value, operation),
+    );
+    if (!reidentification.isOk) return reidentification;
+    const identity = toRevealedIdentity(meta, operation);
+    if (!identity.isOk) return identity;
+    return ok({ reidentification: reidentification.value, identity: identity.value });
+  };
+}
+
+/**
  * The re-identifications of the caller's tenant (`/v1/reidentifications`).
  *
  * @param api - The `openapi-fetch` client the requests are sent with.
@@ -35,101 +176,10 @@ export function createReidentificationsResource(api: IGatewayApi): IReidentifica
         (value) => toReidentification(value, LIST),
       );
     }),
-    create: (request, options) => {
-      const operation = "POST /v1/reidentifications";
-      return jsonApi.readDocument(
-        () =>
-          api.POST("/api/mcp-gateway/v1/reidentifications", {
-            headers: {
-              ...JSON_API_WRITE,
-              ...(options?.idempotencyKey === undefined ? {} : { "Idempotency-Key": options.idempotencyKey }),
-            },
-            body: {
-              data: {
-                type: "reidentifications",
-                attributes: { reason: request.reason },
-                relationships: {
-                  auditRecords: {
-                    data: request.auditRecordIds.map((id) => ({ type: "audit-records" as const, id })),
-                  },
-                },
-              },
-            },
-            ...signalOption(options?.signal),
-          }),
-        operation,
-        (value) => toReidentification(value, operation),
-      );
-    },
-    get: async (id, options) => {
-      const operation = "GET /v1/reidentifications/{id}";
-      const checkedId = requireResourceId(id, "a re-identification");
-      if (!checkedId.isOk) return checkedId;
-      return jsonApi.readDocument(
-        () =>
-          api.GET("/api/mcp-gateway/v1/reidentifications/{id}", {
-            params: { path: { id: checkedId.value } },
-            headers: jsonApiAccept,
-            ...signalOption(options?.signal),
-          }),
-        operation,
-        (value) => toReidentification(value, operation),
-      );
-    },
-    approve: async (id, options) => {
-      const operation = "POST /v1/reidentifications/{id}/approve";
-      const checkedId = requireResourceId(id, "a re-identification");
-      if (!checkedId.isOk) return checkedId;
-      return jsonApi.readDocument(
-        () =>
-          api.POST("/api/mcp-gateway/v1/reidentifications/{id}/approve", {
-            params: { path: { id: checkedId.value } },
-            headers: JSON_API_WRITE,
-            body: { meta: { reason: options.reason } },
-            ...signalOption(options.signal),
-          }),
-        operation,
-        (value) => toReidentification(value, operation),
-      );
-    },
-    reject: async (id, options) => {
-      const operation = "POST /v1/reidentifications/{id}/reject";
-      const checkedId = requireResourceId(id, "a re-identification");
-      if (!checkedId.isOk) return checkedId;
-      return jsonApi.readDocument(
-        () =>
-          api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reject", {
-            params: { path: { id: checkedId.value } },
-            headers: JSON_API_WRITE,
-            body: { meta: { reason: options.reason } },
-            ...signalOption(options.signal),
-          }),
-        operation,
-        (value) => toReidentification(value, operation),
-      );
-    },
-    reveal: async (id, options) => {
-      const operation = "POST /v1/reidentifications/{id}/reveal";
-      const checkedId = requireResourceId(id, "a re-identification");
-      if (!checkedId.isOk) return checkedId;
-      let meta: unknown;
-      const reidentification = await jsonApi.readDocument(
-        async () => {
-          const answer = await api.POST("/api/mcp-gateway/v1/reidentifications/{id}/reveal", {
-            params: { path: { id: checkedId.value } },
-            headers: jsonApiAccept,
-            ...signalOption(options?.signal),
-          });
-          meta = answer.data?.meta;
-          return answer;
-        },
-        operation,
-        (value) => toReidentification(value, operation),
-      );
-      if (!reidentification.isOk) return reidentification;
-      const identity = toRevealedIdentity(meta, operation);
-      if (!identity.isOk) return identity;
-      return ok({ reidentification: reidentification.value, identity: identity.value });
-    },
+    create: reidentificationCreateOf(api),
+    get: reidentificationGetOf(api),
+    approve: reidentificationApproveOf(api),
+    reject: reidentificationRejectOf(api),
+    reveal: reidentificationRevealOf(api),
   };
 }

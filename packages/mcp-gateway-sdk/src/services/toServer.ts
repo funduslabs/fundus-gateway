@@ -52,12 +52,23 @@ function isOwner(value: unknown): boolean {
 function isServer(
   server: IResourceAttributes,
 ): server is IResourceAttributes & Omit<IServer, "template" | "isObserved"> {
+  return hasRegistration(server) && hasState(server);
+}
+
+/** Whether the attributes of a server hold its names, URL, prefix and owner. */
+function hasRegistration(server: IResourceAttributes): boolean {
   return (
     typeof server.name === "string" &&
     typeof server.description === "string" &&
     typeof server.url === "string" &&
     typeof server.prefix === "string" &&
-    isOwner(server.owner) &&
+    isOwner(server.owner)
+  );
+}
+
+/** Whether the attributes of a server hold its credential mode, status, discovery and times. */
+function hasState(server: IResourceAttributes): boolean {
+  return (
     CREDENTIAL_MODES.includes(server.credentialMode) &&
     STATUSES.includes(server.status) &&
     NEXT_STEPS.includes(server.discoveryNextStep) &&
