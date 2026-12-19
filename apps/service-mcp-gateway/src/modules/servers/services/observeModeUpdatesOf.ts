@@ -11,11 +11,11 @@ import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 export function observeModeUpdatesOf(input: {
   readonly tenantId: string;
   readonly serverId: string;
-  readonly observed: boolean;
+  readonly isObserved: boolean;
 }): RelationshipUpdate[] {
   return [
     {
-      operation: input.observed ? "touch" : "delete",
+      operation: input.isObserved ? "touch" : "delete",
       relationship: {
         resource: `${SCHEMA_TYPES.server}:${input.serverId}`,
         relation: "observed",

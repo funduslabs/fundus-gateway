@@ -1,18 +1,13 @@
 import type { PlatformTransport, ReceiverOptions, ServiceCredentials } from "@fundusstack/platform-sdk";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import type { ICallerCredentials } from "../interfaces/ICallerCredentials.ts";
+import type { ISubjectToken } from "../interfaces/ISubjectToken.ts";
 
 /** How long before its `exp` a received JWT is no longer exchanged, as the SDK renews its JWTs. */
 const RENEW_BEFORE_EXPIRY_MS = 10_000;
 
 /** The receiver of a token when the call names none. */
 const PLATFORM = "platform";
-
-/** A received JWT that later requests of the same caller are exchanged with. */
-interface ISubjectToken {
-  readonly token: string;
-  readonly expiresAt: number;
-}
 
 /**
  * The gateway's calls to another service for the caller of a request

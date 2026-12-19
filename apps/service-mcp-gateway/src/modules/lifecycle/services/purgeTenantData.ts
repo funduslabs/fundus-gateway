@@ -60,7 +60,7 @@ export async function purgeTenantData(
   const leaseToken = randomUUID();
   const inTenant = <TValue>(
     work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
-  ) => withPlatformEventTransaction(context, { tenantId, work, purge: true });
+  ) => withPlatformEventTransaction(context, { tenantId, work, isPurge: true });
   // Every later step runs only while this delivery still holds the purge.
   const inLease = <TValue>(
     work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
@@ -74,7 +74,7 @@ export async function purgeTenantData(
     await lockTenantPurge(transaction);
     if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
     const started = await findTenantPurge(transaction);
-    if (started?.leased === true) return err(purgeRunning());
+    if (started?.isLeased === true) return err(purgeRunning());
     let until = started?.dataRetainedUntil;
     if (until === undefined) {
       until = new Date();

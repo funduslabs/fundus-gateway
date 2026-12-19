@@ -7,6 +7,7 @@ import type { IMcpHeaders } from "../interfaces/IMcpHeaders.ts";
 import type { IMcpMessage } from "../interfaces/IMcpMessage.ts";
 import { mcpError } from "../../../errors/mcpError.ts";
 import { META_KEYS } from "../constants/META_KEYS.ts";
+import { isObjectRecord } from "./isObjectRecord.ts";
 import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
 
 /** The prefix of the headers that mirror tool arguments, as `Headers` names them (lower case). */
@@ -28,8 +29,8 @@ export function readMcpHeaders(headers: Headers, message: IMcpMessage): IResult<
   }
   if (!supportedProtocolVersions.includes(protocolVersion)) {
     // A body that states another version makes it a mismatch, not a negotiation.
-    const meta = message.params["_meta"] as Readonly<Record<string, unknown>> | undefined;
-    const stated = meta?.[META_KEYS.protocolVersion];
+    const meta = message.params["_meta"];
+    const stated = isObjectRecord(meta) ? meta[META_KEYS.protocolVersion] : undefined;
     if (typeof stated === "string" && stated !== protocolVersion) {
       return err(
         headerMismatch(
@@ -50,7 +51,7 @@ export function readMcpHeaders(headers: Headers, message: IMcpMessage): IResult<
   const method = headers.get("mcp-method");
   const name = headers.get("mcp-name");
   // Without a prototype: `Mcp-Param-__proto__` is a header like any other.
-  const params: Record<string, string | null> = Object.create(null) as Record<string, string | null>;
+  const params: Record<string, string | null> = Object.create(null);
   headers.forEach((value, header) => {
     if (header.startsWith(PARAM_PREFIX))
       params[header.slice(PARAM_PREFIX.length)] = decodeHeaderValue(value) ?? null;

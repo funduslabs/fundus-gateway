@@ -1,14 +1,9 @@
 import type { PlatformCaller } from "@fundusstack/server";
 import type { ICaller } from "../interfaces/ICaller.ts";
+import type { ITokenClaims } from "../interfaces/ITokenClaims.ts";
 
 /** `client_id` of the platform's browser sessions, which is not a client acting for the person. */
 const SESSION_CLIENT_ID = "platform";
-
-/** The claims of a verified JWT that `callerOf` reads beyond `PlatformCaller`. */
-interface ITokenClaims {
-  readonly exp?: unknown;
-  readonly scope?: unknown;
-}
 
 /**
  * The gateway's caller from the verified platform JWT. The JWT names no kind
@@ -43,5 +38,6 @@ export function callerOf(caller: PlatformCaller, token: string): ICaller {
 /** The payload of a verified JWT. */
 function claimsOf(token: string): ITokenClaims {
   const payload = token.split(".")[1] ?? "";
-  return JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as ITokenClaims;
+  const claims: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  return typeof claims === "object" && claims !== null ? claims : {};
 }

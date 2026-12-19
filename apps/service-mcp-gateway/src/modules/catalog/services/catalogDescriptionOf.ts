@@ -1,11 +1,6 @@
 import type { ITemplateCatalog } from "../../../interfaces/ITemplateCatalog.ts";
+import type { ICatalogDescription } from "../interfaces/ICatalogDescription.ts";
 import type { ICatalogToolRow } from "../interfaces/ICatalogToolRow.ts";
-
-/** A catalog description in both languages and where it comes from. */
-interface ICatalogDescription {
-  readonly description: { readonly en: string; readonly de: string };
-  readonly descriptionSource: "template" | "server";
-}
 
 /** A non-blank string field of a tool definition. */
 function textOf(definition: Record<string, unknown>, field: string): string | undefined {

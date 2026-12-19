@@ -4,5 +4,5 @@
  */
 export interface IStartState {
   /** Whether the migrations ran and the application role passed its check. */
-  databaseReady: boolean;
+  isDatabaseReady: boolean; // oxlint-disable-line fundus/types -- the start sets it once the database is ready
 }

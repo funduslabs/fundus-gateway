@@ -8,11 +8,11 @@ export const toolPermissionChecksDocumentSchema = z.strictObject({
     id: z.string(),
     attributes: z.strictObject({
       subject: z.strictObject({ type: z.enum(CALLER_TYPES), id: z.string() }),
-      allowed: z.boolean(),
-      call: z.boolean(),
-      granted: z.boolean(),
-      available: z.boolean(),
-      admitted: z.boolean(),
+      allowed: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      call: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      granted: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      available: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
+      admitted: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
     }),
     relationships: z.strictObject({
       tool: z.strictObject({ data: z.strictObject({ type: z.literal("tools"), id: z.string() }) }),

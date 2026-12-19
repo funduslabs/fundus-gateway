@@ -79,7 +79,7 @@ export async function checkServerDefinitions(
     tenantId,
     work: async (transaction): Promise<IResult<string[], RequestError>> => {
       // The server first, then its schedule row, as every change of a server locks them.
-      const locked = await findServer(transaction, { serverId, lock: true });
+      const locked = await findServer(transaction, { serverId, shouldLock: true });
       // A newer claim, or a new URL, owns the check now: this list may be older than what it stored.
       if (locked === undefined || !(await holdsDefinitionCheck(transaction, { serverId, leaseToken }))) {
         return ok([]);
@@ -92,15 +92,15 @@ export async function checkServerDefinitions(
       const outbox = outboxTransactionOf(transaction);
       const followed = await followToolDefinitions(transaction, { outbox, server: locked, tools: listed });
       if (!followed.isOk) return followed;
-      await scheduleDefinitionCheck(transaction, { serverId, intervalMs, checked: true, leaseToken });
+      await scheduleDefinitionCheck(transaction, { serverId, intervalMs, isChecked: true, leaseToken });
       return ok(
         await queueRelationshipChanges(outbox, {
           tenantId,
           serverId,
           writes: followed.value.writes,
           removedToolIds: followed.value.removedToolIds,
-          serverRemoved: false,
-          approvalWithdrawn: false,
+          isServerRemoved: false,
+          isApprovalWithdrawn: false,
         }),
       );
     },

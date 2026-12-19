@@ -13,7 +13,7 @@ export const serversAttributesSchema = z.strictObject({
   owner: serverOwnerSchema,
   credentialMode: z.enum(CREDENTIAL_MODES),
   status: z.enum(SERVER_STATUSES),
-  observed: z.boolean(),
+  observed: z.boolean(), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
   discoveryNextStep: z.enum(DISCOVERY_NEXT_STEPS).nullable(),
   discoveredAt: z.iso.datetime({ offset: true }).nullable(),
   statusReason: z.string().max(500).nullable(),

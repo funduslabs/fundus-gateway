@@ -9,7 +9,6 @@ import type { ITenantTransaction } from "./ITenantTransaction.ts";
  * once the module holds none. The purge runs it in transactions of its
  * own until it returns `0`, in the order of `lifecycleOrder`.
  */
-export type ITenantPurgeStep = (
-  context: IApplicationContext,
-  transaction: ITenantTransaction,
-) => Promise<IResult<number, RequestError>>;
+export interface ITenantPurgeStep {
+  (context: IApplicationContext, transaction: ITenantTransaction): Promise<IResult<number, RequestError>>;
+}

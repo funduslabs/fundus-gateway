@@ -8,7 +8,6 @@ import type { IZedTokenArgs } from "./IZedTokenArgs.ts";
  * record of the resource, in a transaction of the
  * message's tenant.
  */
-export type IZedTokenStore = (
-  context: IDatabaseContext,
-  input: IZedTokenArgs,
-) => Promise<IResult<void, RequestError>>;
+export interface IZedTokenStore {
+  (context: IDatabaseContext, input: IZedTokenArgs): Promise<IResult<void, RequestError>>;
+}

@@ -1,7 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
-import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
 import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
@@ -9,6 +8,7 @@ import { assertResolvable } from "./assertResolvable.ts";
 import { credentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
 import { discoverTools } from "../../../services/discoverTools.ts";
 import { waitsForCredential } from "./waitsForCredential.ts";
+import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
 
 /**
  * Checks a requested credential of `updateServerCredentials` before anything
@@ -39,7 +39,7 @@ export async function checkRequestedCredential(
   const discovered = waitsForCredential(current)
     ? await discoverTools(context, {
         url: current.url,
-        credentialMode: current.credentialMode as (typeof CREDENTIAL_MODES)[number],
+        credentialMode: serversAttributesSchema.shape.credentialMode.parse(current.credentialMode),
         credentialHeaders: credential.value.headers,
       })
     : ok(undefined);

@@ -40,7 +40,7 @@ export async function deletePermission(
   if (!manages.value) return err(notFoundError("The permission"));
   const { caller } = context;
   const queued = await withTenantTransaction(context, async (transaction) => {
-    const current = await findGrant(transaction, { permissionId, lock: true });
+    const current = await findGrant(transaction, { permissionId, shouldLock: true });
     if (current === undefined) return err(notFoundError("The permission"));
     const matches = checkIfMatch({
       ifMatch: input.ifMatch,

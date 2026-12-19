@@ -33,43 +33,43 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  */
 export async function changeObserveMode(
   context: IRequestContext,
-  input: { readonly serverId: string; readonly ifMatch: string; readonly observed: boolean },
+  input: { readonly serverId: string; readonly ifMatch: string; readonly isObserved: boolean },
 ): Promise<IResult<OperationResult, RequestError>> {
-  const { serverId, observed } = input;
+  const { serverId, isObserved } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
   const { caller } = context;
   const changed = await withTenantTransaction(context, async (transaction) => {
-    const current = await findServer(transaction, { serverId, lock: true });
+    const current = await findServer(transaction, { serverId, shouldLock: true });
     if (current === undefined) return err(notFoundError("The server"));
     const matches = checkIfMatch({
       ifMatch: input.ifMatch,
       currentEtag: computeEtag(serverResourceOf(current)),
     });
     if (!matches.isOk) return matches;
-    const unchanged = current.observed === observed;
-    const updated = unchanged
+    const isUnchanged = current.observed === isObserved;
+    const updated = isUnchanged
       ? ok(current)
-      : await updateServerRow(transaction, { serverId, changes: { observed } });
+      : await updateServerRow(transaction, { serverId, changes: { observed: isObserved } });
     if (!updated.isOk) return updated;
     const row = updated.value;
     const outbox = outboxTransactionOf(transaction);
-    if (!unchanged) {
+    if (!isUnchanged) {
       const emitted = await gatewayOutbox.emitEvent(outbox, {
         type: "mcp-gateway.server.observe_mode_changed",
         actor: { type: caller.principal.type, id: caller.principal.id },
-        data: { serverId, observed },
+        data: { serverId, observed: isObserved },
       });
       if (!emitted.isOk) return emitted;
     }
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: observeModeUpdatesOf({ tenantId: caller.tenantId, serverId, observed }),
+      writes: observeModeUpdatesOf({ tenantId: caller.tenantId, serverId, isObserved }),
       removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: false,
+      isServerRemoved: false,
+      isApprovalWithdrawn: false,
     });
     return ok({ row, messageIds });
   });

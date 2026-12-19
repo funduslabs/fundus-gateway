@@ -35,13 +35,18 @@ export function newToolsOf(
     names.set(name, exposedName);
     taken.add(exposedName);
   }
-  return tools.map((tool) => ({
-    id: createUuidV7(),
-    serverId: server.id,
-    name: tool.name,
-    exposedName: names.get(tool.name) as string,
-    definition: tool,
-    definitionHash: definitionHashOf(tool),
-    status: "pending_approval",
-  }));
+  return tools.map((tool) => {
+    // Both loops above name every tool of the list.
+    const exposedName = names.get(tool.name);
+    if (exposedName === undefined) throw new Error(`The tool ${tool.name} got no exposed name.`);
+    return {
+      id: createUuidV7(),
+      serverId: server.id,
+      name: tool.name,
+      exposedName,
+      definition: tool,
+      definitionHash: definitionHashOf(tool),
+      status: "pending_approval",
+    };
+  });
 }

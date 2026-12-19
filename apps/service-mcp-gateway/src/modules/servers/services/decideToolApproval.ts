@@ -11,7 +11,6 @@ import type { IApprovalDecisionArgs } from "../../../interfaces/IApprovalDecisio
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
-import type { IToolApprovalSnapshot } from "../../../interfaces/IToolApprovalSnapshot.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findTool } from "../../../repositories/findTool.ts";
 import { pinTools } from "../repositories/pinTools.ts";
@@ -47,8 +46,9 @@ export async function decideToolApproval(
   );
   if (!read.isOk) return read;
   const found = read.value;
-  if (found?.subjectType !== "tools") return err(notFound);
-  const { serverId } = found.snapshot as IToolApprovalSnapshot;
+  // A tool's request holds a tool's snapshot, the only one with a `current` definition.
+  if (found?.subjectType !== "tools" || !("current" in found.snapshot)) return err(notFound);
+  const { serverId } = found.snapshot;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFound);
@@ -57,9 +57,9 @@ export async function decideToolApproval(
   const actor = { type: caller.principal.type, id: caller.principal.id };
   const decided = await withTenantTransaction(context, async (transaction) => {
     // Server, tool, request: the order every change of a tool locks them in.
-    await findServer(transaction, { serverId, lock: true });
-    const tool = await findTool(transaction, toolId, { lock: true });
-    const row = await findApproval(transaction, { approvalId, lock: true });
+    await findServer(transaction, { serverId, shouldLock: true });
+    const tool = await findTool(transaction, toolId, { shouldLock: true });
+    const row = await findApproval(transaction, { approvalId, shouldLock: true });
     if (row === undefined) return err(notFound);
     const decision = await decideApproval(transaction, {
       row,
@@ -70,20 +70,20 @@ export async function decideToolApproval(
     if (!decision.isOk) return decision;
     const { row: approval, change } = decision.value;
     if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
-    const { current } = approval.snapshot as IToolApprovalSnapshot;
+    const current = "current" in approval.snapshot ? approval.snapshot.current : undefined;
     // An open request always names the listed definition; a newer one withdrew it.
-    if (tool === undefined || tool.definitionHash !== current.definitionHash) {
+    if (tool === undefined || current === undefined || tool.definitionHash !== current.definitionHash) {
       return err(
         requestErrorOf(new Error(`The approval ${approvalId} names a definition its tool no longer has.`)),
       );
     }
-    const approved = change.kind === "approved";
-    if (approved && !isPinnableDefinition(tool.definition)) return err(toolSchemaTooLarge(tool.name));
-    if (approved) await pinTools(transaction, [toolId]);
+    const isApproved = change.kind === "approved";
+    if (isApproved && !isPinnableDefinition(tool.definition)) return err(toolSchemaTooLarge(tool.name));
+    if (isApproved) await pinTools(transaction, [toolId]);
     else await rejectTool(transaction, toolId);
     const outbox = outboxTransactionOf(transaction);
     const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: approved ? "mcp-gateway.tool.approved" : "mcp-gateway.tool.rejected",
+      type: isApproved ? "mcp-gateway.tool.approved" : "mcp-gateway.tool.rejected",
       actor,
       data: { serverId, toolId, definitionHash: current.definitionHash, approvalId },
     });
@@ -91,10 +91,10 @@ export async function decideToolApproval(
     const messageIds = await queueRelationshipChanges(outbox, {
       tenantId: caller.tenantId,
       serverId,
-      writes: approved ? approvalUpdatesOf({ tenantId: caller.tenantId, toolIds: [toolId] }) : [],
+      writes: isApproved ? approvalUpdatesOf({ tenantId: caller.tenantId, toolIds: [toolId] }) : [],
       removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: false,
+      isServerRemoved: false,
+      isApprovalWithdrawn: false,
     });
     return ok({ approval, messageIds });
   });

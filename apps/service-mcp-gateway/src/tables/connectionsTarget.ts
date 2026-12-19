@@ -3,6 +3,8 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 import { connectionKeyMovePolicy } from "./connectionKeyMovePolicy.ts";
 import { serversServer } from "./serversServer.ts";
+import type { OAuthTarget } from "@fundusstack/secrets";
+import type { IStoredOAuthClient } from "../interfaces/IStoredOAuthClient.ts";
 
 /**
  * The target system of an `oauth_per_person` server as the gateway found
@@ -29,9 +31,9 @@ export const connectionsTarget = mcpGatewaySchema.table(
     /** The callback URL the authorizations use and a registered client was registered with. */
     redirectUri: text("redirect_uri").notNull(),
     /** The `OAuthTarget` of `@fundusstack/secrets`: issuer and endpoints. */
-    target: jsonb("target").notNull(),
+    target: jsonb("target").$type<OAuthTarget>().notNull(),
     /** The `OAuthClientCredentials`: a secret reference or a ciphertext, never a value. */
-    client: jsonb("client").notNull(),
+    client: jsonb("client").$type<IStoredOAuthClient>().notNull(),
     /** When the target was found. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

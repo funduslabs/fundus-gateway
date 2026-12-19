@@ -22,7 +22,7 @@ export async function storeTarget(
   const { server, found } = input;
   const configuredAt = server.configuredAt;
   // A discovery that ran for an older URL or configuration never replaces the target of the current one.
-  const current = await findServer(transaction, { serverId: server.id, lock: true });
+  const current = await findServer(transaction, { serverId: server.id, shouldLock: true });
   if (
     current === undefined ||
     current.url !== server.url ||

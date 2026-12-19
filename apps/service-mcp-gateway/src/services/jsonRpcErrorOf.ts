@@ -1,9 +1,7 @@
 import { MCP_ERROR_CODES } from "../constants/MCP_ERROR_CODES.ts";
 import type { IJsonRpcErrorObject } from "../interfaces/IJsonRpcErrorObject.ts";
 import type { IMcpError } from "../interfaces/IMcpError.ts";
-
-/** The parts of the `RequestError` behind an `HTTPError` that the JSON-RPC error repeats. */
-type ICodedError = Pick<IMcpError, "code" | "detail"> & { readonly jsonRpc?: IMcpError["jsonRpc"] };
+import type { ICodedError } from "../interfaces/ICodedError.ts";
 
 /**
  * The JSON-RPC error of a request the MCP endpoint refused:
@@ -37,17 +35,28 @@ export function jsonRpcErrorOf(thrown: unknown, status: number): IJsonRpcErrorOb
  * authentication.
  */
 function codedErrorOf(thrown: unknown): ICodedError | undefined {
-  const data = (thrown as { readonly data?: unknown } | null | undefined)?.data;
-  if (typeof data !== "object" || data === null) return undefined;
-  const { code, detail, jsonRpc } = data as {
-    readonly code?: unknown;
-    readonly detail?: unknown;
-    readonly jsonRpc?: IMcpError["jsonRpc"];
-  };
+  if (typeof thrown !== "object" || thrown === null || !("data" in thrown)) return undefined;
+  const { data } = thrown;
+  if (typeof data !== "object" || data === null || !("code" in data)) return undefined;
+  const { code } = data;
   if (typeof code !== "string") return undefined;
+  const jsonRpc = "jsonRpc" in data ? jsonRpcOf(data.jsonRpc) : undefined;
   return {
-    code: code as IMcpError["code"],
-    detail: typeof detail === "string" ? detail : "",
+    code,
+    detail: "detail" in data && typeof data.detail === "string" ? data.detail : "",
     ...(jsonRpc === undefined ? {} : { jsonRpc }),
   };
+}
+
+/**
+ * The JSON-RPC code and further `data` an `McpError` carries.
+ * @param value - The `jsonRpc` member of the error.
+ * @returns Its code and `data`, or `undefined` when it has no numeric code.
+ */
+function jsonRpcOf(value: unknown): IMcpError["jsonRpc"] | undefined {
+  if (typeof value !== "object" || value === null || !("code" in value)) return undefined;
+  const { code } = value;
+  if (typeof code !== "number") return undefined;
+  if (!("data" in value) || typeof value.data !== "object" || value.data === null) return { code };
+  return { code, data: { ...value.data } };
 }

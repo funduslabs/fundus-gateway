@@ -1,7 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult, RequestError } from "@fundusstack/server";
-import type { z } from "zod";
 import type { ITenantSnapshot } from "../../../interfaces/ITenantSnapshot.ts";
 import { openTenantSnapshot } from "../../../repositories/openTenantSnapshot.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -16,13 +15,11 @@ import { auditExportLineOf } from "./auditExportLineOf.ts";
 import { ocsfApiActivityOf } from "./ocsfApiActivityOf.ts";
 import { countAuditRecords } from "../repositories/countAuditRecords.ts";
 import { listAuditRecordRows } from "../repositories/listAuditRecordRows.ts";
-import type { exportAuditRecordsQuerySchema } from "../schemas/exportAuditRecordsQuerySchema.ts";
+import type { IExportAuditRecordsQuery } from "../interfaces/IExportAuditRecordsQuery.ts";
 import { auditRecordFiltersOf } from "./auditRecordFiltersOf.ts";
 import { canReadAudit } from "./canReadAudit.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
-
-type IExportQuery = z.output<typeof exportAuditRecordsQuerySchema>;
 
 /** The oldest first order of an export, the id last. */
 const EXPORT_ORDER = [
@@ -98,7 +95,7 @@ function streamRecords(
  */
 export async function exportAuditRecords(
   context: IRequestContext,
-  query: IExportQuery,
+  query: IExportAuditRecordsQuery,
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadAudit(context);
   if (!readable.isOk) return readable;
@@ -106,7 +103,7 @@ export async function exportAuditRecords(
   const requested = auditRecordFiltersOf(query);
   if (!requested.isOk) return requested;
   const exportedAt = new Date();
-  const from = requested.value.from as Date;
+  const from = new Date(query["filter[from]"]);
   const to =
     requested.value.to === undefined || requested.value.to > exportedAt ? exportedAt : requested.value.to;
   if (to <= from) {

@@ -84,19 +84,19 @@ export async function decideReidentification(
       if (!decision.isOk) return decision;
       const { row: approval, change } = decision.value;
       const now = new Date(change.occurredAt);
-      const approved = change.kind === "approved";
-      const dueAt = approved ? new Date(now.getTime() + revealWindowMs) : null;
+      const isApproved = change.kind === "approved";
+      const dueAt = isApproved ? new Date(now.getTime() + revealWindowMs) : null;
       const row = await updateReidentification(transaction, {
         reidentificationId,
         from: ["requested"],
-        changes: approved ? { status: "approved", approvedAt: now } : { status: "rejected", closedAt: now },
+        changes: isApproved ? { status: "approved", approvedAt: now } : { status: "rejected", closedAt: now },
         dueAt,
       });
       if (row === undefined) {
         return err(requestErrorOf(new Error(`The re-identification ${reidentificationId} was not waiting.`)));
       }
       const announced = await emitReidentificationEvent(transaction, {
-        change: approved ? "approved" : "rejected",
+        change: isApproved ? "approved" : "rejected",
         row,
         actor: approver,
       });

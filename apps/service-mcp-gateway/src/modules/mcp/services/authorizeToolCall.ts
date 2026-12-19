@@ -56,8 +56,8 @@ export async function authorizeToolCall(
     { resource: tool, permission: "call" },
   ]);
   if (!evaluated.isOk) return evaluated;
-  const { admitted, results } = evaluated.value;
-  if (!admitted) {
+  const { isAdmitted, results } = evaluated.value;
+  if (!isAdmitted) {
     const refused = await admissionRefusalOf(context, method);
     return refused.isOk ? ok(admissionDenied(refused.value)) : refused;
   }
@@ -69,7 +69,7 @@ export async function authorizeToolCall(
   if (admit === true && granted === true) {
     return ok({ decision: { decision: "allowed", reason: "granted", permission } });
   }
-  if (admit === true && call.tool.serverObserved) {
+  if (admit === true && call.tool.isServerObserved) {
     return ok({ decision: { decision: "observed", reason: "permission_missing", permission } });
   }
   if (isToolStopped(call.tool)) {

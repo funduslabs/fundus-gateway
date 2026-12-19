@@ -1,8 +1,8 @@
 import type { IKillSwitchResource } from "../interfaces/IKillSwitchResource.ts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchStatusOf } from "../../../services/killSwitchStatusOf.ts";
-
-type IPrincipal = NonNullable<IKillSwitchResource["attributes"]["releasedBy"]>;
+import { killSwitchPrincipalTypeSchema } from "../schemas/killSwitchPrincipalTypeSchema.ts";
+import { killSwitchScopeSchema } from "../schemas/killSwitchScopeSchema.ts";
 
 /** Turns a kill switch row into its `kill-switches` resource: what it stops, who stopped and released it, when and why. */
 export function killSwitchResourceOf(row: IKillSwitchRow): IKillSwitchResource {
@@ -10,21 +10,21 @@ export function killSwitchResourceOf(row: IKillSwitchRow): IKillSwitchResource {
     type: "kill-switches",
     id: row.id,
     attributes: {
-      scope: row.scope as IKillSwitchResource["attributes"]["scope"],
+      scope: killSwitchScopeSchema.parse(row.scope),
       person:
         row.personType === null || row.personId === null
           ? null
-          : { type: row.personType as IPrincipal["type"], id: row.personId },
+          : { type: killSwitchPrincipalTypeSchema.parse(row.personType), id: row.personId },
       reason: row.reason,
       status: killSwitchStatusOf(row),
       triggeredAt: row.triggeredAt.toISOString(),
-      triggeredBy: { type: row.triggeredByType as IPrincipal["type"], id: row.triggeredById },
+      triggeredBy: { type: killSwitchPrincipalTypeSchema.parse(row.triggeredByType), id: row.triggeredById },
       releaseReason: row.releaseReason,
       releasedAt: row.releasedAt?.toISOString() ?? null,
       releasedBy:
         row.releasedByType === null || row.releasedById === null
           ? null
-          : { type: row.releasedByType as IPrincipal["type"], id: row.releasedById },
+          : { type: killSwitchPrincipalTypeSchema.parse(row.releasedByType), id: row.releasedById },
     },
     relationships: {
       server: { data: row.serverId === null ? null : { type: "servers", id: row.serverId } },

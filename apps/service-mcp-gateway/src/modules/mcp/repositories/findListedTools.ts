@@ -9,7 +9,7 @@ import type { IListedToolRow } from "../interfaces/IListedToolRow.ts";
 /**
  * The tools of a virtual server of the transaction's tenant that
  * `tools/list` may list, all of them or those among `toolIds`, with their
- * pinned definitions only when `definitions` is set:
+ * pinned definitions only when `shouldReadDefinitions` is set:
  * selected, still stored with the server they were selected from,
  * `approved` with their pinned definition, of an `approved` server. Whether a kill switch stopped one is not read
  * here: `tools/list` evaluates each in SpiceDB, whose exclusion decides.
@@ -23,7 +23,7 @@ export async function findListedTools(
     readonly virtualServerId: string;
     readonly staleAfterMs: number;
     readonly toolIds?: readonly string[];
-    readonly definitions?: boolean;
+    readonly shouldReadDefinitions?: boolean;
   },
 ): Promise<IListedToolRow[]> {
   if (input.toolIds?.length === 0) return [];
@@ -32,14 +32,14 @@ export async function findListedTools(
       toolId: serversTool.id,
       exposedName: virtualServersTool.exposedName,
       definition:
-        input.definitions === true
+        input.shouldReadDefinitions === true
           ? serversTool.approvedDefinition
           : sql<Record<string, unknown> | null>`null`,
       definitionBytes: sql<number>`octet_length(${serversTool.approvedDefinition}::text)::integer`,
       serverId: serversServer.id,
       serverPrefix: serversServer.prefix,
       serverName: serversServer.name,
-      serverObserved: serversServer.observed,
+      isServerObserved: serversServer.observed,
       // Seconds as a float: milliseconds of a long check interval overflow an integer.
       servingForSeconds: sql<number>`greatest(coalesce(extract(epoch from (${serversDefinitionCheck.checkedAt} + make_interval(secs => ${input.staleAfterMs / 1000}) - clock_timestamp())), 0), 0)::float8`,
     })

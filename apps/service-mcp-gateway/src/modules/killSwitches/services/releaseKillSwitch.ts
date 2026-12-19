@@ -42,7 +42,7 @@ export async function releaseKillSwitch(
   if (!stoppable.value) return err(notFoundError("The kill switch"));
   const { caller } = context;
   const queued = await withTenantTransaction(context, async (transaction) => {
-    const current = await findKillSwitch(transaction, { killSwitchId, lock: true });
+    const current = await findKillSwitch(transaction, { killSwitchId, shouldLock: true });
     if (current === undefined) return err(notFoundError("The kill switch"));
     const status = killSwitchStatusOf(current);
     if (status === "released") return err(killSwitchReleased());

@@ -5,4 +5,4 @@
  */
 export type ITenantStateChange =
   | { readonly kind: "tenant"; readonly status: string; readonly occurredAt: string }
-  | { readonly kind: "product"; readonly enabled: boolean; readonly occurredAt: string };
+  | { readonly kind: "product"; readonly isEnabled: boolean; readonly occurredAt: string };

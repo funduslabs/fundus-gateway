@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { ITransact } from "../interfaces/ITransact.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { outboxTransactionOf } from "../repositories/outboxTransactionOf.ts";
@@ -23,11 +23,6 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
 /** Visible ASCII with inner spaces: a token no header can be split or smuggled with. */
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
-
-/** Runs work in a transaction of the connection's tenant: the caller's, or the server row's in the background. */
-type ITransact = <TValue>(
-  work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
-) => Promise<IResult<TValue, RequestError>>;
 
 /** Whether the access token of a connection expires within `refreshAheadMs` or has expired. */
 function expiring(row: IConnectionRow): boolean {
@@ -97,7 +92,11 @@ export async function personalCredentialOf(
     const seen = row;
     const renewed = await transact(
       async (transaction): Promise<IResult<IConnectionRow | IPersonalCredential, RequestError>> => {
-        const locked = await findConnection(transaction, { principalId, serverId: server.id, lock: true });
+        const locked = await findConnection(transaction, {
+          principalId,
+          serverId: server.id,
+          shouldLock: true,
+        });
         if (locked === undefined) return ok({ missing: "connection_missing" });
         // The server and its target as they are now: a grant is renewed only for the URL and configuration it was read for.
         const current = await findServer(transaction, { serverId: server.id });

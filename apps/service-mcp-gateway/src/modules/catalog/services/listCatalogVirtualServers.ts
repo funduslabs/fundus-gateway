@@ -61,7 +61,7 @@ export async function listCatalogVirtualServers(
       page: read.value,
       entries: rows.map((row) => ({
         row,
-        tools: tools.filter((tool) => tool.virtualServerId === row.id && (row.matches || tool.matches)),
+        tools: tools.filter((tool) => tool.virtualServerId === row.id && (row.isMatching || tool.isMatching)),
       })),
     });
   });

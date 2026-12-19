@@ -10,8 +10,8 @@ function titleOf(definition: Record<string, unknown>): string | null {
   const annotations = definition["annotations"];
   const candidates = [
     definition["title"],
-    typeof annotations === "object" && annotations !== null
-      ? (annotations as Record<string, unknown>)["title"]
+    typeof annotations === "object" && annotations !== null && "title" in annotations
+      ? annotations.title
       : undefined,
   ];
   const title = candidates.find((value) => typeof value === "string" && value.trim() !== "");
@@ -43,7 +43,7 @@ export function catalogVirtualServerResourceOf(input: {
       description: row.description,
       mcpPath: `${input.mcpBasePath}/${row.slug}`,
       tools: input.tools.map((tool) => {
-        const access = input.access.get(tool.toolId) ?? { usable: false, reason: "unavailable" as const };
+        const access = input.access.get(tool.toolId) ?? { isUsable: false, reason: "unavailable" as const };
         return {
           toolId: tool.toolId,
           exposedName: tool.exposedName,
@@ -52,7 +52,7 @@ export function catalogVirtualServerResourceOf(input: {
           ...catalogDescriptionOf(tool, input.templates),
           serverId: tool.serverId,
           serverName: tool.serverName,
-          usable: access.usable,
+          usable: access.isUsable,
           reason: access.reason,
           connection:
             tool.credentialMode !== "oauth_per_person"

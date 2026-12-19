@@ -10,7 +10,7 @@ export interface IRecordToolGrantsArgs {
     readonly subject: {
       readonly type: "user" | "service_account" | "team";
       readonly id: string;
-      readonly includeSubteams?: boolean;
+      readonly includeSubteams?: boolean; // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
     };
   }[];
 }

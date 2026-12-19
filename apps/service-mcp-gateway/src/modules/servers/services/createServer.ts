@@ -114,7 +114,7 @@ export async function createServer(
     await insertDefinitionCheck(transaction, {
       serverId,
       intervalMs: context.config.definitionChecks.interval,
-      checked: discovery.kind === "discovered",
+      isChecked: discovery.kind === "discovered",
     });
     const outbox = outboxTransactionOf(transaction);
     const emitted = await gatewayOutbox.emitEvent(outbox, {
@@ -123,7 +123,7 @@ export async function createServer(
       data: { serverId },
     });
     if (!emitted.isOk) return emitted;
-    let approved = false;
+    let isApproved = false;
     if (discovery.kind === "discovered") {
       const opened = await openApproval(transaction, {
         subjectType: "servers",
@@ -147,7 +147,7 @@ export async function createServer(
       const decided = decision.value;
       // With more than one required approval, the registrant's approval is recorded and the server still waits.
       if (decided?.change.kind === "approved") {
-        approved = true;
+        isApproved = true;
         await pinTools(
           transaction,
           tools.map((tool) => tool.id),
@@ -172,12 +172,12 @@ export async function createServer(
       tenantId: caller.tenantId,
       serverId,
       writes: [
-        ...creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: true, toolIds }),
-        ...(approved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : []),
+        ...creationUpdatesOf({ tenantId: caller.tenantId, serverId, shouldCreateServer: true, toolIds }),
+        ...(isApproved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : []),
       ],
       removedToolIds: [],
-      serverRemoved: false,
-      approvalWithdrawn: false,
+      isServerRemoved: false,
+      isApprovalWithdrawn: false,
     });
     return ok({ row, messageIds });
   });

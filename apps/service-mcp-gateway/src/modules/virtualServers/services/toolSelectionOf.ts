@@ -33,7 +33,7 @@ export async function toolSelectionOf(
       await findToolReferences(transaction, {
         toolIds: [...requestedIds].filter((toolId) => !storedIds.has(toolId)),
         // The servers stay approved until the selection is committed.
-        lock: true,
+        shouldLock: true,
       })
     ).map((reference) => [reference.toolId, reference]),
   );

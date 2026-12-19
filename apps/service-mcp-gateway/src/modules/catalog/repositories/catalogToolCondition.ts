@@ -1,4 +1,4 @@
-import { and, eq, inArray, type SQL } from "drizzle-orm";
+import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { CATALOG_TOOL_STATUSES } from "../constants/CATALOG_TOOL_STATUSES.ts";
@@ -11,7 +11,4 @@ import { CATALOG_TOOL_STATUSES } from "../constants/CATALOG_TOOL_STATUSES.ts";
  * SpiceDB's `tool#available` decides, and the catalog hides what it denies
  * (`toolAccessOf`).
  */
-export const catalogToolCondition: SQL = and(
-  eq(serversServer.status, "approved"),
-  inArray(serversTool.status, [...CATALOG_TOOL_STATUSES]),
-) as SQL;
+export const catalogToolCondition: SQL = sql`(${eq(serversServer.status, "approved")} and ${inArray(serversTool.status, [...CATALOG_TOOL_STATUSES])})`;

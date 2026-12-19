@@ -5,13 +5,13 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
 
 /**
  * Schedules the first definition check of a new server of the
- * transaction's tenant, one interval from now; `checked` when its tools
+ * transaction's tenant, one interval from now; `isChecked` when its tools
  * were just listed. It is paused when the tenant's other checks are,
  * inserted wholly before or after a change of that pause.
  */
 export async function insertDefinitionCheck(
   transaction: ITenantTransaction,
-  input: { readonly serverId: string; readonly intervalMs: number; readonly checked: boolean },
+  input: { readonly serverId: string; readonly intervalMs: number; readonly isChecked: boolean },
 ): Promise<void> {
   // Wholly before or after the tenant's checks are paused or resumed.
   await transaction.database.execute(
@@ -21,7 +21,7 @@ export async function insertDefinitionCheck(
     tenantId: transaction.tenantId,
     serverId: input.serverId,
     dueAt: sql`now() + ${input.intervalMs} * interval '1 millisecond'`,
-    checkedAt: input.checked ? sql`now()` : null,
+    checkedAt: input.isChecked ? sql`now()` : null,
     // Paused like the tenant's other checks.
     paused: sql`exists (select 1 from ${serversDefinitionCheck} where ${serversDefinitionCheck.tenantId} = ${transaction.tenantId} and ${serversDefinitionCheck.paused})`,
   });

@@ -1,21 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
-import type { IAuditReason } from "../../../interfaces/IAuditReason.ts";
 import type { IAuditTimeRange } from "../../../interfaces/IAuditTimeRange.ts";
 import type { IDenialCounts } from "../../../interfaces/IDenialCounts.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
-
-/** A row of the grouped count; PostgreSQL's `bigint` counts arrive as text. */
-interface IDenialRow extends Record<string, unknown> {
-  readonly grouping_set: number;
-  readonly reason: IAuditReason | null;
-  readonly server_id: string | null;
-  readonly tool_id: string | null;
-  readonly calls: string;
-  readonly people: string;
-  readonly tools: string;
-  readonly servers: string;
-}
+import type { IDenialRow } from "../interfaces/IDenialRow.ts";
 
 /** `grouping(reason, server_id, tool_id)` of each grouping set: a bit is set for each column left out. */
 const ALL = 7;
@@ -37,7 +25,7 @@ export async function countDenials(
 ): Promise<IDenialCounts> {
   const tool = sql`case when ${auditRecord.itemType} = 'tool' then ${auditRecord.itemId} end`;
   const grouping = sql`grouping(${auditRecord.reason}, ${auditRecord.serverId}, ${tool})`;
-  const rows = (await transaction.database.execute(sql`
+  const rows = await transaction.database.execute<IDenialRow>(sql`
     select * from (
       select ${grouping}::int as grouping_set, ${auditRecord.reason} as reason,
         ${auditRecord.serverId} as server_id, ${tool} as tool_id,
@@ -54,7 +42,7 @@ export async function countDenials(
       group by grouping sets ((), (${auditRecord.reason}), (${auditRecord.serverId}), (${auditRecord.serverId}, ${tool}))
     ) as groups
     where grouping_set = ${BY_REASON} or rank <= ${input.limit}
-    order by grouping_set, rank`)) as unknown as readonly IDenialRow[];
+    order by grouping_set, rank`);
   const total = rows.find((row) => row.grouping_set === ALL);
   const countOf = (row: IDenialRow) => ({ calls: Number(row.calls), people: Number(row.people) });
   return {

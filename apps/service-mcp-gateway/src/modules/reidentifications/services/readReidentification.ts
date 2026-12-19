@@ -19,7 +19,7 @@ export async function readReidentification(
   if (found === undefined) return ok(undefined);
   const approval = await findApproval(transaction, {
     approvalId: found.reidentification.approvalId,
-    ...(input.lock === "update" ? { lock: true } : {}),
+    ...(input.lock === "update" ? { shouldLock: true } : {}),
   });
   if (approval === undefined) {
     return err({

@@ -35,7 +35,7 @@ export async function listConnectionRows(
       createdAt: connection.createdAt,
       lastUsedAt: connection.lastUsedAt,
       scopes: connection.scopes,
-      usable: sql<boolean>`(${connectionsTarget.serverId} is not null
+      isUsable: sql<boolean>`(${connectionsTarget.serverId} is not null
         and ${serversServer.url} = ${connection.serverUrl}
         and (${connection.refreshToken} is not null or ${connection.expiresAt} is null or ${connection.expiresAt} > now() + ${REFRESH_AHEAD_MS} * interval '1 millisecond'))`,
     })

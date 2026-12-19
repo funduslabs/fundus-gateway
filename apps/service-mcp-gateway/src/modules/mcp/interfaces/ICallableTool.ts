@@ -17,11 +17,11 @@ export interface ICallableTool {
   /** When the pinned definition was approved; a new approval of the same definition changes it. */
   readonly approvedAt: Date | null;
   /** Whether a kill switch stops the tool or its server, from its trigger until SpiceDB confirmed its release. */
-  readonly stopped: boolean;
+  readonly isStopped: boolean;
   /** The server's status; only `approved` is available. */
   readonly serverStatus: string;
   /** Whether the server is in observe mode in PostgreSQL: `tool#admit` without `tool#call` admits a call only then. */
-  readonly serverObserved: boolean;
+  readonly isServerObserved: boolean;
   /** The server's MCP endpoint. */
   readonly serverUrl: string;
   /** How the target system is reached (`credentialModes`). */

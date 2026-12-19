@@ -2,9 +2,9 @@ import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import type { INewGrant } from "../interfaces/INewGrant.ts";
-import { type ACCESSES } from "../constants/ACCESSES.ts";
 import { SERVER_GRANT_RELATIONS } from "../constants/SERVER_GRANT_RELATIONS.ts";
 import { TOOL_GRANT_RELATION } from "../constants/TOOL_GRANT_RELATION.ts";
+import { grantAccessSchema } from "../schemas/grantAccessSchema.ts";
 
 /**
  * The relationship of a grant in the schema fragment: on
@@ -12,7 +12,7 @@ import { TOOL_GRANT_RELATION } from "../constants/TOOL_GRANT_RELATION.ts";
  * service account, or a team's `member`s or, with subteams, `all_members`.
  */
 export function grantRelationshipOf(grant: IGrantRow | INewGrant): RelationshipUpdate["relationship"] {
-  const relation = SERVER_GRANT_RELATIONS[grant.access as (typeof ACCESSES)[number]];
+  const relation = SERVER_GRANT_RELATIONS[grantAccessSchema.parse(grant.access)];
   const subject = `${grant.subjectType}:${grant.subjectId}`;
   return {
     resource:

@@ -33,8 +33,8 @@ export async function countWouldBeDenials(
     sql`${auditRecord.itemId} is not null`,
   ];
   if (input.serverIds.length > 0) conditions.push(inArray(auditRecord.serverId, [...input.serverIds]));
-  const byTool = input.groupBy === "tool";
-  const groupColumns = byTool
+  const isByTool = input.groupBy === "tool";
+  const groupColumns = isByTool
     ? sql`${auditRecord.serverId}, ${auditRecord.itemId}`
     : sql`${auditRecord.serverId}`;
   // `count(*)` is a bigint, which postgres.js reads as a string.
@@ -44,7 +44,7 @@ export async function countWouldBeDenials(
       // 1 on the row of the totals over all groups, 0 on a group's.
       total: sql<number>`grouping(${auditRecord.serverId})`.mapWith(Number),
       serverId: sql<string | null>`${auditRecord.serverId}`,
-      toolId: byTool ? sql<string | null>`${auditRecord.itemId}` : sql<string | null>`null`,
+      toolId: isByTool ? sql<string | null>`${auditRecord.itemId}` : sql<string | null>`null`,
       calls,
       people: countDistinct(auditRecord.principal),
       tools: countDistinct(auditRecord.itemId),
@@ -58,12 +58,12 @@ export async function countWouldBeDenials(
     .orderBy(
       sql`grouping(${auditRecord.serverId}) desc`,
       sql`count(*) desc`,
-      byTool ? sql`${auditRecord.itemId}` : sql`${auditRecord.serverId}`,
+      isByTool ? sql`${auditRecord.itemId}` : sql`${auditRecord.serverId}`,
     )
     .limit(input.limit + 1);
   const [first, ...rest] = rows;
   // The latest name of each listed tool, asked for those tools only: a tool renamed at its server keeps its id.
-  const toolIds = byTool ? rest.flatMap((row) => (row.toolId === null ? [] : [row.toolId])) : [];
+  const toolIds = isByTool ? rest.flatMap((row) => (row.toolId === null ? [] : [row.toolId])) : [];
   const names =
     toolIds.length === 0
       ? []

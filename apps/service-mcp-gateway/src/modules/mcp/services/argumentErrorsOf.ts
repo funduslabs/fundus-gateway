@@ -29,9 +29,9 @@ let nextId = 0;
  * they are valid. Validation runs in a pool of worker threads, so no
  * pinned schema can hold the event loop of the gateway (a pattern that
  * backtracks, `uniqueItems` over large arrays): a validation that takes
- * longer than a second ends its worker and answers `timedOut`. The second
+ * longer than a second ends its worker and answers `isTimedOut`. The second
  * starts once the worker has loaded its validator; a worker that does not
- * within 10 s also answers `timedOut`. A schema is
+ * within 10 s also answers `isTimedOut`. A schema is
  * compiled once per pinned hash and worker. A pinned schema that cannot be
  * compiled or is asynchronous admits no call: `unusable` says why.
  */
@@ -40,7 +40,7 @@ export async function argumentErrorsOf(
   args: Readonly<Record<string, unknown>>,
 ): Promise<
   IResult<
-    { readonly paths: readonly string[] } | { readonly timedOut: true } | { readonly unusable: string },
+    { readonly paths: readonly string[] } | { readonly isTimedOut: true } | { readonly unusable: string },
     RequestError
   >
 > {
@@ -48,7 +48,7 @@ export async function argumentErrorsOf(
   const answered = await attempt(() => validate(pin, args));
   if (!answered.isOk) return err(requestErrorOf(answered.error));
   const answer = answered.value;
-  if (answer === undefined) return ok({ timedOut: true });
+  if (answer === undefined) return ok({ isTimedOut: true });
   if (answer.unusable !== undefined) return ok({ unusable: answer.unusable });
   return ok({ paths: answer.paths ?? [] });
 }
@@ -57,7 +57,7 @@ export async function argumentErrorsOf(
 async function validate(
   pin: { readonly hash: string; readonly inputSchema: unknown },
   args: Readonly<Record<string, unknown>>,
-): Promise<{ readonly paths?: string[]; readonly unusable?: string } | undefined> {
+): Promise<{ readonly paths?: readonly string[]; readonly unusable?: string } | undefined> {
   const id = nextId++;
   const slot = id % ARGUMENT_VALIDATOR_POOL_SIZE;
   const entry = argumentValidatorWorkers[slot] ?? startWorker(slot);
@@ -90,25 +90,25 @@ function startWorker(slot: number): IArgumentValidatorWorker {
   });
   // The pool never keeps the process alive.
   worker.unref();
-  let started: (loaded: boolean) => void = () => {};
+  let started: (isLoaded: boolean) => void = () => {};
   const ready = new Promise<boolean>((resolve) => {
     const timer = setTimeout(() => resolve(false), START_DEADLINE_MS);
     timer.unref();
-    started = (loaded) => {
+    started = (isLoaded) => {
       clearTimeout(timer);
-      resolve(loaded);
+      resolve(isLoaded);
     };
   });
   const entry: IArgumentValidatorWorker = { worker, pending: new Map(), ready };
   worker.on(
     "message",
     (message: {
-      readonly ready?: boolean;
+      readonly isReady?: boolean;
       readonly id: number;
-      readonly paths?: string[];
+      readonly paths?: readonly string[];
       readonly unusable?: string;
     }) => {
-      if (message.ready === true) {
+      if (message.isReady === true) {
         started(true);
         return;
       }

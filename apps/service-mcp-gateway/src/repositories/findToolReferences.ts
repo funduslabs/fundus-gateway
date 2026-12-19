@@ -12,13 +12,13 @@ const server = alias(serversServer, "server");
  * The stored tools of the transaction's tenant among `toolIds`, each with
  * its server's status. An id that is not one of them (unknown, removed or
  * of another tenant) has no entry. The ids are bound as one array, so any
- * number fits in one query. With `lock`, their servers stay share-locked
+ * number fits in one query. With `shouldLock`, their servers stay share-locked
  * until the transaction ends, so a status change, a new URL or a removal
  * waits for a write that decided on what is read here.
  */
 export async function findToolReferences(
   transaction: ITenantTransaction,
-  input: { readonly toolIds: readonly string[]; readonly lock?: boolean },
+  input: { readonly toolIds: readonly string[]; readonly shouldLock?: boolean },
 ): Promise<IToolReference[]> {
   if (input.toolIds.length === 0) return [];
   const query = () =>
@@ -40,7 +40,7 @@ export async function findToolReferences(
       )
       // A stable order, so concurrent writers lock the servers in the same order.
       .orderBy(server.id, serversTool.id);
-  if (input.lock !== true) return query();
+  if (input.shouldLock !== true) return query();
   // After waiting for a lock, PostgreSQL rechecks only the locked server row,
   // not the joined tool row; a second statement reads both as committed now,
   // and the held locks keep the servers and their tools from changing.

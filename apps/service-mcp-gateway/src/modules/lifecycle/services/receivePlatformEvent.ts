@@ -1,4 +1,4 @@
-import { attemptSync, err, type EventEnvelope, type IResult, ok } from "@fundusstack/core";
+import { attemptSync, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError, TraceContext } from "@fundusstack/server";
 import { verifyWebhookSignature } from "@fundusstack/events-server";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
@@ -12,6 +12,7 @@ import { productEventDataSchema } from "../schemas/productEventDataSchema.ts";
 import { tenantUpdatedDataSchema } from "../schemas/tenantUpdatedDataSchema.ts";
 import { userEventDataSchema } from "../schemas/userEventDataSchema.ts";
 import { erasePerson } from "./erasePerson.ts";
+import { eventEnvelopeOf } from "./eventEnvelopeOf.ts";
 import { followTenantState } from "./followTenantState.ts";
 import { purgeTenantData } from "./purgeTenantData.ts";
 import { revokeDeactivatedConnections } from "./revokeDeactivatedConnections.ts";
@@ -132,14 +133,13 @@ async function handleEvent(
       event,
       change: {
         kind: "product",
-        enabled: event.type === "platform.product.enabled",
+        isEnabled: event.type === "platform.product.enabled",
         occurredAt: event.occurredAt,
       },
     });
   }
   const outcome = await handleDeletionEvent({
-    // The parsed envelope; zod types an optional member as `T | undefined`.
-    event: event as EventEnvelope,
+    event: eventEnvelopeOf(event),
     platformUrl: context.platform.platformUrl,
     ...(context.platform.fetch === undefined ? {} : { fetch: context.platform.fetch }),
     serviceSlug: SLUG,

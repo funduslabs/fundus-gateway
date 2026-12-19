@@ -10,6 +10,8 @@ import type { IMcpRequestContext } from "./IMcpRequestContext.ts";
  * to the client (`forward`). A failure of the gateway before the answer
  * starts is its error, a `500` of the endpoint.
  */
-export type IMcpMethodHandler = (
-  context: IMcpRequestContext,
-) => Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>>;
+export interface IMcpMethodHandler {
+  (
+    context: IMcpRequestContext,
+  ): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>>;
+}

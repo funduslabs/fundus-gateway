@@ -1,7 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError, Telemetry } from "@fundusstack/server";
-
-type IHistogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
+import type { IHistogram } from "../../../interfaces/IHistogram.ts";
 
 /** The histogram of each meter, created once: instruments are registered per meter, not per request. */
 const histograms = new WeakMap<Telemetry["meter"], IHistogram>();

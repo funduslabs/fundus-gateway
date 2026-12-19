@@ -35,7 +35,7 @@ export async function storeDiscoveredTools(
   const stored = await findServerTools(transaction, serverId);
   const tools = newToolsOf(input.row, input.tools, new Set(stored.map((tool) => tool.exposedName)));
   await insertTools(transaction, tools);
-  await scheduleDefinitionCheck(transaction, { serverId, intervalMs: input.intervalMs, checked: true });
+  await scheduleDefinitionCheck(transaction, { serverId, intervalMs: input.intervalMs, isChecked: true });
   const rowWritten = await updateServerRow(transaction, {
     serverId,
     changes: { status: "pending_approval", discoveryNextStep: null, discoveredAt: new Date() },

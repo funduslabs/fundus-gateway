@@ -1,7 +1,7 @@
 import type { IReidentificationResource } from "../interfaces/IReidentificationResource.ts";
 import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
-
-type IAttributes = IReidentificationResource["attributes"];
+import { reidentificationCloseReasonSchema } from "../schemas/reidentificationCloseReasonSchema.ts";
+import { reidentificationStatusSchema } from "../schemas/reidentificationStatusSchema.ts";
 
 /**
  * Turns a re-identification and its approval request into its
@@ -16,8 +16,8 @@ export function reidentificationResourceOf(view: IReidentificationView): IReiden
     type: "reidentifications",
     id: row.id,
     attributes: {
-      status: row.status as IAttributes["status"],
-      closeReason: row.closeReason as IAttributes["closeReason"],
+      status: reidentificationStatusSchema.parse(row.status),
+      closeReason: row.closeReason === null ? null : reidentificationCloseReasonSchema.parse(row.closeReason),
       pseudonym: row.pseudonym,
       reason: approval.reason,
       requester: { type: "user", id: row.requesterId },

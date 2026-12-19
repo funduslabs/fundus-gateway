@@ -6,7 +6,6 @@ import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { outboxTransactionOf } from "../repositories/outboxTransactionOf.ts";
 import type { IServerRow } from "../interfaces/IServerRow.ts";
 import { findServer } from "../repositories/findServer.ts";
-import type { CREDENTIAL_MODES } from "../constants/CREDENTIAL_MODES.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
@@ -57,7 +56,7 @@ export async function discoverConnectedServer(
   }
   const discovered = await discoverTools(context, {
     url: current.url,
-    credentialMode: current.credentialMode as (typeof CREDENTIAL_MODES)[number],
+    credentialMode: current.credentialMode,
     credentialHeaders: input.credentialHeaders,
   });
   if (!discovered.isOk) return discovered;
@@ -66,7 +65,7 @@ export async function discoverConnectedServer(
   const { caller } = context;
   const actor = { type: caller.principal.type, id: principalId };
   const queued = await withTenantTransaction(context, async (transaction) => {
-    const locked = await findServer(transaction, { serverId, lock: true });
+    const locked = await findServer(transaction, { serverId, shouldLock: true });
     // The list says nothing about a server that changed meanwhile.
     if (locked === undefined || !waitsFor(locked, principalId) || locked.url !== current.url) {
       return ok([]);
@@ -91,10 +90,15 @@ export async function discoverConnectedServer(
       await queueRelationshipChanges(outbox, {
         tenantId: caller.tenantId,
         serverId,
-        writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, withServer: false, toolIds }),
+        writes: creationUpdatesOf({
+          tenantId: caller.tenantId,
+          serverId,
+          shouldCreateServer: false,
+          toolIds,
+        }),
         removedToolIds: [],
-        serverRemoved: false,
-        approvalWithdrawn: false,
+        isServerRemoved: false,
+        isApprovalWithdrawn: false,
       }),
     );
   });

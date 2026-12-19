@@ -4,13 +4,13 @@ import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /**
- * Finds a virtual server of the transaction's tenant. With `lock`, the row
+ * Finds a virtual server of the transaction's tenant. With `shouldLock`, the row
  * stays locked until the transaction ends, so a change compares and writes
  * the same version.
  */
 export async function findVirtualServer(
   transaction: ITenantTransaction,
-  input: { readonly virtualServerId: string; readonly lock?: boolean },
+  input: { readonly virtualServerId: string; readonly shouldLock?: boolean },
 ): Promise<IVirtualServerRow | undefined> {
   const query = transaction.database
     .select()
@@ -22,6 +22,6 @@ export async function findVirtualServer(
       ),
     )
     .limit(1);
-  const [row] = input.lock === true ? await query.for("update") : await query;
+  const [row] = input.shouldLock === true ? await query.for("update") : await query;
   return row;
 }

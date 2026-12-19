@@ -37,13 +37,13 @@ export async function findSelectedTool(
       approvedDefinition: serversTool.approvedDefinition,
       approvedDefinitionHash: serversTool.approvedDefinitionHash,
       approvedAt: serversTool.approvedAt,
-      stopped: stoppedCondition({
+      isStopped: stoppedCondition({
         tenantId: serversTool.tenantId,
         serverId: serversTool.serverId,
         toolId: serversTool.id,
       }),
       serverStatus: serversServer.status,
-      serverObserved: serversServer.observed,
+      isServerObserved: serversServer.observed,
       serverUrl: serversServer.url,
       credentialMode: serversServer.credentialMode,
       credentialReference: serversServer.credentialReference,
@@ -89,7 +89,7 @@ export async function findSelectedTool(
     name,
     status,
     serverStatus,
-    serverObserved,
+    isServerObserved,
     serverUrl,
     credentialMode,
   } = row;
@@ -99,7 +99,7 @@ export async function findSelectedTool(
     name !== null &&
     status !== null &&
     serverStatus !== null &&
-    serverObserved !== null &&
+    isServerObserved !== null &&
     serverUrl !== null &&
     credentialMode !== null;
   return {
@@ -113,9 +113,9 @@ export async function findSelectedTool(
           approvedDefinition: row.approvedDefinition,
           approvedDefinitionHash: row.approvedDefinitionHash,
           approvedAt: row.approvedAt,
-          stopped: row.stopped === true,
+          isStopped: row.isStopped === true,
           serverStatus,
-          serverObserved,
+          isServerObserved,
           serverUrl,
           credentialMode,
           credential: serverCredentialOf(row),

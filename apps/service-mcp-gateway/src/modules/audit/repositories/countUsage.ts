@@ -3,19 +3,7 @@ import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.
 import type { IAuditTimeRange } from "../../../interfaces/IAuditTimeRange.ts";
 import type { IUsageCounts } from "../../../interfaces/IUsageCounts.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
-
-/** A row of the grouped count; PostgreSQL's `bigint` counts arrive as text. */
-interface IUsageRow extends Record<string, unknown> {
-  readonly grouping_set: number;
-  readonly server_id: string | null;
-  readonly virtual_server_id: string | null;
-  readonly calls: string;
-  readonly people: string;
-  readonly denied: string;
-  readonly observed: string;
-  readonly servers: string;
-  readonly virtual_servers: string;
-}
+import type { IUsageRow } from "../interfaces/IUsageRow.ts";
 
 /** `grouping(server_id, virtual_server_id)` of each grouping set: a bit is set for each column left out. */
 const ALL = 3;
@@ -45,7 +33,7 @@ export async function countUsage(
       and ${auditRecord.startedAt} >= ${input.from.toISOString()}::timestamptz
       and ${auditRecord.startedAt} < ${input.to.toISOString()}::timestamptz
     group by 1, 2, 3`;
-  const rows = (await transaction.database.execute(sql`
+  const rows = await transaction.database.execute<IUsageRow>(sql`
     select * from (
       select grouping(server_id, virtual_server_id)::int as grouping_set, server_id, virtual_server_id,
         sum(calls) as calls, count(distinct principal) as people,
@@ -58,7 +46,7 @@ export async function countUsage(
       group by grouping sets ((), (server_id), (virtual_server_id))
     ) as groups
     where rank <= ${input.limit}
-    order by grouping_set, rank`)) as unknown as readonly IUsageRow[];
+    order by grouping_set, rank`);
   const countOf = (row: IUsageRow | undefined) => ({
     calls: Number(row?.calls ?? 0),
     people: Number(row?.people ?? 0),

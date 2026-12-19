@@ -8,10 +8,10 @@ export function connectionResourceOf(row: IConnectionListRow): IConnectionResour
     id: row.id,
     attributes: {
       serverName: row.serverName,
-      status: row.usable ? "active" : "broken",
+      status: row.isUsable ? "active" : "broken",
       connectedAt: row.createdAt.toISOString(),
       lastUsedAt: row.lastUsedAt === null ? null : row.lastUsedAt.toISOString(),
-      scopes: row.scopes,
+      scopes: row.scopes === null ? null : [...row.scopes],
     },
     relationships: { server: { data: { type: "servers", id: row.serverId } } },
   };

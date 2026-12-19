@@ -6,12 +6,32 @@ import {
 } from "@fundusstack/server";
 import type { H3Event } from "nitro/h3";
 
-/** A JSON:API document as the response middleware wrote it. */
-interface IWrittenDocument {
-  /** One resource or a page of them. */
-  readonly data?: JsonApiResource | readonly JsonApiResource[] | null;
-  /** Other top-level members, kept as they are. */
-  readonly [member: string]: unknown;
+/**
+ * Whether a member of `data` is a resource object, which has a type and an id.
+ * @param value - One resource of the written document.
+ * @returns `true` when it has a string `type` and `id`.
+ */
+function isJsonApiResource(value: unknown): value is JsonApiResource {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "type" in value &&
+    typeof value.type === "string" &&
+    "id" in value &&
+    typeof value.id === "string"
+  );
+}
+
+/**
+ * `data` of a written document with only the fields of the fieldsets.
+ * @param data - `data` as the response middleware wrote it: a resource, a page of them or `null`.
+ * @param fieldsets - The request's fieldsets.
+ * @returns The trimmed resources; anything that is no resource stays as it is.
+ */
+function trimmedDataOf(data: unknown, fieldsets: ReturnType<typeof parseFieldsets>): unknown {
+  const trim = (resource: unknown): unknown =>
+    isJsonApiResource(resource) ? applySparseFieldsets({ resource, fieldsets }) : resource;
+  return Array.isArray(data) ? data.map(trim) : trim(data);
 }
 
 /**
@@ -28,15 +48,12 @@ export async function withSparseFieldsets(event: H3Event, response: unknown): Pr
   const query = Object.fromEntries(new URL(event.req.url).searchParams);
   const fieldsets = parseFieldsets(query);
   if (Object.keys(fieldsets).length === 0) return response;
-  const document = (await response.json()) as IWrittenDocument;
-  const trim = (resource: JsonApiResource) => applySparseFieldsets({ resource, fieldsets });
-  const data =
-    document.data === undefined || document.data === null
-      ? document.data
-      : Array.isArray(document.data)
-        ? document.data.map(trim)
-        : trim(document.data as JsonApiResource);
+  const document: unknown = await response.json();
+  const trimmed =
+    typeof document === "object" && document !== null && "data" in document
+      ? { ...document, data: trimmedDataOf(document.data, fieldsets) }
+      : document;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
-  return new Response(JSON.stringify({ ...document, data }), { status: response.status, headers });
+  return new Response(JSON.stringify(trimmed), { status: response.status, headers });
 }

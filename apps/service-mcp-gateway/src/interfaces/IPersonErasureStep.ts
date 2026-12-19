@@ -10,8 +10,10 @@ import type { ITenantTransaction } from "./ITenantTransaction.ts";
  * runs in the one transaction of the erasure, in the order of
  * `lifecycleOrder`, each with its events.
  */
-export type IPersonErasureStep = (
-  context: IApplicationContext,
-  transaction: ITenantTransaction,
-  person: IErasedPerson,
-) => Promise<IResult<IPersonErasureOutcome, RequestError>>;
+export interface IPersonErasureStep {
+  (
+    context: IApplicationContext,
+    transaction: ITenantTransaction,
+    person: IErasedPerson,
+  ): Promise<IResult<IPersonErasureOutcome, RequestError>>;
+}

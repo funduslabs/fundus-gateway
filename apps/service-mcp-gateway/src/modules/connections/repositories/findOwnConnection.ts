@@ -5,12 +5,12 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
 
 /**
  * A connection of the transaction's tenant by its id, only when it is the
- * person's own. With `lock`, the row stays locked until the transaction
+ * person's own. With `shouldLock`, the row stays locked until the transaction
  * ends, so a revocation waits for a running renewal and the other way round.
  */
 export async function findOwnConnection(
   transaction: ITenantTransaction,
-  input: { readonly connectionId: string; readonly principalId: string; readonly lock?: boolean },
+  input: { readonly connectionId: string; readonly principalId: string; readonly shouldLock?: boolean },
 ): Promise<IConnectionRow | undefined> {
   const query = transaction.database
     .select()
@@ -23,6 +23,6 @@ export async function findOwnConnection(
       ),
     )
     .limit(1);
-  const [row] = input.lock === true ? await query.for("update") : await query;
+  const [row] = input.shouldLock === true ? await query.for("update") : await query;
   return row;
 }

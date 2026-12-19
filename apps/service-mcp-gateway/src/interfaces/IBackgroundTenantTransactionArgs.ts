@@ -12,5 +12,5 @@ export interface IBackgroundTenantTransactionArgs<TValue, TError extends Request
   /** Reads and writes of the tenant; the transaction commits on `ok(…)` and rolls back on `err(…)`. */
   readonly work: (transaction: ITenantTransaction) => Promise<IResult<TValue, TError>>;
   /** A read-only transaction on one snapshot (`repeatable read`), for reads that must agree; default read committed. */
-  readonly snapshot?: boolean;
+  readonly isSnapshot?: boolean;
 }

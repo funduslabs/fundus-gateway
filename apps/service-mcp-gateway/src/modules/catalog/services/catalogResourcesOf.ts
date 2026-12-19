@@ -23,13 +23,13 @@ const mcpBasePath = `/api/${SLUG}/v1/mcp`;
  * asked of SpiceDB for the caller after the transaction ended, and whether
  * the caller is connected to the servers that need a personal connection. A
  * tool SpiceDB holds unavailable is not shown (`toolAccessOf`); with
- * `usable`, only the tools whose usability is that remain, and a virtual
+ * `isUsable`, only the tools whose usability is that remain, and a virtual
  * server left without tools is not shown.
  */
 export async function catalogResourcesOf(
   context: IRequestContext,
   entries: readonly { readonly row: IVirtualServerRow; readonly tools: readonly ICatalogToolRow[] }[],
-  usable?: boolean,
+  isUsable?: boolean,
 ): Promise<IResult<ICatalogVirtualServerResource[], RequestError>> {
   const checked = await toolAccessOf(
     context,
@@ -59,7 +59,7 @@ export async function catalogResourcesOf(
     // A tool without access is one SpiceDB holds unavailable: it is not shown.
     const shown = tools.filter((tool) => {
       const toolAccess = access.get(tool.toolId);
-      return toolAccess !== undefined && (usable === undefined || toolAccess.usable === usable);
+      return toolAccess !== undefined && (isUsable === undefined || toolAccess.isUsable === isUsable);
     });
     if (shown.length === 0) return [];
     return [

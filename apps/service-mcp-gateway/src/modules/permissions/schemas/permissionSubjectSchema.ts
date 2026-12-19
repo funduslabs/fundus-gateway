@@ -20,6 +20,6 @@ export const permissionSubjectSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("team"),
     id: platformIdSchema("a team id"),
-    includeSubteams: z.boolean().default(false),
+    includeSubteams: z.boolean().default(false), // oxlint-disable-line fundus/names -- API attribute, renamed with the wire names (FUN-262)
   }),
 ]);

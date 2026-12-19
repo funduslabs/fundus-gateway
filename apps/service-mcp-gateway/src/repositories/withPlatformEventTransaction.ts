@@ -10,11 +10,11 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * event whose Standard Webhooks signature was verified, never from an
  * unverified request. Like a
  * request it is refused while the tenant's data is being purged (`503`, so
- * the platform delivers it again later), except the purge's own (`purge`).
+ * the platform delivers it again later), except the purge's own (`isPurge`).
  */
 export function withPlatformEventTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,
-  input: IBackgroundTenantTransactionArgs<TValue, TError> & { readonly purge?: boolean },
+  input: IBackgroundTenantTransactionArgs<TValue, TError> & { readonly isPurge?: boolean },
 ): Promise<IResult<TValue, TError | RequestError>> {
-  return runTenantTransaction(context, { ...input, refusePurging: input.purge !== true });
+  return runTenantTransaction(context, { ...input, shouldRefusePurging: input.isPurge !== true });
 }

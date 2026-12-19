@@ -44,9 +44,9 @@ export async function migrateErasureJournal(input: {
     await owner.begin(async (transaction) => {
       await transaction`create schema if not exists ${owner(ERASURE_JOURNAL_SCHEMA)}`;
       const [found] = await transaction<
-        { exists: boolean }[]
-      >`select to_regclass(${table}) is not null as "exists"`;
-      if (found?.exists === true) return;
+        { hasTable: boolean }[]
+      >`select to_regclass(${table}) is not null as "hasTable"`;
+      if (found?.hasTable === true) return;
       await transaction.unsafe(migrationSql.value);
     });
     const [identity] = await owner<IJournalIdentity[]>`

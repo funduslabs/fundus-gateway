@@ -3,6 +3,9 @@ import { boolean, check, integer, primaryKey, text, timestamp, uniqueIndex } fro
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 import { uuidV7IdCheck } from "./uuidV7IdCheck.ts";
+import type { CREDENTIAL_INJECTIONS } from "../constants/CREDENTIAL_INJECTIONS.ts";
+import type { CREDENTIAL_MODES } from "../constants/CREDENTIAL_MODES.ts";
+import type { OAUTH_CLIENT_AUTH_METHODS } from "../constants/OAUTH_CLIENT_AUTH_METHODS.ts";
 
 /**
  * A remote MCP server registered in the gateway, like its SpiceDB object
@@ -29,7 +32,7 @@ export const serversServer = mcpGatewaySchema.table(
     /** The owning user or team of the platform. */
     ownerId: text("owner_id").notNull(),
     /** How the target system is reached; set at registration. */
-    credentialMode: text("credential_mode").notNull(),
+    credentialMode: text("credential_mode").$type<(typeof CREDENTIAL_MODES)[number]>().notNull(),
     /**
      * The secret reference (`vault://…`, `azkv://…`) of a `secret_reference`
      * or `dynamic_secret` server, never a value; `null` until configured.
@@ -42,7 +45,7 @@ export const serversServer = mcpGatewaySchema.table(
      */
     credentialSecret: text("credential_secret"),
     /** How the credential is sent: `authorization_bearer` or `header`; set with the reference or the secret. */
-    credentialInjection: text("credential_injection"),
+    credentialInjection: text("credential_injection").$type<(typeof CREDENTIAL_INJECTIONS)[number]>(),
     /** The header of `header` injection. */
     credentialHeaderName: text("credential_header_name"),
     /**
@@ -61,7 +64,8 @@ export const serversServer = mcpGatewaySchema.table(
      */
     oauthClientSecret: text("oauth_client_secret"),
     /** How the pre-registered client authenticates at the token endpoint. */
-    oauthClientAuthMethod: text("oauth_client_auth_method"),
+    oauthClientAuthMethod:
+      text("oauth_client_auth_method").$type<(typeof OAUTH_CLIENT_AUTH_METHODS)[number]>(),
     /** The scopes to ask for; `null` asks for the target's. */
     oauthScopes: text("oauth_scopes").array(),
     /** When the credential configuration last changed; `null` until it is first configured. */

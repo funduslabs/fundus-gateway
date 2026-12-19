@@ -11,7 +11,7 @@ export interface IConnectionListRow {
   /** When the gateway last sent its access token, to the minute. */
   readonly lastUsedAt: Date | null;
   /** The scopes granted, when the target said. */
-  readonly scopes: string[] | null;
+  readonly scopes: readonly string[] | null;
   /** Whether a call would use it now; otherwise the person has to connect again. */
-  readonly usable: boolean;
+  readonly isUsable: boolean;
 }

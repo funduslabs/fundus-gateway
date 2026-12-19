@@ -16,6 +16,7 @@ import { methodNotFound } from "../errors/methodNotFound.ts";
 import { notificationRefused } from "../errors/notificationRefused.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { checkMcpHeaders } from "./checkMcpHeaders.ts";
+import { isObjectRecord } from "./isObjectRecord.ts";
 import { mcpMethods } from "./mcpMethods.ts";
 import { readRequestMeta } from "./readRequestMeta.ts";
 
@@ -98,10 +99,7 @@ export async function answerMcpMessage(
     if ("error" in outcome) return { jsonrpc: "2.0", id, error: outcome.error };
     // An upstream result's `_meta` is passed on, unless it is no object.
     const given = outcome.result["_meta"];
-    const resultMeta =
-      typeof given === "object" && given !== null && !Array.isArray(given)
-        ? (given as Readonly<Record<string, unknown>>)
-        : {};
+    const resultMeta = isObjectRecord(given) && !Array.isArray(given) ? given : {};
     return {
       jsonrpc: "2.0",
       id,

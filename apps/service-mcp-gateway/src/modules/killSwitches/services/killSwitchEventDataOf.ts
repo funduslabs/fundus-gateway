@@ -1,7 +1,6 @@
 import type { IMcpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
-
-type IKillSwitchEventData = IMcpGatewayEventData<"mcp-gateway.kill_switch.triggered">;
+import { killSwitchScopeSchema } from "../schemas/killSwitchScopeSchema.ts";
 
 /**
  * The data of `mcp-gateway.kill_switch.triggered` and `….released` (the
@@ -9,10 +8,12 @@ type IKillSwitchEventData = IMcpGatewayEventData<"mcp-gateway.kill_switch.trigge
  * item's ids. Never the reason, and never the stopped person, who is read
  * through the kill-switch API.
  */
-export function killSwitchEventDataOf(row: IKillSwitchRow): IKillSwitchEventData {
+export function killSwitchEventDataOf(
+  row: IKillSwitchRow,
+): IMcpGatewayEventData<"mcp-gateway.kill_switch.triggered"> {
   return {
     killSwitchId: row.id,
-    scope: row.scope as IKillSwitchEventData["scope"],
+    scope: killSwitchScopeSchema.parse(row.scope),
     ...(row.serverId === null ? {} : { serverId: row.serverId }),
     ...(row.toolId === null ? {} : { toolId: row.toolId }),
   };

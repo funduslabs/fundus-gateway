@@ -6,5 +6,5 @@ import type { ICallableTool } from "../interfaces/ICallableTool.ts";
  * refuses a call; it only explains a refusal SpiceDB made (`toolStopped`).
  */
 export function isToolStopped(tool: ICallableTool): boolean {
-  return tool.stopped || tool.serverStatus === "blocked";
+  return tool.isStopped || tool.serverStatus === "blocked";
 }

@@ -15,7 +15,7 @@ export function toolsCursorPosition(cursor: unknown): string | null {
   if (!parsed.isOk) return null;
   const position = parsed.value;
   if (typeof position !== "object" || position === null || Array.isArray(position)) return null;
-  const { after } = position as { readonly after?: unknown };
+  const after = "after" in position ? position.after : undefined;
   if (Object.keys(position).length !== 1 || typeof after !== "string" || !EXPOSED_NAME.test(after))
     return null;
   // Only the canonical encoding, so one position has one cursor.

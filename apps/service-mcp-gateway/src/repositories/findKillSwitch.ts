@@ -4,13 +4,13 @@ import type { IKillSwitchRow } from "../interfaces/IKillSwitchRow.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
 /**
- * Finds a kill switch of the transaction's tenant. With `lock`, the row
+ * Finds a kill switch of the transaction's tenant. With `shouldLock`, the row
  * stays locked until the transaction ends, so two releases do not both
  * release.
  */
 export async function findKillSwitch(
   transaction: ITenantTransaction,
-  input: { readonly killSwitchId: string; readonly lock?: boolean },
+  input: { readonly killSwitchId: string; readonly shouldLock?: boolean },
 ): Promise<IKillSwitchRow | undefined> {
   const query = transaction.database
     .select()
@@ -22,6 +22,6 @@ export async function findKillSwitch(
       ),
     )
     .limit(1);
-  const [row] = input.lock === true ? await query.for("update") : await query;
+  const [row] = input.shouldLock === true ? await query.for("update") : await query;
   return row;
 }

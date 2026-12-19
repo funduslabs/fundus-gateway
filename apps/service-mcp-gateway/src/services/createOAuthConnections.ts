@@ -2,6 +2,7 @@ import { err, type IError, type IResult, ok } from "@fundusstack/core";
 import { createOAuthConnectionClient, type OAuthWayOut } from "@fundusstack/secrets";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IOAuthConnections } from "../interfaces/IOAuthConnections.ts";
+import type { IOAuthWayOutCode } from "../interfaces/IOAuthWayOutCode.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
 /**
@@ -67,6 +68,3 @@ function oauthWayOutOf(
     });
   };
 }
-
-/** The codes the OAuth client gets from its way out. */
-type IOAuthWayOutCode = "outbound_address_forbidden" | "oauth_target_unavailable";

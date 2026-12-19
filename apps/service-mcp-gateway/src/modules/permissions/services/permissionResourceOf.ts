@@ -1,5 +1,7 @@
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import type { IPermissionResource } from "../interfaces/IPermissionResource.ts";
+import { grantAccessSchema } from "../schemas/grantAccessSchema.ts";
+import { permissionSubjectOf } from "./permissionSubjectOf.ts";
 
 /** Turns a grant row into its `permissions` resource; who granted it stays in the gateway and its events. */
 export function permissionResourceOf(row: IGrantRow): IPermissionResource {
@@ -7,12 +9,8 @@ export function permissionResourceOf(row: IGrantRow): IPermissionResource {
     type: "permissions",
     id: row.id,
     attributes: {
-      access: row.access as IPermissionResource["attributes"]["access"],
-      subject: {
-        type: row.subjectType,
-        id: row.subjectId,
-        includeSubteams: row.includeSubteams,
-      } as IPermissionResource["attributes"]["subject"],
+      access: grantAccessSchema.parse(row.access),
+      subject: permissionSubjectOf(row),
       status: row.revokedAt === null ? "active" : "revoking",
       createdAt: row.createdAt.toISOString(),
     },

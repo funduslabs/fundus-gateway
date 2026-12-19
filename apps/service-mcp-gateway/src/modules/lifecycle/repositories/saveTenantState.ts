@@ -14,13 +14,13 @@ import { lifecycleTenantState } from "../tables/lifecycleTenantState.ts";
 export async function saveTenantState(
   transaction: ITenantTransaction,
   change: ITenantStateChange,
-): Promise<{ readonly paused: boolean }> {
+): Promise<{ readonly isPaused: boolean }> {
   const { tenantId } = transaction;
   const occurredAt = new Date(change.occurredAt);
   const values =
     change.kind === "tenant"
       ? { tenantStatus: change.status, tenantStatusAt: occurredAt }
-      : { productEnabled: change.enabled, productEnabledAt: occurredAt };
+      : { productEnabled: change.isEnabled, productEnabledAt: occurredAt };
   const changedAt =
     change.kind === "tenant" ? lifecycleTenantState.tenantStatusAt : lifecycleTenantState.productEnabledAt;
   await transaction.database
@@ -40,5 +40,5 @@ export async function saveTenantState(
     .from(lifecycleTenantState)
     .where(and(eq(lifecycleTenantState.tenantId, tenantId), eq(lifecycleTenantState.id, tenantId)))
     .for("update");
-  return { paused: (row?.tenantStatus ?? "active") !== "active" || row?.productEnabled === false };
+  return { isPaused: (row?.tenantStatus ?? "active") !== "active" || row?.productEnabled === false };
 }

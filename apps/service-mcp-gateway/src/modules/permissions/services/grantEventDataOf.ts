@@ -1,17 +1,17 @@
 import type { IMcpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
-
-type IGrantEventData = IMcpGatewayEventData<"mcp-gateway.permission.granted">;
+import { grantAccessSchema } from "../schemas/grantAccessSchema.ts";
+import { permissionSubjectOf } from "./permissionSubjectOf.ts";
 
 /** The data of `mcp-gateway.permission.granted` and `….revoked` (contracts' event catalogue). */
-export function grantEventDataOf(row: IGrantRow): IGrantEventData {
+export function grantEventDataOf(row: IGrantRow): IMcpGatewayEventData<"mcp-gateway.permission.granted"> {
   return {
     permissionId: row.id,
     serverId: row.serverId,
     objectType: row.toolId === null ? "server" : "tool",
     objectId: row.toolId ?? row.serverId,
-    access: row.access as IGrantEventData["access"],
-    subjectType: row.subjectType as IGrantEventData["subjectType"],
+    access: grantAccessSchema.parse(row.access),
+    subjectType: permissionSubjectOf(row).type,
     subjectId: row.subjectId,
     includeSubteams: row.includeSubteams,
   };

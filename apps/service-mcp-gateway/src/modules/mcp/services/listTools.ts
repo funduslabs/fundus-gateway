@@ -86,11 +86,11 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
     context,
     evaluated.map((row) => ({
       resource: `${SCHEMA_TYPES.tool}:${row.toolId}`,
-      permission: row.serverObserved ? "admit" : "call",
+      permission: row.isServerObserved ? "admit" : "call",
     })),
   );
   if (!evaluation.isOk) return evaluation;
-  if (!evaluation.value.admitted) {
+  if (!evaluation.value.isAdmitted) {
     const refusal = await admissionRefusalOf(context, context.message.method);
     return refusal.isOk ? ok({ error: refusal.value }) : refusal;
   }
@@ -98,11 +98,11 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
   const admitted = new Set(evaluated.filter((_, index) => results[index] === true).map((row) => row.toolId));
   const page: IListedToolRow[] = [];
   let bytes = 0;
-  let more = false;
+  let hasMore = false;
   for (const row of remaining) {
     if (!admitted.has(row.toolId)) continue;
     if (page.length > 0 && bytes + row.definitionBytes > TOOLS_PAGE_BYTES) {
-      more = true;
+      hasMore = true;
       break;
     }
     page.push(row);
@@ -116,7 +116,7 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
         virtualServerId: context.virtualServer.id,
         staleAfterMs: 2 * intervalMs,
         toolIds: page.map((row) => row.toolId),
-        definitions: true,
+        shouldReadDefinitions: true,
       }),
     ),
   );
@@ -134,7 +134,7 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
   }
   // The last tool of the planned page, which the caller is admitted to, never a withheld one.
   const last = page.at(-1);
-  const nextCursor = more && last !== undefined ? toolsCursorOf(last.exposedName) : undefined;
+  const nextCursor = hasMore && last !== undefined ? toolsCursorOf(last.exposedName) : undefined;
   return ok({
     result: {
       resultType: "complete",

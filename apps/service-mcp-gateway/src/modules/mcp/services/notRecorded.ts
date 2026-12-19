@@ -5,10 +5,10 @@ import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObjec
  * `-32603`: the call could not be recorded. Before any
  * upstream request nothing ran; after one, the call may have run.
  */
-export function notRecorded(mayHaveRun: boolean): IJsonRpcErrorObject {
+export function notRecorded(canHaveRun: boolean): IJsonRpcErrorObject {
   return {
     code: MCP_ERROR_CODES.internalError,
-    message: mayHaveRun
+    message: canHaveRun
       ? "The MCP gateway could not record the call, which may have been executed; check the target system before you repeat it."
       : "The MCP gateway could not record the call, so it was not executed; try again later.",
     data: { reason: "not_recorded" },

@@ -88,7 +88,7 @@ export function createApplicationContext(
   valkey.value.on("error", (error: Error) => {
     logger.warn("valkey connection failed", errorFieldsOf(error));
   });
-  const start = { databaseReady: false };
+  const start = { isDatabaseReady: false };
   const gatewaySecrets = createGatewaySecrets(config, logger);
   if (!gatewaySecrets.isOk) return gatewaySecrets;
   const storedSecrets = createStoredSecrets(config, { database: database.value, start });
