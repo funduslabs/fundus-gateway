@@ -1,5 +1,5 @@
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { discoveryNextSteps } from "../constants/serverConstants.ts";
+import type { discoveryNextSteps } from "../constants/discoveryNextSteps.ts";
 
 /**
  * What a tool discovery of a server found: its tools, or that the server

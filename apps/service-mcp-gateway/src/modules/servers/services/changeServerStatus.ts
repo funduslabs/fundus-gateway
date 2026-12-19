@@ -16,7 +16,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
-import type { settableServerStatuses } from "../constants/serverConstants.ts";
+import type { settableServerStatuses } from "../constants/settableServerStatuses.ts";
 import { serverStatusTransitionForbidden } from "../errors/serverStatusTransitionForbidden.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";

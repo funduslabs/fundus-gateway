@@ -13,7 +13,7 @@ import { killSwitchStatusOf } from "./killSwitchStatusOf.ts";
 import { findKillSwitch } from "../repositories/findKillSwitch.ts";
 import { markKillSwitchReleasing } from "../repositories/markKillSwitchReleasing.ts";
 import { mayStop } from "./mayStop.ts";
-import { queueKillSwitchDeletion } from "./queueKillSwitchChange.ts";
+import { queueKillSwitchDeletion } from "./queueKillSwitchDeletion.ts";
 
 /**
  * `releaseKillSwitch`: lifts a kill switch with a reason. Needs the

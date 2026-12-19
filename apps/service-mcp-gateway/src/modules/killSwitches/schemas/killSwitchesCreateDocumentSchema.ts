@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { killSwitchScopes } from "../constants/killSwitchConstants.ts";
+import { killSwitchScopes } from "../constants/killSwitchScopes.ts";
 import { killSwitchPersonSchema } from "./killSwitchPersonSchema.ts";
 import { killSwitchReasonSchema } from "./killSwitchReasonSchema.ts";
 

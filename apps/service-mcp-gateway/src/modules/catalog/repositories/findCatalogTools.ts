@@ -7,12 +7,10 @@ import { serversTool } from "../../servers/tables/serversTool.ts";
 import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
-import {
-  catalogToolCondition,
-  catalogToolJoin,
-  catalogToolMatches,
-  shownDefinition,
-} from "./catalogToolConditions.ts";
+import { catalogToolCondition } from "./catalogToolCondition.ts";
+import { catalogToolJoin } from "./catalogToolJoin.ts";
+import { catalogToolMatches } from "./catalogToolMatches.ts";
+import { shownDefinition } from "./shownDefinition.ts";
 
 /**
  * The catalog tools of virtual servers of the transaction's tenant, by

@@ -1,0 +1,22 @@
+import type { OutboxTransaction } from "@fundusstack/events-server";
+import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import { blockedUpdatesOf } from "./blockedUpdatesOf.ts";
+
+/**
+ * Queues the `blocked` relationships of a triggered kill switch in its
+ * transaction's outbox and returns the message ids. A server
+ * or tool kill switch is queued with the server, which stores the ZedToken
+ * with the server and the tenant's gateway; a person's with the gateway.
+ */
+export async function queueKillSwitchWrite(outbox: OutboxTransaction, row: KillSwitchRow): Promise<string[]> {
+  const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
+    updates: blockedUpdatesOf(row),
+    resource:
+      row.serverId === null
+        ? `${schemaTypes.gateway}:${row.tenantId}`
+        : `${schemaTypes.server}:${row.serverId}`,
+  });
+  return id === undefined ? [] : [id];
+}

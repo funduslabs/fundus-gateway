@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";
-import { refreshAheadMs } from "../constants/connectionConstants.ts";
+import { refreshAheadMs } from "../constants/refreshAheadMs.ts";
 import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";

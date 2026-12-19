@@ -2,7 +2,7 @@ import { type IResult, ok } from "@fundusstack/core";
 import { readRequestFields, type RequestError } from "@fundusstack/server";
 import type { H3Event } from "nitro";
 import { readApplicationContext } from "./readApplicationContext.ts";
-import { readCaller } from "./authenticatedOperation.ts";
+import { readCaller } from "./readCaller.ts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 
 /**

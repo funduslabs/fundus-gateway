@@ -1,4 +1,4 @@
-import type { ToolApprovalSnapshot } from "../../approvals/interfaces/ApprovalSnapshot.ts";
+import type { ToolApprovalSnapshot } from "../../approvals/interfaces/ToolApprovalSnapshot.ts";
 import type { NewTool } from "../interfaces/NewTool.ts";
 import type { ToolRow } from "../interfaces/ToolRow.ts";
 import { changedFieldsOf } from "./changedFieldsOf.ts";

@@ -6,13 +6,12 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpReply, McpResponse } from "../interfaces/McpReply.ts";
-import {
-  acceptedNotifications,
-  metaKeys,
-  methodsAdmittingInTheirEvaluation,
-  serverName,
-} from "../constants/mcpConstants.ts";
+import type { McpReply } from "../interfaces/McpReply.ts";
+import type { McpResponse } from "../interfaces/McpResponse.ts";
+import { acceptedNotifications } from "../constants/acceptedNotifications.ts";
+import { metaKeys } from "../constants/metaKeys.ts";
+import { methodsAdmittingInTheirEvaluation } from "../constants/methodsAdmittingInTheirEvaluation.ts";
+import { serverName } from "../constants/serverName.ts";
 import { methodNotFound } from "../errors/methodNotFound.ts";
 import { notificationRefused } from "../errors/notificationRefused.ts";
 import { admitCaller } from "./admitCaller.ts";

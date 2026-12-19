@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { virtualServerFieldSchemas, virtualServerSlugSchema } from "./virtualServerFieldSchemas.ts";
+import { virtualServerFieldSchemas } from "./virtualServerFieldSchemas.ts";
+import { virtualServerSlugSchema } from "./virtualServerSlugSchema.ts";
 
 /** zod twin of `VirtualServersCreateDocument`: the request body of `createVirtualServer`. */
 export const virtualServersCreateDocumentSchema = z.strictObject({

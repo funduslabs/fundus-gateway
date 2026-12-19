@@ -18,7 +18,7 @@ import type { permissionsCreateDocumentSchema } from "../schemas/permissionsCrea
 import { subjectNotFound } from "../errors/subjectNotFound.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { isSubjectInTenant } from "../../../services/isSubjectInTenant.ts";
-import { queueGrantWrites } from "./queueGrantChange.ts";
+import { queueGrantWrites } from "./queueGrantWrites.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 

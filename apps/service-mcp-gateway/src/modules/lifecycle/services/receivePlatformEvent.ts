@@ -7,12 +7,10 @@ import type { ApplicationContext } from "../../../interfaces/ApplicationContext.
 import { runInSpan } from "../../../services/runInSpan.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { handleDeletionEvent } from "@fundusstack/platform-sdk";
-import {
-  platformEventSchema,
-  productEventDataSchema,
-  tenantUpdatedDataSchema,
-  userEventDataSchema,
-} from "../schemas/platformEventSchema.ts";
+import { platformEventSchema } from "../schemas/platformEventSchema.ts";
+import { productEventDataSchema } from "../schemas/productEventDataSchema.ts";
+import { tenantUpdatedDataSchema } from "../schemas/tenantUpdatedDataSchema.ts";
+import { userEventDataSchema } from "../schemas/userEventDataSchema.ts";
 import { erasePerson } from "./erasePerson.ts";
 import { followTenantState } from "./followTenantState.ts";
 import { purgeTenantData } from "./purgeTenantData.ts";

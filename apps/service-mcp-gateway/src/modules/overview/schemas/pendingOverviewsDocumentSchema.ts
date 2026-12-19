@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { countSchema, timestampSchema } from "./overviewCountSchemas.ts";
+import { countSchema } from "./countSchema.ts";
+import { timestampSchema } from "./timestampSchema.ts";
 
 /** Open requests of one kind and the oldest of them. */
 const pendingSchema = z.strictObject({ count: countSchema, oldestCreatedAt: timestampSchema.nullable() });

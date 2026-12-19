@@ -6,7 +6,8 @@ import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import { mcpError } from "../errors/mcpError.ts";
-import { metaKeys, supportedProtocolVersions } from "../constants/mcpConstants.ts";
+import { metaKeys } from "../constants/metaKeys.ts";
+import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
 
 /** The prefix of the headers that mirror tool arguments, as `Headers` names them (lower case). */
 const PARAM_PREFIX = "mcp-param-";

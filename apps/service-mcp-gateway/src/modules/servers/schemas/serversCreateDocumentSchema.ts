@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { credentialModes } from "../constants/serverConstants.ts";
-import { serverFieldSchemas, serverPrefixSchema } from "./serverFieldSchemas.ts";
+import { credentialModes } from "../constants/credentialModes.ts";
+import { serverFieldSchemas } from "./serverFieldSchemas.ts";
+import { serverPrefixSchema } from "./serverPrefixSchema.ts";
 import { serverOwnerSchema } from "./serverOwnerSchema.ts";
 
 /** A reference to a catalog template with the values of its URL variables. */

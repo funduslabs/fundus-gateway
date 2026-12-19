@@ -1,10 +1,4 @@
-/** The open approval requests of one subject type. */
-export interface PendingApprovalCount {
-  /** Open requests. */
-  readonly count: number;
-  /** When the oldest of them was created; `null` without one. */
-  readonly oldestCreatedAt: Date | null;
-}
+import type { PendingApprovalCount } from "./PendingApprovalCount.ts";
 
 /** The open approval requests of servers and of tools. */
 export interface PendingApprovalCounts {

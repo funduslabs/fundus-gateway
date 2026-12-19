@@ -14,12 +14,12 @@ import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { reidentificationSortValueOf } from "./reidentificationSortValueOf.ts";
-import { reidentificationStatuses } from "../constants/reidentificationConstants.ts";
+import { reidentificationStatuses } from "../constants/reidentificationStatuses.ts";
 import { findApprovals } from "../../approvals/repositories/findApprovals.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { listReidentificationRecords } from "../repositories/listReidentificationRecords.ts";
 import type { listReidentificationsQuerySchema } from "../schemas/listReidentificationsQuerySchema.ts";
-import { requireReidentificationAccess } from "./canReidentify.ts";
+import { requireReidentificationAccess } from "./requireReidentificationAccess.ts";
 import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /**

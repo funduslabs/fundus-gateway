@@ -27,11 +27,9 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
 import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
-import {
-  type credentialModes,
-  referencedCredentialModes,
-  storedCredentialMode,
-} from "../constants/serverConstants.ts";
+import { type credentialModes } from "../constants/credentialModes.ts";
+import { referencedCredentialModes } from "../constants/referencedCredentialModes.ts";
+import { storedCredentialMode } from "../constants/storedCredentialMode.ts";
 import { storedSecretBindingOf } from "./storedSecretBindingOf.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";

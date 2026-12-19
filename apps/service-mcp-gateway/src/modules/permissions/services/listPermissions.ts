@@ -13,7 +13,7 @@ import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { permissionResourceOf } from "./permissionResourceOf.ts";
 import { permissionSortValueOf } from "./permissionSortValueOf.ts";
-import { accesses } from "../constants/permissionConstants.ts";
+import { accesses } from "../constants/accesses.ts";
 import { listGrantRows } from "../repositories/listGrantRows.ts";
 import type { listPermissionsQuerySchema } from "../schemas/listPermissionsQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";

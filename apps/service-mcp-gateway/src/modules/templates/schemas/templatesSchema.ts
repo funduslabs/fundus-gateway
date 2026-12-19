@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { templateObjectSchema } from "./templateSchema.ts";
+import { templateObjectSchema } from "./templateObjectSchema.ts";
 
 /** zod twin of `Templates`: one `templates` resource object. */
 export const templatesSchema = z.strictObject({

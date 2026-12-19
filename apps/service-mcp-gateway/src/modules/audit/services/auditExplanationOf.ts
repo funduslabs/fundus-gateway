@@ -1,5 +1,5 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import type { auditRules } from "../constants/auditConstants.ts";
+import type { auditRules } from "../constants/auditRules.ts";
 import type { AuditExplanation } from "../interfaces/AuditExplanation.ts";
 import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
 

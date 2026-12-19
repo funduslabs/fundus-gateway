@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { approvalSubjectTypes } from "../constants/approvalConstants.ts";
+import { approvalSubjectTypes } from "../constants/approvalSubjectTypes.ts";
 import { approvalResourceOf } from "./approvalResourceOf.ts";
 import { findApproval } from "../repositories/findApproval.ts";
 import { canReadApprovals } from "./canReadApprovals.ts";

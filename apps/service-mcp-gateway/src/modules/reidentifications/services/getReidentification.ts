@@ -5,7 +5,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
-import { requireReidentificationAccess } from "./canReidentify.ts";
+import { requireReidentificationAccess } from "./requireReidentificationAccess.ts";
 
 /**
  * `getReidentification`: one re-identification of the tenant, without the

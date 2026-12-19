@@ -3,7 +3,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import type { WouldBeDenialGroup } from "../interfaces/WouldBeDenialGroup.ts";
 import type { WouldBeDenialTotals } from "../interfaces/WouldBeDenialTotals.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
-import type { wouldBeDenialGroupings } from "../constants/wouldBeDenialConstants.ts";
+import type { wouldBeDenialGroupings } from "../constants/wouldBeDenialGroupings.ts";
 
 /**
  * Counts the would-be denials of the transaction's tenant in `[from, to)`: the audit records of tool calls admitted in observe mode

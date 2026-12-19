@@ -1,5 +1,5 @@
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
-import type { credentialInjections } from "../constants/serverConstants.ts";
+import type { credentialInjections } from "../constants/credentialInjections.ts";
 
 /** The configured credential of a server row; `undefined` while none is configured. */
 export function serverCredentialOf(row: {

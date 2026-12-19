@@ -1,9 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { reidentificationSubjectType } from "@fundusstack/pseudonymization";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -13,7 +11,7 @@ import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRe
 import { invalidCitation } from "../errors/invalidCitation.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { reidentificationApprovalPolicy } from "../constants/reidentificationApprovalPolicy.ts";
-import { REIDENTIFICATION_DECISION_DAYS } from "../constants/reidentificationConstants.ts";
+import { reidentificationDecisionDays } from "../constants/reidentificationDecisionDays.ts";
 import { reidentificationOpen } from "../errors/reidentificationOpen.ts";
 import { insertReidentification } from "../repositories/insertReidentification.ts";
 import type { reidentificationsCreateDocumentSchema } from "../schemas/reidentificationsCreateDocumentSchema.ts";
@@ -21,33 +19,10 @@ import { subjectErased } from "../errors/subjectErased.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
+import { requireReidentificationRequester } from "./requireReidentificationRequester.ts";
 
 /** Milliseconds a request waits for its decision. */
-const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
-
-/**
- * Fails unless the caller may request a re-identification: whoever holds
- * `mcp-gateway.reidentify_audit`, which only people hold, and
- * `mcp-gateway.read_audit` (`403` `permission_missing`). The route checks
- * it before `Idempotency-Key` too, so a replay never answers a caller who
- * lost the permissions.
- */
-export async function requireReidentificationRequester(
-  context: RequestContext,
-): Promise<IResult<void, RequestError>> {
-  const permitted = await holdsAllTenantPermissions(context, [
-    permissions.reidentifyAudit,
-    permissions.readAudit,
-  ]);
-  if (!permitted.isOk) return permitted;
-  if (!permitted.value) {
-    return err({
-      code: "permission_missing",
-      detail: `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
-    });
-  }
-  return ok(undefined);
-}
+const DECISION_MS = reidentificationDecisionDays * 24 * 3_600_000;
 
 /**
  * `createReidentification`: a person with

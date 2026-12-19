@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { connectionStatuses } from "../constants/connectionConstants.ts";
+import { connectionStatuses } from "../constants/connectionStatuses.ts";
 
 /** zod twin of `Connections`: one `connections` resource object, a person's connection; never a token. */
 export const connectionsSchema = z.strictObject({

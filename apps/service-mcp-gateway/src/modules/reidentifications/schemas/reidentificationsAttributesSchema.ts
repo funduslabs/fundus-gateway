@@ -1,8 +1,6 @@
 import { z } from "zod";
-import {
-  reidentificationCloseReasons,
-  reidentificationStatuses,
-} from "../constants/reidentificationConstants.ts";
+import { reidentificationCloseReasons } from "../constants/reidentificationCloseReasons.ts";
+import { reidentificationStatuses } from "../constants/reidentificationStatuses.ts";
 import { reidentificationActorSchema } from "./reidentificationActorSchema.ts";
 
 const time = z.iso.datetime({ offset: true });

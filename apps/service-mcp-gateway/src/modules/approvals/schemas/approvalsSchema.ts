@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { approvalSubjectTypes } from "../constants/approvalConstants.ts";
+import { approvalSubjectTypes } from "../constants/approvalSubjectTypes.ts";
 import { approvalsAttributesSchema } from "./approvalsAttributesSchema.ts";
 
 /** zod twin of `Approvals`: one `approvals` resource object with its subject. */

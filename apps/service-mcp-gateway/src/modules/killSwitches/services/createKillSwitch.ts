@@ -19,7 +19,7 @@ import { insertKillSwitch } from "../repositories/insertKillSwitch.ts";
 import type { killSwitchesCreateDocumentSchema } from "../schemas/killSwitchesCreateDocumentSchema.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { mayStop } from "./mayStop.ts";
-import { queueKillSwitchWrite } from "./queueKillSwitchChange.ts";
+import { queueKillSwitchWrite } from "./queueKillSwitchWrite.ts";
 import { resolveKillSwitchTarget } from "./resolveKillSwitchTarget.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 

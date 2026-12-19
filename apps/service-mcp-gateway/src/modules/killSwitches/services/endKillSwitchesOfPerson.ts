@@ -5,7 +5,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { gatewayActor } from "../../../constants/gatewayActor.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { blockedFilterOf } from "./blockedRelationshipsOf.ts";
+import { blockedFilterOf } from "./blockedFilterOf.ts";
 import { killSwitchEventDataOf } from "./killSwitchEventDataOf.ts";
 import { killSwitchStatusOf } from "./killSwitchStatusOf.ts";
 import { deleteKillSwitchesOfPerson } from "../repositories/deleteKillSwitchesOfPerson.ts";

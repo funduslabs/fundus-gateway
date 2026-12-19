@@ -1,15 +1,14 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { gatewayActor, gatewayApprovalActor } from "../../../constants/gatewayActor.ts";
+import { gatewayActor } from "../../../constants/gatewayActor.ts";
+import { gatewayApprovalActor } from "../../../constants/gatewayApprovalActor.ts";
 import { expireApproval } from "../../approvals/services/expireApproval.ts";
 import { withdrawApproval } from "../../approvals/services/withdrawApproval.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
-import {
-  openReidentificationStatuses,
-  type reidentificationCloseReasons,
-} from "../constants/reidentificationConstants.ts";
+import { openReidentificationStatuses } from "../constants/openReidentificationStatuses.ts";
+import { type reidentificationCloseReasons } from "../constants/reidentificationCloseReasons.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 

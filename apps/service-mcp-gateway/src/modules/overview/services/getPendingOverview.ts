@@ -9,7 +9,7 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { countPendingApprovals } from "../../approvals/repositories/countPendingApprovals.ts";
-import type { PendingApprovalCount } from "../../approvals/interfaces/PendingApprovalCounts.ts";
+import type { PendingApprovalCount } from "../../approvals/interfaces/PendingApprovalCount.ts";
 import { canReidentify } from "../../reidentifications/services/canReidentify.ts";
 import { countDecidableReidentifications } from "../../reidentifications/repositories/countDecidableReidentifications.ts";
 import type { pendingOverviewsDocumentSchema } from "../schemas/pendingOverviewsDocumentSchema.ts";

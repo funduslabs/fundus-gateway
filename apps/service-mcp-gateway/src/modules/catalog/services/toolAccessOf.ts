@@ -3,13 +3,14 @@ import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { concurrentEvaluations, maxChecksPerEvaluation } from "../constants/catalogConstants.ts";
+import { concurrentEvaluations } from "../constants/concurrentEvaluations.ts";
+import { maxChecksPerEvaluation } from "../constants/maxChecksPerEvaluation.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * The access to one tool from its checks, refusals in the precedence of
- * `catalogConstants.ts`, or `undefined` when the tool is hidden (.docs/api.md rule
+ * `catalogToolReasons`, or `undefined` when the tool is hidden (.docs/api.md rule
  * 6). Hidden is a tool SpiceDB does not admit the caller to that
  * PostgreSQL holds as stopped by a kill switch, whoever asks, a stopped
  * person included; and, for an admitted caller, a tool SpiceDB holds

@@ -24,12 +24,10 @@ import { purgeLifecycleRows } from "../repositories/purgeLifecycleRows.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { lockTenantPurge } from "../repositories/lockTenantPurge.ts";
 import { lockTenantWriters } from "../repositories/lockTenantWriters.ts";
-import {
-  deleteTenantPurge,
-  findTenantPurge,
-  leaseTenantPurge,
-  renewTenantPurge,
-} from "../repositories/tenantPurgeRecord.ts";
+import { deleteTenantPurge } from "../repositories/deleteTenantPurge.ts";
+import { findTenantPurge } from "../repositories/findTenantPurge.ts";
+import { leaseTenantPurge } from "../repositories/leaseTenantPurge.ts";
+import { renewTenantPurge } from "../repositories/renewTenantPurge.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** Rows one transaction of the purge deletes. */

@@ -1,7 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { parseFilters, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { auditDecisions, auditOutcomes, auditReasons } from "../constants/auditConstants.ts";
+import { auditDecisions } from "../constants/auditDecisions.ts";
+import { auditOutcomes } from "../constants/auditOutcomes.ts";
+import { auditReasons } from "../constants/auditReasons.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
 import { invalidQueryError } from "../errors/invalidQueryError.ts";

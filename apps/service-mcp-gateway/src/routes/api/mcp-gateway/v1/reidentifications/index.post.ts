@@ -6,10 +6,8 @@ import { operationResponses } from "../../../../../services/operationResponses.t
 import { readRequestContext } from "../../../../../services/readRequestContext.ts";
 import { reidentificationsCreateDocumentSchema } from "../../../../../modules/reidentifications/schemas/reidentificationsCreateDocumentSchema.ts";
 import { reidentificationsDocumentSchema } from "../../../../../modules/reidentifications/schemas/reidentificationsDocumentSchema.ts";
-import {
-  createReidentification,
-  requireReidentificationRequester,
-} from "../../../../../modules/reidentifications/services/createReidentification.ts";
+import { createReidentification } from "../../../../../modules/reidentifications/services/createReidentification.ts";
+import { requireReidentificationRequester } from "../../../../../modules/reidentifications/services/requireReidentificationRequester.ts";
 
 defineRouteMeta({
   openAPI: {

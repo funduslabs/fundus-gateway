@@ -15,7 +15,7 @@ import { serverResourceOf } from "./serverResourceOf.ts";
 import { serverSortValueOf } from "./serverSortValueOf.ts";
 import { listServerRows } from "../repositories/listServerRows.ts";
 import type { listServersQuerySchema } from "../schemas/listServersQuerySchema.ts";
-import { serverStatuses } from "../constants/serverConstants.ts";
+import { serverStatuses } from "../constants/serverStatuses.ts";
 import { canReadServers } from "./canReadServers.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";

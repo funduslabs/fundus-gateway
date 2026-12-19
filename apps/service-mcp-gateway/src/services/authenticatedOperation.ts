@@ -1,23 +1,19 @@
-import { err, type IResult, type LogFields, ok } from "@fundusstack/core";
+import { type LogFields } from "@fundusstack/core";
 import {
   authenticateProductRequest,
   describeOperation,
   readBearerToken,
   readRequestFields,
-  type RequestError,
   toHttpError,
 } from "@fundusstack/server";
-import type { H3Event } from "nitro";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "./readApplicationContext.ts";
 import { callerOf } from "./callerOf.ts";
-import { verifierOfOrigin } from "./tenantIssuers.ts";
+import { verifierOfOrigin } from "./verifierOfOrigin.ts";
 import { tenantOriginOf } from "./tenantOriginOf.ts";
 import type { Caller } from "../interfaces/Caller.ts";
-import { setRequestLogger } from "./requestLogger.ts";
-
-/** Where `authenticateCaller` keeps the caller of the request. */
-const callerKey = "mcpGatewayCaller";
+import { setRequestLogger } from "./setRequestLogger.ts";
+import { callerKey } from "../constants/callerKey.ts";
 
 /**
  * The product authentication of `@fundusstack/server`, whose request logger
@@ -48,22 +44,6 @@ function callerFieldsOf(caller: Caller): LogFields {
     tenantId: caller.tenantId,
     ...(caller.actingClientId === undefined ? {} : { act: caller.actingClientId }),
   };
-}
-
-/**
- * The caller of an authenticated operation.
- * @param event - The event of the request.
- * @returns The caller, which `authenticatedOperation(...)` verified, or a
- *   `500` when it did not run for the request.
- */
-export function readCaller(event: H3Event): IResult<Caller, RequestError> {
-  const caller = event.context[callerKey] as Caller | undefined;
-  if (caller !== undefined) return ok(caller);
-  return err({
-    code: "internal",
-    detail: "The request could not be completed.",
-    cause: new Error("authenticatedOperation(...) did not run for this request."),
-  });
 }
 
 /**

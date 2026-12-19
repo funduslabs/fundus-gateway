@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { accesses } from "../constants/permissionConstants.ts";
-import { serverIdSchema, toolIdSchema } from "./idSchemas.ts";
+import { accesses } from "../constants/accesses.ts";
+import { serverIdSchema } from "./serverIdSchema.ts";
+import { toolIdSchema } from "./toolIdSchema.ts";
 import { permissionSubjectSchema } from "./permissionSubjectSchema.ts";
 
 /**
