@@ -45,7 +45,7 @@ export async function findCatalogTools(
       serverDescription: serversServer.description,
       credentialMode: serversServer.credentialMode,
       templateId: serversServer.templateId,
-      isServerObserved: serversServer.observed,
+      isServerObserved: serversServer.isObserved,
       // Only to tell a refusal SpiceDB made as a stop (`toolAccessOf`), never to decide one.
       isStopped: stoppedCondition({
         tenantId: serversTool.tenantId,

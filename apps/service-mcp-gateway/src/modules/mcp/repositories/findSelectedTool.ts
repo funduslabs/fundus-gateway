@@ -43,7 +43,7 @@ export async function findSelectedTool(
         toolId: serversTool.id,
       }),
       serverStatus: serversServer.status,
-      isServerObserved: serversServer.observed,
+      isServerObserved: serversServer.isObserved,
       serverUrl: serversServer.url,
       credentialMode: serversServer.credentialMode,
       credentialReference: serversServer.credentialReference,

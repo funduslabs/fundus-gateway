@@ -19,7 +19,7 @@ export function serverResourceOf(row: IServerRow): IServerResource {
       owner: row.ownerType === "user" ? { type: "user", id: row.ownerId } : { type: "team", id: row.ownerId },
       credentialMode: serversAttributesSchema.shape.credentialMode.parse(row.credentialMode),
       status: serversAttributesSchema.shape.status.parse(row.status),
-      isObserved: row.observed,
+      isObserved: row.isObserved,
       discoveryNextStep: serversAttributesSchema.shape.discoveryNextStep.parse(row.discoveryNextStep),
       discoveredAt: row.discoveredAt?.toISOString() ?? null,
       statusReason: row.statusReason,
