@@ -15,6 +15,8 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { writeServerUpdate } from "./writeServerUpdate.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -68,47 +70,43 @@ export async function updateServer(
   if (isObserved !== undefined) {
     return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, isObserved });
   }
-  const notFound = notFoundError("The server");
-  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
+  return updateAttributes(context, input);
+}
+
+/**
+ * Changes the name, description, owner or URL of a server; a new URL is discovered first.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID, the `If-Match` value and the parsed update document.
+ * @returns The `200` result with the server's resource, or the `404`, `412`, `422` or write error.
+ */
+async function updateAttributes(
+  context: IRequestContext,
+  input: {
+    readonly serverId: string;
+    readonly ifMatch: string;
+    readonly document: z.output<typeof serversUpdateDocumentSchema>;
+  },
+): Promise<IResult<OperationResult, RequestError>> {
+  const { serverId } = input;
+  const manages = await checkManages(context, serverId);
   if (!manages.isOk) return manages;
-  if (!manages.value) return err(notFound);
-  const found = await withTenantTransaction(context, async (transaction) => {
-    const row = await findServer(transaction, { serverId });
-    return row === undefined ? err(notFound) : ok(row);
-  });
+  const found = await matchingServerOf(context, input);
   if (!found.isOk) return found;
   const current = found.value;
-  const matches = checkIfMatch({
-    ifMatch: input.ifMatch,
-    currentEtag: computeEtag(serverResourceOf(current)),
-  });
-  if (!matches.isOk) return matches;
-  const requested = requestedChangesOf(current, input.document.data.attributes);
+  const { attributes } = input.document.data;
+  const requested = requestedChangesOf(current, attributes);
   if (requested.changedFields.length === 0) {
     return ok(createResourceResult({ status: 200, resource: serverResourceOf(current) }));
   }
-  // The upstream server is asked before the transaction, which then only writes.
-  // Never with the configured credential: it was configured for the old URL's target system.
-  const discovered =
-    requested.changes.url === undefined
-      ? ok(undefined)
-      : await discoverTools(context, {
-          url: requested.changes.url,
-          credentialMode: serversAttributesSchema.shape.credentialMode.parse(current.credentialMode),
-        });
+  const discovered = await discoveryOf(context, { current, url: requested.changes.url });
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;
-  // The discovery may take long; a permission revoked meanwhile must not let the change through.
-  if (discovery !== undefined) {
-    const stillManages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
-    if (!stillManages.isOk) return stillManages;
-    if (!stillManages.value) return err(notFound);
-  }
   const updated = await withTenantTransaction(context, (transaction) =>
     writeServerUpdate(context, transaction, {
       serverId,
       ifMatch: input.ifMatch,
-      attributes: input.document.data.attributes,
+      attributes,
       current,
       requested,
       discovery,
@@ -118,4 +116,68 @@ export async function updateServer(
   const { row, messageIds } = updated.value;
   await applyRelationships(context, messageIds);
   return ok(createResourceResult({ status: 200, resource: serverResourceOf(row) }));
+}
+
+/**
+ * The discovery of a new URL, asked before the transaction, which then only writes; never with the configured
+ * credential, which was configured for the old URL's target system. The discovery may take long, so the caller's
+ * permission is checked again after it.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked again.
+ * @param input - The server's row as read and the new URL; undefined keeps the URL.
+ * @returns The discovery, undefined without a new URL, or the `404` or the discovery's error.
+ */
+async function discoveryOf(
+  context: IRequestContext,
+  input: { readonly current: IServerRow; readonly url: string | undefined },
+): Promise<IResult<IDiscovery | undefined, RequestError>> {
+  const { current, url } = input;
+  if (url === undefined) return ok(undefined);
+  const discovered = await discoverTools(context, {
+    url,
+    credentialMode: serversAttributesSchema.shape.credentialMode.parse(current.credentialMode),
+  });
+  if (!discovered.isOk) return discovered;
+  // The discovery may take long; a permission revoked meanwhile must not let the change through.
+  const stillManages = await checkManages(context, current.id);
+  return stillManages.isOk ? discovered : stillManages;
+}
+
+/**
+ * Checks that the caller may manage the server.
+ *
+ * @param context - The request, with the caller whose permission is checked.
+ * @param serverId - The server's ID.
+ * @returns Nothing, or the `404` or the error of the check.
+ */
+async function checkManages(
+  context: IRequestContext,
+  serverId: string,
+): Promise<IResult<void, RequestError>> {
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  return manages.value ? ok(undefined) : err(notFoundError("The server"));
+}
+
+/**
+ * The server's row, while it matches `If-Match`.
+ *
+ * @param context - The request, with the caller's tenant.
+ * @param input - The server's ID and the `If-Match` value.
+ * @returns The row, or the `404` or `412` error.
+ */
+async function matchingServerOf(
+  context: IRequestContext,
+  input: { readonly serverId: string; readonly ifMatch: string },
+): Promise<IResult<IServerRow, RequestError>> {
+  const found = await withTenantTransaction(context, async (transaction) => {
+    const row = await findServer(transaction, { serverId: input.serverId });
+    return row === undefined ? err(notFoundError("The server")) : ok(row);
+  });
+  if (!found.isOk) return found;
+  const matches = checkIfMatch({
+    ifMatch: input.ifMatch,
+    currentEtag: computeEtag(serverResourceOf(found.value)),
+  });
+  return matches.isOk ? found : matches;
 }

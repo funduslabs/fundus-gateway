@@ -7,31 +7,19 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
-import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { decideApproval } from "../../../services/decideApproval.ts";
-import { openApproval } from "../../../services/openApproval.ts";
+import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
+import type { IServerRegistration } from "../interfaces/IServerRegistration.ts";
 import { requireProvisionedGateway } from "../../../services/requireProvisionedGateway.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
-import { insertDefinitionCheck } from "../repositories/insertDefinitionCheck.ts";
-import { insertServer } from "../repositories/insertServer.ts";
-import { insertTools } from "../../../repositories/insertTools.ts";
-import { pinTools } from "../repositories/pinTools.ts";
 import { prefixInUse } from "../repositories/prefixInUse.ts";
-import { updateServerRow } from "../../../repositories/updateServerRow.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
-import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
 import { serverPrefixTaken } from "../errors/serverPrefixTaken.ts";
 import { applyRelationships } from "../../../services/applyRelationships.ts";
-import { approvalSnapshotOf } from "../../../services/approvalSnapshotOf.ts";
-import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
-import { creationUpdatesOf } from "../../../services/creationUpdatesOf.ts";
 import { discoverTools } from "../../../services/discoverTools.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
-import { newToolsOf } from "../../../services/newToolsOf.ts";
-import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 import { registrationOf } from "./registrationOf.ts";
+import { registerServer } from "./registerServer.ts";
 
 /**
  * `createServer`: registers a remote MCP server and takes a first
@@ -68,15 +56,60 @@ export async function createServer(
   const registration = registrationOf(context, document.data.attributes);
   if (!registration.isOk) return registration;
   const attributes = registration.value;
-  const { caller } = context;
-  // Checked before the upstream server is called; the insert checks the prefix again.
-  const checked = await withTenantTransaction(context, async (transaction) => {
+  const checked = await checkRegistrable(context, attributes.prefix);
+  if (!checked.isOk) return checked;
+  const discovered = await discoveryOf(context, attributes);
+  if (!discovered.isOk) return discovered;
+  const { discovery, canApprove } = discovered.value;
+  const serverId = createUuidV7();
+  const registered = await withTenantTransaction(context, (transaction) =>
+    registerServer(transaction, context, {
+      serverId,
+      registration: attributes,
+      discovery,
+      canApprove,
+    }),
+  );
+  if (!registered.isOk) {
+    return isUniqueViolation(registered.error.cause, "servers_server_prefix")
+      ? err(serverPrefixTaken())
+      : registered;
+  }
+  const { row, messageIds } = registered.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 201, resource: serverResourceOf(row) }));
+}
+
+/**
+ * Checks before the upstream server is called that the tenant's gateway is provisioned and the prefix free; the
+ * insert checks the prefix again.
+ *
+ * @param context - The request, with the caller's tenant.
+ * @param prefix - The prefix of the new server.
+ * @returns Nothing, or the `409` or read error.
+ */
+function checkRegistrable(context: IRequestContext, prefix: string): Promise<IResult<void, RequestError>> {
+  return withTenantTransaction(context, async (transaction) => {
     const provisioned = await requireProvisionedGateway(transaction);
     if (!provisioned.isOk) return provisioned;
-    return (await prefixInUse(transaction, attributes.prefix)) ? err(serverPrefixTaken()) : ok(undefined);
+    return (await prefixInUse(transaction, prefix)) ? err(serverPrefixTaken()) : ok(undefined);
   });
-  if (!checked.isOk) return checked;
-  const discovered = await discoverTools(context, attributes);
+}
+
+/**
+ * The tool discovery of a new server and whether the registrant approves it on registration: only when they hold
+ * `mcp-gateway.approve_servers` and every tool's schema can be pinned. The discovery may take long, so the
+ * permission to manage servers is checked again after it.
+ *
+ * @param context - The request, with the caller whose permissions are checked.
+ * @param registration - The server's URL and credential mode.
+ * @returns The discovery and whether the registrant approves the server, or the `403` or `422` error.
+ */
+async function discoveryOf(
+  context: IRequestContext,
+  registration: IServerRegistration,
+): Promise<IResult<{ readonly discovery: IDiscovery; readonly canApprove: boolean }, RequestError>> {
+  const discovered = await discoverTools(context, registration);
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
@@ -87,110 +120,5 @@ export async function createServer(
   const approving = pinnable
     ? await holdsAnyTenantPermission(context, [PERMISSIONS.approveServers])
     : ok(false);
-  if (!approving.isOk) return approving;
-  const mayApprove = approving.value;
-  const serverId = createUuidV7();
-  const actor = { type: caller.principal.type, id: caller.principal.id };
-  const registered = await withTenantTransaction(context, async (transaction) => {
-    const inserted = await insertServer(transaction, {
-      id: serverId,
-      name: attributes.name,
-      description: attributes.description,
-      url: attributes.url,
-      prefix: attributes.prefix,
-      ownerType: attributes.owner.type,
-      ownerId: attributes.owner.id,
-      credentialMode: attributes.credentialMode,
-      oauthIssuer: attributes.oauth?.issuer ?? null,
-      oauthScopes: attributes.oauth?.scopes ? [...attributes.oauth.scopes] : null,
-      status: discovery.kind === "discovered" ? "pending_approval" : "discovery_pending",
-      discoveryNextStep: discovery.kind === "pending" ? discovery.nextStep : null,
-      discoveredAt: discovery.kind === "discovered" ? new Date() : null,
-      templateId: attributes.template?.id ?? null,
-      templateVersion: attributes.template?.version ?? null,
-      registeredByType: caller.principal.type,
-      registeredById: caller.principal.id,
-    });
-    if (!inserted.isOk) return inserted;
-    let row = inserted.value;
-    const tools = discovery.kind === "discovered" ? newToolsOf(row, discovery.tools, new Set()) : [];
-    await insertTools(transaction, tools);
-    await insertDefinitionCheck(transaction, {
-      serverId,
-      intervalMs: context.config.definitionChecks.interval,
-      isChecked: discovery.kind === "discovered",
-    });
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.server.registered",
-      actor,
-      data: { serverId },
-    });
-    if (!emitted.isOk) return emitted;
-    let isApproved = false;
-    if (discovery.kind === "discovered") {
-      const opened = await openApproval(transaction, {
-        subjectType: "servers",
-        subjectId: serverId,
-        requester: actor,
-        reason: "The server was registered.",
-        policy: serverApprovalPolicy,
-        ...approvalSnapshotOf(row, tools),
-      });
-      if (!opened.isOk) return opened;
-      const approval = opened.value;
-      const decision = mayApprove
-        ? await decideApproval(transaction, {
-            row: approval,
-            approver: actor,
-            outcome: "approved",
-            reason: undefined,
-          })
-        : ok(undefined);
-      if (!decision.isOk) return decision;
-      const decided = decision.value;
-      // With more than one required approval, the registrant's approval is recorded and the server still waits.
-      if (decided?.change.kind === "approved") {
-        isApproved = true;
-        await pinTools(
-          transaction,
-          tools.map((tool) => tool.id),
-        );
-        const approvedRow = await updateServerRow(transaction, { serverId, changes: { status: "approved" } });
-        if (!approvedRow.isOk) return approvedRow;
-        row = approvedRow.value;
-        const emitted2 = await gatewayOutbox.emitEvent(outbox, {
-          type: "mcp-gateway.server.approved",
-          actor,
-          data: {
-            serverId,
-            approvalId: approval.id,
-            isSelfApproved: decided.change.decision?.byRequester === true,
-          },
-        });
-        if (!emitted2.isOk) return emitted2;
-      }
-    }
-    const toolIds = tools.map((tool) => tool.id);
-    const messageIds = await queueRelationshipChanges(outbox, {
-      tenantId: caller.tenantId,
-      serverId,
-      writes: [
-        ...creationUpdatesOf({ tenantId: caller.tenantId, serverId, shouldCreateServer: true, toolIds }),
-        ...(isApproved ? approvalUpdatesOf({ tenantId: caller.tenantId, serverId, toolIds }) : []),
-      ],
-      removedToolIds: [],
-      isServerRemoved: false,
-      isApprovalWithdrawn: false,
-    });
-    return ok({ row, messageIds });
-  });
-  if (!registered.isOk) {
-    return isUniqueViolation(registered.error.cause, "servers_server_prefix")
-      ? err(serverPrefixTaken())
-      : registered;
-  }
-  const { row, messageIds } = registered.value;
-  await applyRelationships(context, messageIds);
-  return ok(createResourceResult({ status: 201, resource: serverResourceOf(row) }));
+  return approving.isOk ? ok({ discovery, canApprove: approving.value }) : approving;
 }

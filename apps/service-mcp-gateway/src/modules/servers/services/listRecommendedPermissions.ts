@@ -1,6 +1,12 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createCollectionDocument, type OperationResult, type RequestError } from "@fundusstack/server";
+import {
+  type CollectionDocument,
+  createCollectionDocument,
+  type JsonApiResource,
+  type OperationResult,
+  type RequestError,
+} from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -58,15 +64,29 @@ export async function listRecommendedPermissions(
     valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
   });
   if (!page.isOk) return page;
-  const { rows, nextCursor, previousCursor } = page.value;
-  return ok({
-    status: 200,
-    document: createCollectionDocument({
-      resources: rows.map((row) => row.resource),
-      url: publicUrlOf(context.url),
-      ...(nextCursor === undefined ? {} : { nextCursor }),
-      ...(previousCursor === undefined ? {} : { previousCursor }),
-    }),
-    headers: { ETag: etag },
+  return ok({ status: 200, document: pageDocumentOf(context, page.value), headers: { ETag: etag } });
+}
+
+/**
+ * The collection document of a page of recommendations.
+ *
+ * @param context - The request, whose URL the document links.
+ * @param page - The page's rows and cursors.
+ * @returns The collection document.
+ */
+function pageDocumentOf(
+  context: IRequestContext,
+  page: {
+    readonly rows: readonly { readonly resource: JsonApiResource }[];
+    readonly nextCursor?: string;
+    readonly previousCursor?: string;
+  },
+): CollectionDocument {
+  const { rows, nextCursor, previousCursor } = page;
+  return createCollectionDocument({
+    resources: rows.map((row) => row.resource),
+    url: publicUrlOf(context.url),
+    ...(nextCursor === undefined ? {} : { nextCursor }),
+    ...(previousCursor === undefined ? {} : { previousCursor }),
   });
 }

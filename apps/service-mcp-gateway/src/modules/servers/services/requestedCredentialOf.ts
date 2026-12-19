@@ -32,22 +32,41 @@ export async function requestedCredentialOf(
   const injection = attributes.injection ?? "authorization_bearer";
   const headerName = attributes.injection === "header" ? (attributes.headerName ?? null) : null;
   if (attributes.secret !== undefined) {
-    if (current.credentialMode !== STORED_CREDENTIAL_MODE) {
-      return err(credentialsNotConfigurable(current.credentialMode, "secret"));
-    }
-    const { secret } = attributes;
-    if (secret === null) return ok(null);
-    const ciphertext = await context.storedSecrets.encrypt({
-      tenantId: context.caller.tenantId,
-      plaintext: secret,
-      associatedData: storedSecretBindingOf(current),
-    });
-    if (!ciphertext.isOk) return ciphertext;
-    return ok({ reference: null, ciphertext: ciphertext.value, injection, headerName });
+    return storedCredentialOf(context, { current, secret: attributes.secret, injection, headerName });
   }
   if (!referencedCredentialModes.includes(current.credentialMode)) {
     return err(credentialsNotConfigurable(current.credentialMode, "reference"));
   }
   if (attributes.reference === null || attributes.reference === undefined) return ok(null);
   return ok({ reference: attributes.reference, ciphertext: null, injection, headerName });
+}
+
+/**
+ * The configuration of a stored secret, encrypted for the server; `null` removes it.
+ *
+ * @param context - The request, with the caller's tenant and the encryption of stored secrets.
+ * @param input - The server's row as it is, the secret or `null`, and how it is injected.
+ * @returns The requested configuration or `null`, or `409` or the encryption's error.
+ */
+async function storedCredentialOf(
+  context: IRequestContext,
+  input: {
+    readonly current: IServerRow;
+    readonly secret: string | null;
+    readonly injection: IServerCredential["injection"];
+    readonly headerName: string | null;
+  },
+): Promise<IResult<IServerCredential | null, RequestError>> {
+  const { current, secret, injection, headerName } = input;
+  if (current.credentialMode !== STORED_CREDENTIAL_MODE) {
+    return err(credentialsNotConfigurable(current.credentialMode, "secret"));
+  }
+  if (secret === null) return ok(null);
+  const ciphertext = await context.storedSecrets.encrypt({
+    tenantId: context.caller.tenantId,
+    plaintext: secret,
+    associatedData: storedSecretBindingOf(current),
+  });
+  if (!ciphertext.isOk) return ciphertext;
+  return ok({ reference: null, ciphertext: ciphertext.value, injection, headerName });
 }

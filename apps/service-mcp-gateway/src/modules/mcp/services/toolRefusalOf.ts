@@ -1,5 +1,6 @@
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import type { ICallableTool } from "../interfaces/ICallableTool.ts";
+import type { IToolRefusalOfArgs } from "../interfaces/IToolRefusalOfArgs.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import { toolUnavailable } from "./toolUnavailable.ts";
 import { toolStopped } from "./toolStopped.ts";
@@ -18,18 +19,12 @@ import { isToolStopped } from "./isToolStopped.ts";
  * precedence. Without `checkedBefore`, freshness is not looked at (the
  * second look before a result is passed on).
  *
- * @param exposedName - The name the client called the tool by, used in the messages.
- * @param selected - The tool and server IDs the virtual server selected.
- * @param tool - The stored tool with its status, pin, server status and last check.
- * @param checkedBefore - The time a server's last full listing must be later than; undefined skips the freshness check.
+ * @param args - The exposed name, the selection, the stored tool and the time its server's last full listing must be
+ *   later than (undefined skips the freshness check).
  * @returns The JSON-RPC error that refuses the call, or undefined when the tool can be called.
  */
-export function toolRefusalOf(
-  exposedName: string,
-  selected: { readonly toolId: string; readonly serverId: string },
-  tool: ICallableTool,
-  checkedBefore?: Date,
-): IJsonRpcErrorObject | undefined {
+export function toolRefusalOf(args: IToolRefusalOfArgs): IJsonRpcErrorObject | undefined {
+  const { exposedName, selected, tool, checkedBefore } = args;
   if (tool.serverId !== selected.serverId) return toolUnavailable(exposedName);
   const refusal = approvalOrFreshnessRefusalOf(exposedName, tool, checkedBefore);
   return refusal !== undefined && isToolStopped(tool) ? toolStopped : refusal;

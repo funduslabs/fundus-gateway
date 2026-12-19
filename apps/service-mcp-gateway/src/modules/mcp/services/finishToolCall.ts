@@ -1,8 +1,6 @@
-import type { ICallDecision } from "../../../interfaces/ICallDecision.ts";
-import type { ICallEnding } from "../../../interfaces/ICallEnding.ts";
 import { finishCallRecord } from "../../../services/finishCallRecord.ts";
-import type { IOpenCallRecord } from "../../../interfaces/IOpenCallRecord.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IFinishToolCallArgs } from "../interfaces/IFinishToolCallArgs.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /**
@@ -13,17 +11,15 @@ import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
  * is left `in_flight` for the sweeper.
  *
  * @param context - The MCP request's context.
- * @param record - The call's open audit record.
- * @param ending - How the call ended.
- * @param decision - The decision to record; by default the one the record was opened under.
+ * @param args - The call's open audit record, how the call ended and the decision to record (by default the one the
+ *   record was opened under).
  * @returns Whether the final state was written.
  */
 export async function finishToolCall(
   context: IMcpRequestContext,
-  record: IOpenCallRecord,
-  ending: ICallEnding,
-  decision: ICallDecision = record.decision,
+  args: IFinishToolCallArgs,
 ): Promise<boolean> {
+  const { record, ending, decision = record.decision } = args;
   const finished = await finishCallRecord(context, { record, decision, ending });
   if (finished.isOk) return true;
   context.logger.error("tool call not recorded", errorFieldsOf(finished.error.cause ?? finished.error));

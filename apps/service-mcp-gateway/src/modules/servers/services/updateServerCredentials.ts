@@ -13,28 +13,19 @@ import { holdsObjectPermission } from "../../../services/holdsObjectPermission.t
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
-import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
 import { serverCredentialOf } from "../../../services/serverCredentialOf.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { scheduleDefinitionCheck } from "../../../repositories/scheduleDefinitionCheck.ts";
-import { updateServerCredentialRow } from "../repositories/updateServerCredentialRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { applyRelationships } from "../../../services/applyRelationships.ts";
-import { creationUpdatesOf } from "../../../services/creationUpdatesOf.ts";
-import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
-import { storeDiscoveredTools } from "../../../services/storeDiscoveredTools.ts";
 import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration.ts";
 import { sameCredential } from "./sameCredential.ts";
-import { waitsForCredential } from "./waitsForCredential.ts";
 import { requestedCredentialOf } from "./requestedCredentialOf.ts";
 import { checkRequestedCredential } from "./checkRequestedCredential.ts";
-
-/** Why a server waiting for its credential gets an approval request once it is configured. */
-const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
+import { writeServerCredential } from "./writeServerCredential.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /**
  * `updateServerCredentials`: sets or removes the credential configuration
@@ -78,35 +69,52 @@ export async function updateServerCredentials(
   const { serverId } = input;
   const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
   if (!sameId.isOk) return sameId;
-  const notFound = notFoundError("The server");
-  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
+  const manages = await checkManages(context, serverId);
   if (!manages.isOk) return manages;
-  if (!manages.value) return err(notFound);
+  const redirectUri = oauthRedirectUriOf(context, serverId);
   const found = await withTenantTransaction(context, async (transaction) => {
     const row = await findServer(transaction, { serverId });
-    return row === undefined ? err(notFound) : ok(row);
+    return row === undefined ? err(notFoundError("The server")) : ok(row);
   });
   if (!found.isOk) return found;
   const current = found.value;
-  const redirectUri = oauthRedirectUriOf(context, serverId);
   const matches = checkIfMatch({
     ifMatch: input.ifMatch,
     currentEtag: computeEtag(serverCredentialsResourceOf(current, redirectUri)),
   });
   if (!matches.isOk) return matches;
   const { attributes } = input.document.data;
-  if (attributes.oauth !== undefined) {
-    if (current.credentialMode !== "oauth_per_person") {
-      return err(credentialsNotConfigurable(current.credentialMode, "oauth"));
-    }
-    return updateServerOAuthConfiguration(context, {
-      current,
-      ifMatch: input.ifMatch,
-      oauth: attributes.oauth,
-    });
+  if (attributes.oauth === undefined) {
+    return updateSharedCredential(context, { current, ifMatch: input.ifMatch, attributes, redirectUri });
   }
-  const { caller } = context;
-  const requestedCredential = await requestedCredentialOf(context, { current, attributes });
+  if (current.credentialMode !== "oauth_per_person") {
+    return err(credentialsNotConfigurable(current.credentialMode, "oauth"));
+  }
+  return updateServerOAuthConfiguration(context, {
+    current,
+    ifMatch: input.ifMatch,
+    oauth: attributes.oauth,
+  });
+}
+
+/**
+ * Sets or removes the credential of a server reached with a shared credential, once the requested one was checked.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked again.
+ * @param input - The server's row as read, the `If-Match` value, the document's attributes and the OAuth callback URL.
+ * @returns The `200` result with the `server-credentials` resource, or the `404`, `409`, `412`, `422` or write error.
+ */
+async function updateSharedCredential(
+  context: IRequestContext,
+  input: {
+    readonly current: IServerRow;
+    readonly ifMatch: string;
+    readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
+    readonly redirectUri: string | undefined;
+  },
+): Promise<IResult<OperationResult, RequestError>> {
+  const { current, redirectUri } = input;
+  const requestedCredential = await requestedCredentialOf(context, { current, attributes: input.attributes });
   if (!requestedCredential.isOk) return requestedCredential;
   const requested = requestedCredential.value;
   if (sameCredential(serverCredentialOf(current), requested)) {
@@ -116,68 +124,36 @@ export async function updateServerCredentials(
   }
   const checked = await checkRequestedCredential(context, { current, requested });
   if (!checked.isOk) return checked;
-  const discovery = checked.value;
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
-  const stillManages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
+  const stillManages = await checkManages(context, current.id);
   if (!stillManages.isOk) return stillManages;
-  if (!stillManages.value) return err(notFound);
-  const actor = { type: caller.principal.type, id: caller.principal.id };
-  const updated = await withTenantTransaction(context, async (transaction) => {
-    const locked = await findServer(transaction, { serverId, shouldLock: true });
-    if (locked === undefined) return err(notFound);
-    // Another change committed meanwhile: this one is based on an old version.
-    const stillMatches = checkIfMatch({
+  const updated = await withTenantTransaction(context, (transaction) =>
+    writeServerCredential(transaction, context, {
       ifMatch: input.ifMatch,
-      currentEtag: computeEtag(serverCredentialsResourceOf(locked, redirectUri)),
-    });
-    if (!stillMatches.isOk) return stillMatches;
-    // `If-Match: *` matches any version, so what was decided outside the lock is decided again.
-    if (sameCredential(serverCredentialOf(locked), requested)) return ok({ row: locked, messageIds: [] });
-    if (locked.url !== current.url || waitsForCredential(locked) !== waitsForCredential(current)) {
-      // Whether and where the server is discovered no longer fits this request.
-      return err({
-        code: "precondition_failed",
-        detail: "The server changed while its credential was checked.",
-      });
-    }
-    const updated = await updateServerCredentialRow(transaction, { serverId, credential: requested });
-    if (!updated.isOk) return updated;
-    let row = updated.value;
-    const outbox = outboxTransactionOf(transaction);
-    let toolIds: string[] = [];
-    if (discovery?.kind === "discovered") {
-      const stored = await storeDiscoveredTools(transaction, {
-        row,
-        tools: discovery.tools,
-        requester: actor,
-        reason: CREDENTIAL_CONFIGURED,
-        intervalMs: context.config.definitionChecks.interval,
-      });
-      if (!stored.isOk) return stored;
-      ({ row, toolIds } = stored.value);
-    }
-    if (discovery?.kind !== "discovered") {
-      // A check in flight listed with the old credential: this takes its claim over and checks again now.
-      await scheduleDefinitionCheck(transaction, { serverId, intervalMs: 0 });
-    }
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.server.credentials_changed",
-      actor,
-      data: { serverId, credentialKind: requested === null ? "none" : "shared" },
-    });
-    if (!emitted.isOk) return emitted;
-    const messageIds = await queueRelationshipChanges(outbox, {
-      tenantId: caller.tenantId,
-      serverId,
-      writes: creationUpdatesOf({ tenantId: caller.tenantId, serverId, shouldCreateServer: false, toolIds }),
-      removedToolIds: [],
-      isServerRemoved: false,
-      isApprovalWithdrawn: false,
-    });
-    return ok({ row, messageIds });
-  });
+      redirectUri,
+      current,
+      requested,
+      discovery: checked.value,
+    }),
+  );
   if (!updated.isOk) return updated;
   const { row, messageIds } = updated.value;
   await applyRelationships(context, messageIds);
   return ok(createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) }));
+}
+
+/**
+ * Checks that the caller may manage the server.
+ *
+ * @param context - The request, with the caller whose permission is checked.
+ * @param serverId - The server's ID.
+ * @returns Nothing, or the `404` or the error of the check.
+ */
+async function checkManages(
+  context: IRequestContext,
+  serverId: string,
+): Promise<IResult<void, RequestError>> {
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
+  if (!manages.isOk) return manages;
+  return manages.value ? ok(undefined) : err(notFoundError("The server"));
 }

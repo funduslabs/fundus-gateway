@@ -2,10 +2,9 @@ import { type IResult, ok } from "@fundusstack/core";
 import { type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
-import type { ITemplateRegistration } from "../../../interfaces/ITemplateRegistration.ts";
+import type { IServerRegistration } from "../interfaces/IServerRegistration.ts";
 import { resolveTemplateRegistration } from "../../../services/resolveTemplateRegistration.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
-import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 
 /**
  * The registration as requested, with what a template gives filled in.
@@ -17,35 +16,41 @@ import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 export function registrationOf(
   context: IRequestContext,
   requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
-): IResult<
-  {
-    readonly name: string;
-    readonly description: string;
-    readonly url: string;
-    readonly prefix: string;
-    readonly owner: typeof requested.owner;
-    readonly credentialMode: (typeof CREDENTIAL_MODES)[number];
-    readonly oauth: ITemplateRegistration["oauth"];
-    readonly template: ITemplateRegistration["template"] | undefined;
-  },
-  RequestError
-> {
-  const resolved =
-    requested.template === undefined
-      ? ok(undefined)
-      : resolveTemplateRegistration(context.templates, requested.template);
+): IResult<IServerRegistration, RequestError> {
+  if (requested.template === undefined) return ok(withoutTemplate(requested));
+  const resolved = resolveTemplateRegistration(context.templates, requested.template);
   if (!resolved.isOk) return resolved;
   const fromTemplate = resolved.value;
-  // The document schema requires these without a template.
-  const url = fromTemplate?.url ?? requested.url ?? "";
   return ok({
-    name: requested.name ?? fromTemplate?.name ?? "",
-    description: requested.description ?? fromTemplate?.description ?? "",
-    url,
-    prefix: requested.prefix ?? fromTemplate?.prefix ?? "",
+    name: requested.name ?? fromTemplate.name,
+    description: requested.description ?? fromTemplate.description,
+    url: fromTemplate.url,
+    prefix: requested.prefix ?? fromTemplate.prefix,
     owner: requested.owner,
-    credentialMode: fromTemplate?.credentialMode ?? requested.credentialMode ?? "none",
-    oauth: fromTemplate?.oauth ?? null,
-    template: fromTemplate?.template,
+    credentialMode: fromTemplate.credentialMode,
+    oauth: fromTemplate.oauth,
+    template: fromTemplate.template,
   });
+}
+
+/**
+ * The registration of a server without a template, as requested.
+ *
+ * @param requested - The attributes of the `createServer` document.
+ * @returns The registration, `none` as credential mode by default.
+ */
+function withoutTemplate(
+  requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
+): IServerRegistration {
+  // The document schema requires these without a template.
+  return {
+    name: requested.name ?? "",
+    description: requested.description ?? "",
+    url: requested.url ?? "",
+    prefix: requested.prefix ?? "",
+    owner: requested.owner,
+    credentialMode: requested.credentialMode ?? "none",
+    oauth: null,
+    template: undefined,
+  };
 }

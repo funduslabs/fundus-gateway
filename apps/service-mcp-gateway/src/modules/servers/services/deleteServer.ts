@@ -5,6 +5,9 @@ import { holdsObjectPermission } from "../../../services/holdsObjectPermission.t
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ICaller } from "../../../interfaces/ICaller.ts";
+import type { ICallerPrincipal } from "../../../interfaces/ICallerPrincipal.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
@@ -36,49 +39,87 @@ export async function deleteServer(
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
-  const { caller } = context;
-  const queued = await withTenantTransaction(context, async (transaction) => {
-    const current = await findServer(transaction, { serverId, shouldLock: true });
-    if (current === undefined) return err(notFoundError("The server"));
-    const matches = checkIfMatch({
-      ifMatch: input.ifMatch,
-      currentEtag: computeEtag(serverResourceOf(current)),
-    });
-    if (!matches.isOk) return matches;
-    const tools = await findServerTools(transaction, serverId);
-    await deleteServerRow(transaction, serverId);
-    const actor = { type: caller.principal.type, id: caller.principal.id };
-    const subjects = [
-      { subjectType: "servers", subjectId: serverId },
-      ...tools.map((tool) => ({ subjectType: "tools", subjectId: tool.id })),
-    ];
-    for (const subject of subjects) {
-      const withdrawn = await withdrawOpenApproval(transaction, {
-        ...subject,
-        actor,
-        reason: "The server was removed.",
-      });
-      if (!withdrawn.isOk) return withdrawn;
-    }
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.server.removed",
-      actor,
-      data: { serverId },
-    });
-    if (!emitted.isOk) return emitted;
-    return ok(
-      await queueRelationshipChanges(outbox, {
-        tenantId: caller.tenantId,
-        serverId,
-        writes: [],
-        removedToolIds: tools.map((tool) => tool.id),
-        isServerRemoved: true,
-        isApprovalWithdrawn: false,
-      }),
-    );
-  });
+  const queued = await withTenantTransaction(context, (transaction) =>
+    removeServer(transaction, context.caller, input),
+  );
   if (!queued.isOk) return queued;
   await applyRelationships(context, queued.value);
   return ok({ status: 204 });
+}
+
+/**
+ * Deletes the locked server with its tools when `If-Match` matches, withdraws the open requests of both, emits
+ * `mcp-gateway.server.removed` and queues the removal of their relationships.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param caller - The caller, the actor of the withdrawals and the event.
+ * @param input - The server's ID and the `If-Match` value.
+ * @returns The IDs of the queued relationship messages, or the `404`, `412` or write error.
+ */
+async function removeServer(
+  transaction: ITenantTransaction,
+  caller: ICaller,
+  input: { readonly serverId: string; readonly ifMatch: string },
+): Promise<IResult<string[], RequestError>> {
+  const { serverId } = input;
+  const current = await findServer(transaction, { serverId, shouldLock: true });
+  if (current === undefined) return err(notFoundError("The server"));
+  const matches = checkIfMatch({
+    ifMatch: input.ifMatch,
+    currentEtag: computeEtag(serverResourceOf(current)),
+  });
+  if (!matches.isOk) return matches;
+  const tools = await findServerTools(transaction, serverId);
+  await deleteServerRow(transaction, serverId);
+  const actor = { type: caller.principal.type, id: caller.principal.id };
+  const withdrawn = await withdrawApprovals(transaction, actor, {
+    serverId,
+    toolIds: tools.map((tool) => tool.id),
+  });
+  if (!withdrawn.isOk) return withdrawn;
+  const outbox = outboxTransactionOf(transaction);
+  const emitted = await gatewayOutbox.emitEvent(outbox, {
+    type: "mcp-gateway.server.removed",
+    actor,
+    data: { serverId },
+  });
+  if (!emitted.isOk) return emitted;
+  return ok(
+    await queueRelationshipChanges(outbox, {
+      tenantId: caller.tenantId,
+      serverId,
+      writes: [],
+      removedToolIds: tools.map((tool) => tool.id),
+      isServerRemoved: true,
+      isApprovalWithdrawn: false,
+    }),
+  );
+}
+
+/**
+ * Withdraws the open requests of a removed server and of its tools.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param actor - Who removed the server.
+ * @param input - The server's ID and its tools' IDs.
+ * @returns Nothing, or the error of withdrawing a request.
+ */
+async function withdrawApprovals(
+  transaction: ITenantTransaction,
+  actor: ICallerPrincipal,
+  input: { readonly serverId: string; readonly toolIds: readonly string[] },
+): Promise<IResult<void, RequestError>> {
+  const subjects = [
+    { subjectType: "servers", subjectId: input.serverId },
+    ...input.toolIds.map((toolId) => ({ subjectType: "tools", subjectId: toolId })),
+  ];
+  for (const subject of subjects) {
+    const withdrawn = await withdrawOpenApproval(transaction, {
+      ...subject,
+      actor,
+      reason: "The server was removed.",
+    });
+    if (!withdrawn.isOk) return withdrawn;
+  }
+  return ok(undefined);
 }

@@ -4,21 +4,22 @@ import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { RequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
-import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { openApproval } from "../../../services/openApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
-import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
 import { insertTools } from "../../../repositories/insertTools.ts";
-import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
 import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { creationUpdatesOf } from "../../../services/creationUpdatesOf.ts";
 import { toolApprovalSnapshotOf } from "./toolApprovalSnapshotOf.ts";
 import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
+import { followChangedTools } from "./followChangedTools.ts";
+import { emitDefinitionChange } from "./emitDefinitionChange.ts";
+import type { INewTool } from "../../../interfaces/INewTool.ts";
+import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 
 /**
  * Follows a fresh list of a checked server's tools in the caller's tenant
@@ -56,19 +57,50 @@ export async function followToolDefinitions(
   const { outbox, server } = input;
   const serverId = server.id;
   const stored = await findServerTools(transaction, serverId);
-  const byId = new Map(stored.map((tool) => [tool.id, tool]));
   const changes = toolSnapshotChangesOf(server, stored, input.tools);
-  const emitChange = (
-    toolId: string,
-    change: "added" | "changed" | "removed",
-    definitionHash?: string,
-  ): Promise<unknown> =>
-    gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.tool.definition_changed",
-      actor: GATEWAY_ACTOR,
-      data: { serverId, toolId, change, ...(definitionHash === undefined ? {} : { definitionHash }) },
-    });
-  for (const tool of changes.removed) {
+  const removed = await withdrawRemovedTools(transaction, { outbox, serverId, removed: changes.removed });
+  if (!removed.isOk) return removed;
+  const removedToolIds = changes.removed.map((tool) => tool.id);
+  await deleteTools(transaction, removedToolIds);
+  await insertTools(transaction, changes.added);
+  const added = await openAddedTools(transaction, { outbox, serverId, added: changes.added });
+  if (!added.isOk) return added;
+  const withdrawn = await followChangedTools(transaction, { outbox, serverId, stored, kept: changes.kept });
+  if (!withdrawn.isOk) return withdrawn;
+  return ok({
+    writes: [
+      ...creationUpdatesOf({
+        tenantId: transaction.tenantId,
+        serverId,
+        shouldCreateServer: false,
+        toolIds: changes.added.map((tool) => tool.id),
+      }),
+      ...approvalUpdatesOf({
+        tenantId: transaction.tenantId,
+        toolIds: withdrawn.value,
+        shouldWithdraw: true,
+      }),
+    ],
+    removedToolIds,
+  });
+}
+
+/**
+ * Withdraws the open requests of the tools the server no longer lists and emits their removal.
+ *
+ * @param transaction - The tenant transaction that holds the server's lock.
+ * @param input - The transaction's outbox, the server's ID and the removed tools.
+ * @returns Nothing, or the error of withdrawing a request.
+ */
+async function withdrawRemovedTools(
+  transaction: ITenantTransaction,
+  input: {
+    readonly outbox: OutboxTransaction;
+    readonly serverId: string;
+    readonly removed: readonly IToolRow[];
+  },
+): Promise<IResult<void, RequestError>> {
+  for (const tool of input.removed) {
     const withdrawn = await withdrawOpenApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
@@ -76,14 +108,31 @@ export async function followToolDefinitions(
       reason: "The server no longer lists the tool.",
     });
     if (!withdrawn.isOk) return withdrawn;
-    await emitChange(tool.id, "removed");
+    await emitDefinitionChange(input.outbox, {
+      serverId: input.serverId,
+      toolId: tool.id,
+      change: "removed",
+    });
   }
-  await deleteTools(
-    transaction,
-    changes.removed.map((tool) => tool.id),
-  );
-  await insertTools(transaction, changes.added);
-  for (const tool of changes.added) {
+  return ok(undefined);
+}
+
+/**
+ * Opens a request for each new tool and emits its addition.
+ *
+ * @param transaction - The tenant transaction that holds the server's lock.
+ * @param input - The transaction's outbox, the server's ID and the added tools.
+ * @returns Nothing, or the error of opening a request.
+ */
+async function openAddedTools(
+  transaction: ITenantTransaction,
+  input: {
+    readonly outbox: OutboxTransaction;
+    readonly serverId: string;
+    readonly added: readonly INewTool[];
+  },
+): Promise<IResult<void, RequestError>> {
+  for (const tool of input.added) {
     const opened = await openApproval(transaction, {
       subjectType: "tools",
       subjectId: tool.id,
@@ -94,51 +143,12 @@ export async function followToolDefinitions(
       warnings: [],
     });
     if (!opened.isOk) return opened;
-    await emitChange(tool.id, "added", tool.definitionHash);
+    await emitDefinitionChange(input.outbox, {
+      serverId: input.serverId,
+      toolId: tool.id,
+      change: "added",
+      definitionHash: tool.definitionHash,
+    });
   }
-  const withdrawn: string[] = [];
-  for (const kept of changes.kept) {
-    const row = byId.get(kept.id);
-    if (row === undefined || row.definitionHash === kept.definitionHash) continue;
-    const pinned =
-      row.approvedDefinition === null || row.approvedDefinitionHash === null
-        ? null
-        : { definition: row.approvedDefinition, definitionHash: row.approvedDefinitionHash };
-    await updateToolDefinition(transaction, {
-      ...kept,
-      status: pinned === null ? "pending_approval" : "changed",
-    });
-    const closed = await withdrawOpenApproval(transaction, {
-      subjectType: "tools",
-      subjectId: kept.id,
-      actor: GATEWAY_APPROVAL_ACTOR,
-      reason: "The tool's definition changed again.",
-    });
-    if (!closed.isOk) return closed;
-    const opened = await openApproval(transaction, {
-      subjectType: "tools",
-      subjectId: kept.id,
-      requester: GATEWAY_APPROVAL_ACTOR,
-      reason: "The tool's definition changed.",
-      policy: serverApprovalPolicy,
-      snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),
-      warnings: [],
-    });
-    if (!opened.isOk) return opened;
-    await emitChange(kept.id, "changed", kept.definitionHash);
-    // Also for a tool not approved in PostgreSQL: deleting a missing relationship changes nothing.
-    withdrawn.push(kept.id);
-  }
-  return ok({
-    writes: [
-      ...creationUpdatesOf({
-        tenantId: transaction.tenantId,
-        serverId,
-        shouldCreateServer: false,
-        toolIds: changes.added.map((tool) => tool.id),
-      }),
-      ...approvalUpdatesOf({ tenantId: transaction.tenantId, toolIds: withdrawn, shouldWithdraw: true }),
-    ],
-    removedToolIds: changes.removed.map((tool) => tool.id),
-  });
+  return ok(undefined);
 }
