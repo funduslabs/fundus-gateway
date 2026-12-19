@@ -1,4 +1,4 @@
-import type { RecommendedPermission } from "@fundusstack/mcp-gateway-sdk";
+import type { IRecommendedPermission } from "@fundusstack/mcp-gateway-sdk";
 import { useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefetchAccess } from "../../../hooks/useRefetchAccess.ts";
@@ -17,7 +17,7 @@ export function useRecommendationConfirmation({ server, recommendation, etag }: 
   const refetchAccess = useRefetchAccess();
   // What the dialog was opened for: a refetch while it is open must not change the tools that are granted.
   const [confirming, setConfirming] = useState<
-    { readonly recommendation: RecommendedPermission; readonly etag: string } | undefined
+    { readonly recommendation: IRecommendedPermission; readonly etag: string } | undefined
   >(undefined);
   const shown = confirming?.recommendation ?? recommendation;
   const description =

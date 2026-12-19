@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { Approval, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
@@ -69,7 +69,7 @@ function ToolDefinitionChanged({
   approval,
 }: {
   readonly mayApprove: boolean;
-  readonly approval: Approval | undefined;
+  readonly approval: IApproval | undefined;
 }) {
   const i18n = useI18n();
   const path = useConsolePath();
@@ -93,7 +93,7 @@ function ToolDefinitionChanged({
 }
 
 /** The tool's name, title, description, pin and listed hash. */
-function definitionItemsOf(i18n: ConsoleI18n, tool: Tool): IDescriptionListItem[] {
+function definitionItemsOf(i18n: ConsoleI18n, tool: ITool): IDescriptionListItem[] {
   return [
     { key: "name", term: i18n.t(`${TOOLS}.name`), details: <Code>{tool.name}</Code> },
     ...(tool.title === null

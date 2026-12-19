@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -39,11 +39,11 @@ function refusalKeyOf(error: unknown): string {
  * @param props The server, at the version the switch shows.
  * @returns The switch, or whether observe mode is on.
  */
-export function ObserveModeSwitch({ server: current }: { readonly server: VersionedServer }) {
+export function ObserveModeSwitch({ server: current }: { readonly server: IVersionedServer }) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
-  const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
+  const [confirming, setConfirming] = useState<IVersionedServer | undefined>(undefined);
   // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
   const switchRef = useRef<HTMLButtonElement>(null);
   if (!granted.has(PERMISSIONS.approveServers)) {
@@ -80,7 +80,7 @@ function ObserveModeSwitchDialog({
   onClose,
   switchRef,
 }: {
-  readonly target: VersionedServer;
+  readonly target: IVersionedServer;
   readonly confirming: boolean;
   readonly onClose: () => void;
   readonly switchRef: RefObject<HTMLButtonElement | null>;
@@ -112,7 +112,7 @@ function ObserveModeSwitchDialogBody({
   target,
   change,
 }: {
-  readonly target: VersionedServer;
+  readonly target: IVersionedServer;
   readonly change: ReturnType<typeof useChangeObserveMode>;
 }) {
   const i18n = useI18n();

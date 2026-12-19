@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { PendingOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IPendingOverview } from "@fundusstack/mcp-gateway-sdk";
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Text } from "@fundusstack/ui";
@@ -15,10 +15,10 @@ import { QuestionCard } from "./QuestionCard.tsx";
 const PENDING = `${OVERVIEW}.pending`;
 
 /** The approval requests that wait, or `null` where the viewer may not decide them. */
-type Approvals = PendingOverview["approvals"];
+type Approvals = IPendingOverview["approvals"];
 
 /** The re-identifications that wait, or `null` where the viewer may not decide them. */
-type Reidentifications = PendingOverview["reidentifications"];
+type Reidentifications = IPendingOverview["reidentifications"];
 
 /**
  * "What is waiting for me?": the approval requests and the

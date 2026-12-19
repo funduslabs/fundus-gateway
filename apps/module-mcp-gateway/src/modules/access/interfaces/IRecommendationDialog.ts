@@ -1,4 +1,4 @@
-import type { RecommendedPermission } from "@fundusstack/mcp-gateway-sdk";
+import type { IRecommendedPermission } from "@fundusstack/mcp-gateway-sdk";
 import type { FormEvent } from "react";
 import type { useApplyRecommendedPermissions } from "../hooks/useApplyRecommendedPermissions.ts";
 import type { IGranteeChoice } from "./IGranteeChoice.ts";
@@ -6,7 +6,7 @@ import type { IGranteeChoice } from "./IGranteeChoice.ts";
 /** The state of the dialog that applies a recommendation: what it shows, who is chosen, and the request. */
 export interface IRecommendationDialog extends IGranteeChoice {
   /** The recommendation shown: the one the dialog was opened for while it is open. */
-  readonly shown: RecommendedPermission;
+  readonly shown: IRecommendedPermission;
   /** The description of the shown recommendation in the person's language. */
   readonly description: string;
   /** Whether the dialog is open. */

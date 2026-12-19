@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useState } from "react";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -18,7 +18,7 @@ import { unavailableSelectionsOf } from "../services/unavailableSelectionsOf.ts"
  * @returns The selection and how to change it.
  */
 export function useVirtualServerToolSelection(
-  initial: VirtualServer | undefined,
+  initial: IVirtualServer | undefined,
 ): IVirtualServerToolSelection {
   const i18n = useI18n();
   const servers = useAllServers();

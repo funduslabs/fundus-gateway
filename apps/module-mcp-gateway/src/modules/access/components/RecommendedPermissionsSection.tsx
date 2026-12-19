@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { useRecommendedPermissions } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, PageSection } from "@fundusstack/ui";
@@ -28,7 +28,7 @@ export function RecommendedPermissionsSection({ server }: IRecommendedPermission
 }
 
 /** The server's recommendations, once read and when there are any. */
-function Recommendations({ server }: { readonly server: Server }) {
+function Recommendations({ server }: { readonly server: IServer }) {
   const i18n = useI18n();
   const recommended = useRecommendedPermissions(server.id);
   if (recommended.data === undefined || recommended.data.items.length === 0) return null;

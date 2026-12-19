@@ -1,4 +1,4 @@
-import type { RevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IRevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -8,7 +8,7 @@ interface IUseRevealReidentificationArgs {
   /** The approved re-identification request. */
   readonly reidentificationId: string;
   /** Called with the identity once the gateway revealed it. */
-  readonly onRevealed: (revealed: RevealedReidentification) => void;
+  readonly onRevealed: (revealed: IRevealedReidentification) => void;
   /** Called once the gateway answered, before `onRevealed` or the error. */
   readonly onAnswered: () => void;
 }

@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { StatusIndicator } from "@fundusstack/ui";
 import { serverStatusTone } from "../constants/serverStatusTone.ts";
 import { useI18n } from "../hooks/useI18n.ts";
@@ -8,7 +8,7 @@ import { useI18n } from "../hooks/useI18n.ts";
  * @param props The status.
  * @returns The LED with its label.
  */
-export function ServerStatus({ status }: { readonly status: Server["status"] }) {
+export function ServerStatus({ status }: { readonly status: IServer["status"] }) {
   const i18n = useI18n();
   return (
     <StatusIndicator tone={serverStatusTone[status]}>

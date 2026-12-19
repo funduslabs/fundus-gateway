@@ -1,4 +1,4 @@
-import type { KillSwitch, Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch, IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { useToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Code,
@@ -23,8 +23,8 @@ const SUBJECT = "pages.access.subject";
 
 /** An approved tool of an approved server, with its server. */
 interface ToolRow {
-  readonly tool: Tool;
-  readonly server: Server;
+  readonly tool: ITool;
+  readonly server: IServer;
 }
 
 /**
@@ -66,7 +66,7 @@ export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps) {
 function decisionColumns(
   i18n: ConsoleI18n,
   subject: Subject,
-  killSwitches: readonly KillSwitch[] | undefined,
+  killSwitches: readonly IKillSwitch[] | undefined,
 ): IDataTableColumn<ToolRow>[] {
   return [
     {
@@ -91,7 +91,7 @@ function ToolDecision({
 }: {
   readonly row: ToolRow;
   readonly subject: Subject;
-  readonly killSwitches: readonly KillSwitch[] | undefined;
+  readonly killSwitches: readonly IKillSwitch[] | undefined;
 }) {
   const i18n = useI18n();
   const check = useToolPermissionCheck(row.tool.id, {

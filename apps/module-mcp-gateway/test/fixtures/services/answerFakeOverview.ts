@@ -1,4 +1,4 @@
-import type { PendingOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IPendingOverview } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDenialsOverview } from "./fakeDenialsOverview.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -24,7 +24,7 @@ function pendingOf(createdAts: readonly string[]) {
 function pendingOverview(state: IFakeGatewayState): Response {
   const open = [...state.approvals.values()].filter((approval) => approval.status === "pending");
   return fakeDocument({
-    data: fakeOverviewResource<PendingOverview>("pending-overviews", {
+    data: fakeOverviewResource<IPendingOverview>("pending-overviews", {
       approvals: {
         servers: pendingOf(
           open.filter((approval) => approval.subjectType === "servers").map((approval) => approval.createdAt),

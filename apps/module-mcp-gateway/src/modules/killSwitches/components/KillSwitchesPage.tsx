@@ -1,4 +1,4 @@
-import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useKillSwitches } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
@@ -112,7 +112,7 @@ function History() {
 }
 
 /** Who stopped or released, and when. */
-function ByAt({ by, at }: { readonly by: KillSwitch["triggeredBy"] | null; readonly at: string | null }) {
+function ByAt({ by, at }: { readonly by: IKillSwitch["triggeredBy"] | null; readonly at: string | null }) {
   const i18n = useI18n();
   return (
     <>
@@ -128,7 +128,7 @@ function ByAt({ by, at }: { readonly by: KillSwitch["triggeredBy"] | null; reado
 }
 
 /** The columns of what is stopped now: target, reason, stopped, status, actions. */
-function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
+function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<IKillSwitch>[] {
   return [
     {
       id: "target",
@@ -159,7 +159,7 @@ function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
 }
 
 /** The columns of the history: target, reason, stopped, why lifted, lifted. */
-function historyColumns(i18n: ConsoleI18n): IDataTableColumn<KillSwitch>[] {
+function historyColumns(i18n: ConsoleI18n): IDataTableColumn<IKillSwitch>[] {
   return [
     {
       id: "target",

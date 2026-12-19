@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Code, DescriptionList, Link, PageSection } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
@@ -58,7 +58,7 @@ export function ReidentificationRequestSection({ request }: IReidentificationReq
 }
 
 /** The status of the request. */
-function Status({ request }: { readonly request: Reidentification }) {
+function Status({ request }: { readonly request: IReidentification }) {
   const i18n = useI18n();
   return (
     <Badge tone={reidentificationTone[request.status]}>
@@ -68,7 +68,7 @@ function Status({ request }: { readonly request: Reidentification }) {
 }
 
 /** Until when the request may be decided or revealed, none when it does not expire. */
-function expiresAtItems(i18n: ConsoleI18n, request: Reidentification) {
+function expiresAtItems(i18n: ConsoleI18n, request: IReidentification) {
   if (request.expiresAt === null) return [];
   return [
     {
@@ -80,7 +80,7 @@ function expiresAtItems(i18n: ConsoleI18n, request: Reidentification) {
 }
 
 /** The calls the request cites, each a link to its details in the audit log. */
-function CitedRecords({ request }: { readonly request: Reidentification }) {
+function CitedRecords({ request }: { readonly request: IReidentification }) {
   const path = useConsolePath();
   return (
     <>

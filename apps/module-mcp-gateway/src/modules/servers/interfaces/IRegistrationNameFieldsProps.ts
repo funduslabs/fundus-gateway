@@ -1,4 +1,4 @@
-import type { Template } from "@fundusstack/mcp-gateway-sdk";
+import type { ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import type { IRegistrationForm } from "./IRegistrationForm.ts";
 import type { RegistrationRefusal } from "./RegistrationRefusal.ts";
 
@@ -7,7 +7,7 @@ export interface IRegistrationNameFieldsProps {
   /** The values of the form and their setters. */
   readonly form: IRegistrationForm;
   /** The template to register from; without it the server is given directly. */
-  readonly template: Template | undefined;
+  readonly template: ITemplate | undefined;
   /** The refusal of the last registration, shown at the field it concerns. */
   readonly refusal: RegistrationRefusal | undefined;
 }

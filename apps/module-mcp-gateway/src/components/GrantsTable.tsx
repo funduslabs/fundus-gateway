@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { Permission } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Code, DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
@@ -58,7 +58,7 @@ interface IGrantColumnsArgs {
 }
 
 /** The columns of the table, with the server and revoke columns only where they apply. */
-function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<Permission>[] {
+function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<IPermission>[] {
   const { i18n, servers, mayManage } = args;
   const toolName = (id: string) => args.tools.find((tool) => tool.id === id)?.exposedName ?? id;
   return [
@@ -71,7 +71,7 @@ function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<Permission>[] {
           {
             id: "actions",
             header: i18n.t(`${GRANTS}.columnActions`),
-            cell: (row: Permission) => (
+            cell: (row: IPermission) => (
               <RevokeGrant grant={row} toolName={row.toolId && toolName(row.toolId)} />
             ),
           },
@@ -81,7 +81,7 @@ function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<Permission>[] {
 }
 
 /** Who holds the grant. */
-function subjectColumn(i18n: ConsoleI18n): IDataTableColumn<Permission> {
+function subjectColumn(i18n: ConsoleI18n): IDataTableColumn<IPermission> {
   return {
     id: "subject",
     header: i18n.t(`${GRANTS}.columnSubject`),
@@ -100,11 +100,11 @@ function subjectColumn(i18n: ConsoleI18n): IDataTableColumn<Permission> {
 function serverColumn(
   { i18n, path }: IGrantColumnsArgs,
   servers: NonNullable<IGrantsTableProps["servers"]>,
-): IDataTableColumn<Permission> {
+): IDataTableColumn<IPermission> {
   return {
     id: "server",
     header: i18n.t(`${GRANTS}.columnServer`),
-    cell: (row: Permission) => (
+    cell: (row: IPermission) => (
       <Link asChild>
         <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>
           {servers.find((server) => server.id === row.serverId)?.name ?? row.serverId}
@@ -115,7 +115,7 @@ function serverColumn(
 }
 
 /** What the grant is on: the whole server or one tool. */
-function onColumn(i18n: ConsoleI18n, toolName: (id: string) => string): IDataTableColumn<Permission> {
+function onColumn(i18n: ConsoleI18n, toolName: (id: string) => string): IDataTableColumn<IPermission> {
   return {
     id: "on",
     header: i18n.t(`${GRANTS}.columnOn`),
@@ -129,7 +129,7 @@ function onColumn(i18n: ConsoleI18n, toolName: (id: string) => string): IDataTab
 }
 
 /** Since when the grant holds, or that it is being revoked. */
-function sinceColumn(i18n: ConsoleI18n): IDataTableColumn<Permission> {
+function sinceColumn(i18n: ConsoleI18n): IDataTableColumn<IPermission> {
   return {
     id: "createdAt",
     header: i18n.t(`${GRANTS}.columnSince`),

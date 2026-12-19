@@ -1,4 +1,4 @@
-import type { KillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
 import type { StopTarget } from "../interfaces/StopTarget.ts";
 import type { Subject } from "../interfaces/Subject.ts";
 
@@ -16,7 +16,7 @@ export function stopTriggerOf(
   chosen: string,
   person: Subject | undefined,
   reason: string,
-): KillSwitchTrigger | undefined {
+): IKillSwitchTrigger | undefined {
   return scope === "person"
     ? person === undefined || person.type === "team"
       ? undefined

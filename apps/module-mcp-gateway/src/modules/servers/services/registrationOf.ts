@@ -1,4 +1,4 @@
-import type { ServerRegistration, Template } from "@fundusstack/mcp-gateway-sdk";
+import type { IServerRegistration, ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import { PREFIX } from "../constants/PREFIX.ts";
 import { TEAM_ID } from "../constants/TEAM_ID.ts";
 import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";
@@ -12,9 +12,9 @@ import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";
  */
 export function registrationOf(
   form: IRegistrationForm,
-  template: Template | undefined,
+  template: ITemplate | undefined,
   principalId: string,
-): ServerRegistration | undefined {
+): IServerRegistration | undefined {
   const { name, url, prefix, ownerType, teamId, variables, description, credentialMode } = form;
   const owner =
     ownerType === "me"

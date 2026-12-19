@@ -1,4 +1,4 @@
-import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "../interfaces/FixtureTool.ts";
 import { fixtureId } from "../services/fixtureId.ts";
 import { fixtureCreatedAt as createdAt } from "./fixtureCreatedAt.ts";
@@ -9,10 +9,10 @@ const { jira, confluence, crm, tickets } = fixtureServers;
 /** A tool of `server`, exposed as `<prefix>__<name>`, with its definition approved unless `status` says otherwise. */
 function tool(
   number: number,
-  of: Server,
+  of: IServer,
   name: string,
   description: string,
-  status: Tool["status"] = "approved",
+  status: ITool["status"] = "approved",
 ): FixtureTool {
   const definitionHash = String(number).padStart(64, "0");
   return {

@@ -1,4 +1,4 @@
-import type { Server, Tool, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, ITool, IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 
 /**
@@ -12,10 +12,10 @@ import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
  * @returns Why clients do not see the tool, or `undefined`.
  */
 export function unavailabilityOf(
-  tool: VirtualServer["tools"][number],
-  servers: readonly Server[],
+  tool: IVirtualServer["tools"][number],
+  servers: readonly IServer[],
   i18n: ConsoleI18n,
-  toolStatus?: Tool["status"],
+  toolStatus?: ITool["status"],
 ): string | undefined {
   if (tool.available) {
     return toolStatus === undefined || toolStatus === "approved"

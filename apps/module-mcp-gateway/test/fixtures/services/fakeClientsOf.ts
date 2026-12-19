@@ -1,4 +1,4 @@
-import type { ClientSetup } from "@fundusstack/mcp-gateway-sdk";
+import type { IClientSetup } from "@fundusstack/mcp-gateway-sdk";
 
 /** Base64 of a text's UTF-8. */
 function base64Of(text: string): string {
@@ -11,7 +11,7 @@ function base64Of(text: string): string {
  * @param mcpUrl The virtual server's MCP URL.
  * @returns The setup of each client.
  */
-export function fakeClientsOf(slug: string, mcpUrl: string): ClientSetup["clients"] {
+export function fakeClientsOf(slug: string, mcpUrl: string): IClientSetup["clients"] {
   const http = { type: "http", url: mcpUrl };
   const vscodeServer = JSON.stringify({ name: slug, ...http });
   return {

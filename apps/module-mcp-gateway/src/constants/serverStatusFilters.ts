@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 
 /** The status filters of the list, with the statuses each matches. */
 export const serverStatusFilters = {
@@ -7,4 +7,4 @@ export const serverStatusFilters = {
   approved: ["approved"],
   blocked: ["blocked"],
   rejected: ["rejected"],
-} as const satisfies Record<string, readonly Server["status"][] | undefined>;
+} as const satisfies Record<string, readonly IServer["status"][] | undefined>;

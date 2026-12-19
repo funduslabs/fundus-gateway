@@ -1,4 +1,4 @@
-import type { KillSwitch, ToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch, IToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk";
 import type { AccessDecision } from "../interfaces/AccessDecision.ts";
 import type { AccessDecisionContext } from "../interfaces/AccessDecisionContext.ts";
 
@@ -15,10 +15,10 @@ import type { AccessDecisionContext } from "../interfaces/AccessDecisionContext.
  * @returns The tone, the key of the sentence and its values.
  */
 export function accessDecisionOf(
-  check: ToolPermissionCheck,
+  check: IToolPermissionCheck,
   context: AccessDecisionContext = {},
 ): AccessDecision {
-  const stop = (scope: KillSwitch["scope"]) =>
+  const stop = (scope: IKillSwitch["scope"]) =>
     context.killSwitches?.find(
       (killSwitch) => killSwitch.scope === scope && killSwitch.status !== "released",
     );

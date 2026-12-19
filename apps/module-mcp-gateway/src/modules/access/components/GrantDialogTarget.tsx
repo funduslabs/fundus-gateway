@@ -1,4 +1,4 @@
-import type { Permission } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import { Code, Fieldset, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
@@ -48,7 +48,7 @@ function GrantDialogTargetAccess({ dialog }: { readonly dialog: IGrantDialogTarg
       <RadioGroup
         aria-label={i18n.t(`${GRANT}.access`)}
         value={dialog.access}
-        onValueChange={(value) => dialog.setAccess(value as Permission["access"])}
+        onValueChange={(value) => dialog.setAccess(value as IPermission["access"])}
       >
         {serverAccesses.map((value) => (
           <RadioGroupItem

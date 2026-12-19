@@ -1,4 +1,4 @@
-import type { StoppedOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IStoppedOverview } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDocument } from "./fakeDocument.ts";
 import { fakeOverviewResource } from "./fakeOverviewResource.ts";
@@ -17,7 +17,7 @@ export function fakeStoppedOverview(state: IFakeGatewayState): Response {
     .filter((server) => server.status === "blocked")
     .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   return fakeDocument({
-    data: fakeOverviewResource<StoppedOverview>("stopped-overviews", {
+    data: fakeOverviewResource<IStoppedOverview>("stopped-overviews", {
       killSwitches: {
         servers: stopping.filter((killSwitch) => killSwitch.scope === "server").length,
         tools: stopping.filter((killSwitch) => killSwitch.scope === "tool").length,

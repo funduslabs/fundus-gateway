@@ -1,4 +1,4 @@
-import type { Server, VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { NamedSelection } from "../interfaces/NamedSelection.ts";
 import type { PickedTool } from "../interfaces/PickedTool.ts";
 
@@ -11,9 +11,9 @@ interface INamedSelectionsArgs {
   /** The tools picked in the form, as they were when picked. */
   readonly picked: ReadonlyMap<string, PickedTool>;
   /** The virtual server the form changes, if any. */
-  readonly initial: VirtualServer | undefined;
+  readonly initial: IVirtualServer | undefined;
   /** The tenant's servers. */
-  readonly servers: readonly Server[] | undefined;
+  readonly servers: readonly IServer[] | undefined;
 }
 
 /**

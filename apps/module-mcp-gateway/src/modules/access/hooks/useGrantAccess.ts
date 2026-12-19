@@ -1,4 +1,4 @@
-import type { PermissionGrant } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +32,7 @@ export function useGrantAccess({ serverName, onGranted }: IUseGrantAccessArgs) {
   // One key per grant asked for, so a retry of the same grant is answered like the first request.
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: async (request: PermissionGrant) => {
+    mutationFn: async (request: IPermissionGrant) => {
       const payload = JSON.stringify(request);
       const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
       keys.current.set(payload, idempotencyKey);

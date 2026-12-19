@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { fakeResource } from "./fakeResource.ts";
 
 /**
@@ -6,7 +6,7 @@ import { fakeResource } from "./fakeResource.ts";
  * @param request The re-identification.
  * @returns The resource object.
  */
-export function fakeReidentificationResource({ auditRecordIds, ...request }: Reidentification): unknown {
+export function fakeReidentificationResource({ auditRecordIds, ...request }: IReidentification): unknown {
   return {
     ...(fakeResource("reidentifications", request) as object),
     relationships: { auditRecords: { data: auditRecordIds.map((id) => ({ type: "audit-records", id })) } },

@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Alert, Button, PageSection } from "@fundusstack/ui";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
@@ -18,7 +18,7 @@ const DETAIL = "pages.virtualServers.detail";
 export function VirtualServerPermissionsSection({
   virtualServer,
 }: {
-  readonly virtualServer: VirtualServer;
+  readonly virtualServer: IVirtualServer;
 }) {
   const i18n = useI18n();
   return (
@@ -32,7 +32,7 @@ export function VirtualServerPermissionsSection({
 }
 
 /** The grants on the virtual server's tools and on their servers' tools. */
-function ToolGrants({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+function ToolGrants({ virtualServer }: { readonly virtualServer: IVirtualServer }) {
   const i18n = useI18n();
   const serverIds = [...new Set(virtualServer.tools.map((tool) => tool.serverId))];
   const toolIds = new Set(virtualServer.tools.map((tool) => tool.toolId));

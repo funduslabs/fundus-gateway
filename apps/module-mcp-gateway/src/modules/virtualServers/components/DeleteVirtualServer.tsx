@@ -1,4 +1,4 @@
-import type { VersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import {
   Alert,
   AlertDialog,
@@ -30,11 +30,11 @@ const DETAIL = "pages.virtualServers.detail";
 export function DeleteVirtualServer({
   virtualServer: current,
 }: {
-  readonly virtualServer: VersionedVirtualServer;
+  readonly virtualServer: IVersionedVirtualServer;
 }) {
   const i18n = useI18n();
   // The version the dialog was opened for: a refetch while it is open must not change what is deleted.
-  const [confirming, setConfirming] = useState<VersionedVirtualServer | undefined>(undefined);
+  const [confirming, setConfirming] = useState<IVersionedVirtualServer | undefined>(undefined);
   const virtualServer = confirming ?? current;
   const remove = useDeleteVirtualServer(() => setConfirming(undefined));
   return (
@@ -60,7 +60,7 @@ function DeleteVirtualServerContent({
   virtualServer,
   remove,
 }: {
-  readonly virtualServer: VersionedVirtualServer;
+  readonly virtualServer: IVersionedVirtualServer;
   readonly remove: ReturnType<typeof useDeleteVirtualServer>;
 }) {
   const i18n = useI18n();

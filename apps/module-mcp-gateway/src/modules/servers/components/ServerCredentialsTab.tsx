@@ -1,4 +1,4 @@
-import type { VersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { useServerCredentials } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
@@ -85,7 +85,7 @@ function ServerCredentialsTabFailed({ onRetry }: { readonly onRetry: () => void 
 /** Whether the secret is stored, or where the credential lies, and how it is sent. */
 function configurationItemsOf(
   i18n: ConsoleI18n,
-  current: VersionedServerCredentials,
+  current: IVersionedServerCredentials,
 ): IDescriptionListItem[] {
   return [
     current.mode === "stored_secret"

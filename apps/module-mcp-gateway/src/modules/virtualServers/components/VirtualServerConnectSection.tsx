@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { CopyButton, Field, Input, PageSection } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { mcpUrlOf } from "../services/mcpUrlOf.ts";
@@ -11,7 +11,7 @@ const DETAIL = "pages.virtualServers.detail";
  * @param props The virtual server.
  * @returns The section with the URL.
  */
-export function VirtualServerConnectSection({ virtualServer }: { readonly virtualServer: VirtualServer }) {
+export function VirtualServerConnectSection({ virtualServer }: { readonly virtualServer: IVirtualServer }) {
   const i18n = useI18n();
   const url = mcpUrlOf(window.location.origin, virtualServer.slug);
   return (

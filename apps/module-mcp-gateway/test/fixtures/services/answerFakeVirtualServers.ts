@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeAttributesOf } from "./fakeAttributesOf.ts";
 import { fakeBump } from "./fakeBump.ts";
@@ -30,13 +30,17 @@ function listVirtualServers(state: IFakeGatewayState, query: URLSearchParams): R
 }
 
 /** `PATCH /v1/virtual-servers/{id}`: its name, description and selection. */
-async function changeVirtualServer(state: IFakeGatewayState, request: Request, virtualServer: VirtualServer) {
+async function changeVirtualServer(
+  state: IFakeGatewayState,
+  request: Request,
+  virtualServer: IVirtualServer,
+) {
   const attributes = await fakeAttributesOf(request);
   const toolIds = fakeToolIdsOf(attributes);
   const selection =
     toolIds === undefined ? virtualServer.tools : fakeSelectTools(state, toolIds, virtualServer.tools);
   if (selection instanceof Response) return selection;
-  const changed: VirtualServer = {
+  const changed: IVirtualServer = {
     ...virtualServer,
     name: ((attributes["name"] as string | undefined) ?? virtualServer.name).trim(),
     description: (attributes["description"] as string | undefined) ?? virtualServer.description,

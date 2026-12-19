@@ -1,4 +1,4 @@
-import type { Permission } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeNextId } from "./fakeNextId.ts";
 import { fakeNow } from "./fakeNow.ts";
@@ -11,8 +11,8 @@ import { fakeNow } from "./fakeNow.ts";
  */
 export function fakeAddGrant(
   state: IFakeGatewayState,
-  wanted: Omit<Permission, "id" | "status" | "createdAt">,
-): Permission | undefined {
+  wanted: Omit<IPermission, "id" | "status" | "createdAt">,
+): IPermission | undefined {
   const exists = [...state.grants.values()].some(
     (grant) =>
       grant.subject.id === wanted.subject.id &&
@@ -21,12 +21,12 @@ export function fakeAddGrant(
       grant.access === wanted.access,
   );
   if (exists) return undefined;
-  const grant: Permission = {
+  const grant: IPermission = {
     ...wanted,
     subject: {
       ...wanted.subject,
       includeSubteams: wanted.subject.includeSubteams ?? false,
-    } as Permission["subject"],
+    } as IPermission["subject"],
     id: fakeNextId(state, "pgr"),
     status: "active",
     createdAt: fakeNow(),

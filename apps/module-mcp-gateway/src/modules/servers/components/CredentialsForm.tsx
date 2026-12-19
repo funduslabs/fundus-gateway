@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { VersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
 import type { FormEvent } from "react";
@@ -94,7 +94,7 @@ function CredentialsFormButtons({
   current,
   save,
 }: {
-  readonly current: VersionedServerCredentials;
+  readonly current: IVersionedServerCredentials;
   readonly save: ReturnType<typeof useSaveServerCredentials>;
 }) {
   const i18n = useI18n();

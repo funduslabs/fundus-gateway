@@ -1,9 +1,9 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { fixtureId } from "../services/fixtureId.ts";
 import { fixtureCreatedAt as createdAt } from "./fixtureCreatedAt.ts";
 
 /** A server with the attributes the gateway answers. */
-function server(number: number, name: string, prefix: string, status: Server["status"]): Server {
+function server(number: number, name: string, prefix: string, status: IServer["status"]): IServer {
   return {
     id: fixtureId("srv", number),
     name,
@@ -23,21 +23,21 @@ function server(number: number, name: string, prefix: string, status: Server["st
   };
 }
 
-const jira: Server = {
+const jira: IServer = {
   ...server(1, "Jira", "jira", "approved"),
   template: { id: "atlassian-rovo", version: 1 },
 };
-const confluence: Server = { ...server(2, "Confluence", "confluence", "approved"), observed: true };
-const crm: Server = {
+const confluence: IServer = { ...server(2, "Confluence", "confluence", "approved"), observed: true };
+const crm: IServer = {
   ...server(3, "Legacy CRM", "crm", "blocked"),
   credentialMode: "secret_reference",
   statusReason: "The vendor reported a data leak; blocked until the fix is installed.",
 };
-const tickets: Server = {
+const tickets: IServer = {
   ...server(4, "Ticket archive", "tickets", "pending_approval"),
   credentialMode: "secret_reference",
 };
-const wiki: Server = {
+const wiki: IServer = {
   ...server(5, "Team wiki", "wiki", "discovery_pending"),
   credentialMode: "secret_reference",
   discoveryNextStep: "configure_credentials",

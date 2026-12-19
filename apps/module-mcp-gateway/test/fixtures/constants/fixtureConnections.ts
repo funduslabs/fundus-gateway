@@ -1,4 +1,4 @@
-import type { Connection } from "@fundusstack/mcp-gateway-sdk";
+import type { IConnection } from "@fundusstack/mcp-gateway-sdk";
 import { fixtureId } from "../services/fixtureId.ts";
 import { fixtureCreatedAt as createdAt } from "./fixtureCreatedAt.ts";
 import { fixtureServers } from "./fixtureServers.ts";
@@ -6,7 +6,7 @@ import { fixtureServers } from "./fixtureServers.ts";
 const { jira, confluence } = fixtureServers;
 
 /** The session's connections: an active one to Jira and a broken one to Confluence. */
-export const fixtureConnections: Connection[] = [
+export const fixtureConnections: IConnection[] = [
   {
     id: fixtureId("mcn", 1),
     serverId: jira.id,

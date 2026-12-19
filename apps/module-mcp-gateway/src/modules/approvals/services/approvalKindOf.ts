@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import type { ApprovalKind } from "../interfaces/ApprovalKind.ts";
 
 /**
@@ -6,7 +6,7 @@ import type { ApprovalKind } from "../interfaces/ApprovalKind.ts";
  * @param approval The request.
  * @returns Its kind.
  */
-export function approvalKindOf(approval: Approval): ApprovalKind {
+export function approvalKindOf(approval: IApproval): ApprovalKind {
   if (!("tool" in approval.snapshot)) return "server";
   return approval.snapshot.change;
 }

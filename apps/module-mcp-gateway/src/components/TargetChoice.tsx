@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Alert, Code, Fieldset, RadioGroup, RadioGroupItem, Spinner, Text } from "@fundusstack/ui";
 import type { ReactNode } from "react";
 import { useAllServers } from "../hooks/useAllServers.ts";
@@ -23,7 +23,7 @@ interface ITargetOption {
 /** The approved servers, or the approved tools of the approved servers. */
 function optionsOf(
   scope: "server" | "tool",
-  servers: readonly Server[],
+  servers: readonly IServer[],
   selectable: SelectableTools,
 ): ITargetOption[] {
   return scope === "server"

@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { type FormEvent, useState } from "react";
 import type { IGrantDialog } from "../interfaces/IGrantDialog.ts";
 import { grantRequestOf } from "../services/grantRequestOf.ts";
@@ -12,7 +12,7 @@ import { useGrantChoice } from "./useGrantChoice.ts";
  * @param toolId The tool chosen at first; the whole server when left out.
  * @returns Whether it is open, what is chosen, the request, and how to change them.
  */
-export function useGrantDialog(server: Server, toolId: string | undefined): IGrantDialog {
+export function useGrantDialog(server: IServer, toolId: string | undefined): IGrantDialog {
   const [open, setOpen] = useState(false);
   const choice = useGrantChoice(toolId);
   const grant = useGrantAccess({ serverName: server.name, onGranted: () => setOpen(false) });

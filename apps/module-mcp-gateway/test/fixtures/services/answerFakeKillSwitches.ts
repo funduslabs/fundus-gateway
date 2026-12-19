@@ -1,4 +1,4 @@
-import type { KillSwitch } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { testPrincipal as me } from "../constants/testPrincipal.ts";
 import { fakeBump } from "./fakeBump.ts";
@@ -14,7 +14,7 @@ import { fakeNow as now } from "./fakeNow.ts";
 import { fakeResource } from "./fakeResource.ts";
 
 /** The resource object of a kill switch: its server and tool are relationships. */
-function killSwitchResource({ serverId, toolId, ...killSwitch }: KillSwitch): unknown {
+function killSwitchResource({ serverId, toolId, ...killSwitch }: IKillSwitch): unknown {
   return {
     ...(fakeResource("kill-switches", killSwitch) as object),
     relationships: {
@@ -25,7 +25,7 @@ function killSwitchResource({ serverId, toolId, ...killSwitch }: KillSwitch): un
 }
 
 /** A kill switch with its `ETag`. */
-function versionedKillSwitch(state: IFakeGatewayState, killSwitch: KillSwitch, status = 200) {
+function versionedKillSwitch(state: IFakeGatewayState, killSwitch: IKillSwitch, status = 200) {
   return fakeDocument({ data: killSwitchResource(killSwitch) }, status, {
     etag: fakeEtagOf(state, killSwitch.id),
   });
@@ -51,8 +51,8 @@ function listKillSwitches(state: IFakeGatewayState, query: URLSearchParams): Res
 /** Whether a kill switch in effect already stops what a new one of `scope` would. */
 function stoppedAlready(
   state: IFakeGatewayState,
-  scope: KillSwitch["scope"],
-  { person, serverId, toolId }: Pick<KillSwitch, "person" | "serverId" | "toolId">,
+  scope: IKillSwitch["scope"],
+  { person, serverId, toolId }: Pick<IKillSwitch, "person" | "serverId" | "toolId">,
 ): boolean {
   return fakeKillSwitchesInEffect(state).some(
     (other) =>
@@ -69,7 +69,7 @@ function stoppedAlready(
 function triggerKillSwitch(state: IFakeGatewayState, body: string): Response {
   const { data } = JSON.parse(body) as {
     data: {
-      attributes: { scope: KillSwitch["scope"]; reason: string; person?: KillSwitch["person"] };
+      attributes: { scope: IKillSwitch["scope"]; reason: string; person?: IKillSwitch["person"] };
       relationships?: { server?: { data: { id: string } }; tool?: { data: { id: string } } };
     };
   };
@@ -83,7 +83,7 @@ function triggerKillSwitch(state: IFakeGatewayState, body: string): Response {
   const toolId = scope === "tool" ? (tool?.id ?? null) : null;
   if (stoppedAlready(state, scope, { person, serverId, toolId }))
     return fakeFailure(409, "kill_switch_exists");
-  const killSwitch: KillSwitch = {
+  const killSwitch: IKillSwitch = {
     id: fakeNextId(state, "ksw"),
     scope,
     person,
@@ -102,10 +102,10 @@ function triggerKillSwitch(state: IFakeGatewayState, body: string): Response {
 }
 
 /** `POST /v1/kill-switches/{id}/release` with the reason. */
-async function releaseKillSwitch(state: IFakeGatewayState, request: Request, killSwitch: KillSwitch) {
+async function releaseKillSwitch(state: IFakeGatewayState, request: Request, killSwitch: IKillSwitch) {
   if (killSwitch.status === "released") return fakeFailure(409, "kill_switch_released");
   const reason = ((await request.json()) as { meta: { reason: string } }).meta.reason;
-  const released: KillSwitch = {
+  const released: IKillSwitch = {
     ...killSwitch,
     status: "released",
     releaseReason: reason,

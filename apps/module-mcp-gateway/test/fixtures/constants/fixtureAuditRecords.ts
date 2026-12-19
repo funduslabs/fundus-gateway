@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "../interfaces/FixtureTool.ts";
 import { fixtureId } from "../services/fixtureId.ts";
 import { minutesAgo } from "../services/minutesAgo.ts";
@@ -7,8 +7,8 @@ import { pseudonyms } from "./pseudonyms.ts";
 
 /** The explanation of each rule, as the gateway words it. */
 const explanations: Record<
-  AuditRecord["explanation"]["rule"],
-  Omit<AuditRecord["explanation"], "rule" | "permission">
+  IAuditRecord["explanation"]["rule"],
+  Omit<IAuditRecord["explanation"], "rule" | "permission">
 > = {
   granted: { summary: "The caller holds the permission.", nextStep: null },
   observe_mode: {
@@ -51,11 +51,11 @@ function auditRecord(
   number: number,
   minutes: number,
   of: FixtureTool,
-  caller: Pick<AuditRecord, "principalType" | "principal" | "client">,
-  decision: AuditRecord["decision"],
-  rule: AuditRecord["explanation"]["rule"],
+  caller: Pick<IAuditRecord, "principalType" | "principal" | "client">,
+  decision: IAuditRecord["decision"],
+  rule: IAuditRecord["explanation"]["rule"],
   virtualServerId: string,
-): AuditRecord {
+): IAuditRecord {
   const startedAt = minutesAgo(minutes);
   const outcome = decision === "denied" ? "denied" : "succeeded";
   return {
@@ -100,7 +100,7 @@ const supportDesk = fixtureId("vsr", 1);
 const engineering = fixtureId("vsr", 2);
 
 /** Calls of the last hours: blocked, observed and allowed, by three people and the release bot. */
-export const fixtureAuditRecords: AuditRecord[] = [
+export const fixtureAuditRecords: IAuditRecord[] = [
   auditRecord(1, 15, tools[0], person(0), "denied", "permission_missing", supportDesk),
   auditRecord(2, 40, tools[1], person(1), "allowed", "granted", supportDesk),
   auditRecord(3, 65, tools[3], person(0), "observed", "observe_mode", supportDesk),

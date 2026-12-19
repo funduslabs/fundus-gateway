@@ -1,4 +1,4 @@
-import type { Approval, Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval, IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Code, type ITimelineItem } from "@fundusstack/ui";
 import type { ReactNode } from "react";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
@@ -14,7 +14,7 @@ const ACTIVITY = "pages.servers.activity";
  * @param approval The approval request of the server or of one of its tools.
  * @returns The entries of the timeline.
  */
-export function activityEntriesOf(i18n: ConsoleI18n, server: Server, approval: Approval): ITimelineItem[] {
+export function activityEntriesOf(i18n: ConsoleI18n, server: IServer, approval: IApproval): ITimelineItem[] {
   const subject =
     "tool" in approval.snapshot ? <Code>{approval.snapshot.tool.exposedName}</Code> : server.name;
   return [
@@ -25,7 +25,7 @@ export function activityEntriesOf(i18n: ConsoleI18n, server: Server, approval: A
 }
 
 /** The entry of the opened request, with who asked and why. */
-function openedOf(i18n: ConsoleI18n, approval: Approval, subject: ReactNode): ITimelineItem {
+function openedOf(i18n: ConsoleI18n, approval: IApproval, subject: ReactNode): ITimelineItem {
   return {
     id: `${approval.id}-opened`,
     title: (
@@ -47,7 +47,7 @@ function openedOf(i18n: ConsoleI18n, approval: Approval, subject: ReactNode): IT
 }
 
 /** The entries of the request's decisions, with who decided and why. */
-function decisionsOf(i18n: ConsoleI18n, approval: Approval, subject: ReactNode): ITimelineItem[] {
+function decisionsOf(i18n: ConsoleI18n, approval: IApproval, subject: ReactNode): ITimelineItem[] {
   return approval.decisions.map((decision, index): ITimelineItem => ({
     id: `${approval.id}-decision-${index}`,
     title: (
@@ -73,7 +73,7 @@ function decisionsOf(i18n: ConsoleI18n, approval: Approval, subject: ReactNode):
 }
 
 /** The entry of a withdrawal or expiry, if the request closed so. */
-function closedOf(i18n: ConsoleI18n, approval: Approval, subject: ReactNode): ITimelineItem[] {
+function closedOf(i18n: ConsoleI18n, approval: IApproval, subject: ReactNode): ITimelineItem[] {
   if ((approval.status !== "withdrawn" && approval.status !== "expired") || approval.closedAt === null)
     return [];
   return [

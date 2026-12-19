@@ -1,4 +1,4 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useState } from "react";
 import type { IVirtualServerFormFields } from "../interfaces/IVirtualServerFormFields.ts";
 import { slugFromName } from "../services/slugFromName.ts";
@@ -9,7 +9,7 @@ import { slugFromName } from "../services/slugFromName.ts";
  * @param initial The virtual server to change; without it the form creates one.
  * @returns The fields and their setters.
  */
-export function useVirtualServerFormFields(initial: VirtualServer | undefined): IVirtualServerFormFields {
+export function useVirtualServerFormFields(initial: IVirtualServer | undefined): IVirtualServerFormFields {
   const [name, setName] = useState(initial?.name ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(initial !== undefined);

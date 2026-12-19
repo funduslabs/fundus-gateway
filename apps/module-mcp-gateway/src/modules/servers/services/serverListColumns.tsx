@@ -1,4 +1,4 @@
-import type { Server } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Code, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
@@ -20,7 +20,7 @@ const LIST = "pages.servers";
 export function serverListColumns(
   i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
-): IDataTableColumn<Server>[] {
+): IDataTableColumn<IServer>[] {
   return [
     {
       id: "name",

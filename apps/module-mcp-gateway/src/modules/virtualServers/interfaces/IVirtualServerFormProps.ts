@@ -1,10 +1,10 @@
-import type { VirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { VirtualServerFormValues } from "./VirtualServerFormValues.ts";
 
 /** The virtual server the form changes, if any, its save and where "Cancel" leads. */
 export interface IVirtualServerFormProps {
   /** The virtual server to change; without it the form creates one. */
-  readonly initial?: VirtualServer;
+  readonly initial?: IVirtualServer;
   /** Whether the save runs. */
   readonly pending: boolean;
   /** The error of the last save, if it failed. */

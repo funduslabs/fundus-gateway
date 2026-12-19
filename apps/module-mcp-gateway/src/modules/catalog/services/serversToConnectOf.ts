@@ -1,4 +1,4 @@
-import type { CatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
+import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { catalogToolStateOf } from "./catalogToolStateOf.ts";
 
 /**
@@ -9,7 +9,7 @@ import { catalogToolStateOf } from "./catalogToolStateOf.ts";
  * @returns The servers, each with its id and name.
  */
 export function serversToConnectOf(
-  virtualServer: Pick<CatalogVirtualServer, "tools">,
+  virtualServer: Pick<ICatalogVirtualServer, "tools">,
 ): { readonly serverId: string; readonly serverName: string }[] {
   const servers = new Map<string, string>();
   for (const tool of virtualServer.tools)

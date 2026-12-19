@@ -1,4 +1,4 @@
-import type { KillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button, Text } from "@fundusstack/ui";
 import { stopPermission } from "../constants/stopPermission.ts";
@@ -16,7 +16,7 @@ import { ReleaseButton } from "./ReleaseButton.tsx";
 const STOP = "pages.killSwitches.stop";
 
 /** The trigger of a target with a reason. */
-function triggerOf(target: StopTarget, reason: string): KillSwitchTrigger {
+function triggerOf(target: StopTarget, reason: string): IKillSwitchTrigger {
   if (target.scope === "server") return { serverId: target.serverId, reason };
   if (target.scope === "tool") return { toolId: target.toolId, reason };
   return { person: target.person, reason };

@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, PageSection } from "@fundusstack/ui";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
@@ -62,7 +62,7 @@ export function ServerAccessDetail({ server }: IServerAccessDetailProps) {
 }
 
 /** Who has access to the server, with grant and revoke. */
-function Grants({ server, tools }: { readonly server: Server; readonly tools: readonly Tool[] }) {
+function Grants({ server, tools }: { readonly server: IServer; readonly tools: readonly ITool[] }) {
   const i18n = useI18n();
   const grants = useAllPermissions({ server: [server.id] });
   return (

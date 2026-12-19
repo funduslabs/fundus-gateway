@@ -1,4 +1,4 @@
-import type { Server, ServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 
 /**
@@ -7,7 +7,7 @@ import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
  * @param server The server.
  * @returns Its credentials.
  */
-export function fakeCredentialsOf(state: IFakeGatewayState, server: Server): ServerCredentials {
+export function fakeCredentialsOf(state: IFakeGatewayState, server: IServer): IServerCredentials {
   return (
     state.credentials.get(server.id) ?? {
       id: server.id,

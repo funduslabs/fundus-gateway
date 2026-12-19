@@ -1,4 +1,4 @@
-import type { AuditRecord, DenialsOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord, IDenialsOverview } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeCountOf as countOf } from "./fakeCountOf.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -15,7 +15,7 @@ import { fakeServerName } from "./fakeServerName.ts";
  */
 export function fakeDenialsOverview(
   state: IFakeGatewayState,
-  inRange: readonly AuditRecord[],
+  inRange: readonly IAuditRecord[],
   range: { readonly from: string; readonly to: string },
 ): Response {
   const denied = inRange.filter((record) => record.decision === "denied");
@@ -23,7 +23,7 @@ export function fakeDenialsOverview(
   const byTool = groupsOf(denied, (record) => record.toolId);
   const byReason = groupsOf(denied, (record) => record.reason);
   return fakeDocument({
-    data: fakeOverviewResource<DenialsOverview>("denials-overviews", {
+    data: fakeOverviewResource<IDenialsOverview>("denials-overviews", {
       ...range,
       ...countOf(denied),
       tools: new Set(denied.map((record) => record.toolId).filter((id) => id !== null)).size,

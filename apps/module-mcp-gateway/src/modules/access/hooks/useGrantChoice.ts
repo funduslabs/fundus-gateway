@@ -1,4 +1,4 @@
-import type { Permission } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import { useState } from "react";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
 import type { IGrantChoice } from "../interfaces/IGrantChoice.ts";
@@ -12,7 +12,7 @@ import { useGranteeChoice } from "./useGranteeChoice.ts";
 export function useGrantChoice(toolId: string | undefined): IGrantChoice {
   const grantee = useGranteeChoice();
   const [on, setOn] = useState(toolId ?? WHOLE_SERVER);
-  const [access, setAccess] = useState<Permission["access"]>("tools");
+  const [access, setAccess] = useState<IPermission["access"]>("tools");
   const clear = () => {
     grantee.clear();
     setOn(toolId ?? WHOLE_SERVER);

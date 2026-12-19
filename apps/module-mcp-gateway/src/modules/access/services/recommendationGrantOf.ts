@@ -1,4 +1,4 @@
-import type { RecommendedPermission, RecommendedPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
+import type { IRecommendedPermission, IRecommendedPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
 import type { Subject } from "../../../interfaces/Subject.ts";
 
 /**
@@ -9,10 +9,10 @@ import type { Subject } from "../../../interfaces/Subject.ts";
  * @returns The grant to apply.
  */
 export function recommendationGrantOf(
-  recommendation: RecommendedPermission,
+  recommendation: IRecommendedPermission,
   subject: Subject,
   includeSubteams: boolean,
-): RecommendedPermissionGrant {
+): IRecommendedPermissionGrant {
   return {
     recommendation: recommendation.recommendation,
     grantees: [

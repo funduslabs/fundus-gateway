@@ -1,4 +1,4 @@
-import type { AuditRecord, UsageOverview } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord, IUsageOverview } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeCountOf } from "./fakeCountOf.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -7,7 +7,7 @@ import { fakeOverviewResource } from "./fakeOverviewResource.ts";
 import { fakeServerName } from "./fakeServerName.ts";
 
 /** The usage counts of some records: calls, callers, denied and only observed. */
-function usageOf(records: readonly AuditRecord[]) {
+function usageOf(records: readonly IAuditRecord[]) {
   return {
     ...fakeCountOf(records),
     denied: records.filter((record) => record.decision === "denied").length,
@@ -24,13 +24,13 @@ function usageOf(records: readonly AuditRecord[]) {
  */
 export function fakeUsageOverview(
   state: IFakeGatewayState,
-  inRange: readonly AuditRecord[],
+  inRange: readonly IAuditRecord[],
   range: { readonly from: string; readonly to: string },
 ): Response {
   const byServer = groupsOf(inRange, (record) => record.serverId);
   const byVirtualServer = groupsOf(inRange, (record) => record.virtualServerId);
   return fakeDocument({
-    data: fakeOverviewResource<UsageOverview>("usage-overviews", {
+    data: fakeOverviewResource<IUsageOverview>("usage-overviews", {
       ...range,
       ...usageOf(inRange),
       servers: new Set(inRange.map((record) => record.serverId).filter((id) => id !== null)).size,

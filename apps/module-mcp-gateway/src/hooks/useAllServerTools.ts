@@ -1,4 +1,4 @@
-import { collect, type Tool } from "@fundusstack/mcp-gateway-sdk";
+import { collect, type ITool } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
@@ -8,7 +8,7 @@ import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
  * @param serverId The server.
  * @returns The query of its tools.
  */
-export function useAllServerTools(serverId: string): UseQueryResult<readonly Tool[]> {
+export function useAllServerTools(serverId: string): UseQueryResult<readonly ITool[]> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "servers", "tools", serverId, "all"),

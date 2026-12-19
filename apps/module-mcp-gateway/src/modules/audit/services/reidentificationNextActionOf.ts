@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 
 /**
  * What the session is to do about a request: decide it, reveal it, or nothing.
@@ -7,7 +7,7 @@ import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
  * @returns The next action of the session, if any.
  */
 export function reidentificationNextActionOf(
-  request: Reidentification,
+  request: IReidentification,
   sessionId: string,
 ): "decide" | "reveal" | undefined {
   const mine = request.requester.id === sessionId;

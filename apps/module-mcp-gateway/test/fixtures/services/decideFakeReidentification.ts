@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDocument } from "./fakeDocument.ts";
 import { fakeFailure } from "./fakeFailure.ts";
@@ -18,7 +18,7 @@ import { fakeSession } from "./fakeSession.ts";
 export async function decideFakeReidentification(
   state: IFakeGatewayState,
   request: Request,
-  item: Reidentification,
+  item: IReidentification,
   approved: boolean,
 ): Promise<Response> {
   const reason = ((await request.json()) as { meta?: { reason?: string } }).meta?.reason ?? "";
@@ -26,7 +26,7 @@ export async function decideFakeReidentification(
   if (item.requester.id === state.caller) return fakeFailure(409, "approver_is_requester");
   if (item.status !== "requested") return fakeFailure(409, "approval_already_decided");
   const decidedAt = fakeNow();
-  const decided: Reidentification = {
+  const decided: IReidentification = {
     ...item,
     status: approved ? "approved" : "rejected",
     decision: {

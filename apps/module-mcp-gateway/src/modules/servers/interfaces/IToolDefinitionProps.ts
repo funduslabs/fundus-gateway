@@ -1,9 +1,9 @@
-import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 
 /** The tool whose definition is shown, and its server. */
 export interface IToolDefinitionProps {
   /** The server of the tool. */
-  readonly server: Server;
+  readonly server: IServer;
   /** The tool. */
-  readonly tool: Tool;
+  readonly tool: ITool;
 }

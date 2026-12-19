@@ -1,4 +1,4 @@
-import type { RecommendedPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
+import type { IRecommendedPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -35,7 +35,7 @@ export function useApplyRecommendedPermissions({ serverId, onApplied }: IUseAppl
       grant,
       etag: ifMatch,
     }: {
-      readonly grant: RecommendedPermissionGrant;
+      readonly grant: IRecommendedPermissionGrant;
       readonly etag: string;
     }) => {
       const payload = JSON.stringify(grant);

@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { definitionOf } from "../services/definitionOf.ts";
 import { fixtureId } from "../services/fixtureId.ts";
 import { fixtureCreatedAt as createdAt } from "./fixtureCreatedAt.ts";
@@ -9,7 +9,7 @@ import { testPrincipalId } from "./testPrincipalId.ts";
 const { jira, confluence, tickets } = fixtureServers;
 
 /** The approval policy of servers and tools. */
-const serverPolicy: Approval["policy"] = {
+const serverPolicy: IApproval["policy"] = {
   requiredApprovals: 1,
   separation: "none",
   decisionReason: "rejection",
@@ -27,7 +27,7 @@ const updatePagePrevious = {
 };
 
 /** The approval requests: the changed definition of `update_page`, the waiting ticket archive and Jira's, approved. */
-export const fixtureApprovals: Approval[] = [
+export const fixtureApprovals: IApproval[] = [
   {
     id: fixtureId("apv", 1),
     subject: { type: "tools", id: tools[7].id },

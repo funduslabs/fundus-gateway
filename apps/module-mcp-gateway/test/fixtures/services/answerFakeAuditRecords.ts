@@ -1,4 +1,4 @@
-import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeGatewayApiPath as API } from "../constants/fakeGatewayApiPath.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -14,7 +14,7 @@ function auditRecordResource({
   toolId,
   promptId,
   ...record
-}: AuditRecord): unknown {
+}: IAuditRecord): unknown {
   return {
     ...(fakeResource("audit-records", record) as object),
     relationships: {
@@ -27,7 +27,7 @@ function auditRecordResource({
 }
 
 /** A line of an OCSF export of a record: the API Activity attributes the console's tests read. */
-function ocsfOf(record: AuditRecord): unknown {
+function ocsfOf(record: IAuditRecord): unknown {
   const action = { allowed: [1, "Allowed"], denied: [2, "Denied"], observed: [3, "Observed"] }[
     record.decision
   ];
@@ -47,7 +47,7 @@ function ocsfOf(record: AuditRecord): unknown {
 }
 
 /** The records the `filter[…]` parameters select, newest first, as the gateway reads them. */
-function selectRecords(state: IFakeGatewayState, query: URLSearchParams): AuditRecord[] {
+function selectRecords(state: IFakeGatewayState, query: URLSearchParams): IAuditRecord[] {
   const from = query.get("filter[from]");
   const to = query.get("filter[to]");
   const lists = {
@@ -59,12 +59,12 @@ function selectRecords(state: IFakeGatewayState, query: URLSearchParams): AuditR
     client: fakeFilterOf(query, "client"),
   };
   const valueOf = {
-    decision: (record: AuditRecord) => record.decision,
-    virtualServer: (record: AuditRecord) => record.virtualServerId,
-    server: (record: AuditRecord) => record.serverId,
-    tool: (record: AuditRecord) => record.toolId,
-    principal: (record: AuditRecord) => record.principal,
-    client: (record: AuditRecord) => record.client,
+    decision: (record: IAuditRecord) => record.decision,
+    virtualServer: (record: IAuditRecord) => record.virtualServerId,
+    server: (record: IAuditRecord) => record.serverId,
+    tool: (record: IAuditRecord) => record.toolId,
+    principal: (record: IAuditRecord) => record.principal,
+    client: (record: IAuditRecord) => record.client,
   };
   return state.auditRecords
     .filter((record) => from === null || record.startedAt >= new Date(from).toISOString())

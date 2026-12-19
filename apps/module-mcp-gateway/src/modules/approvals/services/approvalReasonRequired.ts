@@ -1,4 +1,4 @@
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import type { ApprovalOutcome } from "../interfaces/ApprovalOutcome.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { ApprovalOutcome } from "../interfaces/ApprovalOutcome.ts";
  * @param outcome The outcome whose dialog is open, if any.
  * @returns Whether a reason is required.
  */
-export function approvalReasonRequired(approval: Approval, outcome: ApprovalOutcome | undefined): boolean {
+export function approvalReasonRequired(approval: IApproval, outcome: ApprovalOutcome | undefined): boolean {
   return outcome === "reject"
     ? approval.policy.decisionReason !== "optional"
     : approval.policy.decisionReason === "always";

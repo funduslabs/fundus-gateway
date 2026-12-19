@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { Approval } from "@fundusstack/mcp-gateway-sdk";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
@@ -43,7 +43,7 @@ export function ApprovalDecision({ approval }: IApprovalDecisionProps) {
 }
 
 /** How a closed request ended, with the way to its server. */
-function ClosedNotice({ approval }: { readonly approval: Approval }) {
+function ClosedNotice({ approval }: { readonly approval: IApproval }) {
   const i18n = useI18n();
   const path = useConsolePath();
   const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;

@@ -1,4 +1,4 @@
-import type { Reidentification } from "@fundusstack/mcp-gateway-sdk";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Badge, Code, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
@@ -38,7 +38,7 @@ export function ReidentificationsTable({ rows, isLoading }: IReidentificationsTa
 function columns(
   i18n: ConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
-): IDataTableColumn<Reidentification>[] {
+): IDataTableColumn<IReidentification>[] {
   return [
     {
       id: "pseudonym",
@@ -70,7 +70,7 @@ function columns(
 }
 
 /** The status of a request and what the session is to do about it. */
-function Status({ request }: { readonly request: Reidentification }) {
+function Status({ request }: { readonly request: IReidentification }) {
   const i18n = useI18n();
   const { principal } = usePlatform();
   const action = reidentificationNextActionOf(request, principal.id);

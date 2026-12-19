@@ -1,4 +1,4 @@
-import type { Server, Template } from "@fundusstack/mcp-gateway-sdk";
+import type { IServer, ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeDiscover } from "./fakeDiscover.ts";
 import { fakeFailure } from "./fakeFailure.ts";
@@ -12,7 +12,7 @@ type TemplateReference = { id: string; variables?: Record<string, string> } | un
 /** The URL a registration names, or that its template's pattern gives; the error answer for a wrong variable. */
 function urlOf(
   attributes: Record<string, unknown>,
-  template: Template | undefined,
+  template: ITemplate | undefined,
   reference: TemplateReference,
 ): string | Response {
   let url = (attributes["url"] as string | undefined) ?? "";
@@ -33,11 +33,11 @@ function urlOf(
 function serverOf(
   state: IFakeGatewayState,
   attributes: Record<string, unknown>,
-  template: Template | undefined,
+  template: ITemplate | undefined,
   { url, prefix }: { readonly url: string; readonly prefix: string },
-): Server {
+): IServer {
   const credentialMode = (template?.credentialMode ??
-    attributes["credentialMode"]) as Server["credentialMode"];
+    attributes["credentialMode"]) as IServer["credentialMode"];
   const waitsForCredential =
     credentialMode === "secret_reference" ||
     credentialMode === "dynamic_secret" ||
@@ -49,7 +49,7 @@ function serverOf(
     description: (attributes["description"] as string | undefined) ?? template?.description.en ?? "",
     url,
     prefix,
-    owner: attributes["owner"] as Server["owner"],
+    owner: attributes["owner"] as IServer["owner"],
     credentialMode,
     status: waitsForCredential || waitsForAccount ? "discovery_pending" : "pending_approval",
     discoveryNextStep: waitsForCredential
