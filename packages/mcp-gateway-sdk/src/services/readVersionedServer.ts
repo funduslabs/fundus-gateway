@@ -1,0 +1,25 @@
+import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import { err, type IResult, ok } from "@fundusstack/core";
+import { jsonApi } from "./jsonApi.ts";
+import type { VersionedServer } from "../interfaces/VersionedServer.ts";
+import { toServer } from "./toServer.ts";
+
+/** Sends a request answered with one server and returns it with its `ETag`; an answer without one is malformed. */
+export async function readVersionedServer(
+  request: () => Promise<JsonApiAnswer>,
+  operation: string,
+): Promise<IResult<VersionedServer, ApiError>> {
+  let etag: string | null = null;
+  const server = await jsonApi.readDocument(
+    async () => {
+      const answer = await request();
+      etag = answer.response.headers.get("etag");
+      return answer;
+    },
+    operation,
+    (value) => toServer(value, operation),
+  );
+  if (!server.isOk) return server;
+  if (etag === null || etag === "") return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...server.value, etag });
+}

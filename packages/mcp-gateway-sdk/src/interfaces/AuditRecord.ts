@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 
 /**
  * An audit record (`audit-records`): its id and attributes, flat, with the

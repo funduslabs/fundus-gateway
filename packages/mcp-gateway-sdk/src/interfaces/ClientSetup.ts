@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 
 /**
  * How MCP clients connect to a virtual server of the catalog

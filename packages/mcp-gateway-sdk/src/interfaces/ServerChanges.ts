@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 
 /** The three shapes of the attributes of `PATCH /v1/servers/{id}`. */
 type UpdateAttributes = components["schemas"]["ServersUpdateDocument"]["data"]["attributes"];

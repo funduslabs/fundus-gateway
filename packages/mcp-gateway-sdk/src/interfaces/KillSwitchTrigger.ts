@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 
 /** What `killSwitches.create` sends: the reason and exactly one target, a server, a tool or a person. */
 export type KillSwitchTrigger = { readonly reason: string } & (

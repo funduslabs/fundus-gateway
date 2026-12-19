@@ -1,4 +1,4 @@
-import type { components } from "../openapi/v1.ts";
+import type { components } from "../generated/v1.ts";
 import type { WouldBeDenials } from "./WouldBeDenials.ts";
 
 /** What enforcement would have blocked in a time range: the groups, most calls first, and the totals. */

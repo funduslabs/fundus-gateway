@@ -29,7 +29,7 @@
       "entry": ["src/testing/serveStubs.ts"]
     },
     "packages/mcp-gateway-sdk": {
-      "ignore": ["src/openapi/v1.ts"]
+      "ignore": ["src/generated/v1.ts"]
     },
     ".": {
       "entry": [
