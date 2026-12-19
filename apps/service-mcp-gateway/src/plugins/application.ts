@@ -26,6 +26,39 @@ import { reidentificationLifecycleSteps } from "../modules/reidentifications/con
 import { serverLifecycleSteps } from "../modules/servers/constants/serverLifecycleSteps.ts";
 import { pauseDefinitionChecks } from "../modules/servers/repositories/pauseDefinitionChecks.ts";
 import { virtualServerLifecycleSteps } from "../modules/virtualServers/constants/virtualServerLifecycleSteps.ts";
+import type { OverviewReads } from "../interfaces/OverviewReads.ts";
+import { countPendingApprovals } from "../modules/approvals/repositories/countPendingApprovals.ts";
+import { countDenials } from "../modules/audit/repositories/countDenials.ts";
+import { countUsage } from "../modules/audit/repositories/countUsage.ts";
+import { canReadKillSwitches } from "../modules/killSwitches/services/canReadKillSwitches.ts";
+import { countKillSwitchesInEffect } from "../modules/killSwitches/repositories/countKillSwitchesInEffect.ts";
+import { findKillSwitchesInEffect } from "../modules/killSwitches/repositories/findKillSwitchesInEffect.ts";
+import { canReidentify } from "../modules/reidentifications/services/canReidentify.ts";
+import { countDecidableReidentifications } from "../modules/reidentifications/repositories/countDecidableReidentifications.ts";
+import { canReadServers } from "../modules/servers/services/canReadServers.ts";
+import { findBlockedServers } from "../modules/servers/repositories/findBlockedServers.ts";
+import { findServerNames } from "../modules/servers/repositories/findServerNames.ts";
+import { findToolNames } from "../modules/servers/repositories/findToolNames.ts";
+import { canManageVirtualServers } from "../modules/virtualServers/services/canManageVirtualServers.ts";
+import { findVirtualServerNames } from "../modules/virtualServers/repositories/findVirtualServerNames.ts";
+
+/** What the overview module reads of the other modules. */
+const overview: OverviewReads = {
+  canReadKillSwitches,
+  canReadServers,
+  canManageVirtualServers,
+  canReidentify,
+  countPendingApprovals,
+  countDecidableReidentifications,
+  countDenials,
+  countUsage,
+  countKillSwitchesInEffect,
+  findKillSwitchesInEffect,
+  findBlockedServers,
+  findServerNames,
+  findToolNames,
+  findVirtualServerNames,
+};
 
 /**
  * What the lifecycle module runs of the other modules: each module's
@@ -52,7 +85,7 @@ function lifecycleOperations(): LifecycleOperations {
 
 /**
  * The one Nitro plugin of the service: creates the application context at
- * start with the modules' ZedToken stores and lifecycle steps, migrates the database and then
+ * start with the modules' ZedToken stores, lifecycle steps and overview reads, migrates the database and then
  * moves people's tokens to the data keys of their tenants and starts the outbox dispatcher, the definition checker, the audit sweeper and the re-identification sweeper in the background, attaches the context to
  * every request event, gives a request the platform proxy forwarded
  * without `/api/mcp-gateway` its prefix back and, on shutdown, stops the dispatcher, the upstream
@@ -60,7 +93,11 @@ function lifecycleOperations(): LifecycleOperations {
  * connection and flushes traces and metrics last.
  */
 export default definePlugin((nitroApp) => {
-  const created = createApplicationContext({ zedTokenStores, lifecycle: lifecycleOperations() });
+  const created = createApplicationContext({
+    zedTokenStores,
+    lifecycle: lifecycleOperations(),
+    overview,
+  });
   // The service cannot start with invalid configuration; Nitro reports the error and exits.
   if (!created.isOk) throw new Error(created.error.detail, { cause: created.error.cause });
   const application = created.value;

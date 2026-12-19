@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, min } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
-import type { PendingApprovalCounts } from "../interfaces/PendingApprovalCounts.ts";
+import type { PendingApprovalCounts } from "../../../interfaces/PendingApprovalCounts.ts";
 import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
 
 /**

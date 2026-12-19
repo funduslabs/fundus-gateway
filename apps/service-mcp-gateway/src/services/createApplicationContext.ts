@@ -42,7 +42,7 @@ const SERVICE_NAME = "service-mcp-gateway";
  * `mcp-gateway`), the gateway's service account credentials for its own
  * calls to the platform and the token exchange for calls for the caller, the database pool, the Valkey connection with the shared
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
- * stores, the modules' lifecycle steps, the readiness checks of PostgreSQL (connection and migrations)
+ * stores, the modules' lifecycle steps and overview reads, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey and of the address guard's first resolution of the protected
  * hosts, and the client for upstream MCP servers with its address
  * guard, the secret providers of server credentials (Vault, Azure Key
@@ -146,6 +146,7 @@ export function createApplicationContext(
     pseudonymizer: pseudonymizer.value,
     zedTokenStores: input.zedTokenStores,
     lifecycle: input.lifecycle,
+    overview: input.overview,
     start,
     readinessChecks: [
       createDatabaseReadinessCheck({ database: database.value, config }),

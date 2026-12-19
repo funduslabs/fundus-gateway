@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { killSwitchScopes } from "../constants/killSwitchScopes.ts";
-import { killSwitchStatuses } from "../constants/killSwitchStatuses.ts";
+import { killSwitchScopes } from "../../../constants/killSwitchScopes.ts";
+import { killSwitchStatuses } from "../../../constants/killSwitchStatuses.ts";
 import { personTypes } from "../constants/personTypes.ts";
 
 /** The principal that triggered or released a kill switch. */

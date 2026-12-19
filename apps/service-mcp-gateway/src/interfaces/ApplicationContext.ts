@@ -14,6 +14,7 @@ import type { StoredSecrets } from "./StoredSecrets.ts";
 import type { OAuthConnections } from "./OAuthConnections.ts";
 import type { ZedTokenStores } from "./ZedTokenStores.ts";
 import type { LifecycleOperations } from "./LifecycleOperations.ts";
+import type { OverviewReads } from "./OverviewReads.ts";
 import type { StartState } from "./StartState.ts";
 import type { CallerCredentials } from "./CallerCredentials.ts";
 import type { PlatformConnection } from "./PlatformConnection.ts";
@@ -54,6 +55,8 @@ export interface ApplicationContext
   readonly zedTokenStores: ZedTokenStores;
   /** What the lifecycle module runs of the other modules: the purge, erasure and state steps. */
   readonly lifecycle: LifecycleOperations;
+  /** What the overview module reads of the other modules: counts, lists, names and read checks. */
+  readonly overview: OverviewReads;
   /** What the start in the background has done (migrations), for readiness. */
   readonly start: StartState;
   /** The Valkey connection for state every replica shares (`Idempotency-Key` records). */

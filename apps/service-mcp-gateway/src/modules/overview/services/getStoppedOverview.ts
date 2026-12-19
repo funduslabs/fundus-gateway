@@ -5,14 +5,7 @@ import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { canReadKillSwitches } from "../../killSwitches/services/canReadKillSwitches.ts";
-import { countKillSwitchesInEffect } from "../../killSwitches/repositories/countKillSwitchesInEffect.ts";
-import { findKillSwitchesInEffect } from "../../killSwitches/repositories/findKillSwitchesInEffect.ts";
-import { killSwitchStatusOf } from "../../killSwitches/services/killSwitchStatusOf.ts";
-import { canReadServers } from "../../servers/services/canReadServers.ts";
-import { findBlockedServers } from "../../servers/repositories/findBlockedServers.ts";
-import { findServerNames } from "../../servers/repositories/findServerNames.ts";
-import { findToolNames } from "../../servers/repositories/findToolNames.ts";
+import { killSwitchStatusOf } from "../../../services/killSwitchStatusOf.ts";
 import { overviewTopCount } from "../constants/overviewTopCount.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
@@ -38,8 +31,8 @@ export async function getStoppedOverview(
   const permitted = await requireTenantPermission(context, permissions.use);
   if (!permitted.isOk) return permitted;
   const [killSwitchesReadable, serversReadable] = await Promise.all([
-    canReadKillSwitches(context),
-    canReadServers(context),
+    context.overview.canReadKillSwitches(context),
+    context.overview.canReadServers(context),
   ]);
   if (!killSwitchesReadable.isOk) return killSwitchesReadable;
   if (!serversReadable.isOk) return serversReadable;
@@ -59,12 +52,14 @@ export async function getStoppedOverview(
     async (transaction): Promise<IResult<StoppedOverview, never>> => {
       let killSwitches: StoppedOverview["killSwitches"] = null;
       if (readsKillSwitches) {
-        const counts = await countKillSwitchesInEffect(transaction);
-        const rows = await findKillSwitchesInEffect(transaction, { limit: overviewTopCount });
+        const counts = await context.overview.countKillSwitchesInEffect(transaction);
+        const rows = await context.overview.findKillSwitchesInEffect(transaction, {
+          limit: overviewTopCount,
+        });
         const serverIds = rows.flatMap((row) => (row.serverId === null ? [] : [row.serverId]));
         const toolIds = rows.flatMap((row) => (row.toolId === null ? [] : [row.toolId]));
-        const serverNames = await findServerNames(transaction, [...new Set(serverIds)]);
-        const toolNames = await findToolNames(transaction, toolIds);
+        const serverNames = await context.overview.findServerNames(transaction, [...new Set(serverIds)]);
+        const toolNames = await context.overview.findToolNames(transaction, toolIds);
         killSwitches = {
           servers: counts.server,
           tools: counts.tool,
@@ -89,7 +84,7 @@ export async function getStoppedOverview(
       }
       let blockedServers: StoppedOverview["blockedServers"] = null;
       if (readsServers) {
-        const blocked = await findBlockedServers(transaction, { limit: overviewTopCount });
+        const blocked = await context.overview.findBlockedServers(transaction, { limit: overviewTopCount });
         blockedServers = {
           count: blocked.count,
           latest: blocked.servers.map((server) => ({ serverId: server.id, serverName: server.name })),

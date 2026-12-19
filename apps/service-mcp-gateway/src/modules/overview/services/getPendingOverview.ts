@@ -8,10 +8,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { countPendingApprovals } from "../../approvals/repositories/countPendingApprovals.ts";
-import type { PendingApprovalCount } from "../../approvals/interfaces/PendingApprovalCount.ts";
-import { canReidentify } from "../../reidentifications/services/canReidentify.ts";
-import { countDecidableReidentifications } from "../../reidentifications/repositories/countDecidableReidentifications.ts";
+import type { PendingApprovalCount } from "../../../interfaces/PendingApprovalCount.ts";
 import type { pendingOverviewsDocumentSchema } from "../schemas/pendingOverviewsDocumentSchema.ts";
 
 /** A count of open requests as the API shows it. */
@@ -36,7 +33,7 @@ export async function getPendingOverview(
   if (!permitted.isOk) return permitted;
   const [approving, reidentifying] = await Promise.all([
     holdsAnyTenantPermission(context, [permissions.approveServers]),
-    canReidentify(context),
+    context.overview.canReidentify(context),
   ]);
   if (!approving.isOk) return approving;
   if (!reidentifying.isOk) return reidentifying;
@@ -47,9 +44,11 @@ export async function getPendingOverview(
   }
   const read = await withTenantSnapshot(context, async (transaction) =>
     ok({
-      approvals: approves ? await countPendingApprovals(transaction) : null,
+      approvals: approves ? await context.overview.countPendingApprovals(transaction) : null,
       reidentifications: reidentifies
-        ? await countDecidableReidentifications(transaction, { userId: context.caller.principal.id })
+        ? await context.overview.countDecidableReidentifications(transaction, {
+            userId: context.caller.principal.id,
+          })
         : null,
     }),
   );

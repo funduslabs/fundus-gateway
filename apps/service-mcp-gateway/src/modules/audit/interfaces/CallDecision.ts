@@ -1,4 +1,4 @@
-import type { AuditReason } from "./AuditReason.ts";
+import type { AuditReason } from "../../../interfaces/AuditReason.ts";
 
 /**
  * The decision of a call and why, as the call path's

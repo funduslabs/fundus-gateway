@@ -134,7 +134,7 @@ scripts/exportOpenApi.ts        writes the snapshot
 src/
   routes/                       one file per operation (URL-shaped names)
   middleware/                   trace context, error hand-over
-  plugins/application.ts        the application context, the modules' lifecycle steps, and shutdown
+  plugins/application.ts        the application context, the modules' lifecycle steps and overview reads, shutdown
   errorHandler.ts
   config/                       the products.mcp-gateway section
   modules/<module>/             services, repositories, tables, schemas, interfaces, constants, errors; imported by the defining file
@@ -390,6 +390,10 @@ into `context.lifecycle`, and `constants/lifecycleOrder.ts` is the one place
 that states the order of the tenant purge and of a person's erasure. The
 service does not start when a step it names is not registered or a
 registered step is not named.
+
+The overview module imports no other module either: what it counts, lists
+and checks of the others (`OverviewReads`) reaches it as `context.overview`,
+which the plugin fills.
 
 Catalog templates ship in `src/constants/`; the files of
 `templates.files` add the installation's own. Every template is validated
