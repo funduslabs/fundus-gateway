@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.8.2
+
+### Patch Changes
+
+- f2ed2b6: The console's dialogs with a form (grant access, apply a recommendation, stop, block or unblock a server, decide an approval or a re-identification) scroll their body and keep their buttons in view. On a short screen their sections overlapped and the confirm button could not be reached.
+
 ## 0.8.1
 
 ### Patch Changes
