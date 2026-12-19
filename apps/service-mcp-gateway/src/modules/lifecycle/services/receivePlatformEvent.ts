@@ -63,6 +63,11 @@ function dataOf<TSchema extends z.ZodType>(
  * `webhook-id`; others are accepted and ignored. The handling of an event
  * runs in a span of its own, a child of the span of the delivery
  * (`trace`).
+ *
+ * @param context - The application context, whose configuration holds the webhook secret.
+ * @param input - The delivery's headers, its raw body as signed and the trace context of the delivery, if any.
+ * @returns Nothing once the event is handled or ignored; `unauthenticated` or `bad_request` for a bad delivery,
+ *   or the error of handling it.
  */
 export async function receivePlatformEvent(
   context: IApplicationContext,

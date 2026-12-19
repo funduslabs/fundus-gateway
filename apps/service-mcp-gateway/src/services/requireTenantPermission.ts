@@ -12,6 +12,10 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * `tenant:<tenantId>#mcp_gateway_manage_servers`, fully
  * consistent. Nothing is
  * hidden by a tenant-wide permission, so the answer is `403`, not `404`.
+ *
+ * @param context - The caller, the platform's access and the credentials that act for the caller.
+ * @param permission - The gateway permission required, such as `mcp-gateway.manage_servers`.
+ * @returns Ok when it is held, `permission_missing` when not, or the error of a failed check.
  */
 export async function requireTenantPermission(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,

@@ -9,6 +9,10 @@ import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
  * tenant's latest gateway write, in the caller's
  * transaction, so a module stores it together with its own change. The
  * server row is locked first, like a removal's cascade does.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The server's ID and the ZedToken SpiceDB returned for the write.
+ * @returns Ok once both are written, or the error of the gateway's update.
  */
 export async function recordServerZedToken(
   transaction: ITenantTransaction,

@@ -3,7 +3,12 @@ import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { auditExplanationOf } from "./auditExplanationOf.ts";
 import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
 
-/** Turns a record into its `audit-records` resource, with the explanation of its decision. */
+/**
+ * Turns a record into its `audit-records` resource, with the explanation of its decision.
+ *
+ * @param row - The audit record to show.
+ * @returns The resource, related to its virtual server and to its server, tool or prompt where it has one.
+ */
 export function auditRecordResourceOf(row: IAuditRecordRow): IAuditRecordResource {
   return {
     type: "audit-records",

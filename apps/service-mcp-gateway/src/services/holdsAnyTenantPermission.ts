@@ -11,6 +11,10 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
  * batch through the platform's authorisation API as
  * `tenant:<tenantId>#mcp_gateway_<verb>_<noun>`, fully
  * consistent, so a permission revoked a moment ago no longer reads.
+ *
+ * @param context - The caller, the platform's access and the credentials that act for the caller.
+ * @param permissions - The gateway permissions to check.
+ * @returns Whether at least one permission is held, or the error of a failed check.
  */
 export async function holdsAnyTenantPermission(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,

@@ -22,6 +22,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * tools, filtered by a search in name, slug and description; by default
  * oldest first. Without `mcp-gateway.manage_servers` it is `403`
  * (.docs/api.md rule 4).
+ *
+ * @param context - The request's context.
+ * @param query - The validated list query: search, sort, cursor and page size; a blank search filters nothing.
+ * @returns The `200` answer with the page and its cursors, or the `403` or other request error.
  */
 export async function listVirtualServers(
   context: IRequestContext,

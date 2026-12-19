@@ -14,6 +14,10 @@ function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[])
 /**
  * Reads the grants of the transaction's tenant that match the filters, in
  * the sort order, starting after the cursor (keyset pagination).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The filters by server, tool, subject and access, the sort order, the cursor and the most rows.
+ * @returns Up to `limit` rows of the page, in the sort order, also of revoking grants.
  */
 export async function listGrantRows(
   transaction: ITenantTransaction,

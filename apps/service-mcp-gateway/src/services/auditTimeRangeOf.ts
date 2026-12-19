@@ -12,6 +12,10 @@ function invalidRange(detail: string): RequestError {
  * `filter[from]` and `filter[to]`: by default the `defaultMs` before now,
  * at most `maxDays` long, `from` before `to`, and within the years
  * PostgreSQL stores (`400` otherwise).
+ *
+ * @param query - The request's query with the optional `filter[from]` and `filter[to]` timestamps.
+ * @param limits - The default length in milliseconds and the longest range in days.
+ * @returns The range, or `invalid_request` on `filter[from]` for a range outside the limits.
  */
 export function auditTimeRangeOf(
   query: { readonly "filter[from]"?: string | undefined; readonly "filter[to]"?: string | undefined },

@@ -11,6 +11,10 @@ import type { ICodedError } from "../interfaces/ICodedError.ts";
  * logged); `data.reason` is the error's code. `thrown` is what the route
  * or a route middleware threw, the `HTTPError` of `toHttpError`; anything
  * else is an internal error and says nothing about itself.
+ *
+ * @param thrown - What the route or a route middleware threw.
+ * @param status - The HTTP status of the error response.
+ * @returns The error object with the code, message and `data.reason`.
  */
 export function jsonRpcErrorOf(thrown: unknown, status: number): IJsonRpcErrorObject {
   const error = codedErrorOf(thrown);

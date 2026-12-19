@@ -13,6 +13,10 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * and is refused while the tenant's data is being purged (`503`
  * `tenant_purging`), so a background job writes nothing behind
  * the purge; the job fails and is retried or dropped with its rows.
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param input - The tenant's ID from a stored row and the work to run in its transaction.
+ * @returns The work's result, or the error of the work, of the transaction or of a refusal.
  */
 export function withBackgroundTenantTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

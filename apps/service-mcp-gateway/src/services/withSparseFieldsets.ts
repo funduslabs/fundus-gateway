@@ -41,6 +41,10 @@ function trimmedDataOf(data: unknown, fieldsets: ReturnType<typeof parseFieldset
  * JSON:API document is trimmed; any other response, and every response of
  * a request without `fields[…]`, is returned as it is. The headers, the
  * `ETag` of the whole resource among them, stay.
+ *
+ * @param event - The request, whose query holds the `fields[<type>]` parameters.
+ * @param response - What the operation answered.
+ * @returns A new response with the trimmed document, or `response` unchanged.
  */
 export async function withSparseFieldsets(event: H3Event, response: unknown): Promise<unknown> {
   if (!(response instanceof Response) || !response.ok) return response;

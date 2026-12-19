@@ -29,6 +29,10 @@ import { templateToolsMatching } from "./templateToolsMatching.ts";
  * of a virtual server, in which case all its tools are shown, or of its
  * tools, in which case only those are; `filter[isUsable]` keeps the tools
  * the caller can (or cannot) use. By default ordered by name.
+ *
+ * @param context - The request's context with the caller, tenant, configuration, templates and URL.
+ * @param query - The parsed query string with search, `filter[isUsable]`, sort and page cursor.
+ * @returns A `200` with the collection document and `Cache-Control: no-store`, or the error.
  */
 export async function listCatalogVirtualServers(
   context: IRequestContext,

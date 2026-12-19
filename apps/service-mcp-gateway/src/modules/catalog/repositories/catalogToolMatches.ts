@@ -9,6 +9,9 @@ import { shownDefinition } from "./shownDefinition.ts";
  * Whether a selected tool matches the search: its exposed name, upstream
  * name, title or description as approved, or the description
  * its server's template gives it.
+ *
+ * @param search - The `ilike` pattern and the template tools whose template description matches.
+ * @returns A parenthesised SQL condition over the joined tool, server and virtual server tool rows.
  */
 export function catalogToolMatches(search: ICatalogSearch): SQL {
   const { pattern } = search;

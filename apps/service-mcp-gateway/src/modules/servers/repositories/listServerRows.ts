@@ -10,6 +10,10 @@ import { serverSortColumns } from "./serverSortColumns.ts";
 /**
  * Reads the servers of the transaction's tenant that match the filters, in
  * the sort order, starting after the cursor (keyset pagination).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The page's limit, sort and cursor with the status, owner and search filters.
+ * @returns At most `limit` server rows in the sort order.
  */
 export async function listServerRows(
   transaction: ITenantTransaction,

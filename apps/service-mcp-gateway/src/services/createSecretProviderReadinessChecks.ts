@@ -36,6 +36,9 @@ async function statusOf(
  * is sent and no secret read, so the check costs the providers nothing
  * and never needs a login. Without a configured provider there is no
  * check. The transit server of `keyManagement` is checked like Vault.
+ *
+ * @param context - The configuration with the secret providers, the key management and the readiness timeout.
+ * @returns One check per configured Vault, transit server and set of Azure Key Vaults; none without a provider.
  */
 export function createSecretProviderReadinessChecks(
   context: Pick<IApplicationContext, "config">,

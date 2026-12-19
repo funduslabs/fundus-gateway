@@ -15,6 +15,11 @@ import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServ
  * catalog. Needs `mcp-gateway.use` (`403`). Visible exactly when the virtual server is in the
  * catalog; otherwise `404`. The MCP URL is at the tenant origin the
  * platform names as OAuth issuer (`tenantOriginOf`).
+ *
+ * @param context - The request's context with the caller and tenant.
+ * @param headers - The request's headers, with the tenant origin the platform proxy forwards.
+ * @param virtualServerId - The ID of the virtual server.
+ * @returns A `200` with the resource, the `403` or `404` error, or an internal error without a tenant origin.
  */
 export async function getClientSetup(
   context: IRequestContext,

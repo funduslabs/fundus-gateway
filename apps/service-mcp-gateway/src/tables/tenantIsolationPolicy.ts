@@ -8,6 +8,8 @@ import { type PgPolicy, pgPolicy } from "drizzle-orm/pg-core";
  * Without a tenant transaction no row matches. Each tenant table also
  * needs `FORCE ROW LEVEL SECURITY`, which Drizzle Kit does not write: add it
  * to the migration by hand.
+ *
+ * @returns The permissive policy `tenant_isolation` for every command.
  */
 export function tenantIsolationPolicy(): PgPolicy {
   const sameTenant = sql`tenant_id = current_setting('app.tenant_id', true)`;

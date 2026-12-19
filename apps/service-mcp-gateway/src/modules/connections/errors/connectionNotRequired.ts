@@ -1,6 +1,11 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `connection_not_required`: the server reaches its target system without a person's connection. */
+/**
+ * `409` `connection_not_required`: the server reaches its target system without a person's connection.
+ *
+ * @param mode - The server's credential mode, named in the detail.
+ * @returns The error, with a detail that only `oauth_per_person` needs a personal connection.
+ */
 export function connectionNotRequired(mode: string): RequestError {
   return {
     code: "connection_not_required",

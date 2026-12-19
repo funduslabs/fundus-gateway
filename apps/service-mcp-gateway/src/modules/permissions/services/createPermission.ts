@@ -31,6 +31,10 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * exists once (`409` `permission_exists`). In one tenant transaction the
  * grant, `mcp-gateway.permission.granted` and the relationship write are
  * stored; the answer comes once SpiceDB applied it (`503` otherwise).
+ *
+ * @param context - The request's context.
+ * @param document - The validated request document: access, subject, and the server or tool.
+ * @returns The `201` answer with the grant's resource, or the `404`, `409`, `422`, `503` or other request error.
  */
 export async function createPermission(
   context: IRequestContext,

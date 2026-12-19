@@ -13,6 +13,11 @@ const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
  * admitted included, so one record is one request, the count per method
  * is the number of requests the call path sent, and the histogram is
  * the authorisation's share of the added latency the benchmark measures.
+ *
+ * @param telemetry - The telemetry whose meter holds the histogram.
+ * @param method - The MCP method the request belongs to.
+ * @param work - The request to the authorisation API.
+ * @returns The result of `work`, unchanged.
  */
 export async function measureAuthorization<TValue>(
   telemetry: Telemetry,

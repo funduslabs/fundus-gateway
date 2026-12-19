@@ -10,6 +10,10 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * Inserts a server of the transaction's tenant. Fails with PostgreSQL's
  * `unique_violation` on `servers_server_prefix` when the tenant has a
  * server with that prefix, which rolls back the whole transaction.
+ *
+ * @param transaction - The tenant transaction to insert in.
+ * @param server - The server's columns, without the tenant, timestamps and ZedToken.
+ * @returns The inserted row, or `500` `internal` when the insert returned none.
  */
 export async function insertServer(
   transaction: ITenantTransaction,

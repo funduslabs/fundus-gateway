@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `422` `subject_not_found`: the user or service account is no member of the caller's organisation. */
+/**
+ * `422` `subject_not_found`: the user or service account is no member of the caller's organisation.
+ *
+ * @returns The error, pointing at `/data/attributes/person/id`.
+ */
 export function personNotFound(): RequestError {
   return {
     code: "subject_not_found",

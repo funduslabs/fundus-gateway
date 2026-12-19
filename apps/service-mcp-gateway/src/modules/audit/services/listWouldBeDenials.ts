@@ -28,6 +28,10 @@ import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
  * named, and never grouped by team, which would tie pseudonyms to people.
  * The at most 1000 groups with the most calls are paged in that order;
  * `meta` counts over the whole range.
+ *
+ * @param context - The request's context.
+ * @param query - The validated query: time range, grouping, server filter, cursor and page size.
+ * @returns The `200` answer with the page of groups and the range's totals in `meta`, or a request error.
  */
 export async function listWouldBeDenials(
   context: IRequestContext,

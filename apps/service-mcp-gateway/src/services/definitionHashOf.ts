@@ -9,6 +9,9 @@ const CACHE_HINTS: readonly string[] = ["ttlMs", "cacheScope"];
  * hex, over the canonical JSON (RFC 8785) of every member the server listed
  * except the cache hints. Nothing else is normalised: a change of
  * whitespace, Unicode form or letter case is a change.
+ *
+ * @param definition - The tool definition as the server listed it.
+ * @returns The 64-character hex digest.
  */
 export function definitionHashOf(definition: Readonly<Record<string, unknown>>): string {
   const pinned = Object.fromEntries(

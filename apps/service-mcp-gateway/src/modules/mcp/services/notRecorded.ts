@@ -4,6 +4,9 @@ import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObjec
 /**
  * `-32603`: the call could not be recorded. Before any
  * upstream request nothing ran; after one, the call may have run.
+ *
+ * @param canHaveRun - Whether the upstream request was already sent.
+ * @returns The JSON-RPC error with reason `not_recorded` and the message that fits.
  */
 export function notRecorded(canHaveRun: boolean): IJsonRpcErrorObject {
   return {

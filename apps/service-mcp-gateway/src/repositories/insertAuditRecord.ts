@@ -5,7 +5,13 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IAuditRecordRow } from "../interfaces/IAuditRecordRow.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 
-/** Inserts an audit record of the transaction's tenant, `in_flight` or `final`. */
+/**
+ * Inserts an audit record of the transaction's tenant, `in_flight` or `final`.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param values - The record's values without its tenant, which the transaction gives.
+ * @returns The inserted row, or `internal` when no row was returned.
+ */
 export async function insertAuditRecord(
   transaction: ITenantTransaction,
   values: Omit<typeof auditRecord.$inferInsert, "tenantId">,

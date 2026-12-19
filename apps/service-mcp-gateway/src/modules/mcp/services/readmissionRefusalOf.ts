@@ -24,6 +24,10 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * explains: a tool it holds as stopped is `-31003` (`toolStopped`), a
  * caller no longer admitted gets the refusal of their admission, anyone
  * else `-31001`.
+ *
+ * @param context - The MCP request's context with the caller, telemetry and method.
+ * @param tool - The tool as PostgreSQL holds it after the call.
+ * @returns Undefined when the outcome passes, the refusal otherwise, or an error when SpiceDB could not be asked.
  */
 export async function readmissionRefusalOf(
   context: IMcpRequestContext,

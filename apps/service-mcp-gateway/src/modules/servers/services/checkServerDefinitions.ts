@@ -42,6 +42,11 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
  * meanwhile or whose list fails is only scheduled again; a failure leaves
  * the time of the last successful check as it was, which the proxy reads. The
  * relationship changes are applied right after the commit.
+ *
+ * @param context - The application, with its configuration, upstream client and outbox dispatcher.
+ * @param claim - The claimed check: the tenant's and server's IDs and the lease token.
+ * @param personalCredentialHeadersOf - Gives the registrant's connection for `oauth_per_person`; without it, none.
+ * @returns Nothing once the check is done or rescheduled, or the error of a transaction or of following the tools.
  */
 export async function checkServerDefinitions(
   context: IApplicationContext,

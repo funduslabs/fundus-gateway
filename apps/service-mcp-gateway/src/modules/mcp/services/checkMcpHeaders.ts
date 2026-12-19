@@ -12,6 +12,10 @@ import { namedMethods } from "../constants/namedMethods.ts";
  * `tools/call`, `prompts/get` and `resources/read`. A missing or differing
  * header is `400` `-32020`. `Mcp-Param-*` headers are compared by the
  * methods that know the tool's pinned input schema.
+ *
+ * @param headers - The protocol headers as read from the request.
+ * @param message - The parsed JSON-RPC message of the body.
+ * @returns Nothing when the headers match, or the `header_mismatch` error of the first that does not.
  */
 export function checkMcpHeaders(headers: IMcpHeaders, message: IMcpMessage): IResult<void, IMcpError> {
   const isRequest = message.id !== undefined;

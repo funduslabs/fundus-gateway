@@ -8,6 +8,9 @@ import { mcpError } from "../../../errors/mcpError.ts";
  * refusal's code, message and reason. The error's code is the reason when
  * it is a `403` code (`permission_missing`), else `forbidden`; a reason that
  * is a code of another status stays in `data.reason`.
+ *
+ * @param refusal - The JSON-RPC error of the refusal, with its reason in `data`.
+ * @returns The MCP error to answer the notification with.
  */
 export function notificationRefused(refusal: IJsonRpcErrorObject): IMcpError {
   const { reason, ...data } = refusal.data ?? {};

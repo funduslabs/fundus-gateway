@@ -11,6 +11,10 @@ import { auditRecordSortColumns } from "./auditRecordSortColumns.ts";
  * Reads the records of the transaction's tenant that match the filters, in
  * the sort order, starting after the cursor (keyset pagination). Serves
  * the list and each batch of an export.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The filters, the sort order, the cursor and the most rows to return.
+ * @returns Up to `limit` rows of the page, in the sort order.
  */
 export async function listAuditRecordRows(
   transaction: ITenantTransaction,

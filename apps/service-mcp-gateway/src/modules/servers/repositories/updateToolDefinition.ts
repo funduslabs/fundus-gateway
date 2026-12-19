@@ -7,6 +7,9 @@ import { serversTool } from "../../../tables/serversTool.ts";
  * Stores a newly listed definition of a tool of the transaction's tenant,
  * its hash and the status it leaves the tool in; its exposed name and the
  * pinned definition stay.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The tool's ID, its listed definition with that definition's hash, and its new status.
  */
 export async function updateToolDefinition(
   transaction: ITenantTransaction,

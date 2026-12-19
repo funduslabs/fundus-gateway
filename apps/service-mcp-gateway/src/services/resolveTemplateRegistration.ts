@@ -27,6 +27,10 @@ function invalid(path: readonly string[], message: string): RequestError {
  * variable is a `400` at `/data/attributes/template/…`. A variable holds
  * only letters, digits, `.` and `-` and must match its pattern, so it can
  * change nothing but the parts the template leaves open.
+ *
+ * @param catalog - The loaded template catalog.
+ * @param reference - The template's ID and the values of its URL variables by name.
+ * @returns What the registration takes from the template, or `400` naming the field that is invalid.
  */
 export function resolveTemplateRegistration(
   catalog: ITemplateCatalog,

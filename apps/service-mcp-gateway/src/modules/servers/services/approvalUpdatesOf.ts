@@ -9,6 +9,9 @@ import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
  * state that holds already changes nothing, or with `withdraw` deleted,
  * which deletes nothing that does not exist; either way they go in batches
  * of known relationships, never one request per tool.
+ *
+ * @param input - The tenant's ID, the server's and tools' IDs, and whether the approval is withdrawn.
+ * @returns One update per server and tool, `delete` when withdrawn and `touch` otherwise.
  */
 export function approvalUpdatesOf(input: {
   readonly tenantId: string;

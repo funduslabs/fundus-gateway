@@ -6,7 +6,13 @@ import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
-/** Marks a kill switch of the transaction's tenant as `releasing`, by whom and why, and returns it. */
+/**
+ * Marks a kill switch of the transaction's tenant as `releasing`, by whom and why, and returns it.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The kill switch's ID, the reason for the release and the subject type and ID of who releases it.
+ * @returns The updated row, or `internal` if the tenant has no such kill switch.
+ */
 export async function markKillSwitchReleasing(
   transaction: ITenantTransaction,
   input: {

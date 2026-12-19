@@ -8,6 +8,10 @@ import { revealRefused } from "../errors/revealRefused.ts";
  * only its requester, only while `approved` and before its deadline.
  * Checked before the pseudonym is resolved and again with the
  * re-identification locked, so the answer follows the state that commits.
+ *
+ * @param view - The re-identification with its due time.
+ * @param input - The caller's user ID and the current time in milliseconds since the epoch.
+ * @returns The `403` or `409` error that refuses the reveal, or undefined if the caller may reveal now.
  */
 export function revealRefusalOf(
   view: IReidentificationView,

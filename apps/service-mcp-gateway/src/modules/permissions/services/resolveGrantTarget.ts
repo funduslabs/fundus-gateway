@@ -11,6 +11,10 @@ import type { IGrantTarget } from "../interfaces/IGrantTarget.ts";
  * or a tool with its server; `undefined` when it is missing or of another
  * tenant. A removal committed meanwhile is caught by the grant's foreign
  * keys.
+ *
+ * @param context - The request's context.
+ * @param input - The IDs of the server and of the tool, which takes precedence when both are given.
+ * @returns The server's ID with the tool's ID or null, undefined if missing, or the transaction's error.
  */
 export function resolveGrantTarget(
   context: IRequestContext,

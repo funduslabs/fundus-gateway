@@ -7,6 +7,10 @@ import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
  * tenant one interval from now and releases its lease; `isChecked` records
  * that every tool was listed now. With `leaseToken`, only while that claim
  * still holds the check; returns whether the row was changed.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The server's ID, the interval in milliseconds, whether it was checked now and the claim's lease token.
+ * @returns True if the check's row was changed, false if it is missing or another claim holds it.
  */
 export async function scheduleDefinitionCheck(
   transaction: ITenantTransaction,

@@ -18,6 +18,10 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * the result. The caller has checked the approver's permission on the
  * subject and emits the subject's event for `change.kind`. A refusal is
  * its error (`approvalFailureError`).
+ *
+ * @param transaction - The tenant transaction that locked the request.
+ * @param input - The locked request's row, the approver, the outcome and the approver's optional reason.
+ * @returns The updated row and the change, or the refusal of `@fundusstack/approvals` or the failed write.
  */
 export async function decideApproval(
   transaction: ITenantTransaction,

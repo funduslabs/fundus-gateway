@@ -6,6 +6,9 @@ import { connectionsConnection } from "../tables/connectionsConnection.ts";
  * Marks the access token of a person's connection to a server of the
  * transaction's tenant as expired, after the target rejected it, unless it
  * was renewed since that token was read (`accessToken` is its ciphertext).
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The person's principal ID, the server's ID and the ciphertext of the rejected token.
  */
 export async function expireAccessToken(
   transaction: ITenantTransaction,

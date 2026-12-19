@@ -9,6 +9,10 @@ import { serverCredentialsAttributesSchema } from "../schemas/serverCredentialsA
  * people connect their accounts with the server's callback URL
  * (`redirectUri`). It holds references, never values
  * (.docs/api.md rule 5): of a stored secret only whether one is stored.
+ *
+ * @param row - The server's row.
+ * @param redirectUri - The server's OAuth callback URL; undefined shows `null`.
+ * @returns The resource with the mode, reference, injection and, for `oauth_per_person`, the OAuth configuration.
  */
 export function serverCredentialsResourceOf(
   row: IServerRow,

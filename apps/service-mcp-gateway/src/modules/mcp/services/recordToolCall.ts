@@ -16,6 +16,10 @@ import { notRecorded } from "./notRecorded.ts";
  * (`failed`). When the call
  * cannot be recorded, also for a user who was erased, the
  * client gets `-32603` instead, and nothing ran.
+ *
+ * @param context - The MCP request's context.
+ * @param input - The audited call, the decision to record and the error the call ends with.
+ * @returns The outcome with `error`, or with `-32603` when the call could not be recorded.
  */
 export async function recordToolCall(
   context: IMcpRequestContext,

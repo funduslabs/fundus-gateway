@@ -2,7 +2,13 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 
-/** The current names at their server of the transaction's tenant's tools with the given ids, by id. */
+/**
+ * The current names at their server of the transaction's tenant's tools with the given ids, by id.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param toolIds - The IDs of the tools; an empty list sends no query.
+ * @returns The names keyed by tool ID; a removed tool is missing.
+ */
 export async function findToolNames(
   transaction: ITenantTransaction,
   toolIds: readonly string[],

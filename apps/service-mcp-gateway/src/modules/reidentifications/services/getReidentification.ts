@@ -13,6 +13,10 @@ import { requireReidentificationAccess } from "./requireReidentificationAccess.t
  * re-identification (only people hold `reidentify_audit`) is refused with
  * `403` `permission_missing`; missing or of another tenant it
  * is `404`.
+ *
+ * @param context - The request's context.
+ * @param reidentificationId - The ID of the re-identification to read.
+ * @returns The `200` answer with the re-identification's resource, or the `403`, `404` or other request error.
  */
 export async function getReidentification(
   context: IRequestContext,

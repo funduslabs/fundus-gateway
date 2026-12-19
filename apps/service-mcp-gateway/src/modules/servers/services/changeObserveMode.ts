@@ -30,6 +30,10 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * it, and emits `mcp-gateway.server.observe_mode_changed`. The current
  * value emits nothing and changes no version, but writes the relationships
  * again, so repeating a switch whose SpiceDB write was lost repairs it.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID, the `If-Match` value and whether observe mode is to be on.
+ * @returns The `200` result with the server's resource, or the `404`, `412` or write error.
  */
 export async function changeObserveMode(
   context: IRequestContext,

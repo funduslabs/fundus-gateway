@@ -13,6 +13,10 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * it is its own resource: the server's `updatedAt` stays, and
  * `credentialUpdatedAt` tells a target discovered with the old
  * configuration apart.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The server's ID and its new OAuth issuer, client and scopes.
+ * @returns The changed row, or `500` `internal` when the tenant has no such server.
  */
 export async function updateServerOAuthRow(
   transaction: ITenantTransaction,

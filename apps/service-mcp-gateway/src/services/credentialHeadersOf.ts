@@ -33,6 +33,10 @@ function reasonOf(error: RequestError): string {
  * dynamic secret's lease. A reference that does not resolve, a stored secret
  * that does not decrypt, or a value no header can carry, is
  * `credential_unavailable` naming only the provider's code.
+ *
+ * @param context - The configuration, the secret providers and the stored secrets.
+ * @param input - The tenant's ID, the server, its credential mode and credential, and a signal that cancels.
+ * @returns The headers and the function that releases the value, or the error of a credential that is unavailable.
  */
 export async function credentialHeadersOf(
   context: Pick<IApplicationContext, "config" | "secrets" | "storedSecrets">,

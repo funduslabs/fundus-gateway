@@ -28,7 +28,12 @@ async function pingWhenReady(valkey: Valkey, timeoutMs: number): Promise<IResult
   return answered.isOk ? ok(undefined) : answered;
 }
 
-/** Readiness of Valkey: it is connected and answers `PING`. */
+/**
+ * Readiness of Valkey: it is connected and answers `PING`.
+ *
+ * @param context - The Valkey connection and the configuration with the readiness timeout.
+ * @returns The check `valkey:connection`.
+ */
 export function createValkeyReadinessCheck(
   context: Pick<IApplicationContext, "valkey" | "config">,
 ): ReadinessCheck {

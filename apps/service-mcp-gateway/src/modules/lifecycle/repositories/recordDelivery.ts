@@ -9,6 +9,9 @@ const RETENTION_DAYS = 30;
  * Records that the gateway handled a delivery in the transaction's tenant,
  * in the transaction of its effect, and forgets the tenant's deliveries
  * older than 30 days.
+ *
+ * @param transaction - The tenant transaction of the delivery's effect.
+ * @param input - The delivery's `webhook-id` and the type of the event it carried.
  */
 export async function recordDelivery(
   transaction: ITenantTransaction,

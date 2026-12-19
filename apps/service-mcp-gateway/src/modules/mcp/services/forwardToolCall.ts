@@ -28,6 +28,11 @@ import { mayHaveRun } from "./mayHaveRun.ts";
  * `callTool`): the upstream request, the release of its credential, and the
  * outcome passed on (`passedOn`); a failure after the request may have run
  * ends the call as `unknown`.
+ *
+ * @param context - The MCP request's context with the upstream client, caller and trace.
+ * @param forwarding - The call, its open record, decision, credential, `Mcp-Param-*` headers and secrets not to repeat.
+ * @param stream - The client's event stream, which relays progress and aborts when the client goes away.
+ * @returns The outcome the client gets; a failure after the request becomes a `-32603` error outcome.
  */
 export async function forwardToolCall(
   context: IMcpRequestContext,

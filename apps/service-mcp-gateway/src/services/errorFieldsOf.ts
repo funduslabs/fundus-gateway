@@ -5,6 +5,9 @@ import type { IErrorFields } from "../interfaces/IErrorFields.ts";
  * its stack trace, never its message or the error object, whose text a
  * driver or library may fill with addresses, values or names. The first
  * line of `stack` repeats the message, so only the frames are kept.
+ *
+ * @param error - The caught value, an error or anything else that was thrown.
+ * @returns The `error` field; for a value that is no object only its `typeof` as the name.
  */
 export function errorFieldsOf(error: unknown): IErrorFields {
   if (typeof error !== "object" || error === null) return { error: { name: typeof error } };

@@ -15,6 +15,10 @@ const CREDENTIAL_KINDS: Readonly<Record<string, IAuditedCall["credentialKind"]>>
  * A `tools/call` as its audit record holds it: the route and
  * request, the selected tool and its server, and, once the stored tool is
  * known, its upstream name, pinned hash and how its server is reached.
+ *
+ * @param context - The MCP request's context with the virtual server, receipt time and request size.
+ * @param input - The exposed name, the selected tool and server IDs and the stored tool, if known.
+ * @returns The audited call, started when the request was received.
  */
 export function auditedToolCallOf(
   context: IMcpRequestContext,

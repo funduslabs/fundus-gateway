@@ -10,6 +10,11 @@ import type { IToolRow } from "../../../interfaces/IToolRow.ts";
  * names the server does not list. None for a server without a template or
  * whose template is no longer in the catalog. Each id is
  * `<serverId>.<recommendation>`.
+ *
+ * @param catalog - The loaded template catalog.
+ * @param server - The server's row, with its template's ID.
+ * @param tools - The server's stored tools.
+ * @returns One `recommended-permissions` resource per recommendation of the template; empty without one.
  */
 export function recommendationsOfServer(
   catalog: ITemplateCatalog,

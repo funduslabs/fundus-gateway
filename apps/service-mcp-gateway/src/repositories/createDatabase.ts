@@ -11,6 +11,10 @@ import type { IGatewayDatabase } from "../interfaces/IGatewayDatabase.ts";
  * as the pool of audit exports. It connects lazily, on the first query, so the service starts while
  * PostgreSQL is still unreachable and reports it through readiness. A URL
  * the driver cannot parse fails without repeating it.
+ *
+ * @param config - The gateway's configuration, whose `database` holds the URL and the pool size.
+ * @param pool - The pool's most connections and its application name; by default the service's own pool.
+ * @returns The database, or `invalid_config` when the URL cannot be parsed.
  */
 export function createDatabase(
   config: Pick<IGatewayConfig, "database">,

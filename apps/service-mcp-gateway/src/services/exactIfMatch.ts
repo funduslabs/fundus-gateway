@@ -7,6 +7,8 @@ import type { Middleware } from "nitro/h3";
  * is refused (`412`). It comes before `idempotency(...)`, so a replay
  * never stands in for the confirmation. It returns the error, which h3
  * answers like a thrown one.
+ *
+ * @returns The middleware, which answers `428` or `412` and lets any other `If-Match` pass.
  */
 export function exactIfMatch(): Middleware {
   return (event) => {

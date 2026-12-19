@@ -51,6 +51,9 @@ import { unknownTool } from "./unknownTool.ts";
  * relay yet, ends the call with `-31007`. A request refused before its
  * tool is known is refused as the caller's admission would refuse it, so
  * a stopped person learns nothing of the virtual server's tools.
+ *
+ * @param context - The MCP request's context with the message, virtual server and caller.
+ * @returns The outcome of a call that ends before the forward, the forward that streams the answer, or an error.
  */
 export async function callTool(
   context: IMcpRequestContext,

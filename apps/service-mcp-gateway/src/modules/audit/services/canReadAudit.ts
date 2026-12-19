@@ -7,6 +7,9 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 /**
  * Whether the caller may read and export the audit log:
  * `mcp-gateway.read_audit` only, also for their own records.
+ *
+ * @param context - The request's context, whose caller is asked about.
+ * @returns Whether the caller holds the permission, or the error of a failed check.
  */
 export function canReadAudit(context: IRequestContext): Promise<IResult<boolean, RequestError>> {
   return holdsAnyTenantPermission(context, [PERMISSIONS.readAudit]);

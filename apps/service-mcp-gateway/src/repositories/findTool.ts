@@ -6,6 +6,11 @@ import { serversTool } from "../tables/serversTool.ts";
 /**
  * Finds a tool of the transaction's tenant by its id. With `shouldLock`, the row
  * stays locked until the transaction ends.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param toolId - The tool's ID.
+ * @param options - Whether to lock the tool's row; by default it is not locked.
+ * @returns The tool's row, or undefined if the tenant has no such tool.
  */
 export async function findTool(
   transaction: ITenantTransaction,

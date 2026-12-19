@@ -92,6 +92,10 @@ function streamRecords(
  * leaves the gateway, `mcp-gateway.audit_records.exported` is committed with the real actor, the format, the range and the number of
  * records, without the other filters, which can name a pseudonym. Pseudonyms stay pseudonyms. Without
  * `mcp-gateway.read_audit` it is `403` and emits no event, like the list.
+ *
+ * @param context - The request's context.
+ * @param query - The export query: the format, the time range and the filters of the list.
+ * @returns The `200` answer with the streamed JSON lines as an attachment, or a `400`, `403` or other request error.
  */
 export async function exportAuditRecords(
   context: IRequestContext,

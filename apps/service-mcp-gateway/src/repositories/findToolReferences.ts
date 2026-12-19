@@ -15,6 +15,10 @@ const server = alias(serversServer, "server");
  * number fits in one query. With `shouldLock`, their servers stay share-locked
  * until the transaction ends, so a status change, a new URL or a removal
  * waits for a write that decided on what is read here.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The IDs of the tools and whether to share-lock their servers.
+ * @returns Each found tool's ID, server ID, name, exposed name and server status, ordered by server and tool.
  */
 export async function findToolReferences(
   transaction: ITenantTransaction,

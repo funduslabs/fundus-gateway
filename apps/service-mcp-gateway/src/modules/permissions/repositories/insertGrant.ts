@@ -11,6 +11,10 @@ import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
  * `unique_violation` on `permissions_grant_relationship` when the same
  * relationship is granted already, and with `foreign_key_violation` when
  * its server or tool is gone; either rolls back the whole transaction.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param grant - The grant to insert, without its tenant.
+ * @returns The inserted row, or `500` `internal` if the statement returned none.
  */
 export async function insertGrant(
   transaction: ITenantTransaction,

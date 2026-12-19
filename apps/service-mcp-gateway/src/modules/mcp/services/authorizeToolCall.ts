@@ -33,6 +33,11 @@ import { forwardedOriginOf } from "../../../services/forwardedOriginOf.ts";
  * `tool#admit` and `tool#call`. Uncached and fully
  * consistent, so a revoked grant or a kill switch stops the next call. The decision is what the audit step records; `error` is
  * set when the call is refused.
+ *
+ * @param context - The MCP request's context with the caller and the request's headers.
+ * @param call - The call with its exposed name and the callable tool.
+ * @param refusal - The refusal of the tool's state in PostgreSQL, or undefined when the state admits the call.
+ * @returns The decision and, for a refused call, the JSON-RPC error; or an error when SpiceDB could not be asked.
  */
 export async function authorizeToolCall(
   context: IMcpRequestContext,

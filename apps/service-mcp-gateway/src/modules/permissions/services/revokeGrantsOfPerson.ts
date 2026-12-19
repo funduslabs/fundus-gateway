@@ -16,6 +16,10 @@ import { queueGrantDeletion } from "./queueGrantDeletion.ts";
  * deleted. A grant already revoking is queued again without a second
  * event. Returns how many grants were revoked now and the outbox message
  * ids to apply after the commit.
+ *
+ * @param transaction - The caller's tenant transaction.
+ * @param input - The ID of the deleted user.
+ * @returns The number of grants revoked now and the outbox message IDs, or the error of a failed write or event.
  */
 export async function revokeGrantsOfPerson(
   transaction: ITenantTransaction,

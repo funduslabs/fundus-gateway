@@ -15,6 +15,9 @@ function nestsDeeperThan(value: unknown, limit: number): boolean {
  * Whether a tool definition can be pinned: its input and
  * output schemas are untrusted input, at most 256 KB and 32 levels deep
  * each, or approval is refused.
+ *
+ * @param definition - The tool's listed definition, with its optional `inputSchema` and `outputSchema`.
+ * @returns True when each present schema is within the size and nesting limits.
  */
 export function isPinnableDefinition(definition: Readonly<Record<string, unknown>>): boolean {
   return ["inputSchema", "outputSchema"].every((member) => {

@@ -8,6 +8,10 @@ import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts"
  * first use, by the person who started it, for its server while it keeps
  * the URL and configuration the authorization started with, before it
  * expired. The row is deleted either way it matched.
+ *
+ * @param transaction - The tenant transaction to delete in.
+ * @param input - The authorization's `state` ID, the person completing it and the server with its current URL.
+ * @returns Whether a matching, unexpired authorization was used up.
  */
 export async function consumeAuthorization(
   transaction: ITenantTransaction,

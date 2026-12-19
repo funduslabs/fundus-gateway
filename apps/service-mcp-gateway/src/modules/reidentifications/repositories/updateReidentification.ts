@@ -10,6 +10,10 @@ import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts"
  * status is one of `from`, and sets its deadline (`dueAt`) or, when it
  * becomes final (`null`), deletes it. Returns the changed row, or
  * `undefined` when its status was another, and then changes nothing.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The re-identification's ID, the statuses it may have, the changes and the new due time.
+ * @returns The changed row, or undefined if the re-identification is missing or in another status.
  */
 export async function updateReidentification(
   transaction: ITenantTransaction,

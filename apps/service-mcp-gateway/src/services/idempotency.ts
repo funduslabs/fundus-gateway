@@ -11,6 +11,9 @@ import { readCaller } from "./readCaller.ts";
  * replica, for `durations.idempotencyRetention`. `scopeHeader` (`If-Match`
  * of a confirmed command) joins the scope, so only a retry with the same
  * value replays the stored response.
+ *
+ * @param input - The optional name of the header that joins the scope.
+ * @returns The route middleware.
  */
 export function idempotency(input: { readonly scopeHeader?: string } = {}): Middleware {
   return async (event, next) => {

@@ -20,6 +20,9 @@ const IDLE_TIMEOUT_MS = 60_000;
  * `500` `internal`, without its statement and parameters. `close` ends it; so does PostgreSQL after
  * a minute without a statement (a client that stopped reading), which fails
  * the next read.
+ *
+ * @param context - The tenant transaction context of the caller with the pool of exports.
+ * @returns The open snapshot, or the error that kept the transaction from opening.
  */
 export function openTenantSnapshot(
   context: ITenantTransactionContext & { readonly exportDatabase: IGatewayDatabase },

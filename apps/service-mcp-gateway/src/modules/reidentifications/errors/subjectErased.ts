@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `subject_erased`: the person behind the pseudonym was deleted, so nobody can re-identify them. */
+/**
+ * `409` `subject_erased`: the person behind the pseudonym was deleted, so nobody can re-identify them.
+ *
+ * @returns The request error, without a source.
+ */
 export function subjectErased(): RequestError {
   return {
     code: "subject_erased",

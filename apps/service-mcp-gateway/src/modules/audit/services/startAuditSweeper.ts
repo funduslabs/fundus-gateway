@@ -21,6 +21,9 @@ import { auditRecord } from "../../../tables/auditRecord.ts";
  * call that finishes meanwhile, or another replica's sweeper, wins without
  * a second write. Every round runs in a span of its own. A record that
  * fails is logged and left for the next round; the others go on.
+ *
+ * @param context - The application's context, with the sweeper's poll interval and batch size.
+ * @returns The running worker, which the caller stops on shutdown.
  */
 export function startAuditSweeper(context: IApplicationContext): PollingWorker {
   const { poll, batchSize } = context.config.audit.sweeper;

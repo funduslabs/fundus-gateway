@@ -25,6 +25,11 @@ const mcpBasePath = `/api/${SLUG}/v1/mcp`;
  * tool SpiceDB holds unavailable is not shown (`toolAccessOf`); with
  * `isUsable`, only the tools whose usability is that remain, and a virtual
  * server left without tools is not shown.
+ *
+ * @param context - The request's context with the caller, tenant and templates.
+ * @param entries - Each virtual server's row with its catalog tools.
+ * @param isUsable - The usability a tool must have to be shown; undefined shows usable and unusable tools.
+ * @returns The catalog resources of the virtual servers that keep a tool, or an error of SpiceDB or the database.
  */
 export async function catalogResourcesOf(
   context: IRequestContext,

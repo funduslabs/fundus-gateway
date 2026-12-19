@@ -25,6 +25,10 @@ function virtualServerMatches(search: ICatalogSearch): SQL {
  * one tool in the catalog, in the sort order, starting after the cursor
  * (keyset pagination). With a search, a virtual server matches by its
  * name, slug or description, or by one of its catalog tools.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The page request and the search, if any.
+ * @returns At most `limit` rows, each with whether the virtual server itself matches the search.
  */
 export async function listCatalogVirtualServerRows(
   transaction: ITenantTransaction,

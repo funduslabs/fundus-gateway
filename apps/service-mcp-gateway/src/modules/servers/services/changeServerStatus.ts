@@ -40,6 +40,10 @@ const ALLOWED_FROM: Readonly<Record<(typeof SETTABLE_SERVER_STATUSES)[number], s
  * `mcp-gateway.server.blocked`, unblocking writes it again and emits
  * `mcp-gateway.server.unblocked`; the approval of the tools stays, so an
  * unblocked server offers what it offered before.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID, the `If-Match` value, the new status and the optional reason.
+ * @returns The `200` result with the server's resource, or the `404`, `409`, `412` or write error.
  */
 export async function changeServerStatus(
   context: IRequestContext,

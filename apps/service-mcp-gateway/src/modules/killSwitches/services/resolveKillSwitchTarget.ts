@@ -13,6 +13,10 @@ import type { killSwitchesCreateDocumentSchema } from "../schemas/killSwitchesCr
  * tenant-filtered records, or a person; `undefined` for a server or tool
  * that is missing or of another tenant. A removal committed meanwhile is
  * caught by the kill switch's foreign keys.
+ *
+ * @param context - The request context, whose tenant the records are read in.
+ * @param data - The request document's data: the person in its attributes, or the server or tool in its relationships.
+ * @returns The target with its scope, or undefined for a missing server or tool.
  */
 export async function resolveKillSwitchTarget(
   context: IRequestContext,

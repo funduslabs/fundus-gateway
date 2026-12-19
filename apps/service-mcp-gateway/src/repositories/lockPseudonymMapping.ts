@@ -14,6 +14,11 @@ const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${PSEUDONYM_TAB
  * (`mode: "update"`), so both orders agree. The package offers
  * its subject lock only by user id, which the gateway does not know for a
  * pseudonym.
+ *
+ * @param transaction - The tenant transaction that holds the lock.
+ * @param pseudonym - The pseudonym whose mapping row is locked.
+ * @param mode - `share` for a reader, `update` for the erasure; `share` by default.
+ * @returns True if the mapping row exists, false once the subject is erased.
  */
 export async function lockPseudonymMapping(
   transaction: ITenantTransaction,

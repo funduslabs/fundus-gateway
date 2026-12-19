@@ -2,7 +2,12 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
-/** Marks a releasing kill switch of the transaction's tenant as `released`: SpiceDB confirmed the deletion. */
+/**
+ * Marks a releasing kill switch of the transaction's tenant as `released`: SpiceDB confirmed the deletion.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param killSwitchId - The kill switch's ID; one not releasing or already marked stays as it is.
+ */
 export async function markKillSwitchReleased(
   transaction: ITenantTransaction,
   killSwitchId: string,

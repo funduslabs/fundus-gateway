@@ -68,6 +68,10 @@ async function authorizationOf(
  * `@fundusstack/secrets` (`oauth_discovery_failed`, …), one that does not
  * answer `503` `oauth_target_unavailable`. Writes no event: the connection,
  * once authorized, is the state change (`mcp-gateway.connection.created`).
+ *
+ * @param context - The request context of the person connecting.
+ * @param document - The request document, naming the server to connect to.
+ * @returns A `201` with the `connection-authorizations` resource holding the authorization URL and its expiry.
  */
 export async function createConnectionAuthorization(
   context: IRequestContext,

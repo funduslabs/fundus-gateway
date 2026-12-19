@@ -12,6 +12,11 @@ import { assertCredentialKind } from "../../../services/assertCredentialKind.ts"
  * `dynamic_secret` names a `dynamic` mount and a `secret_reference` none, `422` `secret_kind_mismatch` otherwise, so a stored
  * secret is never taken for a lease and no lease is issued that nothing
  * revokes.
+ *
+ * @param context - The request, with the gateway's configured secret schemes.
+ * @param mode - The server's credential mode.
+ * @param reference - The secret reference to check, already parsed by the document schema.
+ * @returns Nothing when the reference can be resolved, else `secret_provider_missing` or `secret_kind_mismatch`.
  */
 export function assertResolvable(
   context: IRequestContext,

@@ -28,6 +28,11 @@ const MAX_RETRY_MS = 30_000;
  * runs the modules' start tasks (`tasks`, such as moving connections to the
  * data keys), each tried again until it succeeds. The server
  * answers meanwhile; `/api/mcp-gateway/v1/health/ready` fails until the database is migrated.
+ *
+ * @param context - The application context.
+ * @param workers - The starters of the modules' background workers; none by default.
+ * @param tasks - The modules' start tasks; none by default.
+ * @returns The running application, whose `stop` aborts the start and stops the workers and the dispatcher.
  */
 export function startApplication(
   context: IApplicationContext,

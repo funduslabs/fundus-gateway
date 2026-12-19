@@ -5,6 +5,9 @@ import { serversTool } from "../../../tables/serversTool.ts";
 /**
  * Pins the listed definition of tools of the transaction's tenant: it becomes the approved definition with its hash, and the tools
  * are `approved`.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param toolIds - The IDs of the tools to pin; an empty list sends no statement.
  */
 export async function pinTools(transaction: ITenantTransaction, toolIds: readonly string[]): Promise<void> {
   if (toolIds.length === 0) return;

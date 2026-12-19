@@ -19,6 +19,10 @@ import { deleteKillSwitchesOfPerson } from "../repositories/deleteKillSwitchesOf
  * gateway. The platform has already ended the user's sessions and tokens,
  * so nothing of theirs reaches the gateway meanwhile. Returns how many were
  * active and the outbox message ids to apply after the commit.
+ *
+ * @param transaction - The caller's tenant transaction.
+ * @param input - The platform's ID of the deleted user.
+ * @returns The number of kill switches that were active, and the IDs of the queued relationship deletions.
  */
 export async function endKillSwitchesOfPerson(
   transaction: ITenantTransaction,

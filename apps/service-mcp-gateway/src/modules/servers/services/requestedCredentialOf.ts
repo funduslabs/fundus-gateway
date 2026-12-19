@@ -15,6 +15,10 @@ import { storedSecretBindingOf } from "../../../services/storedSecretBindingOf.t
  * as it is, a secret encrypted for the server (`storedSecretBindingOf`).
  * `409` `credentials_not_configurable` when the server's mode has no such
  * credential.
+ *
+ * @param context - The request, with the caller's tenant and the encryption of stored secrets.
+ * @param input - The server's row as it is and the attributes of the update document.
+ * @returns The requested configuration or `null`, or `409` or the encryption's error.
  */
 export async function requestedCredentialOf(
   context: IRequestContext,

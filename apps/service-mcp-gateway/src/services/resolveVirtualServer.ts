@@ -14,6 +14,10 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
  * server is no access boundary, every item is decided on its own. `undefined` when the slug is malformed or unknown in the
  * caller's tenant, which covers one of another tenant, or when the tenant
  * has not provisioned its gateway, without which nothing can be served.
+ *
+ * @param context - The request context of the MCP request.
+ * @param slug - The virtual server's slug from the path.
+ * @returns The virtual server, `undefined` when there is none to serve, or the error of the transaction.
  */
 export async function resolveVirtualServer(
   context: IRequestContext,

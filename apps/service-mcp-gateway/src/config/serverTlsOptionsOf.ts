@@ -11,6 +11,9 @@ import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
  * still probe the health checks; `peerCertificateMiddleware` refuses every
  * other request of such a client. Fails when the files cannot be read: a
  * gateway configured for TLS never serves plain HTTP.
+ *
+ * @param config - The gateway's configuration, whose `http.tls` names the certificate files.
+ * @returns The server options, undefined without `http.tls`, or `invalid_config` when the files are unusable.
  */
 export function serverTlsOptionsOf(
   config: IGatewayConfig,

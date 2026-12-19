@@ -33,6 +33,10 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * closed as `restored` (`409` `reidentification_restored`). An approval starts the reveal window and emits
  * `mcp-gateway.reidentification.approved`; a rejection is final and emits
  * `mcp-gateway.reidentification.rejected`.
+ *
+ * @param context - The request's context.
+ * @param input - The re-identification's ID, the outcome (approve or reject) and the decider's comment.
+ * @returns The `200` answer with the decided re-identification's resource, or the `403`, `404`, `409` or other error.
  */
 export async function decideReidentification(
   context: IRequestContext,

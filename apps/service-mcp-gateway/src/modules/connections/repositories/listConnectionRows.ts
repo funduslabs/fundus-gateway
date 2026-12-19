@@ -16,6 +16,10 @@ import { currentTargetCondition } from "../../../repositories/currentTargetCondi
  * cursor (keyset pagination); with `connectionId`, only that one. A connection is usable while it was made for
  * the server's URL and current target, and its access token can be renewed
  * or does not expire within `refreshAheadMs`, as a call decides.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The sort, cursor and limit, the person's ID, the server IDs to filter by and a connection ID, if any.
+ * @returns At most `limit` connections, each with its server's name and whether it is usable.
  */
 export async function listConnectionRows(
   transaction: ITenantTransaction,

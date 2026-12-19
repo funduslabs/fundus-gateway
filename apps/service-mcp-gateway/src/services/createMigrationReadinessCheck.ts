@@ -3,7 +3,12 @@ import { readinessCheckOf } from "./readinessCheckOf.ts";
 import type { ReadinessCheck } from "@fundusstack/server";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 
-/** Readiness of the schema: the migrations ran and the application role cannot bypass row-level security. */
+/**
+ * Readiness of the schema: the migrations ran and the application role cannot bypass row-level security.
+ *
+ * @param context - The start state, whose `isDatabaseReady` the start sets once the database is ready.
+ * @returns The check `postgres:migrations`, which fails until the database is ready.
+ */
 export function createMigrationReadinessCheck(context: Pick<IApplicationContext, "start">): ReadinessCheck {
   return readinessCheckOf("postgres:migrations", () =>
     Promise.resolve(

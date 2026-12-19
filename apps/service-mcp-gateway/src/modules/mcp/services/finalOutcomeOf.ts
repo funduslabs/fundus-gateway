@@ -19,6 +19,11 @@ import { unknownTool } from "./unknownTool.ts";
  * SpiceDB no longer admits the caller to the tool (`readmissionRefusalOf`:
  * a kill switch, a revoked grant or a stop that took effect meanwhile); and never a request
  * for input, which the gateway does not relay yet (`-31007`).
+ *
+ * @param context - The MCP request's context.
+ * @param call - The call with its exposed name and the tool as it was when the call was admitted.
+ * @param outcome - The outcome of the upstream answer.
+ * @returns `outcome`, or the refusal that replaces it; or an error when PostgreSQL or SpiceDB could not be asked.
  */
 export async function finalOutcomeOf(
   context: IMcpRequestContext,

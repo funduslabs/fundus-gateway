@@ -9,6 +9,10 @@ import { connectionsTarget } from "../tables/connectionsTarget.ts";
  * The target of a server of the transaction's tenant, while it was found
  * for the server's current URL and OAuth configuration;
  * `undefined` when there is none or it is stale.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param server - The server's ID, current URL and when its OAuth configuration was last set.
+ * @returns The server's current target, or undefined.
  */
 export async function findTarget(
   transaction: ITenantTransaction,

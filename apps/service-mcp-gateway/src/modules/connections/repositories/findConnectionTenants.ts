@@ -2,7 +2,12 @@ import type { IGatewayTransaction } from "../../../interfaces/IGatewayTransactio
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 
-/** The tenants with a connection or a target, read in a transaction of `withConnectionKeyMoveTransaction`. */
+/**
+ * The tenants with a connection or a target, read in a transaction of `withConnectionKeyMoveTransaction`.
+ *
+ * @param database - The transaction marked for the key move, which may read the rows of every tenant.
+ * @returns The IDs of those tenants, each once, sorted.
+ */
 export async function findConnectionTenants(database: IGatewayTransaction): Promise<string[]> {
   const [connections, targets] = await Promise.all([
     database.selectDistinct({ tenantId: connectionsConnection.tenantId }).from(connectionsConnection),

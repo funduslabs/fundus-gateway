@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `reidentification_restored`: requested before a database restore, so it was closed. */
+/**
+ * `409` `reidentification_restored`: requested before a database restore, so it was closed.
+ *
+ * @returns The request error, whose detail asks the caller to request it again.
+ */
 export function reidentificationRestored(): RequestError {
   return {
     code: "reidentification_restored",

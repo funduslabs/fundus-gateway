@@ -34,6 +34,10 @@ let nextId = 0;
  * within 10 s also answers `isTimedOut`. A schema is
  * compiled once per pinned hash and worker. A pinned schema that cannot be
  * compiled or is asynchronous admits no call: `unusable` says why.
+ *
+ * @param pin - The pinned definition's hash and input schema; a missing or non-object schema takes any object.
+ * @param args - The arguments of the call.
+ * @returns The failing paths (empty when valid), `isTimedOut`, `unusable`, or an error when the worker failed.
  */
 export async function argumentErrorsOf(
   pin: { readonly hash: string; readonly inputSchema: unknown },

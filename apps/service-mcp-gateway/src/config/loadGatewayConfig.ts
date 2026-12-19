@@ -16,6 +16,8 @@ const productsSectionSchema = z.looseObject({ [SLUG]: gatewayConfigSchema });
  * Reads `products.mcp-gateway` of `fundus.config.yaml` (the file named by
  * `FUNDUS_CONFIG`, else the one in the working directory) and fails fast
  * when it is invalid.
+ *
+ * @returns The gateway's configuration, or `invalid_config` when the file or its gateway entry is invalid.
  */
 export function loadGatewayConfig(): IResult<IGatewayConfig, IError<"invalid_config">> {
   const config = loadFundusConfig({ schema: productsSectionSchema, section: "products" });

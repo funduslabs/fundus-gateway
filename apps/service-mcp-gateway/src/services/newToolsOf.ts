@@ -12,6 +12,11 @@ import { createUuidV7 } from "./createUuidV7.ts";
  * others then get derived names in the order of their upstream names, so
  * the mapping does not depend on the order of the list. `taken` gains the
  * new names. Each is `pending_approval` with the hash of its definition.
+ *
+ * @param server - The server's ID and tool prefix.
+ * @param tools - The newly discovered tools as the server listed them.
+ * @param taken - The exposed names already in use within the server; it gains the new ones.
+ * @returns One record per tool, in the order of the list.
  */
 export function newToolsOf(
   server: { readonly id: string; readonly prefix: string },

@@ -46,6 +46,10 @@ function accessOf(checks: {
  * call is decided. A hidden tool (`accessOf`) has no entry,
  * and the catalog leaves it out. Many
  * tools take several evaluations of at most 500 checks.
+ *
+ * @param context - The request's context with the caller and their token.
+ * @param tools - The tools with their status and whether their server serves, is observed and is stopped.
+ * @returns The access by tool ID, without hidden tools, or the error of a failed evaluation.
  */
 export async function toolAccessOf(
   context: IRequestContext,

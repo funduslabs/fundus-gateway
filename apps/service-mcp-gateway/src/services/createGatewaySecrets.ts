@@ -30,6 +30,10 @@ const LEASE_LIMIT_MARGIN_MS = 30_000;
  * other reference is resolved and its value held only by the operation
  * that asked for it. `secretResolver` resolves stored secrets only, for
  * the OAuth client of people's connections.
+ *
+ * @param config - The gateway's configuration: its `secrets` and the upstream timeouts that bound a lease.
+ * @param logger - The logger of the leases' holders.
+ * @returns The secret source, the resolver of stored secrets and the served schemes, or the resolver's error.
  */
 export function createGatewaySecrets(
   config: IGatewayConfig,

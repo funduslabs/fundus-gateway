@@ -13,6 +13,10 @@ function tooLarge(limit: number): RequestError {
  * `413` `request_too_large` as soon as the declared length or the bytes
  * received exceed the limit, so a large body is never held in full; a body
  * that cannot be read is `500` `internal`.
+ *
+ * @param request - The request whose body is read.
+ * @param input - The required media type and the most bytes the body may have.
+ * @returns The body's bytes, empty without a body, or the error.
  */
 export async function readLimitedBody(
   request: Request,

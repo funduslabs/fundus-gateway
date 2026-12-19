@@ -12,6 +12,9 @@ const OUTBOX_TABLE = "mcp_gateway.outbox_message";
  * the `mcp_gateway` schema. Also refuses one that cannot read and write the
  * migrated outbox, e.g. because `url` and `ownerUrl` name different
  * databases.
+ *
+ * @param context - The database of the application role to check.
+ * @returns Nothing when the role passes, `invalid_config` when it is refused, or `internal` when it cannot be read.
  */
 export async function assertApplicationRole(
   context: Pick<IDatabaseContext, "database">,

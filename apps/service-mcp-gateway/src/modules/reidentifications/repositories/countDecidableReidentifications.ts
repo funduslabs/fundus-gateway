@@ -8,6 +8,10 @@ import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts"
  * a decision someone other than their requester must take (`requested`): those of other requesters than `userId` whose deadline
  * has not passed, with the oldest. One past its deadline can no longer be
  * decided, even before the sweeper closes it.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The ID of the user who would decide, whose own requests are left out.
+ * @returns The number of decidable requests and the creation time of the oldest, null when there is none.
  */
 export async function countDecidableReidentifications(
   transaction: ITenantTransaction,

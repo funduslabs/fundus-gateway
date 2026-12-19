@@ -10,6 +10,9 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
  * the person's existing connection to that server replaced, id, time of
  * connecting and last use included (connected again). Concurrent callbacks of one person end with one row,
  * the last one's.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The connection's ID, the person's ID, the server's ID and URL, and the OAuth grant to store.
  */
 export async function saveConnection(
   transaction: ITenantTransaction,

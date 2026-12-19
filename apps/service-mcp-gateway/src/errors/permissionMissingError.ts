@@ -3,6 +3,9 @@ import type { RequestError } from "@fundusstack/server";
 /**
  * The `403` `permission_missing` of an operation whose check failed
  * (§ 9.8 (7)): the caller holds none of the permissions named.
+ *
+ * @param permissions - The permissions of which the caller needs one.
+ * @returns The `permission_missing` request error naming the permissions.
  */
 export function permissionMissingError(permissions: readonly string[]): RequestError {
   const detail =

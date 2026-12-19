@@ -6,6 +6,9 @@ import { isApplicationContext } from "./isApplicationContext.ts";
 /**
  * Reads the application context that the Nitro plugin attached to a request
  * event.
+ *
+ * @param event - The request.
+ * @returns The application context; throws when the plugin attached none.
  */
 export function readApplicationContext(event: H3Event): IApplicationContext {
   const application = event.context[APPLICATION_CONTEXT_KEY];

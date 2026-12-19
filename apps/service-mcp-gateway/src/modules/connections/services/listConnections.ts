@@ -27,6 +27,10 @@ import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuery
  * revoked connection is gone, so it is not listed. Nobody lists another
  * person's connections; a service account has none. Needs
  * `mcp-gateway.use` (`403`).
+ *
+ * @param context - The request context of the person listing.
+ * @param query - The parsed query: page size, cursor, sort and the `server` filter.
+ * @returns A `200` with the page of `connections` resources and the cursors of the pages around it.
  */
 export async function listConnections(
   context: IRequestContext,

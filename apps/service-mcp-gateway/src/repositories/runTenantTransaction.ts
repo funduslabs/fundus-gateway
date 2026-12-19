@@ -19,6 +19,10 @@ import { tenantWritersLockKey } from "./tenantWritersLockKey.ts";
  * takes the tenant writers' lock shared and reads in the same round trip
  * whether the tenant's data is being purged, and then fails with `503`
  * `tenant_purging`.
+ *
+ * @param context - The database and the start state that tells whether it is ready.
+ * @param input - The tenant's ID, the work, whether to read on one snapshot and whether to refuse a purging tenant.
+ * @returns The work's result, or the error of the transaction, of the work or of a refusal.
  */
 export async function runTenantTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

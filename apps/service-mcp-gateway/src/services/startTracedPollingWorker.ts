@@ -12,6 +12,10 @@ import { requestErrorOf } from "../errors/requestErrorOf.ts";
  * returns `err(…)`, or throws in a library it calls, is logged at `warn`
  * with `failureMessage` and the name, code and stack trace of the error's
  * cause, and the worker waits for the next interval.
+ *
+ * @param context - The application context each round gets, with the logger of its span.
+ * @param input - The span name, the failure message, the worker's name, the interval in ms and the round.
+ * @returns The running worker.
  */
 export function startTracedPollingWorker(
   context: IApplicationContext,

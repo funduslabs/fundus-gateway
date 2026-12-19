@@ -12,6 +12,10 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * Inserts a new approval request of the transaction's tenant. Fails with
  * PostgreSQL's `unique_violation` on `approvals_request_open` when the
  * subject has an open request already.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The request of `@fundusstack/approvals`, the snapshot of its subject and its warnings.
+ * @returns The inserted row, or `internal` when no row was returned.
  */
 export async function insertApproval(
   transaction: ITenantTransaction,

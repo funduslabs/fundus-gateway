@@ -20,6 +20,10 @@ import { newToolsOf } from "./newToolsOf.ts";
  * reason given. The requester's approval is not recorded automatically;
  * deciding the request follows the approval policy. Returns the changed
  * row and the ids of the new tools, whose relationships the caller queues.
+ *
+ * @param transaction - The tenant transaction that holds the server locked.
+ * @param input - The locked row, the listed tools, the requester, the reason, and the check interval in ms.
+ * @returns The changed row and the new tools' IDs, or the error of the server's update or the approval.
  */
 export async function storeDiscoveredTools(
   transaction: ITenantTransaction,

@@ -23,6 +23,10 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * the record of who decided), `mcp-gateway.server.removed` is emitted and every relationship
  * of its tools and of the server is queued for deletion, grants and
  * states included, so nothing of it stays in SpiceDB.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID and the `If-Match` value.
+ * @returns The `204` result, or the `404`, `412` or write error.
  */
 export async function deleteServer(
   context: IRequestContext,

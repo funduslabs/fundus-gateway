@@ -10,6 +10,10 @@ import type { IReidentificationDeadline } from "../interfaces/IReidentificationD
  * (`withReidentificationSweeperTransactionThrowing`). Nothing is claimed: each one
  * is closed under a lock in its tenant's transaction, so two replicas that
  * find the same deadline close it once.
+ *
+ * @param database - The sweeper's transaction, across tenants.
+ * @param input - The most deadlines, the time of the last restore (undefined if none), and the IDs to skip.
+ * @returns The tenant ID and re-identification ID of each deadline found, earliest due first.
  */
 export async function findDueDeadlines(
   database: IGatewayTransaction,

@@ -33,6 +33,9 @@ function failureOf(error: unknown): IQueryFailure {
  * or secrets: only the SQLSTATE (or the driver's code, e.g. `ECONNRESET`)
  * and the constraint stay, for `isUniqueViolation` and the log. Every
  * other error comes back unchanged.
+ *
+ * @param error - The error a query threw.
+ * @returns A new error with only the code and constraint, or the given error if it is not of the database.
  */
 export function withoutQueryParameters(error: unknown): unknown {
   if (!(error instanceof Error)) return error;

@@ -8,7 +8,13 @@ import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalChangesOf } from "../services/approvalChangesOf.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
-/** Writes a decided or withdrawn request of the transaction's tenant and returns the changed row. */
+/**
+ * Writes a decided or withdrawn request of the transaction's tenant and returns the changed row.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param request - The request of `@fundusstack/approvals` as it is after the decision or withdrawal.
+ * @returns The changed row, or `internal` when no row was updated.
+ */
 export async function updateApprovalRow(
   transaction: ITenantTransaction,
   request: ApprovalRequest,

@@ -17,6 +17,10 @@ const APPLY_ATTEMPTS = 3;
  * effect (.docs/api.md rule 7): grants, revocations and kill switches. When
  * it could not be applied, the outbox dispatcher keeps it and the request
  * fails with `503` `relationships_not_applied`, which the error handler logs.
+ *
+ * @param context - The request context: its outbox dispatcher and the caller's tenant.
+ * @param messageIds - The IDs of the outbox messages the change queued.
+ * @returns Ok once the change is in effect, the `relationships_not_applied` error after three attempts otherwise.
  */
 export async function applyRelationshipsInEffect(
   context: IRequestContext,

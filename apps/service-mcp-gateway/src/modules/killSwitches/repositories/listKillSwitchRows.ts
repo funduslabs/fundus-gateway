@@ -22,6 +22,10 @@ function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[])
  * Reads the kill switches of the transaction's tenant that match the
  * filters, in the sort order, starting after the cursor (keyset
  * pagination).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The sort, cursor and limit, and the statuses, scopes, servers, tools and people to filter by.
+ * @returns At most `limit` kill switch rows; an empty filter list filters nothing.
  */
 export async function listKillSwitchRows(
   transaction: ITenantTransaction,

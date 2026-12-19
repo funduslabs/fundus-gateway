@@ -13,6 +13,10 @@ import { toolNotSelectable } from "../errors/toolNotSelectable.ts";
  * be a tool of the tenant whose server is `approved` (`422`
  * `tool_not_selectable`), and its exposed name must not be selected under
  * another tool (`409` `exposed_name_taken`).
+ *
+ * @param transaction - The tenant transaction, which locks the new tools' servers until it ends.
+ * @param input - The tools the virtual server selects now and the tool IDs requested, in the request's order.
+ * @returns The tools to add and the tool IDs to take out, or the `409` or `422` error of the first refused tool.
  */
 export async function toolSelectionOf(
   transaction: ITenantTransaction,

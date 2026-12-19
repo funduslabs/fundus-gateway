@@ -24,6 +24,10 @@ import { queueGrantDeletion } from "./queueGrantDeletion.ts";
  * SpiceDB confirmed it. The answer comes once it did (`503` otherwise, the
  * grant stays `revoking` and a repeated revocation queues the deletion
  * again), so the revoked relationship no longer counts on the next check.
+ *
+ * @param context - The request's context.
+ * @param input - The grant's ID and the `If-Match` header the caller sent.
+ * @returns The `204` answer, or the `404`, `412`, `503` or other request error.
  */
 export async function deletePermission(
   context: IRequestContext,

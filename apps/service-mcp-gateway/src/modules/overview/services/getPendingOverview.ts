@@ -25,6 +25,9 @@ function pendingOf(count: IPendingApprovalCount) {
  * `mcp-gateway.use`, the operation's permission (`403`); then a
  * part the caller may not decide is `null`; a caller who may decide
  * neither is refused with `403`. Who requested is never shown.
+ *
+ * @param context - The request, with the caller whose permissions are checked and the overview's dependencies.
+ * @returns The `200` result with the tenant's `pending-overviews` document, or the `403` or read error.
  */
 export async function getPendingOverview(
   context: IRequestContext,

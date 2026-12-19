@@ -8,6 +8,9 @@ import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
  * reconnects on its own; commands fail at once while it is down instead of
  * waiting in a queue, so a request never hangs on Valkey. A URL the driver
  * cannot parse fails without repeating it.
+ *
+ * @param config - The configuration with the Valkey URL.
+ * @returns The connection, or `invalid_config` naming the setting of an unparsable URL.
  */
 export function createValkeyConnection(
   config: Pick<IGatewayConfig, "valkey">,

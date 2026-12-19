@@ -13,6 +13,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * `getServer`: one server of the tenant with its strong `ETag`. Without a
  * console permission it is `403`, before the server is looked up; missing
  * or of another tenant it is `404`.
+ *
+ * @param context - The request, with the caller whose permissions are checked.
+ * @param serverId - The ID of the server.
+ * @returns The `200` result with the server's resource, or the `403`, `404` or read error.
  */
 export async function getServer(
   context: IRequestContext,

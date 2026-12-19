@@ -33,6 +33,10 @@ import { readRequestMeta } from "./readRequestMeta.ts";
  * virtual server is known and the caller admitted; a refused one has no
  * id to answer, so it is `403` with the refusal. The principal and the client (`act`) come from
  * the JWT only. A refusal before the method runs is an `McpError`.
+ *
+ * @param context - The request's context with the caller, tenant and build.
+ * @param input - The virtual server's slug, the protocol headers, the parsed message and the body's size in bytes.
+ * @returns The reply: `accepted` for a notification, a JSON-RPC response, or a stream; or the error before the method.
  */
 export async function answerMcpMessage(
   context: IRequestContext,

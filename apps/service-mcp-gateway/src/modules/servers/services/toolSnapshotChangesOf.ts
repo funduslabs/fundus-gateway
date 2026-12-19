@@ -9,6 +9,11 @@ import { newToolsOf } from "../../../services/newToolsOf.ts";
  * upstream name: a tool listed again keeps its id and stored exposed name
  * and takes the new definition with its hash, a new one is
  * added, one no longer listed is removed.
+ *
+ * @param server - The server's ID and tool prefix, used for the exposed names of new tools.
+ * @param stored - The server's stored tools.
+ * @param discovered - The tools the server lists now.
+ * @returns The tools to add, the kept ones with their new definition and hash, and the stored ones to remove.
  */
 export function toolSnapshotChangesOf(
   server: { readonly id: string; readonly prefix: string },

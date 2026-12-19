@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `server_prefix_taken`: another server of the tenant has the prefix. */
+/**
+ * `409` `server_prefix_taken`: another server of the tenant has the prefix.
+ *
+ * @returns The request error, pointing at `/data/attributes/prefix`.
+ */
 export function serverPrefixTaken(): RequestError {
   return {
     code: "server_prefix_taken",

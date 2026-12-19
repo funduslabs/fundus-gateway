@@ -26,6 +26,9 @@ const TENANT_LIMIT = 100_000;
  * is and is logged by its code (the person connects again); a tenant whose
  * data is being purged is skipped. Returns how many rows it moved; once
  * a start reports none, the operator removes `connections.encryptionKeys`.
+ *
+ * @param context - The application context with the OAuth connections client and the database.
+ * @returns The number of connections and targets moved; zero without a previous key ring.
  */
 export async function moveConnectionsToDataKeys(
   context: Pick<IApplicationContext, "oauthConnections" | "database" | "start" | "logger">,

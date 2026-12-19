@@ -10,6 +10,10 @@ import { findReidentification } from "../repositories/findReidentification.ts";
  * approval request (reason, decision, comment). With `lock: "update"`,
  * both stay locked until the transaction ends, the re-identification
  * first; with `lock: "share"`, the read waits for a change in progress.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The re-identification's ID and, optionally, the lock to take.
+ * @returns The view, undefined if the tenant has no such re-identification, or `500` if its approval is missing.
  */
 export async function readReidentification(
   transaction: ITenantTransaction,

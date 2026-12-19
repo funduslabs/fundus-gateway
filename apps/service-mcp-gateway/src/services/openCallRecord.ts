@@ -17,6 +17,10 @@ import { recordValuesOf } from "./recordValuesOf.ts";
  * system has a record, and its deadline for the sweeper. Its final state
  * comes with `finishCallRecord`; a call is no event. Fails when it cannot be written, also
  * with `pseudonym_subject_erased`; the call is then not forwarded.
+ *
+ * @param context - The audit context: caller, pseudonymizer, configuration and tenant transaction.
+ * @param input - The admitted call and the decision it was admitted under.
+ * @returns The open record with its ID and the principal it names, or the error of the failed write.
  */
 export async function openCallRecord(
   context: IAuditContext,

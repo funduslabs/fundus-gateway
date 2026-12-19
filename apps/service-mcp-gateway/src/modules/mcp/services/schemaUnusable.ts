@@ -4,6 +4,9 @@ import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObjec
 /**
  * `-32603`: the tool's approved input schema admits no call, since the
  * gateway cannot check arguments or headers against it.
+ *
+ * @param exposedName - The name the client called the tool by, used in the message.
+ * @returns The JSON-RPC error with reason `input_schema_unusable`.
  */
 export function schemaUnusable(exposedName: string): IJsonRpcErrorObject {
   return {

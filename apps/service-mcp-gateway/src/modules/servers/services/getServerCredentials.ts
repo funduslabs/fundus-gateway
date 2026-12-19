@@ -15,6 +15,10 @@ import { findServer } from "../../../repositories/findServer.ts";
  * (`mcp_gateway/server#manage`): the reference names where a
  * secret of the target system lies. Missing, of another tenant or not
  * manageable it is `404`.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param serverId - The ID of the server.
+ * @returns The `200` result with the `server-credentials` resource, or the `404` or read error.
  */
 export async function getServerCredentials(
   context: IRequestContext,

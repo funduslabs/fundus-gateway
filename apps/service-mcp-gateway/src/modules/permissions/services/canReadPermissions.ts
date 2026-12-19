@@ -8,6 +8,9 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
  * Whether the caller may read grants and check another person's access:
  * `mcp-gateway.manage_servers` only (.docs/api.md rule 4), since grants
  * show who may use what.
+ *
+ * @param context - The request's context, whose caller is asked about.
+ * @returns Whether the caller holds the permission, or the error of a failed check.
  */
 export function canReadPermissions(context: IRequestContext): Promise<IResult<boolean, RequestError>> {
   return holdsAnyTenantPermission(context, [PERMISSIONS.manageServers]);

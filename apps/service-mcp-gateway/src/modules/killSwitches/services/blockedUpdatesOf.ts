@@ -10,6 +10,9 @@ import { blockedResourceOf } from "./blockedResourceOf.ts";
  * gateway admits (no wildcard subject, which the platform refuses), on the
  * tenant's gateway to one user or service account. It is `touch`ed, so a
  * retried write changes nothing.
+ *
+ * @param row - The kill switch whose relationship is written.
+ * @returns The one `touch` update of the `blocked` relationship.
  */
 export function blockedUpdatesOf(row: IKillSwitchRow): RelationshipUpdate[] {
   const { type, id } = blockedResourceOf(row);

@@ -7,8 +7,12 @@ import { gatewayTenant } from "../tables/gatewayTenant.ts";
 
 /**
  * Stores the ZedToken of the gateway object's last relationship write with
- * the tenant's gateway. Throws when the tenant has no gateway, so the
+ * the tenant's gateway. Fails when the tenant has no gateway, so the
  * dispatcher records a failure instead of losing the token.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The gateway's ID and the ZedToken to store.
+ * @returns Nothing once stored, or `internal` when the tenant has no such gateway.
  */
 export async function updateGatewayZedToken(
   transaction: ITenantTransaction,

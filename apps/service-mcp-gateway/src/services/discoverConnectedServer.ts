@@ -34,6 +34,10 @@ function waitsFor(row: IServerRow, principalId: string): boolean {
  * start, with `mcp-gateway.server.updated`. Nothing happens for a server
  * that does not wait for the caller. A discovery that fails is its error
  * (`422` as at registration); the server keeps waiting.
+ *
+ * @param context - The request context of the person who connected their account.
+ * @param input - The server's ID, the URL the token was made for, and the headers that carry the person's token.
+ * @returns Ok whether or not the server was discovered, or the error of a discovery or a write that failed.
  */
 export async function discoverConnectedServer(
   context: IRequestContext,

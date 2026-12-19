@@ -16,6 +16,10 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * gateway's client there; whether it did. A refusal or an unreachable
  * target is logged and does not stop the revocation: the gateway deletes
  * the tokens either way, so nobody can use them through it.
+ *
+ * @param context - The OAuth connections client and the logger.
+ * @param input - The tenant transaction and the connection's row.
+ * @returns Whether the target revoked the grant; an error only for an unexpected failure before the deadline.
  */
 export async function revokeAtTarget(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,

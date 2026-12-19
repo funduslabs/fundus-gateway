@@ -11,6 +11,10 @@ import { readReidentification } from "./readReidentification.ts";
  * the pseudonym's mapping row locked `FOR UPDATE`, so a
  * request, decision or reveal of it waits for the erasure or ran before.
  * Returns how many were closed.
+ *
+ * @param transaction - The caller's tenant transaction, which holds the mapping row's lock.
+ * @param pseudonym - The pseudonym `psn_…` of the deleted person.
+ * @returns The number of re-identifications closed, or the error of the first that could not be closed.
  */
 export async function closeReidentificationsOfPseudonym(
   transaction: ITenantTransaction,

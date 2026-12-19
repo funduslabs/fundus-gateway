@@ -36,6 +36,10 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
  * mapping row locked first: the approval request (four eyes,
  * expiring after 7 days), the re-identification and
  * `mcp-gateway.reidentification.requested`.
+ *
+ * @param context - The request's context.
+ * @param document - The validated request document: the reason and the cited audit records.
+ * @returns The `201` answer with the re-identification's resource, or the `400`, `403`, `404`, `409` or other error.
  */
 export async function createReidentification(
   context: IRequestContext,

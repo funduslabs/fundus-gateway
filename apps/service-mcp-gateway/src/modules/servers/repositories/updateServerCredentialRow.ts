@@ -11,6 +11,10 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * Writes the credential configuration of a server of the transaction's
  * tenant (`null` removes it) and returns the changed row. The server's own
  * `updatedAt` stays: the configuration is its own resource.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The server's ID and its new credential configuration, or `null` to remove it.
+ * @returns The changed row, or `500` `internal` when the tenant has no such server.
  */
 export async function updateServerCredentialRow(
   transaction: ITenantTransaction,

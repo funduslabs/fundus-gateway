@@ -4,7 +4,13 @@ import type { IAuditRecordFilters } from "../interfaces/IAuditRecordFilters.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
 import { auditRecordConditionsOf } from "./auditRecordConditionsOf.ts";
 
-/** Counts the records of the transaction's tenant that match the filters. */
+/**
+ * Counts the records of the transaction's tenant that match the filters.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param filters - The parsed filters; an empty list or an unset time filters nothing.
+ * @returns The number of matching records, `0` when none match.
+ */
 export async function countAuditRecords(
   transaction: ITenantTransaction,
   filters: IAuditRecordFilters,

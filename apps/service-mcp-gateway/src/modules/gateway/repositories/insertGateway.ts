@@ -9,6 +9,9 @@ import { gatewayTenant } from "../../../tables/gatewayTenant.ts";
  * Inserts the gateway of the transaction's tenant. Fails with PostgreSQL's
  * `unique_violation` when the tenant has one already, which rolls back the
  * whole transaction.
+ *
+ * @param transaction - The tenant transaction to insert in; its tenant ID is also the gateway's ID.
+ * @returns The inserted row, or `500` `internal` when the insert returned none.
  */
 export async function insertGateway(
   transaction: ITenantTransaction,

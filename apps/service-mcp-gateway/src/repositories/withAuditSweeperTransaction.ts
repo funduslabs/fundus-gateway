@@ -13,6 +13,10 @@ import { runTransaction } from "./runTransaction.ts";
  * tenant. Each stale record is then finalised in a transaction of its
  * tenant.
  * It rolls back on `err(…)` (`runTransaction`).
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param work - The sweeper's work, given the marked transaction.
+ * @returns The work's result, or the error of the work or of the transaction.
  */
 export function withAuditSweeperTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

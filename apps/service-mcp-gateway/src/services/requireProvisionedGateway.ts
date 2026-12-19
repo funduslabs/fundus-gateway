@@ -9,6 +9,9 @@ import { gatewayExistsFor } from "../repositories/gatewayExistsFor.ts";
  * tenant has provisioned its gateway: a server is available only through
  * its link to the gateway object, so nothing is registered
  * before it exists.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @returns Ok when the gateway exists, `gateway_not_provisioned` otherwise.
  */
 export async function requireProvisionedGateway(
   transaction: ITenantTransaction,

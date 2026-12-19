@@ -59,6 +59,9 @@ function callerFieldsOf(caller: ICaller): LogFields {
  * no rate limits of its own (the platform proxy has them). A creating
  * `POST` appends `idempotency()`; every route ends with
  * `operationResponses(...)`.
+ *
+ * @param operationId - The OpenAPI operationId of the route.
+ * @returns The operation's description followed by the caller's authentication.
  */
 export function authenticatedOperation(operationId: string): Middleware[] {
   return [describeOperation({ operationId }), authenticateCaller];

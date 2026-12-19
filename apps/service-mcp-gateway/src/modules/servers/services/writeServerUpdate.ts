@@ -48,6 +48,11 @@ const URL_CHANGED = "The server's URL changed.";
  * the removed credential and its event, the withdrawn and the new approval
  * request; the changed row, `mcp-gateway.server.updated` and the queued
  * relationship changes. Returns the row and the ids of the queued messages.
+ *
+ * @param context - The request, with the caller who is the events' actor.
+ * @param transaction - The tenant transaction to lock the server and write in.
+ * @param input - The server's ID, `If-Match`, the attributes, the row read before with its changes, and the discovery.
+ * @returns The written row and the queued message IDs, or the `404`, `412` or write error.
  */
 export async function writeServerUpdate(
   context: IRequestContext,

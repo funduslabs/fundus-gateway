@@ -5,6 +5,9 @@ import type { IApprovalChanges } from "../interfaces/IApprovalChanges.ts";
  * What a change of `@fundusstack/approvals` writes to a stored request: its
  * status, decisions and how it was closed. Actors are stored by type and
  * id only, so a display name never reaches the table.
+ *
+ * @param request - The request as `@fundusstack/approvals` changed it.
+ * @returns The columns to update; `null` for a request that is still open or was not withdrawn.
  */
 export function approvalChangesOf(request: ApprovalRequest): IApprovalChanges {
   return {

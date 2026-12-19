@@ -16,6 +16,10 @@ import { saveTenantState } from "../repositories/saveTenantState.ts";
  * deletion or being deleted) or the gateway is disabled for it, the checks
  * pause; once both are active again they resume and are due at once.
  * Nothing is deleted; the platform refuses the tenant's requests meanwhile.
+ *
+ * @param context - The application context, whose lifecycle pauses and resumes the definition checks.
+ * @param input - The platform event and the change of the tenant's state it reports.
+ * @returns Nothing once the state is recorded or the delivery was handled before, or the transaction's error.
  */
 export async function followTenantState(
   context: IApplicationContext,

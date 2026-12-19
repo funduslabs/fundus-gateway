@@ -1,6 +1,11 @@
 import type { OAuthGrant } from "@fundusstack/secrets";
 
-/** The columns of `connections_connection` that hold a grant, encrypted as the OAuth client returned it. */
+/**
+ * The columns of `connections_connection` that hold a grant, encrypted as the OAuth client returned it.
+ *
+ * @param grant - The encrypted grant of the OAuth client.
+ * @returns The columns, with `null` for a refresh token, expiry or scopes the grant lacks.
+ */
 export function grantColumnsOf(grant: OAuthGrant): {
   readonly issuer: string;
   readonly clientId: string;

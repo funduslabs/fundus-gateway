@@ -14,4 +14,5 @@ const handlers: Record<string, IMcpMethodHandler> = {
   "tools/call": callTool,
 };
 
+/** The handlers of the request methods the endpoint serves, by method name (`handlers`). */
 export const mcpMethods: Readonly<Record<string, IMcpMethodHandler>> = handlers;

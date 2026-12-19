@@ -13,6 +13,11 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * revocation and then deleted with its tokens; once none is left, the
  * authorizations and targets. No event per connection: the purge emits one.
  * Returns how many rows it deleted, `0` when the module holds none.
+ *
+ * @param context - The OAuth connections client to revoke with and the logger.
+ * @param transaction - The tenant transaction of the purge.
+ * @param limit - The most connections, or other rows, to delete in this batch.
+ * @returns The number of deleted rows; zero once the module holds none.
  */
 export async function purgeConnectionRows(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,

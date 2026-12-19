@@ -11,6 +11,10 @@ import { selectReidentificationRecords } from "./selectReidentificationRecords.t
  * same version; with `lock: "share"`, a reader waits for a change in
  * progress, so it never pairs a request with an approval of another
  * moment (every change locks the request first).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The re-identification's ID and, optionally, the lock to take on its row.
+ * @returns The re-identification with its due time, or undefined if the tenant has no such re-identification.
  */
 export async function findReidentification(
   transaction: ITenantTransaction,

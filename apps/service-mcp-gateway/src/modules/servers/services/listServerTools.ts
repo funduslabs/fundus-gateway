@@ -24,6 +24,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * discovery found them, by name. Like `getServer`: without a console
  * permission it is `403`; a server that is missing or of another tenant
  * is `404`.
+ *
+ * @param context - The request, with the caller whose permissions are checked.
+ * @param input - The server's ID and the parsed query with the page size, sort and cursor.
+ * @returns The `200` result with a page of tool resources, or the `403`, `404`, cursor or read error.
  */
 export async function listServerTools(
   context: IRequestContext,

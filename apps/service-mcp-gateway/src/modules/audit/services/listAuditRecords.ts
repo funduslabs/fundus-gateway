@@ -24,6 +24,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * outcome, virtual server, server, tool and principal; newest first by
  * default. Pseudonyms stay pseudonyms. Without `mcp-gateway.read_audit`
  * it is `403` (.docs/api.md rule 4). A read is not an event.
+ *
+ * @param context - The request's context.
+ * @param query - The validated list query: filters, sort, cursor and page size.
+ * @returns The `200` answer with the page and its cursors, or the `400`, `403` or other request error.
  */
 export async function listAuditRecords(
   context: IRequestContext,

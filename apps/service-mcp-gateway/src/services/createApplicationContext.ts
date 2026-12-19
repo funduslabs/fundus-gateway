@@ -53,6 +53,9 @@ const SERVICE_NAME = "service-mcp-gateway";
  * invalid), and the pseudonymisation with the pool of its erasure journal
  * (failing when a key is misconfigured). Nothing connects yet: the pool on its first query, Valkey in the
  * background; the guard starts resolving the gateway's own hosts.
+ *
+ * @param input - The modules' ZedToken stores, lifecycle steps and overview reads, from the Nitro plugin.
+ * @returns The context, or the first error of the configuration or of a part that could not be created.
  */
 export function createApplicationContext(
   input: ICreateApplicationContextArgs,

@@ -15,6 +15,9 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * the tenant, which refuses internal addresses (policy § 9.5 (6)); the
  * client's own rules (HTTPS, no internal host) still apply, and
  * `upstream.isHttpAllowed` lets it call loopback over plain HTTP, for tests.
+ *
+ * @param context - The configuration, logger, secret resolver, stored secrets and way out of the application.
+ * @returns The connections, whose `clientOf` creates the client of a tenant.
  */
 export function createOAuthConnections(
   context: Pick<IApplicationContext, "config" | "logger" | "secretResolver" | "storedSecrets" | "wayOut">,

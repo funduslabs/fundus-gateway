@@ -14,6 +14,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * decision ("why was this blocked?"). Without `mcp-gateway.read_audit` it
  * is `403`, before the record is looked up; missing or of another tenant
  * it is `404`.
+ *
+ * @param context - The request's context.
+ * @param recordId - The ID of the audit record to read.
+ * @returns The `200` answer with the record's resource, or the `403`, `404` or other request error.
  */
 export async function getAuditRecord(
   context: IRequestContext,

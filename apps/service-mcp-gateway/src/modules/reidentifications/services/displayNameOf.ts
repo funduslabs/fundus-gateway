@@ -10,6 +10,10 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
  * (`filter[id]`), not the path, so the platform's access log, which records
  * paths, does not pair the requester with the person. Neither
  * the name nor the failure is logged with the user id.
+ *
+ * @param context - The request's context, whose caller's credentials are exchanged.
+ * @param userId - The platform ID of the re-identified user.
+ * @returns The user's display name, or null if the platform has none, hides the user or cannot be reached.
  */
 export async function displayNameOf(context: IRequestContext, userId: string): Promise<string | null> {
   const read = await attempt(() =>

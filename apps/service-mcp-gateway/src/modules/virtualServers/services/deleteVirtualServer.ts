@@ -16,6 +16,10 @@ import { virtualServerResourcesOf } from "../../../services/virtualServerResourc
  * `mcp-gateway.manage_servers`; a virtual server that is missing or of
  * another tenant is `404`, and so is every one without the permission.
  * Emits `mcp-gateway.virtual_server.deleted` in the same transaction.
+ *
+ * @param context - The request's context.
+ * @param input - The virtual server's ID and the `If-Match` header the caller sent.
+ * @returns The `204` answer, or the `404`, `412` or other request error.
  */
 export async function deleteVirtualServer(
   context: IRequestContext,

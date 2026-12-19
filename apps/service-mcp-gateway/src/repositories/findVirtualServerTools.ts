@@ -3,7 +3,13 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IVirtualServerToolRow } from "../interfaces/IVirtualServerToolRow.ts";
 import { virtualServersTool } from "../tables/virtualServersTool.ts";
 
-/** The selected tools of virtual servers of the transaction's tenant, by exposed name. */
+/**
+ * The selected tools of virtual servers of the transaction's tenant, by exposed name.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param virtualServerIds - The IDs of the virtual servers whose tools are read.
+ * @returns The selected tools' rows of all given virtual servers, sorted by exposed name.
+ */
 export async function findVirtualServerTools(
   transaction: ITenantTransaction,
   virtualServerIds: readonly string[],

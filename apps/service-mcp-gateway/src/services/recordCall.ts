@@ -17,6 +17,10 @@ import { recordValuesOf } from "./recordValuesOf.ts";
  * only to the audit log. Fails when the call cannot be recorded, also with
  * `pseudonym_subject_erased` for an erased user; the caller then answers
  * without the outcome.
+ *
+ * @param context - The audit context: caller, pseudonymizer, trace and tenant transaction.
+ * @param input - The call, the decision on it, and how it ended.
+ * @returns Ok once committed, or the error of the pseudonym or the failed write.
  */
 export async function recordCall(
   context: IAuditContext,

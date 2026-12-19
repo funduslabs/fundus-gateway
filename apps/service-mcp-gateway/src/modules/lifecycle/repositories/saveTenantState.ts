@@ -10,6 +10,10 @@ import { lifecycleTenantState } from "../tables/lifecycleTenantState.ts";
  * tenant is not `active` or the gateway is disabled for it. The row stays
  * locked until the transaction ends, so the events of a tenant follow
  * each other.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param change - The tenant's status or whether the gateway is enabled for it, with the event's time.
+ * @returns Whether the tenant's background work is paused after the change.
  */
 export async function saveTenantState(
   transaction: ITenantTransaction,

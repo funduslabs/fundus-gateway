@@ -6,6 +6,10 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * The blocked servers of the transaction's tenant: how many,
  * and the most recently changed, at most `limit`, by id and name. Their
  * status reasons are left out: they are free text and may name a person.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The most servers to list.
+ * @returns The number of blocked servers and the listed ones, newest change first.
  */
 export async function findBlockedServers(
   transaction: ITenantTransaction,

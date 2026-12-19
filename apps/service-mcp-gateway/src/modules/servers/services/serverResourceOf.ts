@@ -5,6 +5,9 @@ import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
 /**
  * Turns a server row into its `servers` resource. The registering principal
  * and the ZedToken stay in the gateway.
+ *
+ * @param row - The server's row.
+ * @returns The resource with the server's ID and its attributes, timestamps as ISO 8601 strings.
  */
 export function serverResourceOf(row: IServerRow): IServerResource {
   return {

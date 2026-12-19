@@ -12,6 +12,10 @@ import { measureAuthorization } from "./measureAuthorization.ts";
  * SpiceDB once more why: without `mcp-gateway.use` `-31001`
  * naming it, else `-31003`, without reason or scope. The question is
  * timed for the MCP `method` (`measureAuthorization`).
+ *
+ * @param context - The parts of the request's context that ask SpiceDB for the caller and time the question.
+ * @param method - The MCP method the question is timed for.
+ * @returns The JSON-RPC error `-31001` or `-31003`, or an error when SpiceDB could not be asked.
  */
 export async function admissionRefusalOf(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "telemetry" | "callerCredentials">,

@@ -4,7 +4,12 @@ import { killSwitchStatusOf } from "../../../services/killSwitchStatusOf.ts";
 import { killSwitchPrincipalTypeSchema } from "../schemas/killSwitchPrincipalTypeSchema.ts";
 import { killSwitchScopeSchema } from "../schemas/killSwitchScopeSchema.ts";
 
-/** Turns a kill switch row into its `kill-switches` resource: what it stops, who stopped and released it, when and why. */
+/**
+ * Turns a kill switch row into its `kill-switches` resource: what it stops, who stopped and released it, when and why.
+ *
+ * @param row - The kill switch.
+ * @returns The resource, with its status derived from the release columns.
+ */
 export function killSwitchResourceOf(row: IKillSwitchRow): IKillSwitchResource {
   return {
     type: "kill-switches",

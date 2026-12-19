@@ -9,6 +9,10 @@ import { blockedUpdatesOf } from "./blockedUpdatesOf.ts";
  * transaction's outbox and returns the message ids. A server
  * or tool kill switch is queued with the server, which stores the ZedToken
  * with the server and the tenant's gateway; a person's with the gateway.
+ *
+ * @param outbox - The outbox of the tenant transaction that triggers the kill switch.
+ * @param row - The triggered kill switch.
+ * @returns The ID of the queued outbox message, or none if nothing was queued.
  */
 export async function queueKillSwitchWrite(
   outbox: OutboxTransaction,

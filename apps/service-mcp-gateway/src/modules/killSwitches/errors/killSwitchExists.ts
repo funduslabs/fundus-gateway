@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `kill_switch_exists`: the target is stopped already, or its release is not confirmed yet. */
+/**
+ * `409` `kill_switch_exists`: the target is stopped already, or its release is not confirmed yet.
+ *
+ * @returns The error, with a detail that asks to release the existing kill switch first.
+ */
 export function killSwitchExists(): RequestError {
   return {
     code: "kill_switch_exists",

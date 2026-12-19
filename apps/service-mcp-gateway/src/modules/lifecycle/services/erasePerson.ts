@@ -29,6 +29,10 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * `mcp-gateway.person.erased` records the erasure with counts only. The
  * delivery is recorded in the same transaction, so a redelivery changes
  * nothing; the relationship deletions are applied after the commit.
+ *
+ * @param context - The application context with the lifecycle steps and the pseudonymizer.
+ * @param input - The platform event and the ID of the deleted user.
+ * @returns Nothing once the person is erased or the delivery was handled before, or the error of a step.
  */
 export async function erasePerson(
   context: IApplicationContext,

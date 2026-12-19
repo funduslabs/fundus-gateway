@@ -51,6 +51,9 @@ const INVALID_CURSOR: IJsonRpcErrorObject = {
  * before it is sent, so nothing that stopped qualifying meanwhile is. The list is `private`, and its `ttlMs` ends no
  * later than the check interval or the time its servers still vouch for
  * the listed tools (§4.5).
+ *
+ * @param context - The MCP request's context with the message's cursor, virtual server, caller and configuration.
+ * @returns The page of tools, a refusal of the caller or of an invalid cursor, or an error.
  */
 export async function listTools(context: IMcpRequestContext): Promise<IResult<IMcpOutcome, RequestError>> {
   const cursor = context.message.params["cursor"];

@@ -11,6 +11,10 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * Withdraws a pending request the caller locked in its transaction
  * (`findApproval` with `lock`), with `@fundusstack/approvals`: what it asked
  * to approve can no longer be approved. The caller emits its subject's event.
+ *
+ * @param transaction - The tenant transaction that locked the request.
+ * @param input - The locked request's row, the actor who withdraws it, the reason, and the time, now by default.
+ * @returns The updated row, or an internal error when the request could not be withdrawn.
  */
 export async function withdrawApproval(
   transaction: ITenantTransaction,

@@ -16,6 +16,10 @@ import { finalValuesOf } from "./finalValuesOf.ts";
  * outcome reaches the client only after this committed.
  * Fails when it cannot be written, or when the record is no longer
  * `in_flight`; the caller then tells the client the call may have run.
+ *
+ * @param context - The audit context whose tenant transaction writes the record.
+ * @param input - The open record, the decision the call ended under, and how it ended.
+ * @returns Ok once committed, an `internal` error when the record is no longer in flight or the write failed.
  */
 export async function finishCallRecord(
   context: IAuditContext,

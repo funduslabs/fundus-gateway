@@ -18,6 +18,10 @@ const TENANT_POLICY = "(tenant_id = current_setting('app.tenant_id'::text, true)
  * it; and a table without enabled and forced row-level security whose only
  * policy binds rows to the transaction's tenant. Runs at start, after the
  * journal's migration; the service is not ready until it passed.
+ *
+ * @param journal - The journal's connection pool of the application role.
+ * @param migrated - The database and table the migration role created the journal in.
+ * @returns Nothing when the journal passes, `invalid_config` when it is refused, or `internal` when it cannot be read.
  */
 export async function assertErasureJournal(
   journal: postgres.Sql,

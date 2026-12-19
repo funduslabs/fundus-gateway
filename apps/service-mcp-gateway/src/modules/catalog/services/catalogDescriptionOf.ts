@@ -14,6 +14,10 @@ function textOf(definition: Record<string, unknown>, field: string): string | un
  * server lists it, else its server's description from the template, else
  * the server's description as registered. A text of the server has one
  * language, so it stands for both.
+ *
+ * @param tool - The catalog tool with its definition, template ID and server description.
+ * @param templates - The catalog templates, to look up the tool's server template.
+ * @returns The English and German description and whether it comes from the template or the server.
  */
 export function catalogDescriptionOf(
   tool: ICatalogToolRow,

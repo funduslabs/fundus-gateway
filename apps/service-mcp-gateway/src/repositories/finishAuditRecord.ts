@@ -9,6 +9,11 @@ import { auditRecord } from "../tables/auditRecord.ts";
  * state, conditional on it still being `in_flight`, so
  * only one of completion, cancellation and the sweeper writes it.
  * `undefined` when another one won.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param id - The audit record's ID.
+ * @param values - The final values of the record, without its tenant, ID and state.
+ * @returns The final record's row, or undefined when it was not `in_flight` (or not found).
  */
 export async function finishAuditRecord(
   transaction: ITenantTransaction,

@@ -12,6 +12,10 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * Withdraws the open request of a subject, if it has one, in the caller's
  * transaction: what it asked to approve no longer exists, because the
  * subject changed or was removed. Returns the withdrawn request.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The subject's type and ID, the actor who withdraws, and the reason.
+ * @returns The withdrawn request's row, `undefined` without an open request, or an internal error.
  */
 export async function withdrawOpenApproval(
   transaction: ITenantTransaction,

@@ -9,6 +9,10 @@ import type { IClientSetupResource } from "../interfaces/IClientSetupResource.ts
  * and a URL never hold a quote. The virtual server's slug names the
  * server in every client. Nothing in it is secret: clients find the
  * platform's authorization server through the `401` of the MCP URL.
+ *
+ * @param row - The virtual server.
+ * @param mcpUrl - The absolute URL of the virtual server's MCP endpoint.
+ * @returns The resource with the setup of Claude, Cursor, VS Code and a generic client.
  */
 export function clientSetupResourceOf(row: IVirtualServerRow, mcpUrl: string): IClientSetupResource {
   const name = row.slug;

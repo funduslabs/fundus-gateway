@@ -42,6 +42,9 @@ function clientNumbersOf(labels: readonly string[]): IResult<number[], RequestEr
  * without a value, for a decision, reason or outcome the record does not
  * know, for a client that is not named by its label, and for a range whose
  * end is not after its start.
+ *
+ * @param query - The list or export query, already validated against its schema.
+ * @returns The parsed filters, or the `invalid_request` error with one error object per offending parameter.
  */
 export function auditRecordFiltersOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,

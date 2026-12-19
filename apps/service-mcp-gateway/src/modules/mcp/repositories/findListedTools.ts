@@ -16,6 +16,11 @@ import type { IListedToolRow } from "../interfaces/IListedToolRow.ts";
  * Each says how long its server's last successful
  * definition check still vouches for it, at most `staleAfterMs` after the
  * check.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The virtual server's ID, the staleness limit in milliseconds, the tool IDs to restrict to (all when
+ *   undefined) and whether to read the pinned definitions.
+ * @returns The listed tool rows, each with `servingForMs`; empty for an empty `toolIds`.
  */
 export async function findListedTools(
   transaction: ITenantTransaction,

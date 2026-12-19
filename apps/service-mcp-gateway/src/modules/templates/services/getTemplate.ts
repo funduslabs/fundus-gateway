@@ -6,7 +6,13 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { templateResourceOf } from "./templateResourceOf.ts";
 
-/** `getTemplate`: one template of the catalog. Needs `mcp-gateway.manage_servers`; an unknown id is `404`. */
+/**
+ * `getTemplate`: one template of the catalog. Needs `mcp-gateway.manage_servers`; an unknown id is `404`.
+ *
+ * @param context - The request, with the caller whose permission is checked and the loaded catalog.
+ * @param templateId - The ID of the template in the catalog.
+ * @returns The `200` result with the template's resource, or the `403` or `404` error.
+ */
 export async function getTemplate(
   context: IRequestContext,
   templateId: string,

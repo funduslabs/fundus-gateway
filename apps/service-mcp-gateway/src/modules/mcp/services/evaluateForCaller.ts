@@ -18,6 +18,10 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * which its trigger waits for. `results` holds one answer per
  * check, in order, and is empty when the caller is not admitted. Each
  * evaluation is timed (`measureAuthorization`).
+ *
+ * @param context - The MCP request's context with the caller, telemetry and method.
+ * @param checks - The resources and permissions to evaluate, as `<type>:<id>` and permission name.
+ * @returns Whether the caller is admitted and one answer per check, or the error of a failed evaluation.
  */
 export async function evaluateForCaller(
   context: IMcpRequestContext,

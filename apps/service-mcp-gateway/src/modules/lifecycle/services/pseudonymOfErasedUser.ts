@@ -12,6 +12,11 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * never had one it writes a mapping row that the erasure's `forget` deletes. `undefined` when the user was erased before (a
  * redelivery after the journal entry) or the tenant is being purged: then
  * no pseudonym leads to the person any more.
+ *
+ * @param context - The pseudonymizer that assigns the pseudonym.
+ * @param transaction - The tenant transaction to find the pseudonym in, before the erasure's.
+ * @param userId - The platform's ID of the user being erased.
+ * @returns The pseudonym, or undefined if the user was erased before or the tenant is being purged.
  */
 export async function pseudonymOfErasedUser(
   context: Pick<IApplicationContext, "pseudonymizer">,

@@ -27,6 +27,10 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * filtered by status; by default newest first. Anyone without both
  * permissions of a re-identification (only people hold `reidentify_audit`)
  * is refused with `403` `permission_missing`.
+ *
+ * @param context - The request's context.
+ * @param query - The validated list query: status filter, sort, cursor and page size.
+ * @returns The `200` answer with the page and its cursors, or the `400`, `403` or other request error.
  */
 export async function listReidentifications(
   context: IRequestContext,

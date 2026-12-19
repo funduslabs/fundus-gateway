@@ -50,6 +50,11 @@ const SCHEMA_KEYWORDS = new Set([
  * in another case, outside a `properties` chain, on a type other than
  * string, integer or boolean) admits no call: it fails with
  * `500` `tool_header_annotation_invalid`, since it should not have been approved.
+ *
+ * @param inputSchema - The pinned input schema of the tool.
+ * @param args - The arguments of the call.
+ * @param sent - The `Mcp-Param-*` headers the client sent, by lower-case name; null for a value that does not decode.
+ * @returns The headers to send upstream, the `-32020` mismatch, or the `tool_header_annotation_invalid` error.
  */
 export function paramHeadersOf(
   inputSchema: unknown,

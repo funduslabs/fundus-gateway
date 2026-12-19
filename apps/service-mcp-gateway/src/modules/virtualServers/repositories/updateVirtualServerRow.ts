@@ -11,6 +11,10 @@ import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
  * Writes the changes of a virtual server of the transaction's tenant and
  * returns the changed row; `updatedAt` moves also when only its tools
  * changed.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The virtual server's ID and the changed name or description, possibly none.
+ * @returns The changed row, or `500` `internal` if the tenant has no such virtual server.
  */
 export async function updateVirtualServerRow(
   transaction: ITenantTransaction,

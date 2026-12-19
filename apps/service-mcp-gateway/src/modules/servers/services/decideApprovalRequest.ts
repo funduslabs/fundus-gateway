@@ -12,6 +12,10 @@ import { decideToolApproval } from "./decideToolApproval.ts";
  * decision service of its subject type, a server's
  * (`decideServerApproval`) or a tool's (`decideToolApproval`). Each checks
  * the caller's permission and answers `404` for a request it may not see.
+ *
+ * @param context - The request, with the caller who decides.
+ * @param input - The approval request's ID, the outcome and the reason, required for a rejection.
+ * @returns The result of the server's or tool's decision service, or the read error.
  */
 export async function decideApprovalRequest(
   context: IRequestContext,

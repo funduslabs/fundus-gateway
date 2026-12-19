@@ -16,6 +16,8 @@ const WRITE_ONCE_TABLES: ReadonlySet<string> = new Set(["audit_pseudonym_reident
  * transaction with the revoke, so no failure leaves the records writable.
  * Write-once tables get no `update`.
  * Runs after every migration, so new tables are covered.
+ *
+ * @param input - The migration role's connection and the name of the application role.
  */
 export async function grantApplicationRole(input: IGrantApplicationRoleArgs): Promise<void> {
   const { owner, applicationRole } = input;

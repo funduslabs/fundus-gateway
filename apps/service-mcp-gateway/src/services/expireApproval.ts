@@ -11,6 +11,10 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * Closes a pending request past its `expiresAt` as `expired`, with
  * `@fundusstack/approvals`, in the caller's transaction, which locked it
  * (`findApproval` with `lock`). The caller emits its subject's event.
+ *
+ * @param transaction - The tenant transaction that locked the request.
+ * @param input - The locked request's row, the actor that expires it, and the time to compare with, now by default.
+ * @returns The updated row, or an internal error when the request could not be expired.
  */
 export async function expireApproval(
   transaction: ITenantTransaction,

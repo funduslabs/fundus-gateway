@@ -7,6 +7,10 @@ import { changedFieldsOf } from "./changedFieldsOf.ts";
  * What a tool's approval request approves: its listed
  * definition and, when one was approved before, the pinned definition it
  * replaces, with the names of the members that differ.
+ *
+ * @param tool - The tool, new or stored, with its listed definition and its hash.
+ * @param pinned - The definition approved before and its hash, or `null` for a tool never approved.
+ * @returns The snapshot, `added` without a pinned definition and `changed` with one.
  */
 export function toolApprovalSnapshotOf(
   tool: INewTool | IToolRow,

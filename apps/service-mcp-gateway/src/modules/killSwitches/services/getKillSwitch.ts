@@ -13,6 +13,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * `getKillSwitch`: one kill switch of the tenant with its strong `ETag`.
  * Without `mcp-gateway.use_kill_switch` it is `403`, before the kill
  * switch is looked up; missing or of another tenant it is `404`.
+ *
+ * @param context - The request context of the caller.
+ * @param killSwitchId - The ID of the kill switch to read.
+ * @returns A `200` with the `kill-switches` resource.
  */
 export async function getKillSwitch(
   context: IRequestContext,

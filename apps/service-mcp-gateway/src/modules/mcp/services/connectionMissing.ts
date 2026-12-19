@@ -12,6 +12,11 @@ import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
  * the tool's server, absolute on the tenant origin when it is known. The
  * gateway itself cannot connect accounts without key management: then an
  * administrator has to act.
+ *
+ * @param context - The MCP request's context, whose headers give the tenant origin.
+ * @param call - The call with its exposed name and the tool's server.
+ * @param cause - Why the connection is missing, such as `connection_rejected` or `connections_unavailable`.
+ * @returns The JSON-RPC error, with the link to connect unless connections are unavailable.
  */
 export function connectionMissing(
   context: IMcpRequestContext,

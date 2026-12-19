@@ -9,6 +9,11 @@ import { approvalSortColumns } from "./approvalSortColumns.ts";
 /**
  * Reads the approval requests of the transaction's tenant that match the
  * filters, in the sort order, starting after the cursor (keyset pagination).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The page request and the statuses, subject types and subject IDs to filter by; an empty list does
+ *   not filter.
+ * @returns At most `limit` approval rows.
  */
 export async function listApprovalRows(
   transaction: ITenantTransaction,

@@ -1,6 +1,12 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `server_status_transition_forbidden`: the server's status does not allow this change. */
+/**
+ * `409` `server_status_transition_forbidden`: the server's status does not allow this change.
+ *
+ * @param from - The server's current status.
+ * @param to - The status the request asked for.
+ * @returns The request error, pointing at `/data/attributes/status`.
+ */
 export function serverStatusTransitionForbidden(from: string, to: string): RequestError {
   return {
     code: "server_status_transition_forbidden",

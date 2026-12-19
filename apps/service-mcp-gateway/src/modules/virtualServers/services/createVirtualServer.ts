@@ -28,6 +28,10 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * written in one tenant transaction, the virtual server before its tools
  * are checked, so a refused tool rolls it back; it is no SpiceDB object,
  * so nothing is written there.
+ *
+ * @param context - The request's context.
+ * @param document - The validated request document: name, slug, description and the tools to select.
+ * @returns The `201` answer with the virtual server's resource, or the `403`, `409`, `422` or other request error.
  */
 export async function createVirtualServer(
   context: IRequestContext,

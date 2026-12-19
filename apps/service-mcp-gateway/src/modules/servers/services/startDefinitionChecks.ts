@@ -17,6 +17,10 @@ import { checkServerDefinitions } from "./checkServerDefinitions.ts";
  * scheduled again; the replica holding a lease that expires leaves the
  * check to another. `personalCredentialHeadersOf` gives the registrant's
  * connection for `oauth_per_person` servers.
+ *
+ * @param context - The application, with the definition checker's configuration.
+ * @param personalCredentialHeadersOf - Gives the registrant's connection for `oauth_per_person`; without it, none.
+ * @returns The started polling worker of the definition checks.
  */
 export function startDefinitionChecks(
   context: IApplicationContext,

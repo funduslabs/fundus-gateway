@@ -11,6 +11,9 @@ import { mcpMessageSchema } from "../schemas/mcpMessageSchema.ts";
  * 2026-07-28, Streamable HTTP): `400` `-32700` for anything that is not
  * JSON in UTF-8, `400` `-32600` for a batch, a response or a malformed
  * message.
+ *
+ * @param body - The raw request body.
+ * @returns The message, with empty params when it has none, or the `-32700` or `-32600` error.
  */
 export function parseMcpMessage(body: Uint8Array): IResult<IMcpMessage, IMcpError> {
   const parsedJson = attemptSync((): unknown =>

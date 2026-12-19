@@ -8,6 +8,9 @@ import { reidentificationStatusSchema } from "../schemas/reidentificationStatusS
  * `reidentifications` resource: the reason and the decision with its
  * comment come from the approval request; the cited records are a
  * relationship. Never the identity.
+ *
+ * @param view - The re-identification with its due time and its approval request.
+ * @returns The resource, whose `expiresAt` is the current due time, null once the re-identification is final.
  */
 export function reidentificationResourceOf(view: IReidentificationView): IReidentificationResource {
   const { reidentification: row, approval, dueAt } = view;

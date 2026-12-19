@@ -17,6 +17,12 @@ import { isToolStopped } from "./isToolStopped.ts";
  * of approval or freshness is told: as `toolStopped`, so a stop keeps its
  * precedence. Without `checkedBefore`, freshness is not looked at (the
  * second look before a result is passed on).
+ *
+ * @param exposedName - The name the client called the tool by, used in the messages.
+ * @param selected - The tool and server IDs the virtual server selected.
+ * @param tool - The stored tool with its status, pin, server status and last check.
+ * @param checkedBefore - The time a server's last full listing must be later than; undefined skips the freshness check.
+ * @returns The JSON-RPC error that refuses the call, or undefined when the tool can be called.
  */
 export function toolRefusalOf(
   exposedName: string,
