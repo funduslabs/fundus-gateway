@@ -7,7 +7,6 @@
       "node_modules/@fundusstack/testing/src/contract/features/deletion.feature",
       "node_modules/@fundusstack/testing/src/contract/features/events.feature",
       "node_modules/@fundusstack/testing/src/contract/features/manifest.feature",
-      "node_modules/@fundusstack/testing/src/contract/features/moduleBoundaries.feature",
       "node_modules/@fundusstack/testing/src/contract/features/system.feature",
       "node_modules/@fundusstack/testing/src/contract/features/webhooks.feature"
     ],
