@@ -40,5 +40,5 @@ dependencies:
   # apps/module-mcp-gateway/package.json (scripts/syncChartVersion.ts), and
   # the published chart carries it.
   - name: module-mcp-gateway
-    version: 0.8.6
+    version: 0.8.7
     repository: file://../module-mcp-gateway
