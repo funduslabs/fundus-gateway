@@ -11,10 +11,48 @@ import { startReidentificationSweeper } from "../modules/reidentifications/servi
 import { startDefinitionChecks } from "../modules/servers/services/startDefinitionChecks.ts";
 import { startApplication } from "../services/startApplication.ts";
 import { zedTokenStores } from "../constants/zedTokenStores.ts";
+import { orderLifecycleSteps } from "../services/orderLifecycleSteps.ts";
+import type { LifecycleOperations } from "../interfaces/LifecycleOperations.ts";
+import { dataKeyLifecycleSteps } from "../constants/dataKeyLifecycleSteps.ts";
+import { approvalLifecycleSteps } from "../modules/approvals/constants/approvalLifecycleSteps.ts";
+import { auditLifecycleSteps } from "../modules/audit/constants/auditLifecycleSteps.ts";
+import { connectionLifecycleSteps } from "../modules/connections/constants/connectionLifecycleSteps.ts";
+import { revokeConnectionsOfPerson } from "../modules/connections/services/revokeConnectionsOfPerson.ts";
+import { gatewayLifecycleSteps } from "../modules/gateway/constants/gatewayLifecycleSteps.ts";
+import { killSwitchLifecycleSteps } from "../modules/killSwitches/constants/killSwitchLifecycleSteps.ts";
+import { lifecycleRowSteps } from "../modules/lifecycle/constants/lifecycleRowSteps.ts";
+import { permissionLifecycleSteps } from "../modules/permissions/constants/permissionLifecycleSteps.ts";
+import { reidentificationLifecycleSteps } from "../modules/reidentifications/constants/reidentificationLifecycleSteps.ts";
+import { serverLifecycleSteps } from "../modules/servers/constants/serverLifecycleSteps.ts";
+import { pauseDefinitionChecks } from "../modules/servers/repositories/pauseDefinitionChecks.ts";
+import { virtualServerLifecycleSteps } from "../modules/virtualServers/constants/virtualServerLifecycleSteps.ts";
+
+/**
+ * What the lifecycle module runs of the other modules: each module's
+ * registered steps in the order of `lifecycleOrder`, which refuses the
+ * start when a module is missing here.
+ */
+function lifecycleOperations(): LifecycleOperations {
+  const ordered = orderLifecycleSteps({
+    approvals: approvalLifecycleSteps,
+    audit: auditLifecycleSteps,
+    connections: connectionLifecycleSteps,
+    dataKeys: dataKeyLifecycleSteps,
+    gateway: gatewayLifecycleSteps,
+    killSwitches: killSwitchLifecycleSteps,
+    lifecycle: lifecycleRowSteps,
+    permissions: permissionLifecycleSteps,
+    reidentifications: reidentificationLifecycleSteps,
+    servers: serverLifecycleSteps,
+    virtualServers: virtualServerLifecycleSteps,
+  });
+  if (!ordered.isOk) throw new Error(ordered.error.detail);
+  return { ...ordered.value, revokeConnectionsOfPerson, pauseDefinitionChecks };
+}
 
 /**
  * The one Nitro plugin of the service: creates the application context at
- * start with the modules' ZedToken stores, migrates the database and then
+ * start with the modules' ZedToken stores and lifecycle steps, migrates the database and then
  * moves people's tokens to the data keys of their tenants and starts the outbox dispatcher, the definition checker, the audit sweeper and the re-identification sweeper in the background, attaches the context to
  * every request event, gives a request the platform proxy forwarded
  * without `/api/mcp-gateway` its prefix back and, on shutdown, stops the dispatcher, the upstream
@@ -22,7 +60,7 @@ import { zedTokenStores } from "../constants/zedTokenStores.ts";
  * connection and flushes traces and metrics last.
  */
 export default definePlugin((nitroApp) => {
-  const created = createApplicationContext(zedTokenStores);
+  const created = createApplicationContext({ zedTokenStores, lifecycle: lifecycleOperations() });
   // The service cannot start with invalid configuration; Nitro reports the error and exits.
   if (!created.isOk) throw new Error(created.error.detail, { cause: created.error.cause });
   const application = created.value;

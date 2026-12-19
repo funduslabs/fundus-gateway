@@ -3,15 +3,11 @@ import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import { gatewayActor } from "../../../constants/gatewayActor.ts";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { PersonErasureCounts } from "../../../interfaces/PersonErasureCounts.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
-import { revokeConnectionsOfPerson } from "../../connections/services/revokeConnectionsOfPerson.ts";
-import { endKillSwitchesOfPerson } from "../../killSwitches/services/endKillSwitchesOfPerson.ts";
-import { lockGrantsOfPerson } from "../../permissions/services/lockGrantsOfPerson.ts";
-import { revokeGrantsOfPerson } from "../../permissions/services/revokeGrantsOfPerson.ts";
-import { closeReidentificationsOfPseudonym } from "../../reidentifications/services/closeReidentificationsOfPseudonym.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
@@ -23,10 +19,11 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * `user.deleted`: erases a person the
  * platform deleted. The pseudonym is found first, in a transaction of its
  * own; then, in one transaction of the event's tenant and with the
- * pseudonym's mapping row locked `FOR UPDATE`, it closes the pseudonym's
- * open re-identifications as `subject_erased`, revokes the person's
- * connections at the target and deletes their tokens, revokes their grants
- * and ends their kill switches, each with its event, and last calls
+ * pseudonym's mapping row locked `FOR UPDATE`, it runs the modules' steps
+ * in the order of `lifecycleOrder.personErasure` (`context.lifecycle`):
+ * they close the pseudonym's open re-identifications as `subject_erased`,
+ * revoke the person's connections at the target and delete their tokens,
+ * end their kill switches and revoke their grants, each with its event. Last it calls
  * `forget`, which journals the person and deletes the mapping row: audit
  * records and past events keep the pseudonym, which then leads to nobody.
  * `mcp-gateway.person.erased` records the erasure with counts only. The
@@ -53,24 +50,17 @@ export async function erasePerson(
     tenantId: event.tenantId,
     work: async (transaction): Promise<IResult<readonly string[], RequestError>> => {
       if (await isDeliveryHandled(transaction, event.id)) return ok([]);
-      let reidentificationCount = 0;
-      if (pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"))) {
-        const closed = await closeReidentificationsOfPseudonym(transaction, pseudonym);
-        if (!closed.isOk) return closed;
-        reidentificationCount = closed.value;
+      const locked =
+        pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"));
+      const person = { userId, pseudonym: locked ? pseudonym : undefined };
+      let counts: Partial<PersonErasureCounts> = {};
+      const messageIds: string[] = [];
+      for (const step of context.lifecycle.personErasure) {
+        const done = await step(context, transaction, person);
+        if (!done.isOk) return done;
+        counts = { ...counts, ...done.value.counts };
+        messageIds.push(...done.value.messageIds);
       }
-      const revoked = await revokeConnectionsOfPerson(context, transaction, { userId });
-      if (!revoked.isOk) return revoked;
-      const connectionCount = revoked.value;
-      // Every row before the first queued relationship change, whose outbox lock a revocation or
-      // release takes after its row too.
-      await lockGrantsOfPerson(transaction, { userId });
-      const ended = await endKillSwitchesOfPerson(transaction, { userId });
-      if (!ended.isOk) return ended;
-      const killSwitches = ended.value;
-      const revokedGrants = await revokeGrantsOfPerson(transaction, { userId });
-      if (!revokedGrants.isOk) return revokedGrants;
-      const grants = revokedGrants.value;
       // Last: the journal entry is written outside this transaction and fences the person for good.
       const forgotten = await context.pseudonymizer.forget({
         sql: pseudonymSqlOf(transaction),
@@ -82,15 +72,15 @@ export async function erasePerson(
         type: "mcp-gateway.person.erased",
         actor: gatewayActor,
         data: {
-          grantCount: grants.count,
-          killSwitchCount: killSwitches.count,
-          connectionCount,
-          reidentificationCount,
+          grantCount: counts.grantCount ?? 0,
+          killSwitchCount: counts.killSwitchCount ?? 0,
+          connectionCount: counts.connectionCount ?? 0,
+          reidentificationCount: counts.reidentificationCount ?? 0,
         },
       });
       if (!emitted.isOk) return emitted;
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
-      return ok([...grants.messageIds, ...killSwitches.messageIds]);
+      return ok(messageIds);
     },
   });
   if (!erased.isOk) return erased;

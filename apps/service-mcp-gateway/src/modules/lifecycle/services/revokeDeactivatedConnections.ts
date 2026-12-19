@@ -2,7 +2,6 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import { revokeConnectionsOfPerson } from "../../connections/services/revokeConnectionsOfPerson.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
@@ -23,7 +22,7 @@ export async function revokeDeactivatedConnections(
     tenantId: event.tenantId,
     work: async (transaction): Promise<IResult<void, RequestError>> => {
       if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
-      const revoked = await revokeConnectionsOfPerson(context, transaction, { userId });
+      const revoked = await context.lifecycle.revokeConnectionsOfPerson(context, transaction, { userId });
       if (!revoked.isOk) return revoked;
       await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
       return ok(undefined);
