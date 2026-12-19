@@ -104,7 +104,7 @@ for (const prefix of consumed.prefixes) {
 }
 
 /** The routes whose flows are still tested in jsdom, until their module tests replace them (FUN-258). */
-const pendingRoutes = ["consoleRoute"];
+const pendingRoutes: string[] = [];
 
 /** Storybook's id of a story title: `Routes/Kill switches` is `routes-kill-switches`. */
 function storyIdOf(title: string): string {
