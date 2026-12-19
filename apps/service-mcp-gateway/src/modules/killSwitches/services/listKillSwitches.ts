@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -41,7 +41,7 @@ export async function listKillSwitches(
   if (!scopesDeclared.isOk) return scopesDeclared;
   const readable = await canReadKillSwitches(context);
   if (!readable.isOk) return readable;
-  if (!readable.value) return err(permissionMissingError([permissions.useKillSwitch]));
+  if (!readable.value) return err(permissionMissingError([PERMISSIONS.useKillSwitch]));
   const page = await withTenantTransaction(context, (transaction) =>
     readListPage({
       query,

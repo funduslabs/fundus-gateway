@@ -1,7 +1,7 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
+import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
@@ -84,7 +84,7 @@ export async function forwardToolCall(
       if (failure.code === "internal") return err(requestErrorOfUpstream(failure));
       outcome = { error: upstreamFailureOf({ ...failure, code: failure.code }, exposedName) };
       // The target refused the person's token: renewed on the next call, and the person learns how to reconnect.
-      if (outcome.error.data?.["reason"] === upstreamErrorCodes.unauthorized && credential.rejected) {
+      if (outcome.error.data?.["reason"] === UPSTREAM_ERROR_CODES.unauthorized && credential.rejected) {
         const marked = await credential.rejected();
         if (!marked.isOk) return marked;
         outcome = { error: connectionMissing(context, call, "connection_rejected") };

@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { auditRules } from "../constants/auditRules.ts";
 import type { AuditExplanation } from "../interfaces/AuditExplanation.ts";
 import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
@@ -14,21 +14,21 @@ const EXPLANATIONS: Readonly<Record<Rule, { readonly summary: string; readonly n
   observe_mode: {
     summary:
       "Allowed only because the server is in observe mode: the caller lacks {permission}, so the call would have been denied.",
-    nextStep: `Grant the permission to the caller (${permissions.manageServers}), or leave it missing; once observe mode is switched off (${permissions.approveServers}), such calls are denied.`,
+    nextStep: `Grant the permission to the caller (${PERMISSIONS.manageServers}), or leave it missing; once observe mode is switched off (${PERMISSIONS.approveServers}), such calls are denied.`,
   },
   permission_missing: {
     summary: "Denied: the caller lacks {permission} on the item; no grant gives it to them.",
-    nextStep: `Grant the permission to the caller, their team or service account (${permissions.manageServers}); the catalog shows the caller what they may call.`,
+    nextStep: `Grant the permission to the caller, their team or service account (${PERMISSIONS.manageServers}); the catalog shows the caller what they may call.`,
   },
   awaiting_approval: {
     summary:
       "Denied: the item or its server awaits approval, or its definition changed and awaits re-approval.",
-    nextStep: `Approve the server or the item's current definition under approvals (${permissions.approveServers}).`,
+    nextStep: `Approve the server or the item's current definition under approvals (${PERMISSIONS.approveServers}).`,
   },
   stopped: {
     summary:
       "Denied: stopped by an administrator, through a kill switch on the item, its server or the caller, or by blocking the server.",
-    nextStep: `Holders of ${permissions.useKillSwitch} see the active kill switches and release them; a blocked server is unblocked with ${permissions.approveServers}. Both keep their reason.`,
+    nextStep: `Holders of ${PERMISSIONS.useKillSwitch} see the active kill switches and release them; a blocked server is unblocked with ${PERMISSIONS.approveServers}. Both keep their reason.`,
   },
   server_unchecked: {
     summary: "Denied: the gateway has not reached the item's server in its recent checks.",

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult, RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { TenantSnapshot } from "../../../interfaces/TenantSnapshot.ts";
@@ -102,7 +102,7 @@ export async function exportAuditRecords(
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadAudit(context);
   if (!readable.isOk) return readable;
-  if (!readable.value) return err(permissionMissingError([permissions.readAudit]));
+  if (!readable.value) return err(permissionMissingError([PERMISSIONS.readAudit]));
   const requested = auditRecordFiltersOf(query);
   if (!requested.isOk) return requested;
   const exportedAt = new Date();

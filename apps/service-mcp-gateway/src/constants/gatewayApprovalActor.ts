@@ -1,4 +1,4 @@
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 
 /**
  * The gateway itself as the actor of what its definition check and the
@@ -6,4 +6,4 @@ import { slug } from "@fundusstack/mcp-gateway-contracts";
  * whose requesters and deciders are identified: its own service account,
  * whose id is its slug, as the platform issues the gateway's own tokens.
  */
-export const gatewayApprovalActor = { type: "service_account", id: slug } as const;
+export const gatewayApprovalActor = { type: "service_account", id: SLUG } as const;

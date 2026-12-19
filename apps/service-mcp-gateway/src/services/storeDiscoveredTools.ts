@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
 import { openApproval } from "./openApproval.ts";
@@ -25,7 +25,7 @@ export async function storeDiscoveredTools(
   transaction: TenantTransaction,
   input: {
     readonly row: ServerRow;
-    readonly tools: readonly UpstreamTool[];
+    readonly tools: readonly IUpstreamTool[];
     readonly requester: { readonly type: "user" | "service_account"; readonly id: string };
     readonly reason: string;
     readonly intervalMs: number;

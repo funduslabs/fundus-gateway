@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -29,7 +29,7 @@ export async function deleteServer(
   input: { readonly serverId: string; readonly ifMatch: string },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
-  const permitted = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
   const { caller } = context;

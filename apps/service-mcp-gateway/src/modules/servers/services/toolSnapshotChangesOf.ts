@@ -1,4 +1,4 @@
-import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 import type { ToolSnapshotChanges } from "../interfaces/ToolSnapshotChanges.ts";
 import { definitionHashOf } from "../../../services/definitionHashOf.ts";
@@ -13,7 +13,7 @@ import { newToolsOf } from "../../../services/newToolsOf.ts";
 export function toolSnapshotChangesOf(
   server: { readonly id: string; readonly prefix: string },
   stored: readonly ToolRow[],
-  discovered: readonly UpstreamTool[],
+  discovered: readonly IUpstreamTool[],
 ): ToolSnapshotChanges {
   const byName = new Map(stored.map((tool) => [tool.name, tool]));
   const listed = new Set(discovered.map((tool) => tool.name));

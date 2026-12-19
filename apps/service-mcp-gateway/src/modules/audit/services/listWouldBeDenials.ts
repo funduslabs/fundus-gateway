@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -39,7 +39,7 @@ export async function listWouldBeDenials(
   });
   if (!range.isOk) return range;
   const { from, to } = range.value;
-  const permitted = await requireTenantPermission(context, permissions.readAudit);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.readAudit);
   if (!permitted.isOk) return permitted;
   const { groupBy } = query;
   const read = await withTenantTransaction(context, async (transaction) =>

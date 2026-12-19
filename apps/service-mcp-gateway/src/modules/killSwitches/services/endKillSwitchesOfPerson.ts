@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { gatewayActor } from "../../../constants/gatewayActor.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
@@ -43,7 +43,7 @@ export async function endKillSwitchesOfPerson(
     messageIds.push(
       await gatewayOutbox.enqueueRelationshipDelete(outbox, {
         filter: blockedFilterOf(row),
-        resource: `${schemaTypes.gateway}:${transaction.tenantId}`,
+        resource: `${SCHEMA_TYPES.gateway}:${transaction.tenantId}`,
       }),
     );
   }

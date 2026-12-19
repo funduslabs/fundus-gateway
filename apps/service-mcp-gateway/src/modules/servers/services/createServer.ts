@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
@@ -59,7 +59,7 @@ export async function createServer(
   context: RequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.manageServers);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   const registration = registrationOf(context, document.data.attributes);
   if (!registration.isOk) return registration;
@@ -76,12 +76,12 @@ export async function createServer(
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;
   // The discovery may take long; a permission revoked meanwhile must not let the registration through.
-  const stillPermitted = await requireTenantPermission(context, permissions.manageServers);
+  const stillPermitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!stillPermitted.isOk) return stillPermitted;
   // A schema the gateway cannot pin leaves the server waiting for an approver, who rejects it.
   const pinnable = discovery.kind === "discovered" && discovery.tools.every(isPinnableDefinition);
   const approving = pinnable
-    ? await holdsAnyTenantPermission(context, [permissions.approveServers])
+    ? await holdsAnyTenantPermission(context, [PERMISSIONS.approveServers])
     : ok(false);
   if (!approving.isOk) return approving;
   const mayApprove = approving.value;

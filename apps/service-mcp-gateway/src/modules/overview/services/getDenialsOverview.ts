@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -29,7 +29,7 @@ export async function getDenialsOverview(
   const ranged = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxDenialsRangeDays });
   if (!ranged.isOk) return ranged;
   const range = ranged.value;
-  const permitted = await requireTenantPermission(context, permissions.readAudit);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.readAudit);
   if (!permitted.isOk) return permitted;
   const serversReadable = await context.overview.canReadServers(context);
   if (!serversReadable.isOk) return serversReadable;

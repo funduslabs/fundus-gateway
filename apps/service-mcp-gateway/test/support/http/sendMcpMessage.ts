@@ -1,5 +1,5 @@
 import { createUuidV7 } from "@fundusstack/core";
-import { encodeHeaderValue, protocolVersion } from "@fundusstack/mcp-gateway-upstream";
+import { encodeHeaderValue, PROTOCOL_VERSION } from "@fundusstack/mcp-gateway-upstream";
 import { interpolate, sendHttpRequest } from "@fundusstack/testing";
 import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
@@ -44,7 +44,7 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
     authorization: `Bearer ${token}`,
     accept: "application/json, text/event-stream",
     "content-type": "application/json",
-    "mcp-protocol-version": protocolVersion,
+    "mcp-protocol-version": PROTOCOL_VERSION,
     ...derivedHeadersOf(body),
   };
   for (const [name, value] of Object.entries(input.headers ?? {})) {

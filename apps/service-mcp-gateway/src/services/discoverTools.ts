@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
+import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { requestErrorOfUpstream } from "../errors/requestErrorOfUpstream.ts";
@@ -12,7 +12,10 @@ import { repeatsCredential } from "./repeatsCredential.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 
 /** Codes of the upstream client that refuse the URL itself, before anything is sent. */
-const REFUSED_URL: readonly string[] = [upstreamErrorCodes.urlRefused, upstreamErrorCodes.addressForbidden];
+const REFUSED_URL: readonly string[] = [
+  UPSTREAM_ERROR_CODES.urlRefused,
+  UPSTREAM_ERROR_CODES.addressForbidden,
+];
 
 /**
  * Runs a tool discovery of a server through the upstream client:
@@ -50,20 +53,20 @@ export async function discoverTools(
     return ok({ kind: "discovered", tools });
   }
   const error = listed.error;
-  if (error.code === "internal" || error.code === upstreamErrorCodes.guardUnavailable) {
+  if (error.code === "internal" || error.code === UPSTREAM_ERROR_CODES.guardUnavailable) {
     return err(requestErrorOfUpstream(error));
   }
-  if (error.code === upstreamErrorCodes.unauthorized && input.credentialHeaders !== undefined) {
+  if (error.code === UPSTREAM_ERROR_CODES.unauthorized && input.credentialHeaders !== undefined) {
     return err(discoveryFailed("credential_rejected"));
   }
-  if (error.code === upstreamErrorCodes.unauthorized && input.credentialMode !== "none") {
+  if (error.code === UPSTREAM_ERROR_CODES.unauthorized && input.credentialMode !== "none") {
     return ok({
       kind: "pending",
       nextStep: input.credentialMode === "oauth_per_person" ? "connect_account" : "configure_credentials",
     });
   }
   if (REFUSED_URL.includes(error.code)) return err(serverUrlRefused(error.code));
-  if (deadline.aborted) return err(discoveryFailed(upstreamErrorCodes.timedOut));
+  if (deadline.aborted) return err(discoveryFailed(UPSTREAM_ERROR_CODES.timedOut));
   context.logger.debug("tool discovery failed", { reason: error.code });
   return err(discoveryFailed(error.code));
 }

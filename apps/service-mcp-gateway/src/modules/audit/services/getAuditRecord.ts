@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -21,7 +21,7 @@ export async function getAuditRecord(
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadAudit(context);
   if (!readable.isOk) return readable;
-  if (!readable.value) return err(permissionMissingError([permissions.readAudit]));
+  if (!readable.value) return err(permissionMissingError([PERMISSIONS.readAudit]));
   const row = await withTenantTransaction(context, async (transaction) =>
     ok(await findAuditRecord(transaction, { recordId })),
   );

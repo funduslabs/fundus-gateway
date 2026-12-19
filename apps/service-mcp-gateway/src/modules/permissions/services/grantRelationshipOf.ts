@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import type { NewGrant } from "../interfaces/NewGrant.ts";
@@ -17,8 +17,8 @@ export function grantRelationshipOf(grant: GrantRow | NewGrant): RelationshipUpd
   return {
     resource:
       grant.toolId === null || grant.toolId === undefined
-        ? `${schemaTypes.server}:${grant.serverId}`
-        : `${schemaTypes.tool}:${grant.toolId}`,
+        ? `${SCHEMA_TYPES.server}:${grant.serverId}`
+        : `${SCHEMA_TYPES.tool}:${grant.toolId}`,
     relation: grant.toolId === null || grant.toolId === undefined ? relation : toolGrantRelation,
     subject:
       grant.subjectType === "team"

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -16,7 +16,7 @@ export async function requireReidentificationAccess(
   const permitted = await canReidentify(context);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) {
-    return err(permissionMissingError([permissions.reidentifyAudit, permissions.readAudit]));
+    return err(permissionMissingError([PERMISSIONS.reidentifyAudit, PERMISSIONS.readAudit]));
   }
   return ok(undefined);
 }

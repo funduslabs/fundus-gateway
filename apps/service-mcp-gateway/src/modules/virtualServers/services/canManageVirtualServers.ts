@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
@@ -10,5 +10,5 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * is no SpiceDB object, so the tenant-wide permission decides.
  */
 export function canManageVirtualServers(context: RequestContext): Promise<IResult<boolean, RequestError>> {
-  return holdsAnyTenantPermission(context, [permissions.manageServers]);
+  return holdsAnyTenantPermission(context, [PERMISSIONS.manageServers]);
 }

@@ -1,6 +1,6 @@
 import type { RequestError } from "@fundusstack/server";
 import { createLogger, type IError, type IResult, ok } from "@fundusstack/core";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { createServiceCredentials } from "@fundusstack/platform-sdk";
 import { createCallerCredentials } from "./createCallerCredentials.ts";
 import { createPlatformConnection } from "./createPlatformConnection.ts";
@@ -69,7 +69,7 @@ export function createApplicationContext(
   if (!platform.isOk) return platform;
   const serviceCredentials = createServiceCredentials({
     ...platformAccessOf(platform.value),
-    serviceSlug: slug,
+    serviceSlug: SLUG,
     authentication: { clientSecret: config.platform.clientSecret },
   });
   const wayOut = createWayOut({ config, serviceCredentials, logger });
@@ -93,7 +93,7 @@ export function createApplicationContext(
   if (!gatewaySecrets.isOk) return gatewaySecrets;
   const storedSecrets = createStoredSecrets(config, { database: database.value, start });
   if (!storedSecrets.isOk) return storedSecrets;
-  const idempotencyStore = createValkeyIdempotencyStore({ valkey: valkey.value, service: slug });
+  const idempotencyStore = createValkeyIdempotencyStore({ valkey: valkey.value, service: SLUG });
   if (!idempotencyStore.isOk) return idempotencyStore;
   const templates = loadTemplateCatalog(config.templates.files);
   if (!templates.isOk) return templates;
@@ -123,7 +123,7 @@ export function createApplicationContext(
     platform: platform.value,
     verifyPlatformJwt: createPlatformJwtVerifier({
       issuers: tenantIssuers,
-      audience: slug,
+      audience: SLUG,
       platformUrl: platform.value.jwksUrl,
       ...(platform.value.fetchJson === undefined ? {} : { fetchJson: platform.value.fetchJson }),
     }),

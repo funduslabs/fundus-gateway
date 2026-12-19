@@ -1,5 +1,5 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";
@@ -23,7 +23,7 @@ export async function queueGrantWrites(
     const batch = grants.slice(start, start + BATCH_SIZE);
     const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {
       updates: batch.map((grant) => ({ operation: "touch", relationship: grantRelationshipOf(grant) })),
-      resource: `${schemaTypes.server}:${batch[0]?.serverId ?? ""}`,
+      resource: `${SCHEMA_TYPES.server}:${batch[0]?.serverId ?? ""}`,
     });
     if (id !== undefined) ids.push(id);
   }

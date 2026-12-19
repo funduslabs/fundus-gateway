@@ -1,4 +1,4 @@
-import { protocolVersion } from "@fundusstack/mcp-gateway-upstream";
+import { PROTOCOL_VERSION } from "@fundusstack/mcp-gateway-upstream";
 
 /**
  * A JSON-RPC request of MCP 2026-07-28 with the `_meta` every request
@@ -17,7 +17,7 @@ export function mcpRequestOf(
     params: {
       ...params,
       _meta: {
-        "io.modelcontextprotocol/protocolVersion": protocolVersion,
+        "io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION,
         "io.modelcontextprotocol/clientCapabilities": {},
         "io.modelcontextprotocol/clientInfo": { name: "feature-client", version: "1.0.0" },
         ...meta,

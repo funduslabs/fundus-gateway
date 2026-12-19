@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
@@ -125,7 +125,7 @@ async function listedToolsOf(
     readonly server: ServerRow;
     readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
   },
-): Promise<IResult<readonly UpstreamTool[], RequestError>> {
+): Promise<IResult<readonly IUpstreamTool[], RequestError>> {
   const { server } = input;
   const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
   const credential = await checkHeadersOf(context, { ...input, signal });

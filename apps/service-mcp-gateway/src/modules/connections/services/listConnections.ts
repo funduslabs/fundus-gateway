@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -32,7 +32,7 @@ export async function listConnections(
   context: RequestContext,
   query: z.output<typeof listConnectionsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const filters = parseFilters(query);
   const principalId = context.caller.principal.id;

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import {
   checkDocumentId,
   checkIfMatch,
@@ -75,7 +75,7 @@ export async function updateServerCredentials(
   const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
   if (!sameId.isOk) return sameId;
   const notFound = notFoundError("The server");
-  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFound);
   const found = await withTenantTransaction(context, async (transaction) => {
@@ -114,7 +114,7 @@ export async function updateServerCredentials(
   if (!checked.isOk) return checked;
   const discovery = checked.value;
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
-  const stillManages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const stillManages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!stillManages.isOk) return stillManages;
   if (!stillManages.value) return err(notFound);
   const actor = { type: caller.principal.type, id: caller.principal.id };

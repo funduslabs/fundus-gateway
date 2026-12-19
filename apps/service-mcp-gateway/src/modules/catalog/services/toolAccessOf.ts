@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -64,7 +64,7 @@ export async function toolAccessOf(
   const stopped = new Set(tools.filter((tool) => tool.stopped).map((tool) => tool.toolId));
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
   if (toolIds.length === 0) return ok(access);
-  const gateway = `${schemaTypes.gateway}:${context.caller.tenantId}`;
+  const gateway = `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`;
   const perEvaluation = Math.floor((maxChecksPerEvaluation - 1) / 2);
   const chunks: string[][] = [];
   for (let start = 0; start < toolIds.length; start += perEvaluation) {
@@ -76,9 +76,9 @@ export async function toolAccessOf(
       checks: [
         { resource: gateway, permission: "admitted" },
         ...chunk.flatMap((toolId) => [
-          { resource: `${schemaTypes.tool}:${toolId}`, permission: "available" },
+          { resource: `${SCHEMA_TYPES.tool}:${toolId}`, permission: "available" },
           {
-            resource: `${schemaTypes.tool}:${toolId}`,
+            resource: `${SCHEMA_TYPES.tool}:${toolId}`,
             permission: observed.has(toolId) ? "admit" : "call",
           },
         ]),

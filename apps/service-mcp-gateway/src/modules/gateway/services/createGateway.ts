@@ -1,5 +1,5 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -25,10 +25,10 @@ import { insertGateway } from "../repositories/insertGateway.ts";
 export async function createGateway(
   context: RequestContext,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.manageServers);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   const { caller } = context;
-  const gateway = `${schemaTypes.gateway}:${caller.tenantId}`;
+  const gateway = `${SCHEMA_TYPES.gateway}:${caller.tenantId}`;
   const provisioned = await withTenantTransaction(context, async (transaction) => {
     const outbox = outboxTransactionOf(transaction);
     const emitted = await gatewayOutbox.emitEvent(outbox, {

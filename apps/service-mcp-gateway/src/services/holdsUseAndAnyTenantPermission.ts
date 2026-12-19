@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import {
-  permissions as gatewayPermissions,
+  PERMISSIONS as gatewayPermissions,
   spiceDbPermissionNameOf,
 } from "@fundusstack/mcp-gateway-contracts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";

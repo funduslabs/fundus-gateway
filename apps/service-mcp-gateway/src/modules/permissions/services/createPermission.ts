@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -45,7 +45,7 @@ export async function createPermission(
   const missing = notFoundError(relationships.tool === undefined ? "The server" : "The tool");
   if (target.value === undefined) return err(missing);
   const { serverId, toolId } = target.value;
-  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(missing);
   const { subject } = attributes;

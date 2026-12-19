@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -23,9 +23,9 @@ export async function getServer(
   if (!readable.value) {
     return err(
       permissionMissingError([
-        permissions.manageServers,
-        permissions.approveServers,
-        permissions.useKillSwitch,
+        PERMISSIONS.manageServers,
+        PERMISSIONS.approveServers,
+        PERMISSIONS.useKillSwitch,
       ]),
     );
   }

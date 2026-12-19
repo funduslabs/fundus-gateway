@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -16,7 +16,7 @@ import { toolAccessOf } from "./toolAccessOf.ts";
  * clients use is not known here; clients resolve the path against the
  * tenant URL they called.
  */
-const mcpBasePath = `/api/${slug}/v1/mcp`;
+const mcpBasePath = `/api/${SLUG}/v1/mcp`;
 
 /**
  * The catalog resources of virtual servers with the tools each shows,

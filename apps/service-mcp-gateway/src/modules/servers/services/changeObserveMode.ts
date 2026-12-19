@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import {
   checkIfMatch,
   computeEtag,
@@ -36,7 +36,7 @@ export async function changeObserveMode(
   input: { readonly serverId: string; readonly ifMatch: string; readonly observed: boolean },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId, observed } = input;
-  const permitted = await holdsObjectPermission(context, objectPermissions.serverApprove, serverId);
+  const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
   const { caller } = context;

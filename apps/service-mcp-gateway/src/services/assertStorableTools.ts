@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { isUnstorableText } from "./isUnstorableText.ts";
 import { discoveryFailed } from "../errors/discoveryFailed.ts";
@@ -42,7 +42,7 @@ function holdsUnstorable(root: unknown): boolean {
  * Checked before the write transaction, so such a definition never reaches
  * a failing statement.
  */
-export function assertStorableTools(tools: readonly UpstreamTool[]): IResult<void, RequestError> {
+export function assertStorableTools(tools: readonly IUpstreamTool[]): IResult<void, RequestError> {
   for (const tool of tools) {
     if (Buffer.byteLength(tool.name, "utf8") > MAX_NAME_BYTES || holdsUnstorable(tool)) {
       return err(discoveryFailed("upstream_tool_unstorable"));

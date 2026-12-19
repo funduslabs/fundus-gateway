@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { holdsUseAndAnyTenantPermission } from "../../../services/holdsUseAndAnyTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -12,8 +12,8 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  */
 export function canReadServers(context: RequestContext): Promise<IResult<boolean, RequestError>> {
   return holdsUseAndAnyTenantPermission(context, [
-    permissions.manageServers,
-    permissions.approveServers,
-    permissions.useKillSwitch,
+    PERMISSIONS.manageServers,
+    PERMISSIONS.approveServers,
+    PERMISSIONS.useKillSwitch,
   ]);
 }

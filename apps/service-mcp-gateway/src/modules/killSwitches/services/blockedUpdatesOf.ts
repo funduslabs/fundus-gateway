@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 import { blockedRelation } from "../constants/blockedRelation.ts";
@@ -15,7 +15,7 @@ export function blockedUpdatesOf(row: KillSwitchRow): RelationshipUpdate[] {
   const { type, id } = blockedResourceOf(row);
   const subject =
     row.personType === null || row.personId === null
-      ? `${schemaTypes.gateway}:${row.tenantId}`
+      ? `${SCHEMA_TYPES.gateway}:${row.tenantId}`
       : `${row.personType}:${row.personId}`;
   return [
     {

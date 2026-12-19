@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -40,7 +40,7 @@ export async function listApprovals(
   const readable = await canReadApprovals(context);
   if (!readable.isOk) return readable;
   if (!readable.value) {
-    return err(permissionMissingError([permissions.manageServers, permissions.approveServers]));
+    return err(permissionMissingError([PERMISSIONS.manageServers, PERMISSIONS.approveServers]));
   }
   const page = await withTenantTransaction(context, (transaction) =>
     readListPage({

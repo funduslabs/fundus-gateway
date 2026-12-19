@@ -1,5 +1,5 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { OperationResult, RequestError } from "@fundusstack/server";
 import type { z } from "zod";
@@ -34,7 +34,7 @@ export async function getToolPermissionCheck(
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadPermissions(context);
   if (!readable.isOk) return readable;
-  if (!readable.value) return err(permissionMissingError([permissions.manageServers]));
+  if (!readable.value) return err(permissionMissingError([PERMISSIONS.manageServers]));
   const found = await withTenantTransaction(context, async (transaction) => {
     const tool = await findTool(transaction, input.toolId);
     if (tool === undefined) return err(notFoundError("The tool"));
@@ -44,14 +44,14 @@ export async function getToolPermissionCheck(
   const { tool, server } = found.value;
   const { subjectType, subjectId } = input.query;
   const subject = `${subjectType}:${subjectId}`;
-  const toolObject = `${schemaTypes.tool}:${tool.id}`;
+  const toolObject = `${SCHEMA_TYPES.tool}:${tool.id}`;
   const evaluated = await productPlatformClientOf(context).authz.evaluate({
     checks: [
-      { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
+      { resource: `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
       { resource: toolObject, permission: "available", subject },
       { resource: toolObject, permission: toolGrantRelation, subject },
       {
-        resource: `${schemaTypes.server}:${tool.serverId}`,
+        resource: `${SCHEMA_TYPES.server}:${tool.serverId}`,
         permission: serverGrantRelations.tools,
         subject,
       },

@@ -1,4 +1,4 @@
-import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { discoveryNextSteps } from "../constants/discoveryNextSteps.ts";
 
 /**
@@ -6,5 +6,5 @@ import type { discoveryNextSteps } from "../constants/discoveryNextSteps.ts";
  * wants a credential the gateway does not have yet and what provides it.
  */
 export type Discovery =
-  | { readonly kind: "discovered"; readonly tools: readonly UpstreamTool[] }
+  | { readonly kind: "discovered"; readonly tools: readonly IUpstreamTool[] }
   | { readonly kind: "pending"; readonly nextStep: (typeof discoveryNextSteps)[number] };

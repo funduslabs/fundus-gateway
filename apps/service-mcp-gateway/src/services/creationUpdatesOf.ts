@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /** A relationship written with `create`, which fails when it exists already. */
@@ -20,16 +20,16 @@ export function creationUpdatesOf(input: {
   readonly toolIds: readonly string[];
 }): RelationshipUpdate[] {
   const tenant = `tenant:${input.tenantId}`;
-  const server = `${schemaTypes.server}:${input.serverId}`;
+  const server = `${SCHEMA_TYPES.server}:${input.serverId}`;
   return [
     ...(input.withServer
       ? [
           create(server, "tenant", tenant),
-          create(server, "gateway", `${schemaTypes.gateway}:${input.tenantId}`),
+          create(server, "gateway", `${SCHEMA_TYPES.gateway}:${input.tenantId}`),
         ]
       : []),
     ...input.toolIds.flatMap((toolId) => {
-      const tool = `${schemaTypes.tool}:${toolId}`;
+      const tool = `${SCHEMA_TYPES.tool}:${toolId}`;
       return [create(tool, "tenant", tenant), create(tool, "server", server)];
     }),
   ];

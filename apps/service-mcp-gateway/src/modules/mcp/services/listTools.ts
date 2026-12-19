@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -85,7 +85,7 @@ export async function listTools(context: McpRequestContext): Promise<IResult<Mcp
   const evaluation = await evaluateForCaller(
     context,
     evaluated.map((row) => ({
-      resource: `${schemaTypes.tool}:${row.toolId}`,
+      resource: `${SCHEMA_TYPES.tool}:${row.toolId}`,
       permission: row.serverObserved ? "admit" : "call",
     })),
   );

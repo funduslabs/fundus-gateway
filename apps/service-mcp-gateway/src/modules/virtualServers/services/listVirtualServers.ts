@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -30,7 +30,7 @@ export async function listVirtualServers(
   const search = query["filter[search]"]?.trim();
   const manages = await canManageVirtualServers(context);
   if (!manages.isOk) return manages;
-  if (!manages.value) return err(permissionMissingError([permissions.manageServers]));
+  if (!manages.value) return err(permissionMissingError([PERMISSIONS.manageServers]));
   const listed = await withTenantTransaction(context, async (transaction) => {
     const page = await readListPage({
       query,

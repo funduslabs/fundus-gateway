@@ -19,7 +19,7 @@ import {
   callApi,
   connectClient,
   expectStatus,
-  type InstallationError,
+  type IInstallationError,
   sendRequest,
 } from "@fundusstack/mcp-gateway-installation";
 import { compose } from "./collectors.ts";
@@ -43,7 +43,7 @@ async function callOnce(
   url: string,
   method: "tools/list" | "tools/call",
   accessToken: string,
-): Promise<IResult<{ status: number; result?: Record<string, unknown>; body?: string }, InstallationError>> {
+): Promise<IResult<{ status: number; result?: Record<string, unknown>; body?: string }, IInstallationError>> {
   const { headers, body } = mcpRequestOf(method, accessToken);
   const sent = await sendRequest({
     method: "POST",
@@ -69,7 +69,7 @@ async function callOnce(
 }
 
 /** Waits until `tools/call` succeeds through the gateway several times in a row, e.g. after a restart. */
-async function awaitCallPath(url: string, accessToken: string): Promise<IResult<void, InstallationError>> {
+async function awaitCallPath(url: string, accessToken: string): Promise<IResult<void, IInstallationError>> {
   const deadline = Date.now() + 120_000;
   for (let successes = 0; successes < CONSECUTIVE_SUCCESSES;) {
     const called = await callOnce(url, "tools/call", accessToken);
@@ -84,7 +84,7 @@ async function awaitCallPath(url: string, accessToken: string): Promise<IResult<
 }
 
 /** Waits until `count` replicas of `service` are healthy. */
-async function awaitHealthy(service: string, count: number): Promise<IResult<void, InstallationError>> {
+async function awaitHealthy(service: string, count: number): Promise<IResult<void, IInstallationError>> {
   const deadline = Date.now() + 180_000;
   for (;;) {
     // `docker compose` rejects when it fails.
@@ -99,7 +99,7 @@ async function awaitHealthy(service: string, count: number): Promise<IResult<voi
 }
 
 /** Ends the run before any scenario: the setup failed. */
-function exitWith(error: InstallationError): never {
+function exitWith(error: IInstallationError): never {
   console.error(`The setup failed: ${error.detail}`);
   process.exit(1);
 }
@@ -184,7 +184,7 @@ async function scenario(
   path: "direct" | "gateway",
   instances: number,
   rate: number,
-): Promise<IResult<void, InstallationError>> {
+): Promise<IResult<void, IInstallationError>> {
   const token = path === "gateway" ? await client.accessToken() : ok(undefined);
   if (!token.isOk) return token;
   const result = await measure({
@@ -206,7 +206,7 @@ async function scenario(
 }
 
 /** Runs every scenario in turn; the first failure ends the run, the scenarios before it are still reported. */
-async function runScenarios(): Promise<IResult<void, InstallationError>> {
+async function runScenarios(): Promise<IResult<void, IInstallationError>> {
   for (const [name, method, path] of [
     ["direct", "tools/call", "direct"],
     ["direct tools/list", "tools/list", "direct"],

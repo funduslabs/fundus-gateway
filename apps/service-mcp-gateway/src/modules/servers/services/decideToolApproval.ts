@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -49,7 +49,7 @@ export async function decideToolApproval(
   const found = read.value;
   if (found?.subjectType !== "tools") return err(notFound);
   const { serverId } = found.snapshot as ToolApprovalSnapshot;
-  const permitted = await holdsObjectPermission(context, objectPermissions.serverApprove, serverId);
+  const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFound);
   const toolId = found.subjectId;

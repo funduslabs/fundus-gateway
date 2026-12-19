@@ -1,8 +1,8 @@
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { H3Event } from "nitro";
 
 /** The prefix of every operation of the API (§ 8.2 (1)). */
-const API_PREFIX = `/api/${slug}`;
+const API_PREFIX = `/api/${SLUG}`;
 
 /**
  * Gives a request the platform proxy forwarded without `/api/mcp-gateway`

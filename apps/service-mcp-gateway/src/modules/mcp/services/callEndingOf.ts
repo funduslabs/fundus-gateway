@@ -1,4 +1,4 @@
-import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
+import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
 import type { CallEnding } from "../../../interfaces/CallEnding.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 
@@ -17,7 +17,7 @@ export function callEndingOf(outcome: McpOutcome, upstreamDurationMs?: number): 
   }
   const reason = outcome.error.data?.["reason"];
   return {
-    outcome: reason === upstreamErrorCodes.timedOut ? "timed_out" : "failed",
+    outcome: reason === UPSTREAM_ERROR_CODES.timedOut ? "timed_out" : "failed",
     errorCode: outcome.error.code,
     upstreamError: reason === "upstream_error",
     ...timing,

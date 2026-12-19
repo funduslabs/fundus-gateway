@@ -1,4 +1,4 @@
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestContext } from "../interfaces/RequestContext.ts";
 import { tenantOriginOf } from "./tenantOriginOf.ts";
 
@@ -14,5 +14,5 @@ export function oauthRedirectUriOf(
   const origin = tenantOriginOf(context.request.headers);
   return origin === undefined
     ? undefined
-    : `${origin}/api/${slug}/v1/connection-authorizations/callback/${serverId}`;
+    : `${origin}/api/${SLUG}/v1/connection-authorizations/callback/${serverId}`;
 }

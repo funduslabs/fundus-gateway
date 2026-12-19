@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
@@ -9,5 +9,5 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * only (.docs/api.md rule 4), since they name the persons stopped and why.
  */
 export function canReadKillSwitches(context: RequestContext): Promise<IResult<boolean, RequestError>> {
-  return holdsAnyTenantPermission(context, [permissions.useKillSwitch]);
+  return holdsAnyTenantPermission(context, [PERMISSIONS.useKillSwitch]);
 }

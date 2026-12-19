@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { UpstreamError } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamError } from "@fundusstack/mcp-gateway-upstream";
 import type { Telemetry } from "@fundusstack/server";
 
 type Histogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
@@ -24,8 +24,8 @@ const histograms = new WeakMap<Telemetry["meter"], Histogram>();
 export async function measureUpstream<TValue>(
   telemetry: Telemetry,
   input: { readonly method: string },
-  work: () => Promise<IResult<TValue, UpstreamError>>,
-): Promise<IResult<TValue, UpstreamError>> {
+  work: () => Promise<IResult<TValue, IUpstreamError>>,
+): Promise<IResult<TValue, IUpstreamError>> {
   let histogram = histograms.get(telemetry.meter);
   if (histogram === undefined) {
     histogram = telemetry.meter.createHistogram("fundus.mcp-gateway.upstream.duration", {

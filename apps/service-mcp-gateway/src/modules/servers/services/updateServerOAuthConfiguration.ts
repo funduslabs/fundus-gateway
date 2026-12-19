@@ -1,5 +1,5 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { parseSecretReference } from "@fundusstack/secrets";
 import {
   checkIfMatch,
@@ -141,7 +141,7 @@ export async function updateServerOAuthConfiguration(
   }
   // Resolving may take long; a permission revoked meanwhile must not let the change through.
   const notFound = notFoundError("The server");
-  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFound);
   const row = await withTenantTransaction(context, async (transaction) => {

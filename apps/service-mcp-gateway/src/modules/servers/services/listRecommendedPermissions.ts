@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { createCollectionDocument, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -32,7 +32,7 @@ export async function listRecommendedPermissions(
   },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
-  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFoundError("The server"));
   const resolved = await withTenantTransaction(context, async (transaction) => {

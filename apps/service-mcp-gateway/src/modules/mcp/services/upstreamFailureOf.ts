@@ -1,8 +1,8 @@
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import {
-  type UpstreamError,
-  type UpstreamErrorCode,
-  upstreamErrorCodes,
+  type IUpstreamError,
+  type IUpstreamErrorCode,
+  UPSTREAM_ERROR_CODES,
 } from "@fundusstack/mcp-gateway-upstream";
 import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 
@@ -15,25 +15,25 @@ import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.
  * build (`internal`) is a failure of the gateway, which the caller handles.
  */
 export function upstreamFailureOf(
-  error: UpstreamError & { readonly code: UpstreamErrorCode },
+  error: IUpstreamError & { readonly code: IUpstreamErrorCode },
   exposedName: string,
 ): JsonRpcErrorObject {
   const reason = error.code;
-  if (reason === upstreamErrorCodes.responseTooLarge) {
+  if (reason === UPSTREAM_ERROR_CODES.responseTooLarge) {
     return {
       code: mcpErrorCodes.responseTooLarge,
       message: `The answer of the tool ${exposedName} exceeded the size limit of ${String(error.details?.["maxResponseBytes"])} bytes; narrow the request.`,
       data: { reason },
     };
   }
-  if (reason === upstreamErrorCodes.unauthorized) {
+  if (reason === UPSTREAM_ERROR_CODES.unauthorized) {
     return {
       code: mcpErrorCodes.connectionMissing,
       message: `The target system of the tool ${exposedName} did not accept the gateway's credential; ask an administrator to check the server's connection.`,
       data: { reason },
     };
   }
-  if (reason === upstreamErrorCodes.timedOut) {
+  if (reason === UPSTREAM_ERROR_CODES.timedOut) {
     return {
       code: mcpErrorCodes.upstreamUnavailable,
       message: `The target system of the tool ${exposedName} did not answer within ${String(error.details?.["timeoutMs"])} ms; try again later.`,

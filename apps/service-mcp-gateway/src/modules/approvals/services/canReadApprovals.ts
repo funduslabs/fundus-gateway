@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { holdsUseAndAnyTenantPermission } from "../../../services/holdsUseAndAnyTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -10,5 +10,5 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * `mcp-gateway.approve_servers` (.docs/api.md rule 4).
  */
 export function canReadApprovals(context: RequestContext): Promise<IResult<boolean, RequestError>> {
-  return holdsUseAndAnyTenantPermission(context, [permissions.manageServers, permissions.approveServers]);
+  return holdsUseAndAnyTenantPermission(context, [PERMISSIONS.manageServers, PERMISSIONS.approveServers]);
 }

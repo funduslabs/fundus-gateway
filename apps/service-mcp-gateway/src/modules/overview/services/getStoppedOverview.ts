@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
@@ -28,7 +28,7 @@ type StoppedOverview = z.input<typeof stoppedOverviewsDocumentSchema>["data"]["a
 export async function getStoppedOverview(
   context: RequestContext,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const [killSwitchesReadable, serversReadable] = await Promise.all([
     context.overview.canReadKillSwitches(context),
@@ -41,9 +41,9 @@ export async function getStoppedOverview(
   if (!readsKillSwitches && !readsServers) {
     return err(
       permissionMissingError([
-        permissions.manageServers,
-        permissions.approveServers,
-        permissions.useKillSwitch,
+        PERMISSIONS.manageServers,
+        PERMISSIONS.approveServers,
+        PERMISSIONS.useKillSwitch,
       ]),
     );
   }
