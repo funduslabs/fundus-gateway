@@ -2,9 +2,10 @@
  * @file Writes the snapshot `openapi/v1.json`: starts the
  * built service (`pnpm build` first) with a configuration whose platform,
  * PostgreSQL and Valkey cannot be reached (`/_openapi.json` needs none of
- * them), fetches `/_openapi.json` and stops the service. The snapshot drops
- * Nitro's own paths and the component carriers (every path starting with
- * `/_`); every other path is a route of the service, so one without
+ * them), fetches `/_openapi.json` (with the components of
+ * `openapi/components.json`) and stops the service. The snapshot drops
+ * Nitro's own paths (every path starting with `/_`); every other path is a
+ * route of the service, so one without
  * metadata fails below. The export replaces the local server Nitro puts at
  * the top with the gateway's public base URL, sorts paths and component
  * names, and fails when an operation lacks an `operationId` or a tag, or an

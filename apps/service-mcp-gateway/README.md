@@ -120,13 +120,15 @@ one route file under `src/routes/v1/…` with its `defineRouteMeta`
 `operationResponses({...})`. Then `pnpm openapi:export`, commit
 `openapi/v1.json`, and add `features/<tag>/<operationId>.feature` covering
 every documented status. Shared OpenAPI components live in
-`src/routes/_openapi/components.get.ts`.
+`openapi/components.json`, which `src/middleware/04.openApiComponents.ts`
+adds to `/_openapi.json`.
 
 ## Layout
 
 ```
 nitro.config.ts                 serverDir src, experimental.openAPI, openAPI.meta
 openapi/v1.json                 snapshot of /_openapi.json, checked in CI
+openapi/components.json         the shared components, added to /_openapi.json
 features/<tag>/<operationId>.feature, features/flows/
 scripts/exportOpenApi.ts        writes the snapshot
 src/

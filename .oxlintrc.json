@@ -195,8 +195,7 @@
         "apps/service-mcp-gateway/src/modules/templates/data/**",
         "apps/service-mcp-gateway/src/modules/templates/mappers/**",
         "apps/service-mcp-gateway/src/modules/templates/templateConstants.ts",
-        "apps/service-mcp-gateway/src/modules/virtualServers/**",
-        "apps/service-mcp-gateway/src/routes/_openapi/**"
+        "apps/service-mcp-gateway/src/modules/virtualServers/**"
       ],
       "rules": {
         "fundus/file-layout": "off"
@@ -263,16 +262,6 @@
         "apps/service-mcp-gateway/src/modules/servers/services/updateServer.ts",
         "apps/service-mcp-gateway/src/modules/servers/services/updateServerCredentials.ts",
         "apps/service-mcp-gateway/src/modules/templates/schemas/templateSchema.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/approvals.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/audit-records.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/catalog.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/components.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/kill-switches.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/overview.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/permissions.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/reidentifications.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/servers.get.ts",
-        "apps/service-mcp-gateway/src/routes/_openapi/templates.get.ts",
         "apps/service-mcp-gateway/src/schemas/gatewayConfigSchema.ts"
       ],
       "rules": {
