@@ -8,7 +8,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
 import { serverOAuthConfigurationOf } from "../../servers/services/serverOAuthConfigurationOf.ts";
-import { clientName } from "../constants/connectionConstants.ts";
+import { clientName } from "../constants/clientName.ts";
 import { connectionsUnavailable } from "../errors/connectionsUnavailable.ts";
 import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";
 import { findTarget } from "../repositories/findTarget.ts";

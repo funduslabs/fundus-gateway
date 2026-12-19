@@ -1,0 +1,22 @@
+import { err, type IResult, ok } from "@fundusstack/core";
+import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import type { RequestError } from "@fundusstack/server";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { canReidentify } from "./canReidentify.ts";
+
+/**
+ * Fails with `403` `permission_missing` unless the caller takes part in
+ * re-identifications (`canReidentify`), before any re-identification is
+ * looked up (policy § 9.8 (7)).
+ */
+export async function requireReidentificationAccess(
+  context: RequestContext,
+): Promise<IResult<void, RequestError>> {
+  const permitted = await canReidentify(context);
+  if (!permitted.isOk) return permitted;
+  if (!permitted.value) {
+    return err(permissionMissingError([permissions.reidentifyAudit, permissions.readAudit]));
+  }
+  return ok(undefined);
+}

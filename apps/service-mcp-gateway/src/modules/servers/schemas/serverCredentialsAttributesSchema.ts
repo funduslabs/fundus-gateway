@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { credentialInjections, credentialModes } from "../constants/serverConstants.ts";
+import { credentialInjections } from "../constants/credentialInjections.ts";
+import { credentialModes } from "../constants/credentialModes.ts";
 import { serverOAuthAttributesSchema } from "./serverOAuthAttributesSchema.ts";
 
 /** zod twin of `ServerCredentialsAttributes`: a server's credential configuration as the gateway answers it. */

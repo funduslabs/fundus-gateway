@@ -1,4 +1,4 @@
-import { urlPlaceholder } from "../constants/templateConstants.ts";
+import { urlPlaceholder } from "../constants/urlPlaceholder.ts";
 
 /** A URL pattern with each `{name}` placeholder replaced by its value. */
 export function fillPattern(pattern: string, values: Readonly<Record<string, string>>): string {

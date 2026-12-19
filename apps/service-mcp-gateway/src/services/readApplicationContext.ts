@@ -1,5 +1,5 @@
 import type { H3Event } from "nitro";
-import { APPLICATION_CONTEXT_KEY } from "../constants/applicationContextKey.ts";
+import { applicationContextKey } from "../constants/applicationContextKey.ts";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
 
 /**
@@ -7,5 +7,5 @@ import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
  * event.
  */
 export function readApplicationContext(event: H3Event): ApplicationContext {
-  return event.context[APPLICATION_CONTEXT_KEY] as ApplicationContext;
+  return event.context[applicationContextKey] as ApplicationContext;
 }

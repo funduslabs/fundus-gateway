@@ -1,4 +1,4 @@
-import type { toolStatuses } from "../constants/serverConstants.ts";
+import type { toolStatuses } from "../constants/toolStatuses.ts";
 
 /** A discovered tool `insertTools` writes; the tenant is the transaction's. */
 export interface NewTool {

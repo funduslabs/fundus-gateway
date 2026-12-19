@@ -9,12 +9,11 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { auditTimeRangeOf } from "../../audit/services/auditTimeRangeOf.ts";
 import { countDenials } from "../../audit/repositories/countDenials.ts";
 import { canReadServers } from "../../servers/services/canReadServers.ts";
-import { findServerNames, findToolNames } from "../../servers/repositories/findNames.ts";
-import {
-  defaultOverviewRangeMs,
-  maxDenialsRangeDays,
-  overviewTopCount,
-} from "../constants/overviewConstants.ts";
+import { findServerNames } from "../../servers/repositories/findServerNames.ts";
+import { findToolNames } from "../../servers/repositories/findToolNames.ts";
+import { defaultOverviewRangeMs } from "../constants/defaultOverviewRangeMs.ts";
+import { maxDenialsRangeDays } from "../constants/maxDenialsRangeDays.ts";
+import { overviewTopCount } from "../constants/overviewTopCount.ts";
 import type { denialsOverviewsDocumentSchema } from "../schemas/denialsOverviewsDocumentSchema.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 

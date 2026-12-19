@@ -11,8 +11,9 @@ import { findKillSwitchesInEffect } from "../../killSwitches/repositories/findKi
 import { killSwitchStatusOf } from "../../killSwitches/services/killSwitchStatusOf.ts";
 import { canReadServers } from "../../servers/services/canReadServers.ts";
 import { findBlockedServers } from "../../servers/repositories/findBlockedServers.ts";
-import { findServerNames, findToolNames } from "../../servers/repositories/findNames.ts";
-import { overviewTopCount } from "../constants/overviewConstants.ts";
+import { findServerNames } from "../../servers/repositories/findServerNames.ts";
+import { findToolNames } from "../../servers/repositories/findToolNames.ts";
+import { overviewTopCount } from "../constants/overviewTopCount.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";

@@ -1,8 +1,8 @@
 import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { UpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import { toolResultSchema } from "../schemas/toolResultSchema.ts";
+import { inputRefused } from "./inputRefused.ts";
 
 /**
  * What the client gets of an upstream server's answer to a call:
@@ -38,13 +38,4 @@ export function upstreamOutcomeOf(answer: UpstreamOutcome, exposedName: string):
     };
   }
   return { result };
-}
-
-/** `-31007`: the tool asked for input the gateway does not pass on yet. */
-export function inputRefused(exposedName: string): JsonRpcErrorObject {
-  return {
-    code: mcpErrorCodes.inputRefused,
-    message: `The tool ${exposedName} asked for further input, which the MCP gateway does not pass on yet.`,
-    data: { reason: "input_refused" },
-  };
 }

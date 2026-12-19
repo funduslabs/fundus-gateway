@@ -4,9 +4,9 @@ import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { argumentValidatorSource } from "../constants/argumentValidatorSource.ts";
-
-/** Workers that validate side by side. */
-const POOL_SIZE = 2;
+import { argumentValidatorPoolSize } from "../constants/argumentValidatorPoolSize.ts";
+import type { ArgumentValidatorWorker } from "../interfaces/ArgumentValidatorWorker.ts";
+import { argumentValidatorWorkers } from "./argumentValidatorWorkers.ts";
 
 /** The longest one validation may take, compilation included; the worker is replaced after it. */
 const DEADLINE_MS = 1000;
@@ -20,22 +20,6 @@ const MAX_COMPILED = 1000;
 /** Most failing paths named in one refusal. */
 const MAX_PATHS = 20;
 
-/** One validation waiting for its worker's answer. */
-interface Pending {
-  readonly resolve: (answer: { readonly paths?: string[]; readonly unusable?: string } | undefined) => void;
-  readonly reject: (error: unknown) => void;
-  readonly timer: ReturnType<typeof setTimeout>;
-}
-
-/** A worker of the pool and the validations it runs. */
-interface PoolWorker {
-  readonly worker: Worker;
-  readonly pending: Map<number, Pending>;
-  /** Settles `true` once the worker has loaded its validator, `false` when it failed or took too long to start. */
-  readonly ready: Promise<boolean>;
-}
-
-const workers: (PoolWorker | undefined)[] = Array.from({ length: POOL_SIZE });
 let nextId = 0;
 
 /**
@@ -75,8 +59,8 @@ async function validate(
   args: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly paths?: string[]; readonly unusable?: string } | undefined> {
   const id = nextId++;
-  const slot = id % POOL_SIZE;
-  const entry = workers[slot] ?? startWorker(slot);
+  const slot = id % argumentValidatorPoolSize;
+  const entry = argumentValidatorWorkers[slot] ?? startWorker(slot);
   // Starting a worker is not part of the deadline: a busy host may take longer than one validation may.
   if (!(await entry.ready)) {
     stopWorker(slot, entry);
@@ -94,15 +78,8 @@ async function validate(
   });
 }
 
-/** Ends every worker of the pool, at shutdown; a later validation starts new ones. */
-export async function stopArgumentValidators(): Promise<void> {
-  const running = workers.filter((entry) => entry !== undefined);
-  workers.fill(undefined);
-  await Promise.allSettled(running.map((entry) => entry.worker.terminate()));
-}
-
 /** Starts the worker of a slot. */
-function startWorker(slot: number): PoolWorker {
+function startWorker(slot: number): ArgumentValidatorWorker {
   const worker = new Worker(argumentValidatorSource, {
     eval: true,
     workerData: {
@@ -122,7 +99,7 @@ function startWorker(slot: number): PoolWorker {
       resolve(loaded);
     };
   });
-  const entry: PoolWorker = { worker, pending: new Map(), ready };
+  const entry: ArgumentValidatorWorker = { worker, pending: new Map(), ready };
   worker.on(
     "message",
     (message: {
@@ -144,7 +121,7 @@ function startWorker(slot: number): PoolWorker {
   );
   const fail = (error: unknown): void => {
     started(false);
-    if (workers[slot] === entry) workers[slot] = undefined;
+    if (argumentValidatorWorkers[slot] === entry) argumentValidatorWorkers[slot] = undefined;
     for (const pending of entry.pending.values()) {
       clearTimeout(pending.timer);
       pending.reject(error);
@@ -153,13 +130,13 @@ function startWorker(slot: number): PoolWorker {
   };
   worker.on("error", fail);
   worker.on("exit", (code) => fail(new Error(`The argument validator exited with ${code}.`)));
-  workers[slot] = entry;
+  argumentValidatorWorkers[slot] = entry;
   return entry;
 }
 
 /** Ends a worker whose validation ran past the deadline; the slot starts a new one on demand. */
-function stopWorker(slot: number, entry: PoolWorker): void {
-  if (workers[slot] === entry) workers[slot] = undefined;
+function stopWorker(slot: number, entry: ArgumentValidatorWorker): void {
+  if (argumentValidatorWorkers[slot] === entry) argumentValidatorWorkers[slot] = undefined;
   // Its other validations could not finish in time either.
   for (const pending of entry.pending.values()) {
     clearTimeout(pending.timer);

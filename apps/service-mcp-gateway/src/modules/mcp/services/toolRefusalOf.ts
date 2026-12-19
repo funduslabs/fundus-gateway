@@ -1,31 +1,9 @@
 import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
-
-/** `-32602`: a selected tool its server no longer lists, or that moved to another server. */
-export function toolUnavailable(exposedName: string): JsonRpcErrorObject {
-  return {
-    code: mcpErrorCodes.invalidParams,
-    message: `The tool ${exposedName} is no longer offered by its server; ask the owner of the virtual server to remove it.`,
-    data: { reason: "tool_unavailable" },
-  };
-}
-
-/** `-31003`: the refusal of a stopped tool, without reason, name or scope. */
-export const toolStopped: JsonRpcErrorObject = {
-  code: mcpErrorCodes.stopped,
-  message: "An administrator has stopped this tool.",
-  data: { reason: "stopped" },
-};
-
-/**
- * Whether PostgreSQL holds the tool as stopped: by a kill switch, on its
- * own or with its server, or as a tool of a blocked server. It never
- * refuses a call; it only explains a refusal SpiceDB made (`toolStopped`).
- */
-export function isToolStopped(tool: CallableTool): boolean {
-  return tool.stopped || tool.serverStatus === "blocked";
-}
+import { toolUnavailable } from "./toolUnavailable.ts";
+import { toolStopped } from "./toolStopped.ts";
+import { isToolStopped } from "./isToolStopped.ts";
 
 /**
  * Why a selected tool cannot be called now, or `undefined` when it can

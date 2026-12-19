@@ -1,8 +1,5 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-import type { PlatformIssuers, PlatformJwtVerifier } from "@fundusstack/server";
-
-/** The tenant origin of the request whose JWT is being verified. */
-const requestOrigin = new AsyncLocalStorage<string | undefined>();
+import type { PlatformIssuers } from "@fundusstack/server";
+import { requestOrigin } from "../constants/requestOrigin.ts";
 
 /**
  * The issuers the gateway accepts: the issuer of a tenant is
@@ -16,17 +13,3 @@ export const tenantIssuers: PlatformIssuers = {
     return origin === undefined ? undefined : `${origin}/`;
   },
 };
-
-/**
- * The verifier of one request: `verifier` with `tenantIssuers` answering the
- * request's tenant origin.
- * @param verifier - The verifier created at start with `tenantIssuers`.
- * @param origin - The tenant origin of the request (`tenantOriginOf`), `undefined` without one.
- * @returns The verifier of the request.
- */
-export function verifierOfOrigin(
-  verifier: PlatformJwtVerifier,
-  origin: string | undefined,
-): PlatformJwtVerifier {
-  return (token) => requestOrigin.run(origin, () => verifier(token));
-}

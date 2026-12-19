@@ -8,7 +8,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { exportBatchSize } from "../constants/auditConstants.ts";
+import { exportBatchSize } from "../constants/exportBatchSize.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
 import { invalidQueryError } from "../errors/invalidQueryError.ts";

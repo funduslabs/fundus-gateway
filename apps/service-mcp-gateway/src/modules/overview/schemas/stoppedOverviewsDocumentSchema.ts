@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { countSchema, timestampSchema } from "./overviewCountSchemas.ts";
+import { countSchema } from "./countSchema.ts";
+import { timestampSchema } from "./timestampSchema.ts";
 
 /** zod twin of `StoppedOverviewsDocument`: what is stopped now. */
 export const stoppedOverviewsDocumentSchema = z.strictObject({

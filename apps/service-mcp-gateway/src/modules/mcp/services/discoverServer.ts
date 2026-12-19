@@ -1,5 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { discoveryTtlMs, supportedProtocolVersions } from "../constants/mcpConstants.ts";
+import { discoveryTtlMs } from "../constants/discoveryTtlMs.ts";
+import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 

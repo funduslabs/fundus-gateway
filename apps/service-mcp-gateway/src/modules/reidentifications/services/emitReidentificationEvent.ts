@@ -5,7 +5,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
-import type { reidentificationCloseReasons } from "../constants/reidentificationConstants.ts";
+import type { reidentificationCloseReasons } from "../constants/reidentificationCloseReasons.ts";
 
 /**
  * Queues the event of a re-identification's state change in the caller's

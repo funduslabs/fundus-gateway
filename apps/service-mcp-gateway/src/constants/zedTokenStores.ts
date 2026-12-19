@@ -1,8 +1,8 @@
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { storeGatewayZedToken } from "../modules/gateway/services/storeGatewayZedToken.ts";
-import { killSwitchRecordType } from "../modules/killSwitches/constants/killSwitchConstants.ts";
+import { killSwitchRecordType } from "../modules/killSwitches/constants/killSwitchRecordType.ts";
 import { storeKillSwitchZedToken } from "../modules/killSwitches/services/storeKillSwitchZedToken.ts";
-import { grantRecordType } from "../modules/permissions/constants/permissionConstants.ts";
+import { grantRecordType } from "../modules/permissions/constants/grantRecordType.ts";
 import { storeGrantZedToken } from "../modules/permissions/services/storeGrantZedToken.ts";
 import { storeServerZedToken } from "../modules/servers/services/storeServerZedToken.ts";
 import type { ZedTokenStores } from "../interfaces/ZedTokenStores.ts";

@@ -4,7 +4,9 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { lastUseResolutionMs, refreshAheadMs, refreshTimeoutMs } from "../constants/connectionConstants.ts";
+import { lastUseResolutionMs } from "../constants/lastUseResolutionMs.ts";
+import { refreshAheadMs } from "../constants/refreshAheadMs.ts";
+import { refreshTimeoutMs } from "../constants/refreshTimeoutMs.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import type { PersonalCredential } from "../interfaces/PersonalCredential.ts";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditExportFormats } from "../constants/auditConstants.ts";
+import { auditExportFormats } from "../constants/auditExportFormats.ts";
 import { auditRecordFilterQuerySchema } from "./auditRecordFilterQuerySchema.ts";
 
 /**

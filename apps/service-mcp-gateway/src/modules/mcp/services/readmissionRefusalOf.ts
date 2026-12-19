@@ -6,7 +6,8 @@ import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import { isToolStopped, toolStopped } from "./toolRefusalOf.ts";
+import { isToolStopped } from "./isToolStopped.ts";
+import { toolStopped } from "./toolStopped.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";

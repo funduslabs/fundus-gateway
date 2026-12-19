@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { auditReasons } from "../../audit/constants/auditConstants.ts";
-import { auditCountShape, countSchema, timestampSchema } from "./overviewCountSchemas.ts";
+import { auditReasons } from "../../audit/constants/auditReasons.ts";
+import { auditCountShape } from "./auditCountShape.ts";
+import { countSchema } from "./countSchema.ts";
+import { timestampSchema } from "./timestampSchema.ts";
 
 /** zod twin of `DenialsOverviewsDocument`: what was blocked in a time range. */
 export const denialsOverviewsDocumentSchema = z.strictObject({

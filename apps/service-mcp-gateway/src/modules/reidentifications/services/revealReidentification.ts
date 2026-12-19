@@ -18,7 +18,8 @@ import { updateReidentification } from "../repositories/updateReidentification.t
 import { revealRefused } from "../errors/revealRefused.ts";
 import { reidentificationRestored } from "../errors/reidentificationRestored.ts";
 import { subjectErased } from "../errors/subjectErased.ts";
-import { canReidentify, requireReidentificationAccess } from "./canReidentify.ts";
+import { canReidentify } from "./canReidentify.ts";
+import { requireReidentificationAccess } from "./requireReidentificationAccess.ts";
 import { closeReidentification } from "./closeReidentification.ts";
 import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";

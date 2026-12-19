@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { metaKeys } from "../constants/mcpConstants.ts";
+import { metaKeys } from "../constants/metaKeys.ts";
 
 /**
  * The `_meta` of a request that MCP 2026-07-28 requires: its protocol

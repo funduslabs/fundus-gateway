@@ -11,7 +11,7 @@ import type { ApprovalDecisionInput } from "../../approvals/interfaces/ApprovalD
 import { approvalResourceOf } from "../../approvals/services/approvalResourceOf.ts";
 import { decideApproval } from "../../approvals/services/decideApproval.ts";
 import { findApproval } from "../../approvals/repositories/findApproval.ts";
-import type { ToolApprovalSnapshot } from "../../approvals/interfaces/ApprovalSnapshot.ts";
+import type { ToolApprovalSnapshot } from "../../approvals/interfaces/ToolApprovalSnapshot.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { findTool } from "../repositories/findTool.ts";
 import { pinTools } from "../repositories/pinTools.ts";

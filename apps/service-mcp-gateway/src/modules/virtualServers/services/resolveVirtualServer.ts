@@ -5,7 +5,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
 import { findVirtualServerBySlug } from "../repositories/findVirtualServerBySlug.ts";
-import { virtualServerSlugSchema } from "../schemas/virtualServerFieldSchemas.ts";
+import { virtualServerSlugSchema } from "../schemas/virtualServerSlugSchema.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 
 /**

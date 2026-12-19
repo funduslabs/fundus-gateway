@@ -9,7 +9,8 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";
 import { findTool } from "../../servers/repositories/findTool.ts";
-import { serverGrantRelations, toolGrantRelation } from "../constants/permissionConstants.ts";
+import { serverGrantRelations } from "../constants/serverGrantRelations.ts";
+import { toolGrantRelation } from "../constants/toolGrantRelation.ts";
 import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermissionCheckQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";

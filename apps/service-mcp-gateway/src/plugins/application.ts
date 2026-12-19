@@ -1,11 +1,11 @@
 import { ok } from "@fundusstack/core";
 import { definePlugin, type H3Event } from "nitro";
-import { APPLICATION_CONTEXT_KEY } from "../constants/applicationContextKey.ts";
+import { applicationContextKey } from "../constants/applicationContextKey.ts";
 import { restoreApiPrefix } from "../services/restoreApiPrefix.ts";
 import { createApplicationContext } from "../services/createApplicationContext.ts";
 import { moveConnectionsToDataKeys } from "../modules/connections/services/moveConnectionsToDataKeys.ts";
 import { personalCredentialHeadersOf } from "../modules/connections/services/personalCredentialHeadersOf.ts";
-import { stopArgumentValidators } from "../modules/mcp/services/argumentErrorsOf.ts";
+import { stopArgumentValidators } from "../modules/mcp/services/stopArgumentValidators.ts";
 import { startAuditSweeper } from "../modules/audit/services/startAuditSweeper.ts";
 import { startReidentificationSweeper } from "../modules/reidentifications/services/startReidentificationSweeper.ts";
 import { startDefinitionChecks } from "../modules/servers/services/startDefinitionChecks.ts";
@@ -48,7 +48,7 @@ export default definePlugin((nitroApp) => {
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
-    (event as H3Event).context[APPLICATION_CONTEXT_KEY] = application;
+    (event as H3Event).context[applicationContextKey] = application;
     restoreApiPrefix(event as H3Event);
   });
   nitroApp.hooks.hook("close", async () => {

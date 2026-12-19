@@ -15,11 +15,9 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { wouldBeDenialsResourceOf } from "./wouldBeDenialsResourceOf.ts";
 import { countWouldBeDenials } from "../repositories/countWouldBeDenials.ts";
 import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenialsQuerySchema.ts";
-import {
-  defaultWouldBeDenialRangeMs,
-  maxWouldBeDenialGroups,
-  maxWouldBeDenialRangeDays,
-} from "../constants/wouldBeDenialConstants.ts";
+import { defaultWouldBeDenialRangeMs } from "../constants/defaultWouldBeDenialRangeMs.ts";
+import { maxWouldBeDenialGroups } from "../constants/maxWouldBeDenialGroups.ts";
+import { maxWouldBeDenialRangeDays } from "../constants/maxWouldBeDenialRangeDays.ts";
 import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
 
 /**

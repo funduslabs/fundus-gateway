@@ -12,7 +12,7 @@ import { discoverConnectedServer } from "../../servers/services/discoverConnecte
 import { findServer } from "../../servers/repositories/findServer.ts";
 import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
-import { connectionsPagePath } from "../constants/connectionConstants.ts";
+import { connectionsPagePath } from "../constants/connectionsPagePath.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { connectionRowOf } from "./connectionRowOf.ts";
 import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";

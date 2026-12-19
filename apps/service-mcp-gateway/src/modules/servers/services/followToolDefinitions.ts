@@ -7,7 +7,8 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { openApproval } from "../../approvals/services/openApproval.ts";
 import { withdrawOpenApproval } from "../../approvals/services/withdrawOpenApproval.ts";
-import { gatewayActor, gatewayApprovalActor } from "../../../constants/gatewayActor.ts";
+import { gatewayActor } from "../../../constants/gatewayActor.ts";
+import { gatewayApprovalActor } from "../../../constants/gatewayApprovalActor.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";

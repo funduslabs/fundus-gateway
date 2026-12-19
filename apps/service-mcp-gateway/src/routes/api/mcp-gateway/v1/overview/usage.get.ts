@@ -4,7 +4,7 @@ import { authenticatedOperation } from "../../../../../services/authenticatedOpe
 import { operationResponses } from "../../../../../services/operationResponses.ts";
 import { readRequestContext } from "../../../../../services/readRequestContext.ts";
 import { getUsageOverview } from "../../../../../modules/overview/services/getUsageOverview.ts";
-import { usageOverviewQuerySchema } from "../../../../../modules/overview/schemas/overviewRangeQuerySchema.ts";
+import { usageOverviewQuerySchema } from "../../../../../modules/overview/schemas/usageOverviewQuerySchema.ts";
 import { usageOverviewsDocumentSchema } from "../../../../../modules/overview/schemas/usageOverviewsDocumentSchema.ts";
 
 defineRouteMeta({

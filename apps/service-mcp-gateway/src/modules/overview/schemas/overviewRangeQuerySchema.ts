@@ -8,15 +8,3 @@ export const overviewRangeQuerySchema = z.object({
   /** End of the time range, exclusive; now when left out. */
   "filter[to]": auditTimestampSchema.optional(),
 });
-
-/** Query parameters of `getUsageOverview`: the time range and its sparse fieldset. */
-export const usageOverviewQuerySchema = overviewRangeQuerySchema.extend({
-  /** Comma-separated attributes of `usage-overviews` to return. */
-  "fields[usage-overviews]": z.string().optional(),
-});
-
-/** Query parameters of `getDenialsOverview`: the time range and its sparse fieldset. */
-export const denialsOverviewQuerySchema = overviewRangeQuerySchema.extend({
-  /** Comma-separated attributes of `denials-overviews` to return. */
-  "fields[denials-overviews]": z.string().optional(),
-});

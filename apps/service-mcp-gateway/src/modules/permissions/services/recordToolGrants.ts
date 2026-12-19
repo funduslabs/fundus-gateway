@@ -6,7 +6,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import type { ToolGrantInput } from "../interfaces/ToolGrantInput.ts";
 import { grantEventDataOf } from "./grantEventDataOf.ts";
 import { insertNewGrants } from "../repositories/insertNewGrants.ts";
-import { queueGrantWrites } from "./queueGrantChange.ts";
+import { queueGrantWrites } from "./queueGrantWrites.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**

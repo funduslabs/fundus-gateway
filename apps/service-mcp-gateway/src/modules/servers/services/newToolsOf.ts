@@ -1,7 +1,8 @@
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { NewTool } from "../interfaces/NewTool.ts";
 import { definitionHashOf } from "./definitionHashOf.ts";
-import { exposedNameOf, plainExposedNameOf } from "./exposedNameOf.ts";
+import { exposedNameOf } from "./exposedNameOf.ts";
+import { plainExposedNameOf } from "./plainExposedNameOf.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**

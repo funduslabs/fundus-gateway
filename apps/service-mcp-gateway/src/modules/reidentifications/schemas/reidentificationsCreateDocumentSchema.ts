@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
-import { MAX_CITED_RECORDS } from "../constants/reidentificationConstants.ts";
+import { maxCitedRecords } from "../constants/maxCitedRecords.ts";
 import { auditRecordIdSchema } from "./auditRecordIdSchema.ts";
 
 /**
@@ -24,7 +24,7 @@ export const reidentificationsCreateDocumentSchema = z.strictObject({
         data: z
           .array(z.strictObject({ type: z.literal("audit-records"), id: auditRecordIdSchema }))
           .min(1)
-          .max(MAX_CITED_RECORDS)
+          .max(maxCitedRecords)
           .refine(
             (records) => new Set(records.map((record) => record.id)).size === records.length,
             "Must name each audit record once.",

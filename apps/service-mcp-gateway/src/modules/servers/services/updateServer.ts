@@ -33,7 +33,7 @@ import { updateServerRow } from "../repositories/updateServerRow.ts";
 import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
 import { serverApprovalPolicy } from "../constants/serverApprovalPolicy.ts";
-import type { credentialModes } from "../constants/serverConstants.ts";
+import type { credentialModes } from "../constants/credentialModes.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";

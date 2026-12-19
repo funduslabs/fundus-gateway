@@ -1,7 +1,7 @@
 import { runIdempotentRequest, toHttpError } from "@fundusstack/server";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "./readApplicationContext.ts";
-import { readCaller } from "./authenticatedOperation.ts";
+import { readCaller } from "./readCaller.ts";
 
 /**
  * `Idempotency-Key` of a creating `POST` (conventions, "HTTP APIs"): comes

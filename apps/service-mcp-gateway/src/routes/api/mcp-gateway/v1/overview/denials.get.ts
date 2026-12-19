@@ -5,7 +5,7 @@ import { operationResponses } from "../../../../../services/operationResponses.t
 import { readRequestContext } from "../../../../../services/readRequestContext.ts";
 import { denialsOverviewsDocumentSchema } from "../../../../../modules/overview/schemas/denialsOverviewsDocumentSchema.ts";
 import { getDenialsOverview } from "../../../../../modules/overview/services/getDenialsOverview.ts";
-import { denialsOverviewQuerySchema } from "../../../../../modules/overview/schemas/overviewRangeQuerySchema.ts";
+import { denialsOverviewQuerySchema } from "../../../../../modules/overview/schemas/denialsOverviewQuerySchema.ts";
 
 defineRouteMeta({
   openAPI: {

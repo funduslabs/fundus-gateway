@@ -12,7 +12,7 @@ import { permissionResourceOf } from "./permissionResourceOf.ts";
 import { findGrant } from "../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
-import { queueGrantDeletion } from "./queueGrantChange.ts";
+import { queueGrantDeletion } from "./queueGrantDeletion.ts";
 
 /**
  * `deletePermission`: revokes a grant with `If-Match`. Needs

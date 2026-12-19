@@ -1,4 +1,3 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { AuditedCall } from "../../audit/interfaces/AuditedCall.ts";
 import { recordCall } from "../../audit/services/recordCall.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
@@ -6,6 +5,7 @@ import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import { callEndingOf } from "./callEndingOf.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
+import { notRecorded } from "./notRecorded.ts";
 
 /**
  * The audit step of a call that ends before any upstream request: its final record in one transaction, before the
@@ -37,18 +37,4 @@ export async function recordToolCall(
     return { error: notRecorded(false) };
   }
   return { error };
-}
-
-/**
- * `-32603`: the call could not be recorded. Before any
- * upstream request nothing ran; after one, the call may have run.
- */
-export function notRecorded(mayHaveRun: boolean): JsonRpcErrorObject {
-  return {
-    code: mcpErrorCodes.internalError,
-    message: mayHaveRun
-      ? "The MCP gateway could not record the call, which may have been executed; check the target system before you repeat it."
-      : "The MCP gateway could not record the call, so it was not executed; try again later.",
-    data: { reason: "not_recorded" },
-  };
 }

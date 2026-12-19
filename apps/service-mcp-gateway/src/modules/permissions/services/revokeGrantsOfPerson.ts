@@ -7,7 +7,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { grantEventDataOf } from "./grantEventDataOf.ts";
 import { findGrantsOfSubject } from "../repositories/findGrantsOfSubject.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
-import { queueGrantDeletion } from "./queueGrantChange.ts";
+import { queueGrantDeletion } from "./queueGrantDeletion.ts";
 
 /**
  * Revokes every grant to a user the platform deleted (`user.deleted`), inside the caller's tenant transaction, as the gateway: each

@@ -6,7 +6,7 @@ import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import { mcpError } from "../errors/mcpError.ts";
-import { metaKeys } from "../constants/mcpConstants.ts";
+import { metaKeys } from "../constants/metaKeys.ts";
 import { requestMetaSchema } from "../schemas/requestMetaSchema.ts";
 
 /**

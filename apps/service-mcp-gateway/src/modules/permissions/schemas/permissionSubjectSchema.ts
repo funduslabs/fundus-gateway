@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { platformIdSchema } from "./idSchemas.ts";
+import { platformIdSchema } from "./platformIdSchema.ts";
 
 /**
  * zod twin of `PermissionSubject`: who receives a grant. A

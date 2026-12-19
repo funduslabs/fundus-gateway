@@ -1,11 +1,4 @@
-/** The fields a log entry may carry about a caught error. */
-export type ErrorFields = {
-  readonly error: {
-    readonly name: string;
-    readonly code?: string;
-    readonly stack?: string;
-  };
-};
+import type { ErrorFields } from "../interfaces/ErrorFields.ts";
 
 /**
  * What a log entry says about a caught error: its `name`, its `code` and

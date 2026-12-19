@@ -7,7 +7,8 @@ import { discoveryFailed } from "../errors/discoveryFailed.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
 import { serverUrlRefused } from "../errors/serverUrlRefused.ts";
-import { echoesOf, repeatsCredential } from "../../../services/credentialEchoes.ts";
+import { echoesOf } from "../../../services/echoesOf.ts";
+import { repeatsCredential } from "../../../services/repeatsCredential.ts";
 import { assertStorableTools } from "./assertStorableTools.ts";
 
 /** Codes of the upstream client that refuse the URL itself, before anything is sent. */

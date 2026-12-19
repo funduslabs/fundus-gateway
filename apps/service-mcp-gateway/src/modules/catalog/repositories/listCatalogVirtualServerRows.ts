@@ -6,7 +6,8 @@ import type { CatalogListFilters } from "../interfaces/CatalogListFilters.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import type { CatalogVirtualServerRow } from "../interfaces/CatalogVirtualServerRow.ts";
 import { catalogSortColumns } from "./catalogSortColumns.ts";
-import { catalogToolMatches, hasCatalogTool } from "./catalogToolConditions.ts";
+import { catalogToolMatches } from "./catalogToolMatches.ts";
+import { hasCatalogTool } from "./hasCatalogTool.ts";
 
 /** Whether the virtual server's own name, slug or description matches the search. */
 function virtualServerMatches(search: CatalogSearch): SQL {
