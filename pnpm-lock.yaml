@@ -442,18 +442,15 @@ importers:
       '@fundusstack/authz':
         specifier: 'catalog:'
         version: 0.5.0
-      '@fundusstack/mcp-gateway-contracts':
-        specifier: workspace:*
-        version: link:../mcp-gateway-contracts
-      '@fundusstack/testing':
-        specifier: 'catalog:'
-        version: 0.18.0(@cucumber/cucumber@13.3.0)(bare-buffer@3.7.4)
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

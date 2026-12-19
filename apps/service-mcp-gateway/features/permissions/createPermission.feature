@@ -49,11 +49,14 @@ Feature: Grant a permission
     And the response value "/data/attributes/granted" is "true"
 
   @operation:createPermission:201 @operation:getToolPermissionCheck:200
-  Scenario: A team grant with subteams reaches the members of its subteams
+  Scenario: A team grant with subteams reaches the members of the team and its subteams, nobody else
     Given the team "platform" of "acme"
     And the team "engineering" of "acme"
     And the team "engineering" is a subteam of "platform"
     And "bob" is a member of the team "engineering"
+    And "carol" is a user of "acme"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" is a member of the team "platform"
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """
       { "data": { "type": "permissions",
@@ -66,6 +69,10 @@ Feature: Grant a permission
     And SpiceDB has the relationship "mcp_gateway/server:{server}#tool_grantee@team:{platform}#all_members"
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response value "/data/attributes/call" is "true"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={carol}" on "mcp-gateway"
+    Then the response value "/data/attributes/call" is "true"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
+    Then the response value "/data/attributes/call" is "false"
 
   @operation:createPermission:201 @operation:getToolPermissionCheck:200
   Scenario: A team grant without subteams reaches the team's own members only
@@ -73,6 +80,9 @@ Feature: Grant a permission
     And the team "engineering" of "acme"
     And the team "engineering" is a subteam of "platform"
     And "bob" is a member of the team "engineering"
+    And "carol" is a user of "acme"
+    And "carol" holds the permission "mcp-gateway.use"
+    And "carol" is a member of the team "platform"
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """
       { "data": { "type": "permissions",
@@ -84,6 +94,8 @@ Feature: Grant a permission
     When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={bob}" on "mcp-gateway"
     Then the response value "/data/attributes/granted" is "false"
     And the response value "/data/attributes/allowed" is "false"
+    When "alice" calls GET "/v1/tools/{tool}/permission-check?subjectType=user&subjectId={carol}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
 
   Scenario Outline: A server grant gives the access it names
     Given "agent" is a service account of "acme"

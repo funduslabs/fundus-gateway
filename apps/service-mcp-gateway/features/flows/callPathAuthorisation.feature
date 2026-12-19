@@ -81,6 +81,22 @@ Feature: Authorisation in the call path
     Then the response value "/result/tools" is "[]"
 
   @operation:callMcp:200
+  Scenario: Nothing goes through while the product is not enabled for the organization
+    Given "alice" granted the permission "bobSearch" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
+      """
+    And the outbox of "acme" delivered everything
+    And the product is not enabled any more for the organization "acme"
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Then the MCP server "jira" received no call
+    Given the product is enabled again for the organization "acme"
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Then the event stream's last message has the value "complete" at "/result/resultType"
+
+  @operation:callMcp:200
   Scenario: A service account with a grant calls the tool like a person
     Given "reportBot" is a service account of "acme"
     And "reportBot" holds the permission "mcp-gateway.use"

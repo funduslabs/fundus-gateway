@@ -29,10 +29,6 @@
     "test": {
       "outputs": []
     },
-    "test:spicedb": {
-      "outputs": [],
-      "cache": false
-    },
     "build-storybook": {
       "dependsOn": ["^build"],
       "outputs": ["storybook-static/**"]

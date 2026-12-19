@@ -183,6 +183,43 @@ Feature: Tenants stay apart in the gateway's data
     And the outbox holds 1 event "mcp-gateway.permission.granted" of "globex"
     And the outbox holds 0 events "mcp-gateway.permission.revoked" of "globex"
 
+  @operation:getToolPermissionCheck:200
+  Scenario: No grant, approval or observe mode reaches across tenants in SpiceDB
+    Given "alice" holds the permission "mcp-gateway.approve_servers"
+    And "dave" is a user of "acme"
+    And "dave" holds the permission "mcp-gateway.use"
+    And an MCP server "jira" with the tools "search"
+    And "erin" calls POST "/v1/gateway" on "mcp-gateway"
+    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And "alice" registered the MCP server "jira" as "acmeServer"
+    And "alice" calls GET "/v1/servers/{acmeServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "acmeTool"
+    And "alice" granted the permission "aliceJira" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{alice}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{acmeServer}" } } } } }
+      """
+    And the relationship "mcp_gateway/tool:{acmeTool}#grantee@user:{erin}" exists
+    When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={erin}" on "mcp-gateway"
+    Then the response body contains:
+      """
+      { "data": { "attributes": { "allowed": false, "call": false, "admitted": false } } }
+      """
+    When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
+    Given the relationship "mcp_gateway/server:{acmeServer}#approved@mcp_gateway/gateway:{globex}" exists
+    When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "false"
+    Given SpiceDB lost the relationship "mcp_gateway/server:{acmeServer}#approved@mcp_gateway/gateway:{globex}"
+    And "alice" switched observe mode of "{acmeServer}" "on"
+    And the relationship "mcp_gateway/server:{acmeServer}#observed@mcp_gateway/gateway:{globex}" exists
+    When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={dave}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "false"
+    Given SpiceDB lost the relationship "mcp_gateway/server:{acmeServer}#observed@mcp_gateway/gateway:{globex}"
+    When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={dave}" on "mcp-gateway"
+    Then the response value "/data/attributes/allowed" is "true"
+
   @operation:createKillSwitch:404 @operation:createKillSwitch:422 @operation:getKillSwitch:404
   @operation:listKillSwitches:200 @operation:releaseKillSwitch:404
   Scenario: One tenant's kill switches are not found, released or triggered by another
