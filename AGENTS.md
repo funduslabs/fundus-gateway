@@ -60,6 +60,8 @@ the policy chapter that covers your change before you make it.
 - The open-source edition runs from a container image with PostgreSQL and configuration, without Fundus
   Cloud.
 - Code, comments, documentation and commit messages are in English.
+- oxlint checks names, types and JSDoc (07 Code style § 7.6, § 7.7, § 7.13) in every `src/` of `apps/`,
+  `packages/` and `tooling/`, except tests, stories and the SDK's generated code (`.oxlintrc.json`).
 - **This repository will be public.** No customer names, interview notes, pricing, competitor analysis or
   other confidential information, and no text copied from the internal vault's strategy or discovery notes.
 
