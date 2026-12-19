@@ -1,7 +1,7 @@
 import type { EventDefinition } from "../interfaces/EventDefinition.ts";
-import { permissions } from "../permissions.ts";
-import { spiceDbPermissionNameOf } from "../spiceDbPermissionNameOf.ts";
-import { eventDataSchemas } from "./eventDataSchemas.ts";
+import { permissions } from "../constants/permissions.ts";
+import { spiceDbPermissionNameOf } from "../services/spiceDbPermissionNameOf.ts";
+import { eventDataSchemas } from "../schemas/eventDataSchemas.ts";
 
 /** Whoever may read servers, tools and prompts: any console permission (api.md rule 4). */
 const SERVER_READERS = [permissions.manageServers, permissions.approveServers, permissions.useKillSwitch].map(

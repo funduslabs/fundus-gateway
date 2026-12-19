@@ -1,7 +1,11 @@
 import { definePlugin, type IMetaInputOf, type IPropsOf } from "@fundusstack/module-sdk";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { serverTabs, type ServerTabMeta, type ServerTabsProps } from "./extensionPoints.ts";
-import { slug } from "./index.ts";
+import {
+  serverTabs,
+  type ServerTabMeta,
+  type ServerTabsProps,
+} from "@fundusstack/mcp-gateway-contracts/extension-points";
+import { slug } from "@fundusstack/mcp-gateway-contracts";
 
 /** Validates `meta` with the schema of the extension point, as the host does. */
 const validate = (meta: unknown) => serverTabs.meta["~standard"].validate(meta);

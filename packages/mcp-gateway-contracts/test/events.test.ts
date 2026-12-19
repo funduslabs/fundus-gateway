@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { eventAudienceOf } from "./events/eventAudienceOf.ts";
 import {
   eventCatalogue,
   eventSchema,
@@ -11,9 +10,22 @@ import {
   type McpGatewayEventData,
   type McpGatewayEventType,
   permissions,
-} from "./index.ts";
+} from "@fundusstack/mcp-gateway-contracts";
 
 let lastId = 0;
+
+/**
+ * The `audience` that `eventSchema` requires of an event of `type`: one
+ * `permission` entry on `tenant:<tenantId>` per permission of its catalogue
+ * entry, as the service builds it.
+ */
+function eventAudienceOf(type: McpGatewayEventType, tenantId: string): McpGatewayEventAudience[] {
+  return eventCatalogue[type].audience.map((permission) => ({
+    kind: "permission",
+    resource: `tenant:${tenantId}`,
+    permission,
+  }));
+}
 
 /** Lowercase Crockford base32. */
 const CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz";
@@ -495,12 +507,13 @@ describe("eventSchema", () => {
   });
 });
 
-describe("eventAudienceOf", () => {
+describe("the event audience", () => {
   it("never addresses a user or a team", () => {
     for (const type of eventTypes) {
-      for (const entry of eventAudienceOf(type, tenantId)) {
-        expect(entry).toMatchObject({ kind: "permission", resource: `tenant:${tenantId}` });
-      }
+      const event = eventWith(type, sampleOf(type));
+      expect(accepts(event)).toBe(true);
+      expect(accepts({ ...event, audience: [{ kind: "user", id: resourceId() }] })).toBe(false);
+      expect(accepts({ ...event, audience: [{ kind: "team", id: resourceId() }] })).toBe(false);
     }
   });
 
