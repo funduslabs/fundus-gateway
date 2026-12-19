@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { wouldBeDenialGroupings } from "../constants/wouldBeDenialGroupings.ts";
-import { auditTimestampSchema as timestamp } from "./auditTimestampSchema.ts";
+import { auditTimestampSchema as timestamp } from "../../../schemas/auditTimestampSchema.ts";
 
 /** Query parameters of `listWouldBeDenials`. */
 export const listWouldBeDenialsQuerySchema = z.object({

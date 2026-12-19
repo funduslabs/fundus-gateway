@@ -6,11 +6,7 @@ import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { auditTimeRangeOf } from "../../audit/services/auditTimeRangeOf.ts";
-import { countDenials } from "../../audit/repositories/countDenials.ts";
-import { canReadServers } from "../../servers/services/canReadServers.ts";
-import { findServerNames } from "../../servers/repositories/findServerNames.ts";
-import { findToolNames } from "../../servers/repositories/findToolNames.ts";
+import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
 import { defaultOverviewRangeMs } from "../constants/defaultOverviewRangeMs.ts";
 import { maxDenialsRangeDays } from "../constants/maxDenialsRangeDays.ts";
 import { overviewTopCount } from "../constants/overviewTopCount.ts";
@@ -35,11 +31,14 @@ export async function getDenialsOverview(
   const range = ranged.value;
   const permitted = await requireTenantPermission(context, permissions.readAudit);
   if (!permitted.isOk) return permitted;
-  const serversReadable = await canReadServers(context);
+  const serversReadable = await context.overview.canReadServers(context);
   if (!serversReadable.isOk) return serversReadable;
   const named = serversReadable.value;
   const read = await withTenantTransaction(context, async (transaction) => {
-    const counts = await countDenials(transaction, { ...range, limit: overviewTopCount + 1 });
+    const counts = await context.overview.countDenials(transaction, {
+      ...range,
+      limit: overviewTopCount + 1,
+    });
     if (!named)
       return ok({
         counted: counts,
@@ -52,8 +51,8 @@ export async function getDenialsOverview(
     );
     return ok({
       counted: counts,
-      serverNames: await findServerNames(transaction, [...new Set(serverIds)]),
-      toolNames: await findToolNames(
+      serverNames: await context.overview.findServerNames(transaction, [...new Set(serverIds)]),
+      toolNames: await context.overview.findToolNames(
         transaction,
         tools.map((group) => group.toolId),
       ),

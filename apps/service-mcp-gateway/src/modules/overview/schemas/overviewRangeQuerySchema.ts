@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditTimestampSchema } from "../../audit/schemas/auditTimestampSchema.ts";
+import { auditTimestampSchema } from "../../../schemas/auditTimestampSchema.ts";
 
 /** Query parameters of the overview aggregates over the audit records: a time range. */
 export const overviewRangeQuerySchema = z.object({

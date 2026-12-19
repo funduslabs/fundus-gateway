@@ -3,7 +3,7 @@ import { parseFilters, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { auditDecisions } from "../constants/auditDecisions.ts";
 import { auditOutcomes } from "../constants/auditOutcomes.ts";
-import { auditReasons } from "../constants/auditReasons.ts";
+import { auditReasons } from "../../../constants/auditReasons.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
 import { invalidQueryError } from "../errors/invalidQueryError.ts";

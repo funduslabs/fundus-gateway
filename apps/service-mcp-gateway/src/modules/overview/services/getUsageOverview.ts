@@ -6,12 +6,7 @@ import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { auditTimeRangeOf } from "../../audit/services/auditTimeRangeOf.ts";
-import { countUsage } from "../../audit/repositories/countUsage.ts";
-import { canReadServers } from "../../servers/services/canReadServers.ts";
-import { findServerNames } from "../../servers/repositories/findServerNames.ts";
-import { canManageVirtualServers } from "../../virtualServers/services/canManageVirtualServers.ts";
-import { findVirtualServerNames } from "../../virtualServers/repositories/findVirtualServerNames.ts";
+import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
 import { defaultOverviewRangeMs } from "../constants/defaultOverviewRangeMs.ts";
 import { maxUsageRangeDays } from "../constants/maxUsageRangeDays.ts";
 import { overviewTopCount } from "../constants/overviewTopCount.ts";
@@ -37,24 +32,26 @@ export async function getUsageOverview(
   const permitted = await requireTenantPermission(context, permissions.readAudit);
   if (!permitted.isOk) return permitted;
   const [serversReadable, virtualServersManaged] = await Promise.all([
-    canReadServers(context),
-    canManageVirtualServers(context),
+    context.overview.canReadServers(context),
+    context.overview.canManageVirtualServers(context),
   ]);
   if (!serversReadable.isOk) return serversReadable;
   if (!virtualServersManaged.isOk) return virtualServersManaged;
   const serversNamed = serversReadable.value;
   const virtualServersNamed = virtualServersManaged.value;
   const read = await withTenantTransaction(context, async (transaction) => {
-    const counts = await countUsage(transaction, { ...range, limit: overviewTopCount + 1 });
+    const counts = await context.overview.countUsage(transaction, { ...range, limit: overviewTopCount + 1 });
     const servers = counts.byServer.slice(0, overviewTopCount).map((group) => group.serverId);
     const virtualServers = counts.byVirtualServer
       .slice(0, overviewTopCount)
       .map((group) => group.virtualServerId);
     return ok({
       counted: counts,
-      serverNames: serversNamed ? await findServerNames(transaction, servers) : new Map<string, string>(),
+      serverNames: serversNamed
+        ? await context.overview.findServerNames(transaction, servers)
+        : new Map<string, string>(),
       virtualServerNames: virtualServersNamed
-        ? await findVirtualServerNames(transaction, virtualServers)
+        ? await context.overview.findVirtualServerNames(transaction, virtualServers)
         : new Map<string, string>(),
     });
   });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditReasons } from "../../audit/constants/auditReasons.ts";
+import { auditReasons } from "../../../constants/auditReasons.ts";
 import { auditCountShape } from "./auditCountShape.ts";
 import { countSchema } from "./countSchema.ts";
 import { timestampSchema } from "./timestampSchema.ts";

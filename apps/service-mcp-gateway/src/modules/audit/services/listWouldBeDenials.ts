@@ -18,7 +18,7 @@ import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenial
 import { defaultWouldBeDenialRangeMs } from "../constants/defaultWouldBeDenialRangeMs.ts";
 import { maxWouldBeDenialGroups } from "../constants/maxWouldBeDenialGroups.ts";
 import { maxWouldBeDenialRangeDays } from "../constants/maxWouldBeDenialRangeDays.ts";
-import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
+import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
 
 /**
  * `listWouldBeDenials`: what enforcement would have blocked in a time range, the tool calls observe mode admitted without `tool#call`,
