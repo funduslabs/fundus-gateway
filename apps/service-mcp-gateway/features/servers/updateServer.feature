@@ -371,7 +371,7 @@ Feature: Update a server
 
     @operation:updateServer:400
     Examples:
-      | attributes                                  |
+      | attributes                                 |
       | { "status": "rejected" }                    |
       | { "status": "pending_approval" }            |
       | { "status": "blocked", "name": "Blocked" }  |
@@ -467,14 +467,14 @@ Feature: Update a server
       { "data": { "type": "servers", "id": "{server}", "attributes": <attributes> } }
       """
     Then the response status is 400
-    And the response value "/errors/0/source/pointer" is "/data/attributes/observed"
+    And the response value "/errors/0/source/pointer" is "/data/attributes/isObserved"
     And the outbox holds 0 events "mcp-gateway.server.observe_mode_changed" of "acme"
 
     @operation:updateServer:400
     Examples:
-      | attributes                                  |
-      | { "isObserved": true, "name": "Observed" }    |
-      | { "observed": "yes" }                       |
+      | attributes                                 |
+      | { "isObserved": true, "name": "Observed" } |
+      | { "isObserved": "yes" }                    |
 
   @operation:updateServer:404
   Scenario: An administrator who may not approve cannot switch observe mode
