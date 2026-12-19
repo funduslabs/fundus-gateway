@@ -116,7 +116,7 @@ function CredentialsFormButtons({
         >
           {i18n.t(`${CREDENTIALS}.${isStored ? "saveSecret" : "save"}`)}
         </Button>{" "}
-        {(isStored ? !current.secretStored : current.reference === null) ? null : (
+        {(isStored ? !current.isSecretStored : current.reference === null) ? null : (
           <Button
             variant="danger"
             isLoading={save.isPending && removesCredential(save.variables)}

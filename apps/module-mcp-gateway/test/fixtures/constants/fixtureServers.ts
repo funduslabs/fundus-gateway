@@ -16,7 +16,7 @@ function server(number: number, name: string, prefix: string, status: IServer["s
     discoveryNextStep: null,
     discoveredAt: createdAt,
     statusReason: null,
-    observed: false,
+    isObserved: false,
     template: null,
     createdAt,
     updatedAt: createdAt,
@@ -27,7 +27,7 @@ const jira: IServer = {
   ...server(1, "Jira", "jira", "approved"),
   template: { id: "atlassian-rovo", version: 1 },
 };
-const confluence: IServer = { ...server(2, "Confluence", "confluence", "approved"), observed: true };
+const confluence: IServer = { ...server(2, "Confluence", "confluence", "approved"), isObserved: true };
 const crm: IServer = {
   ...server(3, "Legacy CRM", "crm", "blocked"),
   credentialMode: "secret_reference",

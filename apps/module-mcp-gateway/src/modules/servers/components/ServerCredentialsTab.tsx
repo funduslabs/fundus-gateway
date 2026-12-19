@@ -93,7 +93,7 @@ function configurationItemsOf(
       ? {
           key: "secret",
           term: i18n.t(`${CREDENTIALS}.secret`),
-          details: i18n.t(`${CREDENTIALS}.${current.secretStored ? "secretStored" : "noSecret"}`),
+          details: i18n.t(`${CREDENTIALS}.${current.isSecretStored ? "secretStored" : "noSecret"}`),
         }
       : {
           key: "reference",

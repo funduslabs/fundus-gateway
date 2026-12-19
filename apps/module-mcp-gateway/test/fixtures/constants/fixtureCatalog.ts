@@ -24,7 +24,7 @@ function catalogTool(
     descriptionSource: description.en === description.de ? "server" : "template",
     serverId: of.serverId,
     serverName,
-    usable: reason === null,
+    isUsable: reason === null,
     reason,
     connection: options.connection ?? "not_required",
   };

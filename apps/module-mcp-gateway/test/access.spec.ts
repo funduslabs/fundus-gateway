@@ -41,7 +41,7 @@ test.describe("access in the console", () => {
         type: "permissions",
         attributes: {
           access: "tools",
-          subject: { type: "team", id: fixtureId("tea", 2), includeSubteams: false },
+          subject: { type: "team", id: fixtureId("tea", 2), shouldIncludeSubteams: false },
         },
         relationships: { tool: { data: { type: "tools", id: fixtureId("tol", 1) } } },
       },

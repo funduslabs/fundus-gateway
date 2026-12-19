@@ -28,7 +28,7 @@ export const RemovedTool = at(
             serverId: fixtureId("srv", 90),
             name: "search_issues",
             exposedName: "jira__search_issues",
-            available: false,
+            isAvailable: false,
           },
         ],
       },

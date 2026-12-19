@@ -26,7 +26,7 @@ export function fakeSelectTools(
       serverId: tool!.serverId,
       name: tool!.name,
       exposedName: tool!.exposedName,
-      available: true,
+      isAvailable: true,
     };
     if (selection.some((other) => other.exposedName === entry.exposedName))
       return fakeFailure(409, "exposed_name_taken", `/data/attributes/tools/${index}/toolId`);

@@ -25,13 +25,13 @@ export function useChangeObserveMode(
   return useMutation({
     mutationFn: async (target: IVersionedServer) =>
       valueOrThrow(
-        await client.servers.update(target.id, { observed: !target.observed }, { ifMatch: target.etag }),
+        await client.servers.update(target.id, { isObserved: !target.isObserved }, { ifMatch: target.etag }),
       ),
     onSuccess: async (changed) => {
       onChanged();
       queryClient.setQueryData(mcpGatewayQueryKey(scope, "servers", "get", changed.id), changed);
       notifications.toast({
-        title: i18n.t(changed.observed ? `${OBSERVE}.switchedOn` : `${OBSERVE}.switchedOff`, {
+        title: i18n.t(changed.isObserved ? `${OBSERVE}.switchedOn` : `${OBSERVE}.switchedOff`, {
           name: changed.name,
         }),
         tone: "success",

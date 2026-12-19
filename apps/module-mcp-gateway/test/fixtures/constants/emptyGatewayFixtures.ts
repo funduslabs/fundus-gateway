@@ -17,7 +17,7 @@ export const emptyGatewayFixtures: GatewayFixtures = {
     people: 0,
     tools: 0,
     servers: 0,
-    truncated: false,
+    hasMoreGroups: false,
     groups: [],
   },
   connections: [],

@@ -25,19 +25,19 @@ export function accessDecisionOf(
   const person = stop("person");
   if (person !== undefined)
     return { tone: "danger", key: "stoppedPerson", values: { reason: person.reason } };
-  if (!check.admitted) return { tone: "danger", key: "notAdmitted" };
+  if (!check.isAdmitted) return { tone: "danger", key: "notAdmitted" };
   const server = stop("server");
   if (server !== undefined)
     return { tone: "danger", key: "stoppedServer", values: { reason: server.reason } };
   const tool = stop("tool");
   if (tool !== undefined) return { tone: "danger", key: "stoppedTool", values: { reason: tool.reason } };
-  if (!check.available) {
+  if (!check.isAvailable) {
     if (context.server?.status === "blocked") return { tone: "danger", key: "serverBlocked" };
     if (context.tool !== undefined && context.tool.status !== "approved")
       return { tone: "danger", key: "toolNotApproved" };
     return { tone: "danger", key: "notAvailable" };
   }
-  if (check.call) return { tone: "success", key: "allowed" };
-  if (check.allowed) return { tone: "warning", key: "observed" };
+  if (check.canCall) return { tone: "success", key: "allowed" };
+  if (check.isAllowed) return { tone: "warning", key: "observed" };
   return { tone: "danger", key: "noPermission" };
 }

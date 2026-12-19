@@ -83,7 +83,7 @@ function DenialTotals({ data }: { readonly data: Summary }) {
           days: i18n.t(`${DENIALS}.days`, { count: DAYS }),
         })}
       </Text>
-      {data.truncated ? <Text tone="muted">{i18n.t(`${DENIALS}.truncated`)}</Text> : null}
+      {data.hasMoreGroups ? <Text tone="muted">{i18n.t(`${DENIALS}.truncated`)}</Text> : null}
     </>
   );
 }

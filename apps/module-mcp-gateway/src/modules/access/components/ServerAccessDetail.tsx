@@ -43,7 +43,7 @@ export function ServerAccessDetail({ server }: IServerAccessDetailProps): ReactE
           {i18n.t("pages.access.decision.stoppedServer", { reason: serverStop.reason })}
         </Alert>
       )}
-      {server.observed ? (
+      {server.isObserved ? (
         <Alert tone="warning" title={i18n.t(`${SERVER}.observedTitle`)}>
           {i18n.t(`${SERVER}.observedDescription`)}
         </Alert>

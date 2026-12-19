@@ -5,13 +5,13 @@ import { fixtureCreatedAt as createdAt } from "./fixtureCreatedAt.ts";
 import { fixtureTools as tools } from "./fixtureTools.ts";
 
 /** The selection entry of a tool in a virtual server. */
-function selected(selectedTool: FixtureTool, available: boolean): IVirtualServer["tools"][number] {
+function selected(selectedTool: FixtureTool, isAvailable: boolean): IVirtualServer["tools"][number] {
   return {
     toolId: selectedTool.id,
     serverId: selectedTool.serverId,
     name: selectedTool.name,
     exposedName: selectedTool.exposedName,
-    available,
+    isAvailable,
   };
 }
 

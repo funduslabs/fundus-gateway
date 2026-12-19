@@ -92,7 +92,7 @@ function WouldBeDeniedCardAnswer({
         getRowId={(row) => row.id}
         caption={i18n.t(`${WOULD}.caption`)}
       />
-      {data.truncated || data.groups.length > TOP ? (
+      {data.hasMoreGroups || data.groups.length > TOP ? (
         <Text tone="muted">{i18n.t(`${WOULD}.truncated`)}</Text>
       ) : null}
     </>

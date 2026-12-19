@@ -21,7 +21,7 @@ export function grantRequestOf(
 ): IPermissionGrant {
   const recipient =
     subject.type === "team"
-      ? { type: "team" as const, id: subject.id, includeSubteams: shouldIncludeSubteams }
+      ? { type: "team" as const, id: subject.id, shouldIncludeSubteams }
       : { type: subject.type, id: subject.id };
   return on === WHOLE_SERVER
     ? { access, subject: recipient, serverId }

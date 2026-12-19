@@ -49,8 +49,8 @@ export function ObserveModeSwitch({ server: current }: IObserveModeSwitchProps):
   const switchRef = useRef<HTMLButtonElement>(null);
   if (!granted.has(PERMISSIONS.approveServers)) {
     return (
-      <StatusIndicator tone={current.observed ? "warning" : "neutral"}>
-        {i18n.t(current.observed ? `${OBSERVE}.on` : `${OBSERVE}.off`)}
+      <StatusIndicator tone={current.isObserved ? "warning" : "neutral"}>
+        {i18n.t(current.isObserved ? `${OBSERVE}.on` : `${OBSERVE}.off`)}
       </StatusIndicator>
     );
   }
@@ -58,11 +58,11 @@ export function ObserveModeSwitch({ server: current }: IObserveModeSwitchProps):
     <>
       <Field
         label={i18n.t(`${OBSERVE}.label`)}
-        description={i18n.t(current.observed ? `${OBSERVE}.onDescription` : `${OBSERVE}.offDescription`)}
+        description={i18n.t(current.isObserved ? `${OBSERVE}.onDescription` : `${OBSERVE}.offDescription`)}
         orientation="horizontal"
         controlPlacement="start"
       >
-        <Switch ref={switchRef} checked={current.observed} onCheckedChange={() => setConfirming(current)} />
+        <Switch ref={switchRef} checked={current.isObserved} onCheckedChange={() => setConfirming(current)} />
       </Field>
       <ObserveModeSwitchDialog
         target={confirming ?? current}
@@ -117,7 +117,7 @@ function ObserveModeSwitchDialogBody({
   readonly change: ReturnType<typeof useChangeObserveMode>;
 }) {
   const i18n = useI18n();
-  const key = target.observed ? "disable" : "enable";
+  const key = target.isObserved ? "disable" : "enable";
   return (
     <>
       <AlertDialogHeader>
@@ -132,7 +132,7 @@ function ObserveModeSwitchDialogBody({
       <AlertDialogFooter>
         <AlertDialogCancel disabled={change.isPending}>{i18n.t(`${OBSERVE}.cancel`)}</AlertDialogCancel>
         <Button
-          variant={target.observed ? "primary" : "danger"}
+          variant={target.isObserved ? "primary" : "danger"}
           isLoading={change.isPending}
           onClick={() => change.mutate(target)}
         >

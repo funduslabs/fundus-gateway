@@ -59,7 +59,7 @@ function serverOf(
         : null,
     discoveredAt: waitsForCredential || waitsForAccount ? null : now(),
     statusReason: null,
-    observed: false,
+    isObserved: false,
     template: template === undefined ? null : { id: template.id, version: template.version },
     createdAt: now(),
     updatedAt: now(),
