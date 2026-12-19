@@ -9,7 +9,7 @@ import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { findServerTools } from "../repositories/findServerTools.ts";
+import { findServerTools } from "../../../repositories/findServerTools.ts";
 import type { listRecommendedPermissionsQuerySchema } from "../schemas/listRecommendedPermissionsQuerySchema.ts";
 import { recommendationsEtagOf } from "./recommendationsEtagOf.ts";
 import { recommendationsOfServer } from "./recommendationsOfServer.ts";

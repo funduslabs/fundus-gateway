@@ -1,5 +1,5 @@
-import type { AuditedCall } from "../../audit/interfaces/AuditedCall.ts";
-import { recordCall } from "../../audit/services/recordCall.ts";
+import type { AuditedCall } from "../../../interfaces/AuditedCall.ts";
+import { recordCall } from "../../../services/recordCall.ts";
 import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";

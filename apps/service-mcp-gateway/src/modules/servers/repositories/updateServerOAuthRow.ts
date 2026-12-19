@@ -3,7 +3,7 @@ import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ServerOAuthConfiguration } from "../interfaces/ServerOAuthConfiguration.ts";
+import type { ServerOAuthConfiguration } from "../../../interfaces/ServerOAuthConfiguration.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 

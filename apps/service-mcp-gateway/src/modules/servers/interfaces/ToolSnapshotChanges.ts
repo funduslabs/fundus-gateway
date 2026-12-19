@@ -1,4 +1,4 @@
-import type { NewTool } from "./NewTool.ts";
+import type { NewTool } from "../../../interfaces/NewTool.ts";
 import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 
 /** How a server's stored tools follow a new discovery, by upstream name. */

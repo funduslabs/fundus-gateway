@@ -7,13 +7,13 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { withdrawOpenApproval } from "../../approvals/services/withdrawOpenApproval.ts";
+import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { deleteServerRow } from "../repositories/deleteServerRow.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { findServerTools } from "../repositories/findServerTools.ts";
-import { applyRelationships } from "./applyRelationships.ts";
-import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { findServerTools } from "../../../repositories/findServerTools.ts";
+import { applyRelationships } from "../../../services/applyRelationships.ts";
+import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 
 /**
  * `deleteServer`: removes a server and its tools with `If-Match`. Needs

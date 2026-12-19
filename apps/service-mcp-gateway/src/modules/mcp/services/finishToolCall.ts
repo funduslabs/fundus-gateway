@@ -1,7 +1,7 @@
-import type { CallDecision } from "../../audit/interfaces/CallDecision.ts";
-import type { CallEnding } from "../../audit/interfaces/CallEnding.ts";
-import { finishCallRecord } from "../../audit/services/finishCallRecord.ts";
-import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
+import type { CallDecision } from "../../../interfaces/CallDecision.ts";
+import type { CallEnding } from "../../../interfaces/CallEnding.ts";
+import { finishCallRecord } from "../../../services/finishCallRecord.ts";
+import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 

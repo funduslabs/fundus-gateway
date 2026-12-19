@@ -3,10 +3,10 @@ import type { RequestError } from "@fundusstack/server";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
-import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";
-import { connectionsTarget } from "../tables/connectionsTarget.ts";
-import { findTarget } from "./findTarget.ts";
+import type { ConnectionServer } from "../../../interfaces/ConnectionServer.ts";
+import type { ConnectionTarget } from "../../../interfaces/ConnectionTarget.ts";
+import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
+import { findTarget } from "../../../repositories/findTarget.ts";
 
 /**
  * Stores the target found for a server of the transaction's tenant in place

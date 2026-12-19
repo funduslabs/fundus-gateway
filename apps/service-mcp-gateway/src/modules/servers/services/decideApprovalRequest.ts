@@ -2,7 +2,7 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { OperationResult, RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { ApprovalDecisionInput } from "../../approvals/interfaces/ApprovalDecisionInput.ts";
+import type { ApprovalDecisionInput } from "../../../interfaces/ApprovalDecisionInput.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
 import { decideServerApproval } from "./decideServerApproval.ts";
 import { decideToolApproval } from "./decideToolApproval.ts";

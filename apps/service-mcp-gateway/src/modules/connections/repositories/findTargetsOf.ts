@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { connectionsTarget } from "../tables/connectionsTarget.ts";
+import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 
 /** Every target of the transaction's tenant, locked until the transaction ends. */
 export function findTargetsOf(

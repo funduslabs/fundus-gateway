@@ -9,8 +9,8 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { approvalRequestOf } from "../../../services/approvalRequestOf.ts";
-import { clientLabelOf } from "../../audit/services/clientLabelOf.ts";
-import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRecords.ts";
+import { clientLabelOf } from "../../../services/clientLabelOf.ts";
+import { findCitedAuditRecords } from "../../../repositories/findCitedAuditRecords.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";

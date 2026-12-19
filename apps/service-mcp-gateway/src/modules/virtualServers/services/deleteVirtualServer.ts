@@ -8,7 +8,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { deleteVirtualServerRow } from "../repositories/deleteVirtualServerRow.ts";
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";
-import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { virtualServerResourcesOf } from "../../../services/virtualServerResourcesOf.ts";
 
 /**
  * `deleteVirtualServer`: deletes a virtual server and its selection of

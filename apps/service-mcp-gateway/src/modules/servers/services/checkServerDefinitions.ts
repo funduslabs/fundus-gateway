@@ -7,19 +7,19 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
-import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
-import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
+import type { CredentialHeaders } from "../../../interfaces/CredentialHeaders.ts";
+import type { PersonalCredentialHeadersOf } from "../../../interfaces/PersonalCredentialHeadersOf.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";
-import { serverCredentialOf } from "./serverCredentialOf.ts";
+import { serverCredentialOf } from "../../../services/serverCredentialOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
-import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
+import { scheduleDefinitionCheck } from "../../../repositories/scheduleDefinitionCheck.ts";
 import { echoesOf } from "../../../services/echoesOf.ts";
 import { repeatsCredential } from "../../../services/repeatsCredential.ts";
-import { assertStorableTools } from "./assertStorableTools.ts";
-import { credentialHeadersOf } from "./credentialHeadersOf.ts";
+import { assertStorableTools } from "../../../services/assertStorableTools.ts";
+import { credentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
 import { followToolDefinitions } from "./followToolDefinitions.ts";
-import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /** The statuses whose servers are checked: approved ones, and blocked ones, so an unblocked server is current. */

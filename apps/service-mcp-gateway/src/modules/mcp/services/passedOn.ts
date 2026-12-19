@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
+import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { McpStream } from "../../../interfaces/McpStream.ts";

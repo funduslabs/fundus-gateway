@@ -1,5 +1,5 @@
 import { upstreamErrorCodes } from "@fundusstack/mcp-gateway-upstream";
-import type { CallEnding } from "../../audit/interfaces/CallEnding.ts";
+import type { CallEnding } from "../../../interfaces/CallEnding.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 
 /**

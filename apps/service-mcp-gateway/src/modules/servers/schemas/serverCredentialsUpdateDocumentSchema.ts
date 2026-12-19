@@ -1,8 +1,8 @@
 import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
-import { credentialInjections } from "../constants/credentialInjections.ts";
+import { credentialInjections } from "../../../constants/credentialInjections.ts";
 import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
-import { serverIdSchema } from "./serverIdSchema.ts";
+import { serverIdSchema } from "../../../schemas/serverIdSchema.ts";
 import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";
 
 /** Visible ASCII with inner spaces: a value a header can carry without being split. */

@@ -7,20 +7,20 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import type { ApprovalDecisionInput } from "../../approvals/interfaces/ApprovalDecisionInput.ts";
-import { approvalResourceOf } from "../../approvals/services/approvalResourceOf.ts";
+import type { ApprovalDecisionInput } from "../../../interfaces/ApprovalDecisionInput.ts";
+import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { findServerTools } from "../repositories/findServerTools.ts";
+import { findServerTools } from "../../../repositories/findServerTools.ts";
 import { pinTools } from "../repositories/pinTools.ts";
-import { updateServerRow } from "../repositories/updateServerRow.ts";
+import { updateServerRow } from "../../../repositories/updateServerRow.ts";
 import { serverStatusTransitionForbidden } from "../errors/serverStatusTransitionForbidden.ts";
 import { toolSchemaTooLarge } from "../errors/toolSchemaTooLarge.ts";
-import { applyRelationships } from "./applyRelationships.ts";
+import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
-import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 
 /**
  * `approveApproval` and `rejectApproval` of a server's approval request. Needs `mcp_gateway/server#approve` on the server; an

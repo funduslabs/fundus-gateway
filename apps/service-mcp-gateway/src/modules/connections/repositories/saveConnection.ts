@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { grantColumnsOf } from "../services/grantColumnsOf.ts";
-import { connectionsConnection } from "../tables/connectionsConnection.ts";
+import { grantColumnsOf } from "../../../services/grantColumnsOf.ts";
+import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
 /**
  * Stores a person's grant as their connection to a server of the

@@ -1,4 +1,4 @@
-import type { ServerCredential } from "../interfaces/ServerCredential.ts";
+import type { ServerCredential } from "../../../interfaces/ServerCredential.ts";
 
 /**
  * Whether two configurations are the same, so nothing is written. A stored

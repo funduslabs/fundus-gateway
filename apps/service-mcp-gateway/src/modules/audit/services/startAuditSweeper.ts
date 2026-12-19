@@ -6,10 +6,10 @@ import { withBackgroundTenantTransaction } from "../../../repositories/withBackg
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
-import { deleteInFlight } from "../repositories/deleteInFlight.ts";
+import { deleteInFlight } from "../../../repositories/deleteInFlight.ts";
 import { findStaleCallRecords } from "../repositories/findStaleCallRecords.ts";
-import { finishAuditRecord } from "../repositories/finishAuditRecord.ts";
-import { auditRecord } from "../tables/auditRecord.ts";
+import { finishAuditRecord } from "../../../repositories/finishAuditRecord.ts";
+import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /**
  * Starts this replica's audit sweeper: every

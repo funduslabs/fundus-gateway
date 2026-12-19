@@ -15,7 +15,7 @@ import { slugInUse } from "../repositories/slugInUse.ts";
 import type { virtualServersCreateDocumentSchema } from "../schemas/virtualServersCreateDocumentSchema.ts";
 import { virtualServerSlugTaken } from "../errors/virtualServerSlugTaken.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
-import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
+import { virtualServerResourcesOf } from "../../../services/virtualServerResourcesOf.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**

@@ -1,4 +1,4 @@
-import type { VirtualServerRow } from "../../virtualServers/interfaces/VirtualServerRow.ts";
+import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
 
 /** The cursor value of a virtual server for a sort field of `listCatalogVirtualServers`. */
 export function catalogSortValueOf(row: VirtualServerRow, field: string): string {

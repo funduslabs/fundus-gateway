@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { connectionsConnection } from "../tables/connectionsConnection.ts";
+import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
 /**
  * Stores the tokens of a connection of the transaction's tenant encrypted

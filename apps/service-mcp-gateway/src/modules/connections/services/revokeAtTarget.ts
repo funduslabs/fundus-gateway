@@ -3,11 +3,11 @@ import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { refreshTimeoutMs } from "../constants/refreshTimeoutMs.ts";
-import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
-import { connectionRowOf } from "./connectionRowOf.ts";
-import { grantOf } from "./grantOf.ts";
-import { findTarget } from "../repositories/findTarget.ts";
+import { refreshTimeoutMs } from "../../../constants/refreshTimeoutMs.ts";
+import type { ConnectionRow } from "../../../interfaces/ConnectionRow.ts";
+import { connectionRowOf } from "../../../services/connectionRowOf.ts";
+import { grantOf } from "../../../services/grantOf.ts";
+import { findTarget } from "../../../repositories/findTarget.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 
 /**

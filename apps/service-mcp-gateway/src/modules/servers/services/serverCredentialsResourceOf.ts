@@ -1,6 +1,6 @@
 import type { ServerCredentialsResource } from "../interfaces/ServerCredentialsResource.ts";
 import type { ServerRow } from "../../../interfaces/ServerRow.ts";
-import { serverOAuthConfigurationOf } from "./serverOAuthConfigurationOf.ts";
+import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
 
 /**
  * Turns a server row into its `server-credentials` resource: the mode and

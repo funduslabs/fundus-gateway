@@ -3,12 +3,12 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
-import { refreshAheadMs } from "../constants/refreshAheadMs.ts";
+import { refreshAheadMs } from "../../../constants/refreshAheadMs.ts";
 import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
-import { connectionsConnection } from "../tables/connectionsConnection.ts";
-import { connectionsTarget } from "../tables/connectionsTarget.ts";
+import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
+import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 import { connectionSortColumns } from "./connectionSortColumns.ts";
-import { currentTargetCondition } from "./currentTargetCondition.ts";
+import { currentTargetCondition } from "../../../repositories/currentTargetCondition.ts";
 
 /**
  * Reads a person's connections of the transaction's tenant, of the servers

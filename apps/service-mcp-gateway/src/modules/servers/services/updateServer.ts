@@ -19,11 +19,11 @@ import { writeServerUpdate } from "./writeServerUpdate.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
-import type { credentialModes } from "../constants/credentialModes.ts";
-import { applyRelationships } from "./applyRelationships.ts";
+import type { credentialModes } from "../../../constants/credentialModes.ts";
+import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { changeObserveMode } from "./changeObserveMode.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
-import { discoverTools } from "./discoverTools.ts";
+import { discoverTools } from "../../../services/discoverTools.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
 
 /**

@@ -1,5 +1,5 @@
 import type { AuditRecordResource } from "../interfaces/AuditRecordResource.ts";
-import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
+import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
 import { auditExplanationOf } from "./auditExplanationOf.ts";
 import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
 

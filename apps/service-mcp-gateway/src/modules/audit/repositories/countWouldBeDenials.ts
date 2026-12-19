@@ -2,7 +2,7 @@ import { and, countDistinct, eq, gte, inArray, lt, max, min, sql, type SQL } fro
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { WouldBeDenialGroup } from "../interfaces/WouldBeDenialGroup.ts";
 import type { WouldBeDenialTotals } from "../interfaces/WouldBeDenialTotals.ts";
-import { auditRecord } from "../tables/auditRecord.ts";
+import { auditRecord } from "../../../tables/auditRecord.ts";
 import type { wouldBeDenialGroupings } from "../constants/wouldBeDenialGroupings.ts";
 
 /**

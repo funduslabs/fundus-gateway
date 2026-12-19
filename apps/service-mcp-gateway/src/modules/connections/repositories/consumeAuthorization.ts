@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
+import type { ConnectionServer } from "../../../interfaces/ConnectionServer.ts";
 import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts";
 
 /**
