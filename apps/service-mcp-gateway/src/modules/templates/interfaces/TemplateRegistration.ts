@@ -1,4 +1,4 @@
-import type { templateCredentialModes } from "../templateConstants.ts";
+import type { templateCredentialModes } from "../constants/templateConstants.ts";
 
 /** What a server registered from a template takes from it. */
 export interface TemplateRegistration {

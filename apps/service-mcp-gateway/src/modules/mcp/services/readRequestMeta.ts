@@ -1,12 +1,12 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { McpError } from "../interfaces/McpError.ts";
 import type { z } from "zod";
-import { headerMismatch } from "../headerMismatch.ts";
+import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
-import { mcpError } from "../mcpError.ts";
-import { metaKeys } from "../mcpConstants.ts";
+import { mcpError } from "../errors/mcpError.ts";
+import { metaKeys } from "../constants/mcpConstants.ts";
 import { requestMetaSchema } from "../schemas/requestMetaSchema.ts";
 
 /**

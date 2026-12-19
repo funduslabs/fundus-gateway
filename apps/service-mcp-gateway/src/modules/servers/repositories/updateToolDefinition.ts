@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { toolStatuses } from "../serverConstants.ts";
+import type { toolStatuses } from "../constants/serverConstants.ts";
 import { serversTool } from "../tables/serversTool.ts";
 
 /**

@@ -2,8 +2,8 @@ import type { OutboxTransaction } from "@fundusstack/events-server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
-import { blockedFilterOf, blockedUpdatesOf } from "../mappers/blockedRelationshipsOf.ts";
-import { killSwitchRecordType } from "../killSwitchConstants.ts";
+import { blockedFilterOf, blockedUpdatesOf } from "./blockedRelationshipsOf.ts";
+import { killSwitchRecordType } from "../constants/killSwitchConstants.ts";
 
 /**
  * Queues the `blocked` relationships of a triggered kill switch in its

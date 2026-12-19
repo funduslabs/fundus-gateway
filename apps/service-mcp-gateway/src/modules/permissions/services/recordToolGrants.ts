@@ -4,7 +4,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { ToolGrantInput } from "../interfaces/ToolGrantInput.ts";
-import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
+import { grantEventDataOf } from "./grantEventDataOf.ts";
 import { insertNewGrants } from "../repositories/insertNewGrants.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";

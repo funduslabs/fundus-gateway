@@ -1,7 +1,7 @@
 import { foreignKey, jsonb, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
-import { connectionKeyMovePolicy } from "../connectionKeyMovePolicy.ts";
+import { connectionKeyMovePolicy } from "./connectionKeyMovePolicy.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";
 
 /**

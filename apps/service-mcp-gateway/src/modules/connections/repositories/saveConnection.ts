@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { grantColumnsOf } from "../mappers/grantColumnsOf.ts";
+import { grantColumnsOf } from "../services/grantColumnsOf.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
 /**

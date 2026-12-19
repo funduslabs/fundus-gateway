@@ -1,6 +1,6 @@
 import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
-import { credentialInjections } from "../serverConstants.ts";
+import { credentialInjections } from "../constants/serverConstants.ts";
 import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
 import { serverIdSchema } from "./serverIdSchema.ts";
 import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";

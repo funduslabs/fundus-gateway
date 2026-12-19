@@ -2,8 +2,8 @@ import type { OutboxTransaction } from "@fundusstack/events-server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { GrantRow } from "../interfaces/GrantRow.ts";
-import { grantRelationshipOf } from "../mappers/grantRelationshipOf.ts";
-import { grantRecordType } from "../permissionConstants.ts";
+import { grantRelationshipOf } from "./grantRelationshipOf.ts";
+import { grantRecordType } from "../constants/permissionConstants.ts";
 
 /** Updates per relationship write, below the platform's 1000 per batch. */
 const BATCH_SIZE = 500;

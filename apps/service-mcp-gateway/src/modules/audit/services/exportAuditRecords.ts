@@ -8,12 +8,12 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { exportBatchSize } from "../auditConstants.ts";
+import { exportBatchSize } from "../constants/auditConstants.ts";
 import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
 import type { AuditRecordRow } from "../interfaces/AuditRecordRow.ts";
-import { invalidQueryError } from "../invalidQueryError.ts";
-import { auditExportLineOf } from "../mappers/auditExportLineOf.ts";
-import { ocsfApiActivityOf } from "../mappers/ocsfApiActivityOf.ts";
+import { invalidQueryError } from "../errors/invalidQueryError.ts";
+import { auditExportLineOf } from "./auditExportLineOf.ts";
+import { ocsfApiActivityOf } from "./ocsfApiActivityOf.ts";
 import { countAuditRecords } from "../repositories/countAuditRecords.ts";
 import { listAuditRecordRows } from "../repositories/listAuditRecordRows.ts";
 import type { exportAuditRecordsQuerySchema } from "../schemas/exportAuditRecordsQuerySchema.ts";

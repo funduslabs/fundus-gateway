@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import { secretKindMismatch } from "../secretKindMismatch.ts";
+import { secretKindMismatch } from "../errors/secretKindMismatch.ts";
 
 /**
  * With Vault configured, a `dynamic_secret` server's reference must name a

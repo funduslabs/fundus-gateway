@@ -4,12 +4,12 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { lastUseResolutionMs, refreshAheadMs, refreshTimeoutMs } from "../connectionConstants.ts";
+import { lastUseResolutionMs, refreshAheadMs, refreshTimeoutMs } from "../constants/connectionConstants.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import type { PersonalCredential } from "../interfaces/PersonalCredential.ts";
-import { connectionRowOf } from "../mappers/connectionRowOf.ts";
-import { grantOf } from "../mappers/grantOf.ts";
+import { connectionRowOf } from "./connectionRowOf.ts";
+import { grantOf } from "./grantOf.ts";
 import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
 import { expireAccessToken } from "../repositories/expireAccessToken.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";

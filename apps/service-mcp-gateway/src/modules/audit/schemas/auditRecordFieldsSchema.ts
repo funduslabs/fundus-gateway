@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { auditDecisions, auditOutcomes, auditReasons } from "../auditConstants.ts";
+import { auditDecisions, auditOutcomes, auditReasons } from "../constants/auditConstants.ts";
 import { auditInputRequestSchema } from "./auditInputRequestSchema.ts";
 
 /**

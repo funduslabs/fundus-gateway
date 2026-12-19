@@ -5,7 +5,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { connectionResourceOf } from "../mappers/connectionResourceOf.ts";
+import { connectionResourceOf } from "./connectionResourceOf.ts";
 import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListRow.ts";
 
 /**

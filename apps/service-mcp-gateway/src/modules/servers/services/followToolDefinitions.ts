@@ -13,7 +13,7 @@ import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
-import { serverApprovalPolicy } from "../serverApprovalPolicy.ts";
+import { serverApprovalPolicy } from "../constants/serverApprovalPolicy.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { toolApprovalSnapshotOf } from "./toolApprovalSnapshotOf.ts";

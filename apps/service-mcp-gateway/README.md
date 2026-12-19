@@ -137,7 +137,7 @@ src/
   plugins/application.ts        the application context and shutdown
   errorHandler.ts
   config/                       the products.mcp-gateway section
-  modules/<module>/             services, repositories, tables, mappers, schemas, interfaces; imported by the defining file
+  modules/<module>/             services, repositories, tables, schemas, interfaces, constants, errors; imported by the defining file
   services/, repositories/, …   shared by the modules: application context, database, outbox, platform client,
                                 Valkey, start, upstream client, route middleware, request context
   constants/zedTokenStores.ts   which module stores the ZedToken of a SpiceDB type
@@ -383,15 +383,15 @@ requests answer `503` `tenant_purging` meanwhile. Whether a tenant has the
 gateway is the platform's data: the platform enables the product per
 tenant.
 
-Catalog templates ship in `src/modules/templates/data/`; the files of
+Catalog templates ship in `src/modules/templates/constants/`; the files of
 `templates.files` add the installation's own. Every template is validated
 at start: the service does not start with an invalid one or with an id
 used twice. The features load the templates of
 `test/support/testTemplates.ts` this way, for the stub MCP server.
 
-| Template         | Server                                                   | Research                                                                                       |
-| ---------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `atlassian-rovo` | Jira and Confluence, Atlassian Rovo MCP Server (FUN-108) | the comment of [atlassianRovoTemplate.ts](src/modules/templates/data/atlassianRovoTemplate.ts) |
+| Template         | Server                                                   | Research                                                                                            |
+| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `atlassian-rovo` | Jira and Confluence, Atlassian Rovo MCP Server (FUN-108) | the comment of [atlassianRovoTemplate.ts](src/modules/templates/constants/atlassianRovoTemplate.ts) |
 
 Opt-in templates are not shipped: an installation lists their file in
 `templates.files`. They wait for a check against the vendor's real server.

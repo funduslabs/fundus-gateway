@@ -7,9 +7,9 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { gatewayExists } from "../gatewayExists.ts";
+import { gatewayExists } from "../errors/gatewayExists.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
-import { gatewayResourceOf } from "../mappers/gatewayResourceOf.ts";
+import { gatewayResourceOf } from "./gatewayResourceOf.ts";
 import { insertGateway } from "../repositories/insertGateway.ts";
 
 /**

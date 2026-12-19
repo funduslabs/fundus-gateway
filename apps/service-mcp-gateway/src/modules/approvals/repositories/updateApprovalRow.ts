@@ -5,7 +5,7 @@ import type { ApprovalRequest } from "@fundusstack/approvals";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import { approvalChangesOf } from "../mappers/approvalChangesOf.ts";
+import { approvalChangesOf } from "../services/approvalChangesOf.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
 /** Writes a decided or withdrawn request of the transaction's tenant and returns the changed row. */

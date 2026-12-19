@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
-import { maxVirtualServerTools } from "../virtualServerConstants.ts";
+import { maxVirtualServerTools } from "../constants/virtualServerConstants.ts";
 
 /** A tool id, a UUIDv7. */
 const toolIdSchema = z.uuidv7("Must be a tool id.");

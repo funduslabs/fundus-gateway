@@ -3,7 +3,7 @@ import { createErrorHandler } from "@fundusstack/server";
 import { defineErrorHandler, type H3Event } from "nitro";
 import { findRequestLogger, setRequestLogger } from "./services/requestLogger.ts";
 import { jsonRpcIdOf } from "./services/jsonRpcErrors.ts";
-import { jsonRpcErrorOf } from "./modules/mcp/mappers/jsonRpcErrorOf.ts";
+import { jsonRpcErrorOf } from "./modules/mcp/services/jsonRpcErrorOf.ts";
 import { readApplicationContext } from "./services/readApplicationContext.ts";
 import { errorFieldsOf } from "./services/errorFieldsOf.ts";
 

@@ -10,7 +10,7 @@ import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { virtualServerSortValueOf } from "../mappers/virtualServerSortValueOf.ts";
+import { virtualServerSortValueOf } from "./virtualServerSortValueOf.ts";
 import { listVirtualServerRows } from "../repositories/listVirtualServerRows.ts";
 import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServersQuerySchema.ts";
 import { canManageVirtualServers } from "./canManageVirtualServers.ts";

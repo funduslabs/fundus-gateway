@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { accesses, grantStatuses } from "../permissionConstants.ts";
+import { accesses, grantStatuses } from "../constants/permissionConstants.ts";
 import { permissionSubjectSchema } from "./permissionSubjectSchema.ts";
 
 /** A to-one relationship to a resource of `type`. */

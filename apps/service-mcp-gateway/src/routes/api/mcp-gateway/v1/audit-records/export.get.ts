@@ -5,7 +5,7 @@ import { operationResponses } from "../../../../../services/operationResponses.t
 import { readRequestContext } from "../../../../../services/readRequestContext.ts";
 import { exportAuditRecords } from "../../../../../modules/audit/services/exportAuditRecords.ts";
 import { exportAuditRecordsQuerySchema } from "../../../../../modules/audit/schemas/exportAuditRecordsQuerySchema.ts";
-import { jsonLinesMediaType } from "../../../../../modules/audit/auditConstants.ts";
+import { jsonLinesMediaType } from "../../../../../modules/audit/constants/auditConstants.ts";
 
 defineRouteMeta({
   openAPI: {

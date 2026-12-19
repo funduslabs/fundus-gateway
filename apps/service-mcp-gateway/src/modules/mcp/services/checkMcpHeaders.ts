@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { headerMismatch } from "../headerMismatch.ts";
+import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpError } from "../interfaces/McpError.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
-import { namedMethods } from "../mcpConstants.ts";
+import { namedMethods } from "../constants/mcpConstants.ts";
 
 /**
  * Compares the protocol headers with the body, which is the authority: `Mcp-Method` must repeat `method` (required on requests;

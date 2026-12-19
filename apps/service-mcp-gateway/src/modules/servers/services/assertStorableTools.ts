@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
-import { discoveryFailed } from "../discoveryFailed.ts";
+import { discoveryFailed } from "../errors/discoveryFailed.ts";
 
 /** Most bytes of a tool's upstream name: it is a key of a unique index. */
 const MAX_NAME_BYTES = 512;

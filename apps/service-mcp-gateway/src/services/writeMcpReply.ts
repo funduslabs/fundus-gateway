@@ -1,6 +1,6 @@
 import { attempt, attemptSync, type Logger } from "@fundusstack/core";
 import type { OperationResult } from "@fundusstack/server";
-import { jsonRpcErrorOf } from "../modules/mcp/mappers/jsonRpcErrorOf.ts";
+import { jsonRpcErrorOf } from "../modules/mcp/services/jsonRpcErrorOf.ts";
 import type { McpReply } from "../modules/mcp/interfaces/McpReply.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 

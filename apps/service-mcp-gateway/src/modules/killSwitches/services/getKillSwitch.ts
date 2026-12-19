@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
+import { killSwitchResourceOf } from "./killSwitchResourceOf.ts";
 import { findKillSwitch } from "../repositories/findKillSwitch.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";

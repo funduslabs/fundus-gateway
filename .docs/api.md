@@ -331,7 +331,7 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
 
 Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`; errors as
 JSON-RPC error objects with the codes of `mcpErrorCodes`
-(`apps/service-mcp-gateway/src/modules/mcp/mcpErrorCodes.ts`)
+(`apps/service-mcp-gateway/src/modules/mcp/constants/mcpErrorCodes.ts`)
 and `data.reason`;
 `x-fundus-permission: mcp-gateway.use` with the per-item checks inside the request, `x-fundus-protocol` the MCP specification; `x-fundus-events` empty: a call changes nothing and
 is no event, it goes only to the audit log. `GET` and `DELETE` on

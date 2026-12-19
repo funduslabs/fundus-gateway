@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { headerMismatch } from "../headerMismatch.ts";
+import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpError } from "../interfaces/McpError.ts";
 
 /** An HTTP token (RFC 9110 §5.1), the characters a header name may have. */

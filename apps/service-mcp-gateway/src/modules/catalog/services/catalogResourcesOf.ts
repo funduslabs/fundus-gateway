@@ -7,7 +7,7 @@ import { findConnectedServerIds } from "../../connections/repositories/findConne
 import type { VirtualServerRow } from "../../virtualServers/interfaces/VirtualServerRow.ts";
 import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
 import type { CatalogVirtualServerResource } from "../interfaces/CatalogVirtualServerResource.ts";
-import { catalogVirtualServerResourceOf } from "../mappers/catalogVirtualServerResourceOf.ts";
+import { catalogVirtualServerResourceOf } from "./catalogVirtualServerResourceOf.ts";
 import { toolAccessOf } from "./toolAccessOf.ts";
 
 /**

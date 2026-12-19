@@ -1,7 +1,7 @@
 import type { RequestError } from "@fundusstack/server";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
-import { notRequester } from "../notRequester.ts";
-import { revealRefused } from "../revealRefused.ts";
+import { notRequester } from "../errors/notRequester.ts";
+import { revealRefused } from "../errors/revealRefused.ts";
 
 /**
  * Why the caller cannot reveal the re-identification now, or `undefined`:

@@ -9,7 +9,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";
 import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
-import { connectionNotRequired } from "../connectionNotRequired.ts";
+import { connectionNotRequired } from "../errors/connectionNotRequired.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";

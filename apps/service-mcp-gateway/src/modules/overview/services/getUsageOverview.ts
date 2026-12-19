@@ -12,7 +12,11 @@ import { canReadServers } from "../../servers/services/canReadServers.ts";
 import { findServerNames } from "../../servers/repositories/findNames.ts";
 import { canManageVirtualServers } from "../../virtualServers/services/canManageVirtualServers.ts";
 import { findVirtualServerNames } from "../../virtualServers/repositories/findVirtualServerNames.ts";
-import { defaultOverviewRangeMs, maxUsageRangeDays, overviewTopCount } from "../overviewConstants.ts";
+import {
+  defaultOverviewRangeMs,
+  maxUsageRangeDays,
+  overviewTopCount,
+} from "../constants/overviewConstants.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocumentSchema.ts";
 

@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { McpError } from "../interfaces/McpError.ts";
 import { forwardedOriginOf } from "../../../services/forwardedOriginOf.ts";
-import { mcpError } from "../mcpError.ts";
+import { mcpError } from "../errors/mcpError.ts";
 
 /**
  * MCP requires the server to validate `Origin` (`403` when it is present

@@ -6,7 +6,7 @@ import {
   templateCredentialModes,
   templateTransports,
   urlVariableCharacters,
-} from "../templateConstants.ts";
+} from "../constants/templateConstants.ts";
 import { fillPattern } from "../services/fillPattern.ts";
 import { isFixedIssuer } from "../services/isFixedIssuer.ts";
 import { placeholdersOf } from "../services/placeholdersOf.ts";

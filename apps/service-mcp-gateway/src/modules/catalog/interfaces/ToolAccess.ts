@@ -1,4 +1,4 @@
-import type { catalogToolReasons } from "../catalogConstants.ts";
+import type { catalogToolReasons } from "../constants/catalogConstants.ts";
 
 /** Whether the caller can use a tool now and, if not, why. */
 export interface ToolAccess {

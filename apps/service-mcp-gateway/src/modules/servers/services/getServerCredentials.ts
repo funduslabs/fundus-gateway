@@ -6,7 +6,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { serverCredentialsResourceOf } from "../mappers/serverCredentialsResourceOf.ts";
+import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 
 /**

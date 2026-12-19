@@ -1,12 +1,12 @@
 import { decodeHeaderValue } from "@fundusstack/mcp-gateway-upstream";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import type { McpError } from "../interfaces/McpError.ts";
-import { headerMismatch } from "../headerMismatch.ts";
+import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
-import { mcpError } from "../mcpError.ts";
-import { metaKeys, supportedProtocolVersions } from "../mcpConstants.ts";
+import { mcpError } from "../errors/mcpError.ts";
+import { metaKeys, supportedProtocolVersions } from "../constants/mcpConstants.ts";
 
 /** The prefix of the headers that mirror tool arguments, as `Headers` names them (lower case). */
 const PARAM_PREFIX = "mcp-param-";

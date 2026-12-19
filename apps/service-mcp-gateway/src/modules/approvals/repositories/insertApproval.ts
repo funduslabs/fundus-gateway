@@ -5,7 +5,7 @@ import type { ApprovalRequest } from "@fundusstack/approvals";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
-import { approvalChangesOf } from "../mappers/approvalChangesOf.ts";
+import { approvalChangesOf } from "../services/approvalChangesOf.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
 /**

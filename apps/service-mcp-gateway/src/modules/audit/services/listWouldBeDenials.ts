@@ -12,14 +12,14 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { wouldBeDenialsResourceOf } from "../mappers/wouldBeDenialsResourceOf.ts";
+import { wouldBeDenialsResourceOf } from "./wouldBeDenialsResourceOf.ts";
 import { countWouldBeDenials } from "../repositories/countWouldBeDenials.ts";
 import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenialsQuerySchema.ts";
 import {
   defaultWouldBeDenialRangeMs,
   maxWouldBeDenialGroups,
   maxWouldBeDenialRangeDays,
-} from "../wouldBeDenialConstants.ts";
+} from "../constants/wouldBeDenialConstants.ts";
 import { auditTimeRangeOf } from "./auditTimeRangeOf.ts";
 
 /**

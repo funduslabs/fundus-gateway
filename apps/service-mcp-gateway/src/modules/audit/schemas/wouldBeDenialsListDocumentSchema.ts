@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
-import { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
+import { wouldBeDenialGroupings } from "../constants/wouldBeDenialConstants.ts";
 import { wouldBeDenialsSchema } from "./wouldBeDenialsSchema.ts";
 
 /** zod twin of `WouldBeDenialsListDocument`: a page of the would-be denials of a time range, by tool or server. */

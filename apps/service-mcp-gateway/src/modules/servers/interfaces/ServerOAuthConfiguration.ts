@@ -1,4 +1,4 @@
-import type { oauthClientAuthMethods } from "../serverConstants.ts";
+import type { oauthClientAuthMethods } from "../constants/serverConstants.ts";
 
 /**
  * The OAuth configuration of an `oauth_per_person` server:

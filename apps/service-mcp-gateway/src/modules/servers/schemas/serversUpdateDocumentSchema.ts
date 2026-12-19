@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isUnstorableText } from "../../../services/isUnstorableText.ts";
-import { settableServerStatuses } from "../serverConstants.ts";
+import { settableServerStatuses } from "../constants/serverConstants.ts";
 import { serverFieldSchemas } from "./serverFieldSchemas.ts";
 import { serverIdSchema } from "./serverIdSchema.ts";
 import { serverOwnerSchema } from "./serverOwnerSchema.ts";

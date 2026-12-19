@@ -8,12 +8,12 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { exposedNameTaken } from "../exposedNameTaken.ts";
+import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
 import { insertVirtualServer } from "../repositories/insertVirtualServer.ts";
 import { insertVirtualServerTools } from "../repositories/insertVirtualServerTools.ts";
 import { slugInUse } from "../repositories/slugInUse.ts";
 import type { virtualServersCreateDocumentSchema } from "../schemas/virtualServersCreateDocumentSchema.ts";
-import { virtualServerSlugTaken } from "../virtualServerSlugTaken.ts";
+import { virtualServerSlugTaken } from "../errors/virtualServerSlugTaken.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";

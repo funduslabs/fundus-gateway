@@ -3,7 +3,7 @@ import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { concurrentEvaluations, maxChecksPerEvaluation } from "../catalogConstants.ts";
+import { concurrentEvaluations, maxChecksPerEvaluation } from "../constants/catalogConstants.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 

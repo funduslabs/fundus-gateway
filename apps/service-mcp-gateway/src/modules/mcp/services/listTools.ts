@@ -1,13 +1,13 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../mcpConstants.ts";
+import { discoveryTtlMs, metaKeys, toolsPageBytes } from "../constants/mcpConstants.ts";
 import { findListedTools } from "../repositories/findListedTools.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { admissionRefusalOf } from "./admissionRefusalOf.ts";

@@ -7,7 +7,7 @@ import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
-import { clientSetupResourceOf } from "../mappers/clientSetupResourceOf.ts";
+import { clientSetupResourceOf } from "./clientSetupResourceOf.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
 
 /**

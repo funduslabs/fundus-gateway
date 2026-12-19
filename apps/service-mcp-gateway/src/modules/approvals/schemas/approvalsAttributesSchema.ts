@@ -4,7 +4,7 @@ import {
   approvalStatuses,
   approvalSubjectTypes,
   approvalWarnings,
-} from "../approvalConstants.ts";
+} from "../constants/approvalConstants.ts";
 import { approvalActorSchema } from "./approvalActorSchema.ts";
 
 const time = z.iso.datetime({ offset: true });

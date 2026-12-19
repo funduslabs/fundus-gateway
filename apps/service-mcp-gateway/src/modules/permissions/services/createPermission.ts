@@ -10,12 +10,12 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
-import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
-import { permissionExists } from "../permissionExists.ts";
+import { grantEventDataOf } from "./grantEventDataOf.ts";
+import { permissionResourceOf } from "./permissionResourceOf.ts";
+import { permissionExists } from "../errors/permissionExists.ts";
 import { insertGrant } from "../repositories/insertGrant.ts";
 import type { permissionsCreateDocumentSchema } from "../schemas/permissionsCreateDocumentSchema.ts";
-import { subjectNotFound } from "../subjectNotFound.ts";
+import { subjectNotFound } from "../errors/subjectNotFound.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { isSubjectInTenant } from "../../../services/isSubjectInTenant.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
