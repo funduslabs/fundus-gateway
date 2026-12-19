@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { gatewayFixtures } from "../../constants/gatewayFixtures.ts";
-import { fakeGateway } from "../../services/fakeGateway.ts";
-import { fixtureId } from "../../services/fixtureId.ts";
+import { gatewayFixtures } from "../../../test/fixtures/constants/gatewayFixtures.ts";
+import { fakeGateway } from "../../../test/fixtures/services/fakeGateway.ts";
+import { fixtureId } from "../../../test/fixtures/services/fixtureId.ts";
 import { managingApprover as approver } from "./constants/managingApprover.ts";
 import { openServers } from "./services/openServers.ts";
 import { openTab } from "./services/openTab.ts";

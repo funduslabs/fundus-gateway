@@ -19,3 +19,6 @@ storybook-static/
 deploy/charts/*/charts/
 deploy/charts/*/Chart.lock
 bundle/
+# The module tests (Playwright) of apps/module-mcp-gateway.
+test-results/
+playwright-report/

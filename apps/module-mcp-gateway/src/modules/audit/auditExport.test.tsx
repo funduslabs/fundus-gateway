@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeGateway } from "../../services/fakeGateway.ts";
-import { fixtureId } from "../../services/fixtureId.ts";
+import { fakeGateway } from "../../../test/fixtures/services/fakeGateway.ts";
+import { fixtureId } from "../../../test/fixtures/services/fixtureId.ts";
 import { openConsole } from "../../services/openConsole.tsx";
 import { auditAnalyst } from "./constants/auditAnalyst.ts";
 import { auditRows } from "./services/auditRows.ts";

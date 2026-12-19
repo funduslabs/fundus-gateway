@@ -1,7 +1,7 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
-import type { GatewayFixtures } from "../../../interfaces/GatewayFixtures.ts";
-import { fakeGateway } from "../../../services/fakeGateway.ts";
+import { gatewayFixtures } from "../../../../test/fixtures/constants/gatewayFixtures.ts";
+import type { GatewayFixtures } from "../../../../test/fixtures/interfaces/GatewayFixtures.ts";
+import { fakeGateway } from "../../../../test/fixtures/services/fakeGateway.ts";
 import { openConsole } from "../../../services/openConsole.tsx";
 
 /**

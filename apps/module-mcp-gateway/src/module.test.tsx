@@ -1,11 +1,7 @@
 import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import { platformNavigationItems } from "@fundusstack/module-sdk";
-import {
-  createModulePagesRouter,
-  createTestPlatform,
-  uncoveredRoutes,
-} from "@fundusstack/module-sdk/testing";
+import { createTestPlatform } from "@fundusstack/module-sdk/testing";
 import { isNavigationIconName } from "@fundusstack/ui";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,9 +9,7 @@ import { consoleAreas } from "./constants/consoleAreas.ts";
 import de from "./locales/de/translation.json";
 import en from "./locales/en/translation.json";
 import module from "./module.ts";
-import * as routeStories from "./routes/consoleRoute.stories.tsx";
-import type { RouteParameter } from "./routes/consoleRoute.stories.tsx";
-import { gatewayFetch } from "./services/gatewayFetch.ts";
+import { gatewayFetch } from "../test/fixtures/services/gatewayFetch.ts";
 import { openConsole } from "./services/openConsole.tsx";
 
 afterEach(cleanup);
@@ -73,15 +67,6 @@ describe("the module configuration", () => {
     expect(await navigationOf(Object.values(permissions))).toEqual(
       Object.values(consoleAreas).map((area) => area.path),
     );
-  });
-
-  it("has a story in consoleRoute.stories.tsx for every page", async () => {
-    const { router } = await createModulePagesRouter({ module, permissions: [permissions.use] });
-    const paths = Object.entries(routeStories)
-      .filter(([name]) => name !== "default")
-      .map(([, story]) => `/${slug}${(story.parameters as { route: RouteParameter }).route.path}`);
-
-    expect(uncoveredRoutes(router, paths)).toEqual([]);
   });
 });
 

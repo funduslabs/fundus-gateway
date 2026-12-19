@@ -1,4 +1,4 @@
-import { fakeGateway } from "../../../services/fakeGateway.ts";
+import { fakeGateway } from "../../../../test/fixtures/services/fakeGateway.ts";
 import { openConsole } from "../../../services/openConsole.tsx";
 import { securityLead } from "../constants/securityLead.ts";
 

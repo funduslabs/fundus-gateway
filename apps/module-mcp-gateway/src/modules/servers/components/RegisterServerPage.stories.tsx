@@ -1,6 +1,6 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
+import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
 import { RegisterServerPage } from "./RegisterServerPage.tsx";
 
 const meta = {

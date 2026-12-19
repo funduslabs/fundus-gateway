@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { emptyGatewayFixtures } from "../../../constants/emptyGatewayFixtures.ts";
-import { gatewayFixtures } from "../../../constants/gatewayFixtures.ts";
-import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
-import { unavailableGatewayHandlers } from "../../../services/unavailableGatewayHandlers.ts";
+import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
+import { gatewayFixtures } from "../../../../test/fixtures/constants/gatewayFixtures.ts";
+import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
+import { unavailableGatewayHandlers } from "../../../../test/fixtures/services/unavailableGatewayHandlers.ts";
 import { CatalogPage } from "./CatalogPage.tsx";
 
 const meta = {

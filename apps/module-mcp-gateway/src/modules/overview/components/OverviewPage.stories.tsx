@@ -1,11 +1,11 @@
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
-import { gatewayFetch } from "../../../services/gatewayFetch.ts";
-import { emptyGatewayFixtures } from "../../../constants/emptyGatewayFixtures.ts";
-import { fetchHandlers } from "../../../services/fetchHandlers.ts";
-import { gatewayHandlers } from "../../../services/gatewayHandlers.ts";
-import { unavailableGatewayHandlers } from "../../../services/unavailableGatewayHandlers.ts";
+import { gatewayFetch } from "../../../../test/fixtures/services/gatewayFetch.ts";
+import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
+import { fetchHandlers } from "../../../../test/fixtures/services/fetchHandlers.ts";
+import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
+import { unavailableGatewayHandlers } from "../../../../test/fixtures/services/unavailableGatewayHandlers.ts";
 import { OverviewPage } from "./OverviewPage.tsx";
 
 /** Security: reads and re-identifies in the audit log, approves, stops and manages servers. */

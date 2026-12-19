@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { auditFilterOf } from "./auditFilterOf.ts";
 import { auditSearchOf } from "./auditSearchOf.ts";
-import { fixtureId } from "./fixtureId.ts";
+import { fixtureId } from "../../test/fixtures/services/fixtureId.ts";
 import { rangeProblemOf } from "./rangeProblemOf.ts";
 
 const now = Date.parse("2026-12-03T12:00:00.000Z");

@@ -31,7 +31,7 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 mise install                       # the command-line tools of mise.toml (gitleaks, oasdiff, helm, …)
 pnpm install                       # needs a read:packages token, see README.md
 pnpm check:push                    # OpenAPI, format, lint, secrets, shell and YAML, types, tests, missing scenarios, build (pre-push hook, needs Docker)
-pnpm check                         # check:push, then the Cucumber features
+pnpm check                         # check:push, then the Cucumber features and the module tests
 pnpm check:commits <base> <head>   # message, scope, secrets, changesets and breaking changes of every commit
 pnpm scan:dependencies             # Trivy over the installed dependencies: vulnerabilities and licences (CI, not check:push)
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-mcp-gateway/openapi/v1.json

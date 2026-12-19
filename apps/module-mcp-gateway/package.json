@@ -10,6 +10,7 @@
     "build": "rsbuild build && node scripts/checkModuleEntry.ts && tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:modules": "playwright test",
     "storybook": "storybook dev --port 6007",
     "build-storybook": "storybook build"
   },
@@ -27,7 +28,6 @@
   },
   "devDependencies": {
     "@fundusstack/static-server": "catalog:",
-    "@fundusstack/storybook": "catalog:",
     "@fundusstack/tsconfig": "catalog:",
     "@rsbuild/core": "catalog:",
     "@storybook/addon-a11y": "catalog:",
@@ -39,6 +39,7 @@
     "axe-core": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
+    "playwright": "catalog:",
     "storybook": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

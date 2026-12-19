@@ -3,8 +3,8 @@ import { serverTabs, type ServerTabsProps } from "@fundusstack/mcp-gateway-contr
 import { defineModule, definePlugin } from "@fundusstack/module-sdk";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { fakeGateway } from "./services/fakeGateway.ts";
-import { fixtureId } from "./services/fixtureId.ts";
+import { fakeGateway } from "../test/fixtures/services/fakeGateway.ts";
+import { fixtureId } from "../test/fixtures/services/fixtureId.ts";
 import { openConsole } from "./services/openConsole.tsx";
 
 afterEach(cleanup);

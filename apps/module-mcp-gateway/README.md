@@ -77,20 +77,22 @@ docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
 
 ## Layout
 
-| Path                                  | Contents                                                                                           |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/module.ts`                       | `./module`: the module configuration                                                               |
-| `src/routes/`                         | One file per route (`<name>Route.tsx`); `consoleRoute.tsx` is the layout with the console's texts  |
-| `src/routes/consoleRoute.stories.tsx` | A story per route: the module configuration mounted as the host mounts it, at the route's path     |
-| `src/modules/<area>/`                 | One folder per area: its pages and other components, hooks, services, constants, interfaces, tests |
-| `src/components/`                     | What several areas show: the page frame (`ConsolePage`), names, server status, kill switch dialogs |
-| `src/hooks/`, `src/services/`         | Hooks and functions that several areas use, the fake gateway and `openConsole` of the tests        |
-| `src/constants/`, `src/interfaces/`   | The areas (`consoleAreas`), the fake gateway's fixtures; the shared interfaces and props types     |
-| `src/providers/`                      | The console's texts (`ConsoleI18nProvider`) and the page provider of stories                       |
-| `src/locales/<language>/`             | `translation.json`: the console's texts in English (`en`) and German (`de`)                        |
-| `scripts/checkModuleEntry.ts`         | The check of the build output                                                                      |
-| `server/serve.ts`, `Dockerfile`       | The image: the static server and its build                                                         |
-| `.storybook/`                         | Storybook (`@fundusstack/storybook`): the API of every story mocked with MSW                       |
+| Path                                | Contents                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/module.ts`                     | `./module`: the module configuration                                                               |
+| `src/routes/`                       | One file per route (`<name>Route.tsx`); `consoleRoute.tsx` is the layout with the console's texts  |
+| `src/routes/*.stories.tsx`          | The stories of each route: the module configuration mounted as the host mounts it, at its path     |
+| `src/modules/<area>/`               | One folder per area: its pages and other components, hooks, services, constants, interfaces, tests |
+| `src/components/`                   | What several areas show: the page frame (`ConsolePage`), names, server status, kill switch dialogs |
+| `src/hooks/`, `src/services/`       | Hooks and functions that several areas use                                                         |
+| `src/constants/`, `src/interfaces/` | The areas (`consoleAreas`); the shared interfaces and props types                                  |
+| `src/providers/`                    | The console's texts (`ConsoleI18nProvider`) and the page provider of stories                       |
+| `src/locales/<language>/`           | `translation.json`: the console's texts in English (`en`) and German (`de`)                        |
+| `scripts/checkModuleEntry.ts`       | The check of the build output                                                                      |
+| `server/serve.ts`, `Dockerfile`     | The image: the static server and its build                                                         |
+| `.storybook/`                       | Storybook: the API of every story mocked with MSW (`@fundusstack/module-sdk/storybook`)            |
+| `test/*.spec.ts`                    | The module tests: Playwright against the built Storybook                                           |
+| `test/fixtures/`                    | The fake gateway, its fixtures, the page provider and the route stories' frame                     |
 
 ## The areas
 
@@ -330,9 +332,10 @@ revealed.
    with the service's rules; `unavailableGatewayHandlers()` answers `503`.
    Tests pass `fakeGateway()` as `fetch` where they need
    `changeDefinition` or `actAs`. Stories render inside a router, so links
-   work. A new route also gets a story in `src/routes/consoleRoute.stories.tsx`
-   (`parameters.route`: path, permissions, language); a test fails for a
-   route without one.
+   work. A new route `<name>Route.tsx` gets its stories in
+   `<name>Route.stories.tsx` next to it (`at({ path, permissions, language })`
+   of `test/fixtures/routeStories.tsx`), and a module test in `test/` that
+   opens one of them; `pnpm tests:missing` fails for a route without either.
 6. A changeset for `@fundusstack/module-mcp-gateway`.
 
 Every file of `src/` follows 07 Code style: one export per file, named like
@@ -356,24 +359,29 @@ or shared in another version.
 
 ```bash
 pnpm build             # dist/ with mf-manifest.json, the check of ./module, then bundle/serve.js of the image
-pnpm test              # Vitest: the module configuration on the fake platform, its pages as the host mounts them, every story with axe
+pnpm test              # Vitest: the flows not yet moved to module tests (FUN-258)
+pnpm test:modules      # Playwright against storybook-static/ (pnpm build-storybook first): every story with axe, the flows
 pnpm storybook         # http://localhost:6007, every page and route with its API mocked by MSW
-pnpm build-storybook   # storybook-static/ with MSW's worker, for end-to-end tests
+pnpm build-storybook   # storybook-static/ with MSW's worker, for the module tests and end-to-end tests
 pnpm dev               # the module on http://localhost:3001 and the development host on http://localhost:3000
 ```
 
 Storybook needs neither the host, the service nor a sign-in: each story's
 handlers (`parameters.mockApi.handlers`) answer its requests, in the
-browser through MSW's service worker and in Vitest through MSW's server,
-where a request below `/api/` that no handler answers fails the test. An
-end-to-end test opens a route's story in a built Storybook,
-`iframe.html?id=routes--servers&viewMode=story`, and drives the page with
-the fake gateway's data.
+browser through MSW's service worker and in Vitest through MSW's server.
+The module tests (`test/*.spec.ts`, `@fundusstack/module-sdk/playwright`)
+open a story of the built Storybook in Chromium,
+`iframe.html?id=routes-servers--servers`, drive the page with the fake
+gateway's data and read the test platform's toasts and requests from
+`window.storyPlatform`; a request below `/api/` that no handler answers,
+or an uncaught error, fails the test. `test/stories.spec.ts` opens every
+story and checks it with axe-core for WCAG 2.2 AA, colour contrast
+included, fails for a route of the console that no story opens, and for a
+route file without stories next to it. `pnpm check` runs the module
+tests; `check:push` runs `pnpm tests:missing`.
 
 `pnpm dev` starts the development host of the module SDK next to the
 module: it loads `./module` through Module Federation as the platform does,
 checks it, and shows its pages, navigation and the plugins of other
 modules, with the permissions, language and theme of the test user set on
-the page. There is no hot reload: reload the page after a change. Axe checks
-every story for WCAG 2.2 AA in jsdom, except colour contrast, which the
-Storybook a11y panel checks in a browser.
+the page. There is no hot reload: reload the page after a change.

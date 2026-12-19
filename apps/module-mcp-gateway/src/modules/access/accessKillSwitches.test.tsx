@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { fixtureId } from "../../services/fixtureId.ts";
+import { fixtureId } from "../../../test/fixtures/services/fixtureId.ts";
 import { securityLead } from "./constants/securityLead.ts";
 import { openAccess } from "./services/openAccess.ts";
 import { pickSubject } from "./services/pickSubject.ts";
