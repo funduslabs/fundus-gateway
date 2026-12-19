@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
-import { decodeHeaderValue, protocolVersion } from "@fundusstack/mcp-gateway-upstream";
+import { decodeHeaderValue, PROTOCOL_VERSION } from "@fundusstack/mcp-gateway-upstream";
 import { http, HttpResponse } from "msw";
 import type { SetupServer } from "msw/node";
 import type { StubAnswer } from "./interfaces/StubAnswer.ts";
@@ -140,14 +140,14 @@ export function startStubMcpServer(network: SetupServer, input: StubMcpServerInp
       const method = body["method"];
       const params = (body["params"] ?? {}) as Record<string, unknown>;
       const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
-      if (headers["mcp-protocol-version"] !== protocolVersion) {
+      if (headers["mcp-protocol-version"] !== PROTOCOL_VERSION) {
         return HttpResponse.json(
-          rpcError(id, -32022, `Unsupported protocol version; supported: ${protocolVersion}.`),
+          rpcError(id, -32022, `Unsupported protocol version; supported: ${PROTOCOL_VERSION}.`),
           { status: 400 },
         );
       }
       if (
-        meta["io.modelcontextprotocol/protocolVersion"] !== protocolVersion ||
+        meta["io.modelcontextprotocol/protocolVersion"] !== PROTOCOL_VERSION ||
         headers["mcp-method"] !== method
       )
         return HttpResponse.json(rpcError(id, -32020, "Header mismatch."), { status: 400 });

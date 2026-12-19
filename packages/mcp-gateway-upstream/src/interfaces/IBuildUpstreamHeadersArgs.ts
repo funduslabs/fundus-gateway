@@ -1,7 +1,7 @@
 import type { TraceContext } from "@fundusstack/server";
 
 /** Input of `buildUpstreamHeaders`. */
-export interface UpstreamHeadersInput {
+export interface IBuildUpstreamHeadersArgs {
   /** The JSON-RPC method (`Mcp-Method`). */
   readonly method: string;
   /** The upstream name of the item (`Mcp-Name`), for calls. */

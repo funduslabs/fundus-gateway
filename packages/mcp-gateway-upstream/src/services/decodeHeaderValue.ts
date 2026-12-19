@@ -17,6 +17,9 @@ const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
  * the value. The stub MCP server decodes with a copy of its own
  * (`apps/service-mcp-gateway/test/support/stubs/servers/`), so it runs on
  * plain Node without this package.
+ *
+ * @param value - The header's value as received.
+ * @returns The value the sender meant, or `undefined` when it is malformed.
  */
 export function decodeHeaderValue(value: string): string | undefined {
   const payload = SENTINEL.exec(value)?.[1];

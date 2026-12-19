@@ -1,20 +1,24 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { UpstreamError } from "../interfaces/UpstreamError.ts";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import { upstreamError } from "./upstreamError.ts";
 
 /**
  * The URL of an upstream server, when it may be called: `https`, or `http`
- * with `allowHttp`, no user info and no fragment. Anything else is
+ * with `isHttpAllowed`, no user info and no fragment. Anything else is
  * `upstream_url_refused`; the message never repeats the URL.
+ *
+ * @param text - The URL of the upstream server as it is stored.
+ * @param isHttpAllowed - Whether the operator allows plain `http` upstream URLs.
+ * @returns The parsed URL, or `upstream_url_refused`.
  */
-export function checkUpstreamUrl(text: string, allowHttp: boolean): IResult<URL, UpstreamError> {
+export function checkUpstreamUrl(text: string, isHttpAllowed: boolean): IResult<URL, IUpstreamError> {
   const url = URL.parse(text);
   if (url === null) return err(upstreamError("upstream_url_refused", "The upstream URL is not a URL."));
-  if (url.protocol !== "https:" && !(allowHttp && url.protocol === "http:")) {
+  if (url.protocol !== "https:" && !(isHttpAllowed && url.protocol === "http:")) {
     return err(
       upstreamError(
         "upstream_url_refused",
-        allowHttp ? "The upstream URL must use HTTPS or HTTP." : "The upstream URL must use HTTPS.",
+        isHttpAllowed ? "The upstream URL must use HTTPS or HTTP." : "The upstream URL must use HTTPS.",
       ),
     );
   }

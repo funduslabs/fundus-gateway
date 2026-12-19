@@ -1,5 +1,5 @@
 /** A `tools/call` as the gateway sends it upstream, already translated to the upstream name. */
-export interface ToolCall {
+export interface IToolCall {
   /** The upstream name of the tool (`Mcp-Name`). */
   readonly name: string;
   /** The tool's arguments. */

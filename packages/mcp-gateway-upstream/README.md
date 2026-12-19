@@ -8,19 +8,19 @@ servers. The service creates it at start (`application.upstream`).
 
 | Export                 | Purpose                                                                                                                |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `createUpstreamClient` | `UpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `close`               |
+| `createUpstreamClient` | `IUpstreamClient`: `listTools` (every page, fresh), `callTool` (one round, JSON or event stream), `close`              |
 | `resourceMetadataOf`   | The Protected Resource Metadata URL of an `upstream_unauthorized` error (kept out of its details: upstream-controlled) |
-| `upstreamError`        | An `UpstreamError` with the status of its code, for a `send` that maps its own failures                                |
-| `upstreamErrorCodes`   | Codes of the `UpstreamError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)           |
-| `protocolVersion`      | `2026-07-28`, the only version spoken upstream                                                                         |
+| `upstreamError`        | An `IUpstreamError` with the status of its code, for a `send` that maps its own failures                               |
+| `UPSTREAM_ERROR_CODES` | Codes of the `IUpstreamError`s the client fails with (`upstream_timed_out`, `upstream_response_too_large`, …)          |
+| `PROTOCOL_VERSION`     | `2026-07-28`, the only version spoken upstream                                                                         |
 
-Types: `UpstreamClient`, `UpstreamClientInput`, `UpstreamSend`,
-`UpstreamHttpRequest`, `UpstreamServer`, `UpstreamLimits`,
-`UpstreamRequestOptions`, `ToolCall`, `UpstreamOutcome`, `UpstreamTool`,
-`JsonRpcError`, `ClientInfo`, `UpstreamErrorCode`, `UpstreamError`.
+Types: `IUpstreamClient`, `ICreateUpstreamClientArgs`, `IUpstreamSend`,
+`IUpstreamHttpRequest`, `IUpstreamServer`, `IUpstreamLimits`,
+`IUpstreamRequestContext`, `IToolCall`, `IUpstreamOutcome`, `IUpstreamTool`,
+`IJsonRpcError`, `IClientInfo`, `IUpstreamErrorCode`, `IUpstreamError`.
 
 Nothing of the client throws: `createUpstreamClient` and every request
-return an `IResult` of `@fundusstack/core`. The error, an `UpstreamError`,
+return an `IResult` of `@fundusstack/core`. The error, an `IUpstreamError`,
 has an upstream code with its status (`502` for answers, `504` for silence,
 `499` for a cancelled request) and `details` (`maxResponseBytes`,
 `timeoutMs`, the HTTP `status`) that the MCP endpoint reports; limits or
@@ -57,7 +57,7 @@ headers the client must not send are `internal`.
   upstream error codes. Redirects are followed only as `307`/`308` to the
   server's own origin without user info, at most 3 times, their bodies
   unread, each as a request of its own, which the way out checks again.
-  `https` only, unless `allowHttp`. `close` cancels every running request
+  `https` only, unless `isHttpAllowed`. `close` cancels every running request
   and refuses later ones.
 - **`listTools`** fetches every page afresh (no cache), all
   pages within one response size limit; more than `maxPages` pages (100), a

@@ -1,7 +1,9 @@
 import { attempt, attemptSync, err, type IResult, ok } from "@fundusstack/core";
-import type { ExchangeInput } from "../interfaces/ExchangeInput.ts";
-import type { UpstreamError } from "../interfaces/UpstreamError.ts";
-import type { UpstreamOutcome } from "../interfaces/UpstreamOutcome.ts";
+import type { IBodyReading } from "../interfaces/IBodyReading.ts";
+import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
+import type { IFailureMapper } from "../interfaces/IFailureMapper.ts";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
+import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
 import { readSseData } from "./readSseData.ts";
 import { resourceMetadata } from "../constants/resourceMetadata.ts";
 import { jsonRpcResponseSchema } from "../schemas/jsonRpcResponseSchema.ts";
@@ -12,24 +14,6 @@ const MAX_REDIRECTS = 3;
 
 /** A `resource_metadata` parameter of a `WWW-Authenticate` challenge. */
 const RESOURCE_METADATA = /resource_metadata="([^"]*)"/u;
-
-/**
- * Why the body of an answer ended early (a size limit): the body stream
- * ends, and whoever reads it reports this error instead of what it read.
- */
-interface BodyFailure {
-  error?: UpstreamError;
-}
-
-/** Turns what a request failed with (a broken stream, an abort) into its upstream error. */
-type FailureMapper = (thrown: unknown) => UpstreamError;
-
-/** How the body of a response is read: the request's signal, where a body failure is kept, and how a rejection maps. */
-interface BodyReading {
-  readonly signal: AbortSignal;
-  readonly failure: BodyFailure;
-  readonly fail: FailureMapper;
-}
 
 /**
  * Sends one JSON-RPC request to an upstream server over Streamable HTTP
@@ -43,20 +27,23 @@ interface BodyReading {
  * stay below the size limit, counted on the decoded bytes. Cancelling ends
  * the request, and a cancelled request never returns an answer. Fails with
  * an upstream error code.
+ *
+ * @param input - The checked URL, the sender, the JSON-RPC message, the limits and the caller's cancellation.
+ * @returns The `result` or JSON-RPC `error` answering the request, or the upstream error of why there is none.
  */
 export async function exchangeJsonRpc(
-  input: ExchangeInput,
-): Promise<IResult<UpstreamOutcome, UpstreamError>> {
+  input: IExchangeJsonRpcArgs,
+): Promise<IResult<IUpstreamOutcome, IUpstreamError>> {
   const timeout = AbortSignal.timeout(input.limits.timeoutMs);
   const signal = input.signal === undefined ? timeout : AbortSignal.any([timeout, input.signal]);
   const body = JSON.stringify({ jsonrpc: "2.0", ...input.message });
-  const failure: BodyFailure = {};
-  const fail: FailureMapper = (thrown) => failure.error ?? failureOf(thrown, input, timeout);
+  const failure: IBodyReading["failure"] = {};
+  const fail: IFailureMapper = (thrown) => failure.error ?? failureOf(thrown, input, timeout);
   const response = await follow(input, body, signal, fail);
   if (!response.isOk) return response;
   // Reading the body rejects when its stream breaks or the request is aborted.
   const answered = await attempt(() => answerOf(input, response.value, { signal, failure, fail }));
-  const outcome: IResult<UpstreamOutcome, UpstreamError> = !answered.isOk
+  const outcome: IResult<IUpstreamOutcome, IUpstreamError> = !answered.isOk
     ? err(fail(answered.error))
     : answered.value.isOk && signal.aborted
       ? err(fail(signal.reason))
@@ -67,11 +54,11 @@ export async function exchangeJsonRpc(
 
 /** Sends the request, following the redirects the gateway allows; returns the final response. */
 async function follow(
-  input: ExchangeInput,
+  input: IExchangeJsonRpcArgs,
   body: string,
   signal: AbortSignal,
-  fail: FailureMapper,
-): Promise<IResult<Response, UpstreamError>> {
+  fail: IFailureMapper,
+): Promise<IResult<Response, IUpstreamError>> {
   let url = input.url;
   for (let hop = 0; ; hop += 1) {
     // `send` may still reject, e.g. on abort.
@@ -117,10 +104,10 @@ function discard(response: Response): void {
 
 /** The outcome of a final response, or the error it stands for. */
 async function answerOf(
-  input: ExchangeInput,
+  input: IExchangeJsonRpcArgs,
   response: Response,
-  reading: BodyReading,
-): Promise<IResult<UpstreamOutcome, UpstreamError>> {
+  reading: IBodyReading,
+): Promise<IResult<IUpstreamOutcome, IUpstreamError>> {
   const { status } = response;
   const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
   const succeeded = status >= 200 && status <= 299;
@@ -168,10 +155,10 @@ async function answerOf(
 
 /** The answer on an event stream; progress for the request is relayed, everything else dropped. */
 async function fromStream(
-  input: ExchangeInput,
+  input: IExchangeJsonRpcArgs,
   response: Response,
-  reading: BodyReading,
-): Promise<IResult<UpstreamOutcome, UpstreamError>> {
+  reading: IBodyReading,
+): Promise<IResult<IUpstreamOutcome, IUpstreamError>> {
   try {
     for await (const data of readSseData(limitedBody(input, response, reading.failure))) {
       if (reading.signal.aborted) return err(reading.fail(reading.signal.reason));
@@ -210,7 +197,7 @@ async function fromStream(
 }
 
 /** Hands a progress notification to `onProgress` when it is well-formed and for this request's token. */
-function relayProgress(input: ExchangeInput, params: unknown): void {
+function relayProgress(input: IExchangeJsonRpcArgs, params: unknown): void {
   if (input.progressToken === undefined || !isObject(params)) return;
   if (params["progressToken"] !== input.progressToken || typeof params["progress"] !== "number") return;
   input.onProgress?.(params);
@@ -218,9 +205,9 @@ function relayProgress(input: ExchangeInput, params: unknown): void {
 
 /**
  * The outcome in a JSON-RPC response to `id`, else `undefined`: exactly
- * one of `result` and `error`; an error with id `null` only with `allowNullId`.
+ * one of `result` and `error`; an error with id `null` only with `isNullIdAllowed`.
  */
-function outcomeOf(text: string, id: string, allowNullId: boolean): UpstreamOutcome | undefined {
+function outcomeOf(text: string, id: string, isNullIdAllowed: boolean): IUpstreamOutcome | undefined {
   const read = attemptSync((): unknown => JSON.parse(text));
   if (!read.isOk) return undefined;
   const parsed = read.value;
@@ -229,7 +216,7 @@ function outcomeOf(text: string, id: string, allowNullId: boolean): UpstreamOutc
   if (!response.success) return undefined;
   if ("result" in response.data)
     return response.data.id === id ? { result: response.data.result } : undefined;
-  return response.data.id === id || (allowNullId && response.data.id === null)
+  return response.data.id === id || (isNullIdAllowed && response.data.id === null)
     ? { error: response.data.error }
     : undefined;
 }
@@ -239,9 +226,9 @@ function outcomeOf(text: string, id: string, allowNullId: boolean): UpstreamOutc
  * error in `failure`, once its bytes exceed the limit or the budget.
  */
 async function* limitedBody(
-  input: ExchangeInput,
+  input: IExchangeJsonRpcArgs,
   response: Response,
-  failure: BodyFailure,
+  failure: IBodyReading["failure"],
 ): AsyncGenerator<Uint8Array> {
   if (response.body === null) return;
   const { budget } = input;
@@ -270,7 +257,7 @@ async function readText(chunks: AsyncIterable<Uint8Array>): Promise<string> {
 }
 
 /** The upstream error of what a request failed with: an abort, a broken stream. */
-function failureOf(error: unknown, input: ExchangeInput, timeout: AbortSignal): UpstreamError {
+function failureOf(error: unknown, input: IExchangeJsonRpcArgs, timeout: AbortSignal): IUpstreamError {
   if (input.signal?.aborted === true)
     return upstreamError("upstream_cancelled", "The upstream request was cancelled.");
   if (timeout.aborted) {
