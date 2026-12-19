@@ -1,5 +1,12 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.8.3
+
+### Patch Changes
+
+- Updated dependencies [1fcf911]
+  - @fundusstack/mcp-gateway-contracts@0.9.0
+
 ## 0.8.2
 
 ### Patch Changes
