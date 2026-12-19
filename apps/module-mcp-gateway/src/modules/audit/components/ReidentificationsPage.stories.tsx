@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
@@ -6,7 +6,7 @@ import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandl
 import { ReidentificationsPage } from "./ReidentificationsPage.tsx";
 
 /** Someone who may re-identify, with the directory's names. */
-const reidentifier = [permissions.readAudit, permissions.reidentifyAudit, viewDirectory];
+const reidentifier = [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, viewDirectory];
 
 const meta = {
   title: "Pages/Audit/Re-identifications",
@@ -32,7 +32,7 @@ export const Empty: Story = {
 };
 
 /** Reading the audit log alone is not enough. */
-export const ReaderOnly: Story = { parameters: { platform: { permissions: [permissions.readAudit] } } };
+export const ReaderOnly: Story = { parameters: { platform: { permissions: [PERMISSIONS.readAudit] } } };
 
 export const German: Story = {
   parameters: {

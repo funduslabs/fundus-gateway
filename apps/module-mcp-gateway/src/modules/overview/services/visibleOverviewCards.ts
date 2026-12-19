@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { overviewCards } from "../constants/overviewCards.ts";
 import type { OverviewCard } from "../interfaces/OverviewCard.ts";
 
@@ -12,14 +12,14 @@ import type { OverviewCard } from "../interfaces/OverviewCard.ts";
  * @returns The cards the viewer may see, in page order.
  */
 export function visibleOverviewCards(granted: Pick<ReadonlySet<string>, "has">): readonly OverviewCard[] {
-  const readAudit = granted.has(permissions.readAudit);
+  const readAudit = granted.has(PERMISSIONS.readAudit);
   const visible: Record<OverviewCard, boolean> = {
     denied: readAudit,
     usage: readAudit,
     pending:
-      granted.has(permissions.approveServers) || (readAudit && granted.has(permissions.reidentifyAudit)),
+      granted.has(PERMISSIONS.approveServers) || (readAudit && granted.has(PERMISSIONS.reidentifyAudit)),
     wouldBeDenied: readAudit,
-    stopped: [permissions.useKillSwitch, permissions.manageServers, permissions.approveServers].some(
+    stopped: [PERMISSIONS.useKillSwitch, PERMISSIONS.manageServers, PERMISSIONS.approveServers].some(
       (permission) => granted.has(permission),
     ),
   };

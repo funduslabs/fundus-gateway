@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
@@ -49,7 +49,7 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
   const [submitted, setSubmitted] = useState(false);
   const server = confirming ?? current;
   const change = useChangeServerStatus({ reason, onChanged: () => setConfirming(undefined) });
-  if (!granted.has(permissions.approveServers)) return null;
+  if (!granted.has(PERMISSIONS.approveServers)) return null;
   if (current.status !== "approved" && current.status !== "blocked") return null;
   return (
     <Dialog

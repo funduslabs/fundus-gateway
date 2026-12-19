@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta } from "@storybook/react-vite";
 import { at, routeMeta, securityLead } from "../../test/fixtures/routeStories.tsx";
 
@@ -11,7 +11,7 @@ export default meta;
 export const Access = at({ path: "/access", permissions: securityLead });
 
 /** A manager who may not read the directory: the lookup takes an id. */
-export const WithoutDirectory = at({ path: "/access", permissions: [permissions.manageServers] });
+export const WithoutDirectory = at({ path: "/access", permissions: [PERMISSIONS.manageServers] });
 
 /** An auditor: what enforcement would have blocked, without the lookup. */
-export const Auditor = at({ path: "/access", permissions: [permissions.readAudit] });
+export const Auditor = at({ path: "/access", permissions: [PERMISSIONS.readAudit] });

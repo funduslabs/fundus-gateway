@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button } from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate, useSearch } from "@tanstack/react-router";
@@ -54,7 +54,7 @@ function AuditActions({ filter }: { readonly filter: AuditFilter }) {
   return (
     <>
       <ExportButtons filter={filter} />
-      {granted.has(permissions.reidentifyAudit) ? (
+      {granted.has(PERMISSIONS.reidentifyAudit) ? (
         <>
           {" "}
           <Button asChild variant="secondary">

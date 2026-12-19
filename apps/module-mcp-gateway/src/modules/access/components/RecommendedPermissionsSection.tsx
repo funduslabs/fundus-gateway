@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { useRecommendedPermissions } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -23,7 +23,7 @@ const RECOMMENDED = "pages.access.recommended";
  */
 export function RecommendedPermissionsSection({ server }: IRecommendedPermissionsSectionProps) {
   const { permissions: granted } = usePlatform();
-  if (server.template === null || !granted.has(permissions.manageServers)) return null;
+  if (server.template === null || !granted.has(PERMISSIONS.manageServers)) return null;
   return <Recommendations server={server} />;
 }
 

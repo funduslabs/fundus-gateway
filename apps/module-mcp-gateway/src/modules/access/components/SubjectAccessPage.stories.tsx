@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
@@ -6,7 +6,7 @@ import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandl
 import { SubjectAccessPage } from "./SubjectAccessPage.tsx";
 
 /** A security lead who may grant, stop and read the directory's names. */
-const securityLead = [permissions.manageServers, permissions.useKillSwitch, viewDirectory];
+const securityLead = [PERMISSIONS.manageServers, PERMISSIONS.useKillSwitch, viewDirectory];
 
 const meta = {
   title: "Pages/Access/Person or team",
@@ -30,7 +30,7 @@ export const Team: Story = { args: { subjectType: "team", subjectId: fixtureId("
 /** Without the directory, the person is named by kind and id. */
 export const WithoutDirectory: Story = {
   parameters: {
-    platform: { permissions: [permissions.manageServers, permissions.useKillSwitch] },
+    platform: { permissions: [PERMISSIONS.manageServers, PERMISSIONS.useKillSwitch] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

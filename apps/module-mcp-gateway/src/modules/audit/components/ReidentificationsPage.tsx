@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { useReidentifications } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Alert,
@@ -35,7 +35,7 @@ export function ReidentificationsPage() {
     <ConsolePage
       area={consoleAreas.audit}
       textKey="reidentifications"
-      allPermissions={[permissions.reidentifyAudit]}
+      allPermissions={[PERMISSIONS.reidentifyAudit]}
       breadcrumb={<AuditBreadcrumb current={i18n.t(`${INBOX}.title`)} />}
     >
       <ReidentificationList />

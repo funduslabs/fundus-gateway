@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Server, Tool } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, PageSection } from "@fundusstack/ui";
@@ -47,7 +47,7 @@ export function ServerAccessDetail({ server }: IServerAccessDetailProps) {
           {i18n.t(`${SERVER}.observedDescription`)}
         </Alert>
       ) : null}
-      {granted.has(permissions.manageServers) ? <Grants server={server} tools={tools.data ?? []} /> : null}
+      {granted.has(PERMISSIONS.manageServers) ? <Grants server={server} tools={tools.data ?? []} /> : null}
       <RecommendedPermissionsSection server={server} />
       <PageSection
         title={i18n.t(`${SERVER}.observeTitle`)}

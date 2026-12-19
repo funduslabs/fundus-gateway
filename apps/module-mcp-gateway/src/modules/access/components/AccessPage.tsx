@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { KillSwitch, Server } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
@@ -33,9 +33,9 @@ const ACCESS = "pages.access";
 
 /** Who opens the area: whoever grants, switches observe mode, reads what it would block or stops. */
 const accessPermissions = [
-  permissions.manageServers,
-  permissions.approveServers,
-  permissions.readAudit,
+  PERMISSIONS.manageServers,
+  PERMISSIONS.approveServers,
+  PERMISSIONS.readAudit,
   stopPermission,
 ] as const;
 
@@ -88,7 +88,7 @@ function SubjectLookup() {
   const navigate = useNavigate();
   const [subject, setSubject] = useState<Subject | undefined>(undefined);
   const [submitted, setSubmitted] = useState(false);
-  if (!granted.has(permissions.manageServers) && !granted.has(stopPermission)) return null;
+  if (!granted.has(PERMISSIONS.manageServers) && !granted.has(stopPermission)) return null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);

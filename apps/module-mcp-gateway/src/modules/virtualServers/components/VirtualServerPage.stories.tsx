@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
@@ -9,7 +9,7 @@ const meta = {
   component: VirtualServerPage,
   args: { virtualServerId: fixtureId("vsr", 1) },
   parameters: {
-    platform: { permissions: [permissions.manageServers] },
+    platform: { permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 } satisfies Meta<typeof VirtualServerPage>;
@@ -24,7 +24,7 @@ export const NotFound: Story = { args: { virtualServerId: fixtureId("vsr", 99) }
 
 export const German: Story = {
   parameters: {
-    platform: { language: "de", permissions: [permissions.manageServers] },
+    platform: { language: "de", permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

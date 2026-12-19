@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta } from "@storybook/react-vite";
 import { viewDirectory } from "../constants/viewDirectory.ts";
 import { at, routeMeta } from "../../test/fixtures/routeStories.tsx";
@@ -11,5 +11,5 @@ export default meta;
 /** The kill switches in effect. */
 export const KillSwitches = at({
   path: "/kill-switches",
-  permissions: [permissions.useKillSwitch, viewDirectory],
+  permissions: [PERMISSIONS.useKillSwitch, viewDirectory],
 });

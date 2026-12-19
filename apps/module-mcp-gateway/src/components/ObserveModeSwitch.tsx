@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
@@ -46,7 +46,7 @@ export function ObserveModeSwitch({ server: current }: { readonly server: Versio
   const [confirming, setConfirming] = useState<VersionedServer | undefined>(undefined);
   // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
   const switchRef = useRef<HTMLButtonElement>(null);
-  if (!granted.has(permissions.approveServers)) {
+  if (!granted.has(PERMISSIONS.approveServers)) {
     return (
       <StatusIndicator tone={current.observed ? "warning" : "neutral"}>
         {i18n.t(current.observed ? `${OBSERVE}.on` : `${OBSERVE}.off`)}

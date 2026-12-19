@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { StoppedOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -39,7 +39,7 @@ export function StoppedCard() {
   const stopped = useStoppedOverview();
   const mayStop = granted.has(stopPermission);
   // A server's page opens to who manages or approves servers.
-  const linkServers = [permissions.manageServers, permissions.approveServers].some((permission) =>
+  const linkServers = [PERMISSIONS.manageServers, PERMISSIONS.approveServers].some((permission) =>
     granted.has(permission),
   );
   // Only what the current permissions cover, whatever a cached answer from before a role changed holds.
@@ -77,7 +77,7 @@ function StoppedCardActions({
           </OpenButton>{" "}
         </>
       ) : null}
-      {blocked !== null && blocked.count > 0 && granted.has(permissions.manageServers) ? (
+      {blocked !== null && blocked.count > 0 && granted.has(PERMISSIONS.manageServers) ? (
         <>
           <OpenButton to={path(consoleAreas.servers)} search={{ status: "blocked" }}>
             {i18n.t(`${STOPPED}.openBlocked`)}

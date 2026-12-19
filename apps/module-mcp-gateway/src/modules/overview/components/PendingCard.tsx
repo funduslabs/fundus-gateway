@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { PendingOverview } from "@fundusstack/mcp-gateway-sdk";
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -32,9 +32,9 @@ type Reidentifications = PendingOverview["reidentifications"];
 export function PendingCard() {
   const { permissions: granted } = usePlatform();
   const pending = usePendingOverview();
-  const approvals = granted.has(permissions.approveServers) ? (pending.data?.approvals ?? null) : null;
+  const approvals = granted.has(PERMISSIONS.approveServers) ? (pending.data?.approvals ?? null) : null;
   const reidentifications =
-    granted.has(permissions.readAudit) && granted.has(permissions.reidentifyAudit)
+    granted.has(PERMISSIONS.readAudit) && granted.has(PERMISSIONS.reidentifyAudit)
       ? (pending.data?.reidentifications ?? null)
       : null;
   return (

@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { gatewayFixtures } from "../../../../test/fixtures/constants/gatewayFixtures.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
@@ -8,7 +8,7 @@ const meta = {
   title: "Pages/Virtual servers/New",
   component: NewVirtualServerPage,
   parameters: {
-    platform: { permissions: [permissions.manageServers] },
+    platform: { permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 } satisfies Meta<typeof NewVirtualServerPage>;
@@ -23,7 +23,7 @@ export const Default: Story = {};
 export const NoApprovedServers: Story = {
   parameters: {
     platform: {
-      permissions: [permissions.manageServers],
+      permissions: [PERMISSIONS.manageServers],
     },
     mockApi: {
       handlers: {
@@ -38,7 +38,7 @@ export const NoApprovedServers: Story = {
 
 export const German: Story = {
   parameters: {
-    platform: { language: "de", permissions: [permissions.manageServers] },
+    platform: { language: "de", permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 
 /**
  * Whose names an answer may show the viewer, by their current permissions: servers and tools to who may read servers, virtual servers
@@ -12,9 +12,9 @@ export function overviewNamesOf(granted: Pick<ReadonlySet<string>, "has">): {
   readonly virtualServers: boolean;
 } {
   return {
-    servers: [permissions.manageServers, permissions.approveServers, permissions.useKillSwitch].some(
+    servers: [PERMISSIONS.manageServers, PERMISSIONS.approveServers, PERMISSIONS.useKillSwitch].some(
       (permission) => granted.has(permission),
     ),
-    virtualServers: granted.has(permissions.manageServers),
+    virtualServers: granted.has(PERMISSIONS.manageServers),
   };
 }

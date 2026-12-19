@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
@@ -22,7 +22,7 @@ import { ToolDecisions } from "./ToolDecisions.tsx";
 const SUBJECT = "pages.access.subject";
 
 /** Who opens a person's or team's access: whoever manages grants or stops people. */
-const subjectAccessPermissions = [permissions.manageServers, stopPermission] as const;
+const subjectAccessPermissions = [PERMISSIONS.manageServers, stopPermission] as const;
 
 /** The subject of the path, when its kind and id are valid. */
 function subjectOf(type: string, id: string): Subject | undefined {
@@ -78,7 +78,7 @@ function SubjectAccess({ subject }: { readonly subject: Subject }) {
   const personStop = inEffect.data?.find(
     (killSwitch) => killSwitch.scope === "person" && killSwitch.person?.id === subject.id,
   );
-  const mayManage = granted.has(permissions.manageServers);
+  const mayManage = granted.has(PERMISSIONS.manageServers);
   return (
     <>
       {personStop === undefined ? null : (

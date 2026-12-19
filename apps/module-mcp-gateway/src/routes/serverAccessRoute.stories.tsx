@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta } from "@storybook/react-vite";
 import { at, routeMeta, securityLead } from "../../test/fixtures/routeStories.tsx";
 import { fixtureId } from "../../test/fixtures/services/fixtureId.ts";
@@ -17,5 +17,5 @@ export const Observed = at({ path: `/access/servers/${fixtureId("srv", 2)}`, per
 /** Confluence for a manager, who may neither switch observe mode nor stop. */
 export const ObservedForManager = at({
   path: `/access/servers/${fixtureId("srv", 2)}`,
-  permissions: [permissions.manageServers],
+  permissions: [PERMISSIONS.manageServers],
 });

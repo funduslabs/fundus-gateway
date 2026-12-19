@@ -1,4 +1,4 @@
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { defineModuleConfig } from "@fundusstack/module-sdk/build";
 
 /**
@@ -10,4 +10,4 @@ import { defineModuleConfig } from "@fundusstack/module-sdk/build";
  * passes on at `/_modules/mcp-gateway/`. `pnpm dev` serves the module on
  * port 3001 and the development host of the SDK on port 3000.
  */
-export default defineModuleConfig({ slug, module: "./src/module.ts" }, { root: import.meta.dirname });
+export default defineModuleConfig({ slug: SLUG, module: "./src/module.ts" }, { root: import.meta.dirname });

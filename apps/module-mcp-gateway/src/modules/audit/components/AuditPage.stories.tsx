@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
@@ -8,9 +8,9 @@ import { AuditPage } from "./AuditPage.tsx";
 
 /** A security analyst: reads the log and may ask for a re-identification, with the names of servers. */
 const analyst = [
-  permissions.readAudit,
-  permissions.reidentifyAudit,
-  permissions.manageServers,
+  PERMISSIONS.readAudit,
+  PERMISSIONS.reidentifyAudit,
+  PERMISSIONS.manageServers,
   viewDirectory,
 ];
 
@@ -63,7 +63,7 @@ export const InvalidRange: Story = {
 /** Someone who reads the log only: no re-identification, ids instead of server names. */
 export const ReaderOnly: Story = {
   parameters: {
-    platform: { permissions: [permissions.readAudit] },
+    platform: { permissions: [PERMISSIONS.readAudit] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

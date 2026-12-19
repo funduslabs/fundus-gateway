@@ -1,4 +1,4 @@
-import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { Language } from "@fundusstack/module-sdk";
 import {
   createModulePagesRouter,
@@ -34,24 +34,24 @@ export interface RouteParameter {
 export const businessUser: readonly string[] = [];
 
 /** A security lead: every console permission and the directory's names. */
-export const securityLead = [...Object.values(permissions), viewDirectory];
+export const securityLead = [...Object.values(PERMISSIONS), viewDirectory];
 
 /** Manages servers and virtual servers. */
-export const manager = [permissions.manageServers, viewDirectory];
+export const manager = [PERMISSIONS.manageServers, viewDirectory];
 
 /** Decides approvals and blocks servers. */
-export const approver = [permissions.approveServers, viewDirectory];
+export const approver = [PERMISSIONS.approveServers, viewDirectory];
 
 /** Reads the audit log and asks for or decides re-identifications. */
 export const analyst = [
-  permissions.readAudit,
-  permissions.reidentifyAudit,
-  permissions.manageServers,
+  PERMISSIONS.readAudit,
+  PERMISSIONS.reidentifyAudit,
+  PERMISSIONS.manageServers,
   viewDirectory,
 ];
 
 /** The second person of a re-identification: reads the log and decides, nothing else. */
-export const dataProtection = [permissions.readAudit, permissions.reidentifyAudit, viewDirectory];
+export const dataProtection = [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, viewDirectory];
 
 /** The pages router of `RouteStory`, once it is created. */
 function LoadedRouter({ created }: { readonly created: ReturnType<typeof createModulePagesRouter> }) {
@@ -78,15 +78,15 @@ function LoadedRouter({ created }: { readonly created: ReturnType<typeof createM
 function RouteStory({ route }: { readonly route: RouteParameter }) {
   const [platform] = useState(() => {
     const test = createTestPlatform({
-      module: { slug, name: "MCP Gateway", version: module.version },
-      permissions: [permissions.use, ...route.permissions],
+      module: { slug: SLUG, name: "MCP Gateway", version: module.version },
+      permissions: [PERMISSIONS.use, ...route.permissions],
       ...(route.language === undefined ? {} : { language: route.language }),
       ...(route.principal === undefined ? {} : { principal: { id: route.principal } }),
     });
     Reflect.set(window, "storyPlatform", test);
     for (const other of route.modules ?? []) void test.register(other);
     Reflect.set(window, "uncoveredConsoleRoutes", async (paths: readonly string[]) => {
-      const { router } = await createModulePagesRouter({ module, permissions: [permissions.use] });
+      const { router } = await createModulePagesRouter({ module, permissions: [PERMISSIONS.use] });
       return uncoveredRoutes(router, paths);
     });
     return test;
