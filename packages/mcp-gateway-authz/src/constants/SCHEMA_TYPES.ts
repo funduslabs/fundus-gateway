@@ -4,7 +4,7 @@
  * `createId` ids of the gateway's records; the one `gateway` object of a
  * tenant uses the tenant id.
  */
-export const schemaTypes = {
+export const SCHEMA_TYPES = {
   gateway: "mcp_gateway/gateway",
   server: "mcp_gateway/server",
   tool: "mcp_gateway/tool",
