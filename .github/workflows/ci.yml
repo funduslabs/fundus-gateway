@@ -48,8 +48,13 @@ jobs:
       - name: Push checks
         if: github.head_ref == 'changeset-release/main' || github.ref_name == 'changeset-release/main'
         run: pnpm check:push
+      # The module tests of the console run in Chromium against its built
+      # Storybook (06 Testing § 6.4).
+      - name: Install Chromium for the module tests
+        if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
+        run: pnpm --filter @fundusstack/module-mcp-gateway exec playwright install --with-deps chromium
       # The Cucumber features build the image from the Dockerfile and run
-      # against it (06 Testing § 6.3 (1)).
+      # against it (06 Testing § 6.3 (1)); then the module tests.
       - name: Full checks
         if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
         run: pnpm check
