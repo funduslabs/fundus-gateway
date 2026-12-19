@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
@@ -7,10 +7,10 @@ import { ServerAccessPage } from "./ServerAccessPage.tsx";
 
 /** A security lead: grants, approves, reads the audit log, stops, and reads the directory's names. */
 const securityLead = [
-  permissions.manageServers,
-  permissions.approveServers,
-  permissions.readAudit,
-  permissions.useKillSwitch,
+  PERMISSIONS.manageServers,
+  PERMISSIONS.approveServers,
+  PERMISSIONS.readAudit,
+  PERMISSIONS.useKillSwitch,
   viewDirectory,
 ];
 
@@ -37,7 +37,7 @@ export const Observed: Story = { args: { serverId: fixtureId("srv", 2) } };
 export const ManagerOnly: Story = {
   args: { serverId: fixtureId("srv", 2) },
   parameters: {
-    platform: { permissions: [permissions.manageServers] },
+    platform: { permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
@@ -45,7 +45,7 @@ export const ManagerOnly: Story = {
 /** Someone who may only stop sees the kill switches, no grants. */
 export const KillSwitchOnly: Story = {
   parameters: {
-    platform: { permissions: [permissions.useKillSwitch] },
+    platform: { permissions: [PERMISSIONS.useKillSwitch] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

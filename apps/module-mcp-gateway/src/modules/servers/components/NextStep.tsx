@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Approval, Server } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -24,8 +24,8 @@ const NEXT = "pages.servers.detail.next";
  */
 export function NextStep({ server, onOpenTab }: INextStepProps) {
   const { permissions: granted } = usePlatform();
-  const mayApprove = granted.has(permissions.approveServers);
-  const mayManage = granted.has(permissions.manageServers);
+  const mayApprove = granted.has(PERMISSIONS.approveServers);
+  const mayManage = granted.has(PERMISSIONS.manageServers);
   const pending = useApprovals({ filter: { subject: [server.id], status: ["pending"] } });
   const tools = useAllServerTools(server.id);
   if (server.status === "discovery_pending")

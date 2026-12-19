@@ -1,11 +1,11 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
 import { ServerPage } from "./ServerPage.tsx";
 
 /** A manager who may also approve: the block and unblock actions show. */
-const approver = [permissions.manageServers, permissions.approveServers];
+const approver = [PERMISSIONS.manageServers, PERMISSIONS.approveServers];
 
 const meta = {
   title: "Pages/Servers/Server",
@@ -32,7 +32,7 @@ export const WaitingForCredential: Story = { args: { serverId: fixtureId("srv", 
 /** A manager who may not approve sees no block action. */
 export const WithoutApproval: Story = {
   parameters: {
-    platform: { permissions: [permissions.manageServers] },
+    platform: { permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
@@ -40,7 +40,7 @@ export const WithoutApproval: Story = {
 /** An approver who may not manage servers: block and approvals, no credentials or virtual servers. */
 export const ApproverOnly: Story = {
   parameters: {
-    platform: { permissions: [permissions.approveServers] },
+    platform: { permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

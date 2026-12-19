@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta } from "@storybook/react-vite";
 import { analyst, at, dataProtection, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fixtureId } from "../../test/fixtures/services/fixtureId.ts";
@@ -19,4 +19,4 @@ export const SecondPerson = at({
 });
 
 /** Someone who only reads the log, and may not open the requests. */
-export const Auditor = at({ path: "/audit/reidentifications", permissions: [permissions.readAudit] });
+export const Auditor = at({ path: "/audit/reidentifications", permissions: [PERMISSIONS.readAudit] });

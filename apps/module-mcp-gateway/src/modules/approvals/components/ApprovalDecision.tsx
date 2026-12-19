@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Approval } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button } from "@fundusstack/ui";
@@ -25,7 +25,7 @@ export function ApprovalDecision({ approval }: IApprovalDecisionProps) {
   const { permissions: granted, principal } = usePlatform();
   const decision = useApprovalDecision(approval);
   if (approval.status !== "pending") return <ClosedNotice approval={approval} />;
-  if (!granted.has(permissions.approveServers)) {
+  if (!granted.has(PERMISSIONS.approveServers)) {
     return (
       <Alert tone="info" title={i18n.t(`${DETAIL}.waitingTitle`)}>
         {i18n.t(`${DETAIL}.waitingDescription`)}

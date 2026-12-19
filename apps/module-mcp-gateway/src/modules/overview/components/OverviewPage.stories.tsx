@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { gatewayFetch } from "../../../../test/fixtures/services/gatewayFetch.ts";
@@ -10,11 +10,11 @@ import { OverviewPage } from "./OverviewPage.tsx";
 
 /** Security: reads and re-identifies in the audit log, approves, stops and manages servers. */
 const security = [
-  permissions.readAudit,
-  permissions.reidentifyAudit,
-  permissions.approveServers,
-  permissions.useKillSwitch,
-  permissions.manageServers,
+  PERMISSIONS.readAudit,
+  PERMISSIONS.reidentifyAudit,
+  PERMISSIONS.approveServers,
+  PERMISSIONS.useKillSwitch,
+  PERMISSIONS.manageServers,
   viewDirectory,
 ];
 
@@ -33,7 +33,7 @@ export const Security: Story = {};
 /** An auditor reads the audit log's answers only. */
 export const Auditor: Story = {
   parameters: {
-    platform: { permissions: [permissions.readAudit] },
+    platform: { permissions: [PERMISSIONS.readAudit] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
@@ -41,7 +41,7 @@ export const Auditor: Story = {
 /** An approver sees what waits and what is stopped, without the stop itself. */
 export const Approver: Story = {
   parameters: {
-    platform: { permissions: [permissions.approveServers] },
+    platform: { permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

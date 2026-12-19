@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button, PageSection } from "@fundusstack/ui";
 import { useState } from "react";
@@ -20,7 +20,7 @@ export function AuditRecordCallerActions({ record, search, setSearch }: IAuditRe
   const { permissions: granted } = usePlatform();
   const [requesting, setRequesting] = useState(false);
   const { record: _open, ...listed } = search;
-  const mayRequest = record.principalType === "user" && granted.has(permissions.reidentifyAudit);
+  const mayRequest = record.principalType === "user" && granted.has(PERMISSIONS.reidentifyAudit);
   return (
     <PageSection title={i18n.t(`${DETAIL}.callerTitle`)} description={i18n.t(`${DETAIL}.callerDescription`)}>
       <div>

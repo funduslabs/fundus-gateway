@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Approval, Tool } from "@fundusstack/mcp-gateway-sdk";
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -34,7 +34,7 @@ export function ToolDefinition({ server, tool }: IToolDefinitionProps) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
-  const mayApprove = granted.has(permissions.approveServers);
+  const mayApprove = granted.has(PERMISSIONS.approveServers);
   const approvals = useApprovals({ filter: { subject: [tool.id], status: ["pending"] } });
   const approval =
     tool.status === "changed" || tool.status === "pending_approval" ? approvals.data?.items[0] : undefined;

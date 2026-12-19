@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Permission } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Code, DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
@@ -30,7 +30,7 @@ export function GrantsTable({
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
-  const mayManage = granted.has(permissions.manageServers);
+  const mayManage = granted.has(PERMISSIONS.manageServers);
   return (
     <DataTable
       columns={grantColumns({ i18n, path, tools, servers, mayManage })}

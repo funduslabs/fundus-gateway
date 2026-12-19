@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { Button } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
@@ -31,7 +31,7 @@ export function ServerPage({ serverId }: IServerPageProps) {
   return (
     <ConsolePage
       area={consoleAreas.servers}
-      anyPermission={[permissions.manageServers, permissions.approveServers]}
+      anyPermission={[PERMISSIONS.manageServers, PERMISSIONS.approveServers]}
       textKey="servers"
       title={<ServerTitle serverId={serverId} />}
       description={i18n.t(`${DETAIL}.description`)}

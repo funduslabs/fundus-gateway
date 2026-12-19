@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
@@ -9,7 +9,7 @@ const meta = {
   title: "Pages/Approvals",
   component: ApprovalsPage,
   parameters: {
-    platform: { permissions: [permissions.approveServers] },
+    platform: { permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 } satisfies Meta<typeof ApprovalsPage>;
@@ -22,7 +22,7 @@ export const Default: Story = {};
 
 export const Empty: Story = {
   parameters: {
-    platform: { permissions: [permissions.approveServers] },
+    platform: { permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers(emptyGatewayFixtures) } },
   },
 };
@@ -30,19 +30,19 @@ export const Empty: Story = {
 /** The gateway cannot be reached through the platform. */
 export const Unavailable: Story = {
   parameters: {
-    platform: { permissions: [permissions.approveServers] },
+    platform: { permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: unavailableGatewayHandlers() } },
   },
 };
 
 /** Without `mcp-gateway.approve_servers` the page says why it is empty; the service refuses decisions anyway. */
 export const WithoutPermission: Story = {
-  parameters: { platform: { permissions: [permissions.manageServers] } },
+  parameters: { platform: { permissions: [PERMISSIONS.manageServers] } },
 };
 
 export const German: Story = {
   parameters: {
-    platform: { language: "de", permissions: [permissions.approveServers] },
+    platform: { language: "de", permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

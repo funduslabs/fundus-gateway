@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import type { Server } from "@fundusstack/mcp-gateway-sdk";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
@@ -33,7 +33,7 @@ const DETAIL = "pages.servers.detail";
 export function ServerDetail({ serverId }: IServerDetailProps) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const visible = granted.has(permissions.manageServers)
+  const visible = granted.has(PERMISSIONS.manageServers)
     ? serverDetailTabs
     : serverDetailTabs.filter((name) => !managerTabs.includes(name));
   const server = useServer(serverId);

@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { WouldBeDenials, WouldBeDenialsSummary as Summary } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
@@ -32,7 +32,7 @@ const DAYS = 7;
  */
 export function WouldBeDenialsSection({ serverId }: IWouldBeDenialsSectionProps) {
   const { permissions: granted } = usePlatform();
-  if (!granted.has(permissions.readAudit)) return null;
+  if (!granted.has(PERMISSIONS.readAudit)) return null;
   return <WouldBeDenialsSummary serverId={serverId} />;
 }
 
@@ -41,7 +41,7 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   // Only who may open a server's access gets a link to it.
-  const linkServers = [permissions.manageServers, permissions.approveServers, stopPermission].some(
+  const linkServers = [PERMISSIONS.manageServers, PERMISSIONS.approveServers, stopPermission].some(
     (permission) => granted.has(permission),
   );
   const summary = useWouldBeDenials(serverId === undefined ? undefined : { serverIds: [serverId] });

@@ -1,4 +1,4 @@
-import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import {
   defineModule,
@@ -24,9 +24,9 @@ function holding(permission: string): IIsEnabled {
  * when the host asks for them.
  */
 export default defineModule({
-  slug,
+  slug: SLUG,
   version: packageJson.version,
-  isEnabled: holding(permissions.use),
+  isEnabled: holding(PERMISSIONS.use),
   extensionPoints: [serverTabs],
   plugins: [
     definePlugin(platformRoutes, {
@@ -42,15 +42,15 @@ export default defineModule({
       meta: { label: { en: "My connections", de: "Meine Verbindungen" }, icon: "plug", path: "/connections" },
     }),
     definePlugin(platformNavigationItems, {
-      isEnabled: holding(permissions.manageServers),
+      isEnabled: holding(PERMISSIONS.manageServers),
       meta: { label: { en: "Servers", de: "Server" }, icon: "server", path: "/servers" },
     }),
     definePlugin(platformNavigationItems, {
-      isEnabled: holding(permissions.approveServers),
+      isEnabled: holding(PERMISSIONS.approveServers),
       meta: { label: { en: "Approvals", de: "Freigaben" }, icon: "inbox", path: "/approvals" },
     }),
     definePlugin(platformNavigationItems, {
-      isEnabled: holding(permissions.manageServers),
+      isEnabled: holding(PERMISSIONS.manageServers),
       meta: {
         label: { en: "Virtual servers", de: "Virtuelle Server" },
         icon: "layers",
@@ -58,15 +58,15 @@ export default defineModule({
       },
     }),
     definePlugin(platformNavigationItems, {
-      isEnabled: holding(permissions.manageServers),
+      isEnabled: holding(PERMISSIONS.manageServers),
       meta: { label: { en: "Access", de: "Zugriff" }, icon: "shield-check", path: "/access" },
     }),
     definePlugin(platformNavigationItems, {
-      isEnabled: holding(permissions.useKillSwitch),
+      isEnabled: holding(PERMISSIONS.useKillSwitch),
       meta: { label: { en: "Kill switches", de: "Notabschaltungen" }, icon: "zap", path: "/kill-switches" },
     }),
     definePlugin(platformNavigationItems, {
-      isEnabled: holding(permissions.readAudit),
+      isEnabled: holding(PERMISSIONS.readAudit),
       meta: { label: { en: "Audit", de: "Audit" }, icon: "scroll-text", path: "/audit" },
     }),
   ],

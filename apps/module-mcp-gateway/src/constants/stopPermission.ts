@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 
 /**
  * `mcp-gateway.use_kill_switch`, which alone reads, triggers and releases
@@ -6,4 +6,4 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
  * `permissions.useKillSwitch` for a hook.
  */
 // oxlint-disable-next-line react/rules-of-hooks -- a permission's name, not a hook
-export const stopPermission: string = permissions.useKillSwitch;
+export const stopPermission: string = PERMISSIONS.useKillSwitch;

@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon, Spinner } from "@fundusstack/ui";
@@ -20,8 +20,8 @@ const SERVER = "pages.access.server";
 
 /** Who opens a server's access: whoever grants, switches observe mode or stops it. */
 const serverAccessPermissions = [
-  permissions.manageServers,
-  permissions.approveServers,
+  PERMISSIONS.manageServers,
+  PERMISSIONS.approveServers,
   stopPermission,
 ] as const;
 
@@ -68,7 +68,7 @@ function ServerActions({ serverId }: { readonly serverId: string }) {
   const serverStop = inEffect.data?.find((killSwitch) => killSwitch.scope === "server");
   return (
     <>
-      {granted.has(permissions.manageServers) || granted.has(permissions.approveServers) ? (
+      {granted.has(PERMISSIONS.manageServers) || granted.has(PERMISSIONS.approveServers) ? (
         <Button asChild variant="secondary">
           <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.t(`${SERVER}.openServer`)}</RouterLink>
         </Button>

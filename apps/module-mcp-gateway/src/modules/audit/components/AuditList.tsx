@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { useAuditRecords } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
@@ -49,7 +49,7 @@ export function AuditList({ search, filter, names, onRefresh }: IAuditListProps)
     );
   return (
     <>
-      {pseudonym !== undefined && cited.length > 0 && granted.has(permissions.reidentifyAudit) ? (
+      {pseudonym !== undefined && cited.length > 0 && granted.has(PERMISSIONS.reidentifyAudit) ? (
         <RequestReidentificationDialog pseudonym={pseudonym} auditRecordIds={cited} />
       ) : null}
       <AuditTable rows={page?.items ?? []} isLoading={records.isPending} search={search} names={names} />

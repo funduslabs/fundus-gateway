@@ -1,4 +1,4 @@
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { TestPlatformProvider } from "@fundusstack/module-sdk/testing";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
@@ -49,7 +49,7 @@ export function ConsoleTestProvider({
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <TestPlatformProvider {...options} fetch={fetch} module={{ slug, name: "MCP Gateway" }}>
+      <TestPlatformProvider {...options} fetch={fetch} module={{ slug: SLUG, name: "MCP Gateway" }}>
         <ConsoleI18nProvider translations={translations} fallback={<RoutePending />}>
           <PageContext.Provider value={children}>
             <RouterProvider router={router} />

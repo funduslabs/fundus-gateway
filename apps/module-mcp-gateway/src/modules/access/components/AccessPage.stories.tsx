@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
@@ -7,10 +7,10 @@ import { AccessPage } from "./AccessPage.tsx";
 
 /** A security lead: grants, approves, reads the audit log, stops, and searches the directory. */
 const securityLead = [
-  permissions.manageServers,
-  permissions.approveServers,
-  permissions.readAudit,
-  permissions.useKillSwitch,
+  PERMISSIONS.manageServers,
+  PERMISSIONS.approveServers,
+  PERMISSIONS.readAudit,
+  PERMISSIONS.useKillSwitch,
   viewDirectory,
 ];
 
@@ -32,7 +32,7 @@ export const Default: Story = {};
 /** A manager without the directory enters ids instead of searching. */
 export const WithoutDirectory: Story = {
   parameters: {
-    platform: { permissions: [permissions.manageServers] },
+    platform: { permissions: [PERMISSIONS.manageServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };
@@ -40,7 +40,7 @@ export const WithoutDirectory: Story = {
 /** An auditor sees what enforcement would have blocked, and no one to look up. */
 export const AuditorOnly: Story = {
   parameters: {
-    platform: { permissions: [permissions.readAudit] },
+    platform: { permissions: [PERMISSIONS.readAudit] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

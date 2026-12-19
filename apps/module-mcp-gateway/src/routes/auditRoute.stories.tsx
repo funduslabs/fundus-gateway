@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta } from "@storybook/react-vite";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
 import { pseudonyms } from "../../test/fixtures/constants/pseudonyms.ts";
@@ -38,12 +38,12 @@ export const LongRange = at(
 /** Why a call was blocked, for someone who only reads the log. */
 export const Auditor = at({
   path: `/audit?record=${fixtureId("aud", 1)}`,
-  permissions: [permissions.readAudit],
+  permissions: [PERMISSIONS.readAudit],
 });
 
 /** The same, as the gateway answers them: no servers, tools or virtual servers they could name. */
 export const AuditorWithoutServers = at(
-  { path: `/audit?record=${fixtureId("aud", 1)}`, permissions: [permissions.readAudit] },
+  { path: `/audit?record=${fixtureId("aud", 1)}`, permissions: [PERMISSIONS.readAudit] },
   { ...gatewayFixtures, servers: [], tools: [], virtualServers: [] },
 );
 

@@ -1,4 +1,4 @@
-import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import { platformNavigationItems } from "@fundusstack/module-sdk";
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
@@ -31,7 +31,7 @@ function keysOf(resource: object, prefix = ""): string[] {
  * @returns The items' paths.
  */
 async function navigationOf(granted: readonly string[]): Promise<string[]> {
-  const platform = createTestPlatform({ module: { slug }, permissions: granted });
+  const platform = createTestPlatform({ module: { slug: SLUG }, permissions: granted });
   const registered = await platform.register(module);
   expect(registered.isOk).toBe(true);
   return platform.registry
@@ -54,7 +54,7 @@ async function navigate(page: Page, path: string): Promise<void> {
 
 test.describe("the module configuration", () => {
   test("passes the host's checks and offers the server tabs", async () => {
-    const platform = createTestPlatform({ module: { slug }, permissions: [permissions.use] });
+    const platform = createTestPlatform({ module: { slug: SLUG }, permissions: [PERMISSIONS.use] });
 
     expect(await platform.register(module)).toMatchObject({ isOk: true });
     expect(module.slug).toBe("mcp-gateway");
@@ -74,16 +74,16 @@ test.describe("the module configuration", () => {
   });
 
   test("is off without mcp-gateway.use and shows each area's navigation item only with its permission", async () => {
-    expect(await navigationOf([permissions.manageServers])).toEqual([]);
-    expect(await navigationOf([permissions.use])).toEqual(["/", "/catalog", "/connections"]);
-    expect(await navigationOf([permissions.use, permissions.approveServers, permissions.readAudit])).toEqual([
+    expect(await navigationOf([PERMISSIONS.manageServers])).toEqual([]);
+    expect(await navigationOf([PERMISSIONS.use])).toEqual(["/", "/catalog", "/connections"]);
+    expect(await navigationOf([PERMISSIONS.use, PERMISSIONS.approveServers, PERMISSIONS.readAudit])).toEqual([
       "/",
       "/catalog",
       "/connections",
       "/approvals",
       "/audit",
     ]);
-    expect(await navigationOf(Object.values(permissions))).toEqual(
+    expect(await navigationOf(Object.values(PERMISSIONS))).toEqual(
       Object.values(consoleAreas).map((area) => area.path),
     );
   });
@@ -217,7 +217,7 @@ test.describe("the extension point serverTabs", () => {
 
     await page.evaluate(
       (granted) => (Reflect.get(window, "storyPlatform") as ITestPlatform).setPermissions(granted),
-      [permissions.use, permissions.manageServers],
+      [PERMISSIONS.use, PERMISSIONS.manageServers],
     );
     await expect(tabs).toHaveText(ownTabs);
   });

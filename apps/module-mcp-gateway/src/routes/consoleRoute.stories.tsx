@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta } from "@storybook/react-vite";
 import { at, businessUser, routeMeta, securityLead } from "../../test/fixtures/routeStories.tsx";
 import { fetchHandlers } from "../../test/fixtures/services/fetchHandlers.ts";
@@ -15,27 +15,27 @@ export const German = at({ path: "", permissions: securityLead, language: "de" }
 export const BusinessUser = at({ path: "", permissions: businessUser });
 
 /** Manages servers, nothing else. */
-export const ServerManager = at({ path: "", permissions: [permissions.manageServers] });
+export const ServerManager = at({ path: "", permissions: [PERMISSIONS.manageServers] });
 
 /** Decides approvals, nothing else. */
-export const Approver = at({ path: "", permissions: [permissions.approveServers] });
+export const Approver = at({ path: "", permissions: [PERMISSIONS.approveServers] });
 
 /** Uses the kill switches, nothing else. */
-export const KillSwitchUser = at({ path: "", permissions: [permissions.useKillSwitch] });
+export const KillSwitchUser = at({ path: "", permissions: [PERMISSIONS.useKillSwitch] });
 
 /** Reads the audit log, nothing else. */
-export const AuditReader = at({ path: "", permissions: [permissions.readAudit] });
+export const AuditReader = at({ path: "", permissions: [PERMISSIONS.readAudit] });
 
 /** Reads the audit log and decides re-identifications. */
 export const Reidentifier = at({
   path: "",
-  permissions: [permissions.readAudit, permissions.reidentifyAudit],
+  permissions: [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit],
 });
 
 /** An approver's overview while the gateway cannot be reached: every request answers 503. */
 export const Unreachable: typeof German = {
   parameters: {
-    route: { path: "", permissions: [permissions.approveServers] },
+    route: { path: "", permissions: [PERMISSIONS.approveServers] },
     mockApi: {
       handlers: {
         gateway: fetchHandlers(() => Promise.resolve(new Response(null, { status: 503 }))),

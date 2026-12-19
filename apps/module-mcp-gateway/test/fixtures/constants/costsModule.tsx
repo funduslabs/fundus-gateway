@@ -1,8 +1,8 @@
-import { serverTabs, type ServerTabsProps } from "@fundusstack/mcp-gateway-contracts/extension-points";
+import { serverTabs, type IServerTabsProps } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import { defineModule, definePlugin } from "@fundusstack/module-sdk";
 
 /** A tab of another module: what it renders with the server's id. */
-function CostsTab({ serverId }: ServerTabsProps) {
+function CostsTab({ serverId }: IServerTabsProps) {
   return <p>{`Costs of ${serverId}`}</p>;
 }
 

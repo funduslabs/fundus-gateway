@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { VersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
@@ -33,7 +33,7 @@ export function CredentialsForm({ server, current }: ICredentialsFormProps) {
   const stored = current.mode === "stored_secret";
   const form = useCredentialsForm(current);
   const save = useSaveServerCredentials({ serverId: server.id, etag: current.etag });
-  if (!granted.has(permissions.manageServers)) return null;
+  if (!granted.has(PERMISSIONS.manageServers)) return null;
   const { reference, secret, injection, headerName } = form;
   const submit = (event: FormEvent) => {
     event.preventDefault();

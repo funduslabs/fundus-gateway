@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { viewDirectory } from "../../../constants/viewDirectory.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
@@ -6,7 +6,7 @@ import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandl
 import { KillSwitchesPage } from "./KillSwitchesPage.tsx";
 
 /** Someone who may stop, with the directory's names. */
-const stopper = [permissions.useKillSwitch, viewDirectory];
+const stopper = [PERMISSIONS.useKillSwitch, viewDirectory];
 
 const meta = {
   title: "Pages/Kill switches",

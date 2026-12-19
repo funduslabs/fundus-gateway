@@ -1,4 +1,4 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
@@ -9,7 +9,7 @@ const meta = {
   component: ApprovalPage,
   args: { approvalId: fixtureId("apv", 1) },
   parameters: {
-    platform: { permissions: [permissions.approveServers] },
+    platform: { permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 } satisfies Meta<typeof ApprovalPage>;
@@ -30,7 +30,7 @@ export const Missing: Story = { args: { approvalId: fixtureId("apv", 99) } };
 
 export const German: Story = {
   parameters: {
-    platform: { language: "de", permissions: [permissions.approveServers] },
+    platform: { language: "de", permissions: [PERMISSIONS.approveServers] },
     mockApi: { handlers: { gateway: gatewayHandlers() } },
   },
 };

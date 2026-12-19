@@ -1,10 +1,10 @@
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { AuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import type { NextStepLink } from "../interfaces/NextStepLink.ts";
 
 /** Who may open a server's page, as the page itself decides. */
-const serverPage = [permissions.manageServers, permissions.approveServers];
+const serverPage = [PERMISSIONS.manageServers, PERMISSIONS.approveServers];
 
 /**
  * The links of a next step, for whoever may take it.
@@ -21,21 +21,21 @@ export function nextStepLinks(record: AuditRecord): NextStepLink[] {
       segments: ["servers", server],
       key: "openAccess",
       // Granting is the next step; the access page shows grants only to who may grant.
-      permissions: [permissions.manageServers],
+      permissions: [PERMISSIONS.manageServers],
     });
   if (rule === "awaiting_approval")
     links.push({
       area: consoleAreas.approvals,
       segments: [],
       key: "openApprovals",
-      permissions: [permissions.approveServers],
+      permissions: [PERMISSIONS.approveServers],
     });
   if (rule === "stopped")
     links.push({
       area: consoleAreas.killSwitches,
       segments: [],
       key: "openKillSwitches",
-      permissions: [permissions.useKillSwitch],
+      permissions: [PERMISSIONS.useKillSwitch],
     });
   if ((rule === "stopped" || rule === "server_unchecked") && server !== null)
     links.push({
