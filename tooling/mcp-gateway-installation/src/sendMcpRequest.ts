@@ -1,6 +1,7 @@
 import type { IResult } from "@fundusstack/core";
 import type { IHttpResponse } from "./interfaces/IHttpResponse.ts";
 import type { IInstallationError } from "./interfaces/IInstallationError.ts";
+import type { ISendMcpRequestArgs } from "./interfaces/ISendMcpRequestArgs.ts";
 import { sendRequest } from "./sendRequest.ts";
 
 /** The MCP version the gateway speaks. */
@@ -11,18 +12,14 @@ const PROTOCOL_VERSION = "2026-07-28";
  * does; `params` go next to the request's `_meta`, e.g. a `tools/call`'s
  * `name` and `arguments`, and a `name` is repeated in `Mcp-Name`.
  *
- * @param url - The MCP URL of a server or virtual server at the installation.
- * @param method - The JSON-RPC method, such as `tools/list`.
- * @param accessToken - The bearer token; none for a request that expects the `401` challenge.
- * @param params - The request's `params` besides `_meta`.
+ * @param args - The MCP URL, the JSON-RPC method, the bearer token, if any, and the request's `params`
+ *   besides `_meta`.
  * @returns The response, read in full, or why the request could not be sent.
  */
 export function sendMcpRequest(
-  url: string,
-  method: string,
-  accessToken?: string,
-  params: Readonly<Record<string, unknown>> = {},
+  args: ISendMcpRequestArgs,
 ): Promise<IResult<IHttpResponse, IInstallationError>> {
+  const { url, method, accessToken, params = {} } = args;
   return sendRequest({
     method: "POST",
     url,
