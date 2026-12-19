@@ -6,6 +6,9 @@ import { tenantPurge } from "../../../tables/tenantPurge.ts";
  * Records that the purge of the transaction's tenant started, or takes over
  * one whose lease ran out, for the delivery holding `leaseToken`; from its
  * commit the tenant's requests are refused.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - Until when the data is retained, the delivery's lease token and the lease's length in milliseconds.
  */
 export async function leaseTenantPurge(
   transaction: ITenantTransaction,

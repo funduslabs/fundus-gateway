@@ -6,6 +6,9 @@ import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
  * Applies the relationship changes a platform event queued right after its
  * commit, so they take effect before the dispatcher's next round; what
  * cannot be applied now stays with the outbox dispatcher, which retries.
+ *
+ * @param context - The outbox dispatcher and the logger, which warns when the changes are left to the dispatcher.
+ * @param input - The event's tenant ID and the IDs of the outbox messages it queued; none applies nothing.
  */
 export async function applyQueuedRelationships(
   context: Pick<IApplicationContext, "outboxDispatcher" | "logger">,

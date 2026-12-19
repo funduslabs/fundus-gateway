@@ -1,7 +1,12 @@
 import type { IServerOAuthConfiguration } from "../interfaces/IServerOAuthConfiguration.ts";
 import type { IServerRow } from "../interfaces/IServerRow.ts";
 
-/** The OAuth configuration of an `oauth_per_person` server row. */
+/**
+ * The OAuth configuration of an `oauth_per_person` server row.
+ *
+ * @param row - The server's OAuth columns.
+ * @returns The issuer, the client (`null` without a client ID, auth method `none` by default) and the scopes.
+ */
 export function serverOAuthConfigurationOf(
   row: Pick<
     IServerRow,

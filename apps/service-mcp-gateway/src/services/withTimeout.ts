@@ -5,6 +5,10 @@ import type { RequestError } from "@fundusstack/server";
  * The outcome of the work, or `unavailable` once `timeoutMs` has passed, so
  * a readiness check never hangs on an unreachable dependency. A failure of
  * the work is the cause of an `internal`.
+ *
+ * @param work - The pending work, such as a query of a dependency.
+ * @param timeoutMs - How long to wait, in milliseconds.
+ * @returns The work's value, `unavailable` after the timeout, or `internal` when the work failed.
  */
 export async function withTimeout<TValue>(
   work: Promise<TValue>,

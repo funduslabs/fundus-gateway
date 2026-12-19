@@ -10,6 +10,10 @@ import { virtualServerSortColumns } from "./virtualServerSortColumns.ts";
 /**
  * Reads the virtual servers of the transaction's tenant that match the
  * search, in the sort order, starting after the cursor (keyset pagination).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The search in name, slug and description, the sort order, the cursor and the most rows.
+ * @returns Up to `limit` rows of the page, in the sort order.
  */
 export async function listVirtualServerRows(
   transaction: ITenantTransaction,

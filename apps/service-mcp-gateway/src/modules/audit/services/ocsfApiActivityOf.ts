@@ -54,6 +54,9 @@ function present(value: Readonly<Record<string, unknown>>): Record<string, unkno
  * or registered name, as in the audit API. Fields without an
  * OCSF attribute are in `unmapped` under their names in the audit record, so the
  * export holds the same fields as the JSON export.
+ *
+ * @param row - The audit record to export.
+ * @returns The event's object without its unknown attributes, before it is serialised as JSON.
  */
 export function ocsfApiActivityOf(row: IAuditRecordRow): Record<string, unknown> {
   const fields = auditRecordFieldsOf(row);

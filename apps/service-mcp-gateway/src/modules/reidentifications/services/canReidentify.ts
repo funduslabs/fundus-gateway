@@ -10,6 +10,9 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
  * client acting for them. Only people hold `reidentify_audit`, which the
  * platform enforces, so no service account takes part. Anyone else sees no
  * request and cannot tell whether a pseudonym was re-identified.
+ *
+ * @param context - The request's context, whose caller is asked about.
+ * @returns Whether the caller holds both permissions, or the error of a failed check.
  */
 export async function canReidentify(context: IRequestContext): Promise<IResult<boolean, RequestError>> {
   return holdsAllTenantPermissions(context, [PERMISSIONS.reidentifyAudit, PERMISSIONS.readAudit]);

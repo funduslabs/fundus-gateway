@@ -26,6 +26,9 @@ function templateOf(input: unknown, origin: string): IResult<ITemplate, IError> 
  * JSON template per file, each validated by `templateSchema`. An invalid
  * template, an unreadable file or an id used twice is `invalid_config`,
  * which stops the start.
+ *
+ * @param files - The paths of the operator's template files, `templates.files` of the configuration.
+ * @returns The templates by id, or `invalid_config` naming the template or file that failed.
  */
 export function loadTemplateCatalog(files: readonly string[]): IResult<ITemplateCatalog, IError> {
   const catalog = new Map<string, ITemplate>();

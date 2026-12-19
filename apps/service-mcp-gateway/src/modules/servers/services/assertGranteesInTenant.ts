@@ -15,6 +15,10 @@ const CHECKS_PER_REQUEST = 500;
  * credential (a question about another subject than the caller): a check
  * on an object of another tenant is never allowed, so a missing and a
  * foreign grantee look the same and nothing of other tenants is revealed.
+ *
+ * @param context - The request, with the caller's tenant and the gateway's own platform credential.
+ * @param grantees - The users and teams to check, each with the JSON pointer an error names.
+ * @returns Nothing when all are in the tenant, else `422` `grantee_unknown` or the platform's error.
  */
 export async function assertGranteesInTenant(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "serviceCredentials">,

@@ -6,6 +6,9 @@ import { executeStatement } from "./executeStatement.ts";
  * The pseudonymisation's view of a tenant transaction: its statements run
  * in it, so a pseudonym is assigned in the transaction that writes the
  * call's first audit row.
+ *
+ * @param transaction - The tenant transaction the pseudonymisation's statements run in.
+ * @returns The query runner of `@fundusstack/pseudonymization`.
  */
 export function pseudonymSqlOf(transaction: ITenantTransaction): PseudonymSql {
   return {

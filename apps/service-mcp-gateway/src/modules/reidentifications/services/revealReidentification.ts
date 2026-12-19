@@ -61,6 +61,10 @@ async function closedAs(
  * a deleted person closes the request as `subject_erased` (`409`), one
  * requested before a database restore as `restored` (`409`
  * `reidentification_restored`).
+ *
+ * @param context - The request's context.
+ * @param reidentificationId - The ID of the re-identification to reveal.
+ * @returns The `200` answer, not to be cached, with the identity in `meta`, or the `403`, `404`, `409` or other error.
  */
 export async function revealReidentification(
   context: IRequestContext,

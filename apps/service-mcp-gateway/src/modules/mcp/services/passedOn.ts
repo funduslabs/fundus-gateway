@@ -21,6 +21,13 @@ import { refused } from "./refused.ts";
  * (`finalOutcomeOf`), without a repeated credential, and recorded before it
  * is passed on; an outcome the gateway refused (input request, a tool
  * changed or stopped meanwhile) is a denied call.
+ *
+ * @param context - The MCP request's context.
+ * @param input - The call, its open record, the decision it was admitted under, the secrets not to repeat and the
+ *   client's stream.
+ * @param answer - The outcome of the upstream answer.
+ * @param upstreamDurationMs - How long the upstream server took, in milliseconds.
+ * @returns The outcome the client gets, `-32603` when it could not be recorded, or an error of the final check.
  */
 export async function passedOn(
   context: IMcpRequestContext,

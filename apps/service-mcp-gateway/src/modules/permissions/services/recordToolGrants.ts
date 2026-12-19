@@ -18,6 +18,10 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * that exists already is left as it is. The caller has checked
  * `server#manage` and that every subject belongs to the tenant, and
  * applies the returned outbox message ids after the commit.
+ *
+ * @param transaction - The caller's tenant transaction.
+ * @param input - The server, the granting actor, and each tool with the subject to grant `call` on it.
+ * @returns The IDs of the queued outbox messages, or the error of an event that was not emitted.
  */
 export async function recordToolGrants(
   transaction: ITenantTransaction,

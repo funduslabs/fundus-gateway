@@ -10,6 +10,9 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
  * `mcp-gateway.read_audit` (`403` `permission_missing`). The route checks
  * it before `Idempotency-Key` too, so a replay never answers a caller who
  * lost the permissions.
+ *
+ * @param context - The request's context, whose caller is asked about.
+ * @returns Success, `403` `permission_missing` naming both permissions, or the error of a failed check.
  */
 export async function requireReidentificationRequester(
   context: IRequestContext,

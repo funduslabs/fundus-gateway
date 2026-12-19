@@ -24,6 +24,10 @@ async function findClientNumber(
  * for a new client the next one, taken under the tenant's lock of client
  * numbers so two new clients never take the same number. A known client
  * takes no lock.
+ *
+ * @param transaction - The tenant transaction to read and write in.
+ * @param clientId - The client's ID as the caller identified it.
+ * @returns The client's number, or an error when a new client's row was not written.
  */
 export async function clientNumberOf(
   transaction: ITenantTransaction,

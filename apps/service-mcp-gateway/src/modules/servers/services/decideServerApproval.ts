@@ -33,6 +33,10 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * limits for tool schemas is `422` `tool_schema_too_large`), writes `approved` on it and on those tools and emits
  * `mcp-gateway.server.approved`; a rejection makes it `rejected` and
  * emits `mcp-gateway.server.rejected`. Returns the decided request.
+ *
+ * @param context - The request, with the caller who decides and whose permission on the server is checked.
+ * @param input - The approval request's ID, the outcome and the reason, required for a rejection.
+ * @returns The `200` result with the decided request, or the `404`, `409`, `422` or write error.
  */
 export async function decideServerApproval(
   context: IRequestContext,

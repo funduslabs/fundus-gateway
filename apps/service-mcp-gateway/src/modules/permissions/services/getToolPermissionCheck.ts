@@ -27,6 +27,10 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * another tenant is `404`. The
  * gateway asks with its own credential, since the caller asks about
  * someone else of the tenant.
+ *
+ * @param context - The request's context.
+ * @param input - The tool's ID and the validated query naming the subject's type and ID.
+ * @returns The `200` answer with the `tool-permission-checks` resource, or the `403`, `404` or other request error.
  */
 export async function getToolPermissionCheck(
   context: IRequestContext,

@@ -62,6 +62,10 @@ const keep = async (): Promise<void> => {};
  * `connection_missing` with the link to connect, and a target whose
  * authorization server does not renew it now `-31005`. `rejected` marks a
  * personal token the target refused, so the next call renews it.
+ *
+ * @param context - The MCP request's context with the caller and tenant.
+ * @param call - The call with the tool and its server's credential mode and configured credential.
+ * @returns The upstream headers with their release, or the JSON-RPC error that refuses the call.
  */
 export async function credentialHeadersOf(
   context: IMcpRequestContext,

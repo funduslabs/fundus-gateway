@@ -21,6 +21,10 @@ const PARAM_PREFIX = "mcp-param-";
  * another version, which is a mismatch (`-32020`). The body decides:
  * `checkMcpHeaders` compares `Mcp-Method` and `Mcp-Name` with it before
  * the method is looked up.
+ *
+ * @param headers - The request's HTTP headers.
+ * @param message - The parsed message, whose `_meta` may state a protocol version.
+ * @returns The protocol version, `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*` headers, or the `-32020` or `-32022` error.
  */
 export function readMcpHeaders(headers: Headers, message: IMcpMessage): IResult<IMcpHeaders, IMcpError> {
   const protocolVersion = headers.get("mcp-protocol-version");

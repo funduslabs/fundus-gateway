@@ -8,6 +8,9 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
  * transaction's tenant, one interval from now; `isChecked` when its tools
  * were just listed. It is paused when the tenant's other checks are,
  * inserted wholly before or after a change of that pause.
+ *
+ * @param transaction - The tenant transaction to insert in.
+ * @param input - The new server's ID, the check interval in milliseconds and whether its tools were just listed.
  */
 export async function insertDefinitionCheck(
   transaction: ITenantTransaction,

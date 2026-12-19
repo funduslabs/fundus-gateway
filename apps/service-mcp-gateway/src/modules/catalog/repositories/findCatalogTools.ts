@@ -19,6 +19,10 @@ import { shownDefinition } from "./shownDefinition.ts";
  * whether its server is serving and whether it matches `search`. A server
  * serves while its last successful definition check is at most
  * `staleAfterMs` old.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The virtual servers' IDs, the search (undefined matches all) and the staleness limit in milliseconds.
+ * @returns The catalog tool rows ordered by exposed name; empty without virtual server IDs.
  */
 export async function findCatalogTools(
   transaction: ITenantTransaction,

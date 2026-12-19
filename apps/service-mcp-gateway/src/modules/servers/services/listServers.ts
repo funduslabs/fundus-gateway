@@ -24,6 +24,10 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * `listServers`: a page of the tenant's servers, filtered by status, owner
  * and a search in name, description and prefix; by default oldest first.
  * Without a console permission it is `403` (.docs/api.md rule 4).
+ *
+ * @param context - The request, with the caller whose permissions are checked.
+ * @param query - The parsed query with the status, owner and search filters, sort, page size and cursor.
+ * @returns The `200` result with a page of server resources, or the `400`, `403`, cursor or read error.
  */
 export async function listServers(
   context: IRequestContext,

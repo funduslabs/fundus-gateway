@@ -6,7 +6,13 @@ import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
-/** Inserts a `requested` re-identification of the transaction's tenant with its deadline. */
+/**
+ * Inserts a `requested` re-identification of the transaction's tenant with its deadline.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The IDs of the request and its approval, the pseudonym, the cited records, the requester and times.
+ * @returns The inserted row, or `500` `internal` if the statement returned none.
+ */
 export async function insertReidentification(
   transaction: ITenantTransaction,
   input: {

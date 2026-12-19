@@ -11,6 +11,10 @@ import { serversServer } from "../tables/serversServer.ts";
  * Writes the changes of a server of the transaction's tenant and returns
  * the changed row. A new status clears the status reason unless the
  * changes give one.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The server's ID and the attributes to change.
+ * @returns The changed row, or `internal` when no row was updated.
  */
 export async function updateServerRow(
   transaction: ITenantTransaction,

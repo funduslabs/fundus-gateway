@@ -10,6 +10,10 @@ import { GRANT_RECORD_TYPE } from "../../../constants/GRANT_RECORD_TYPE.ts";
  * so one revocation never holds up the tenant's later changes. It is queued
  * with the grant itself, whose store deletes the revoked grant once SpiceDB
  * confirmed it.
+ *
+ * @param outbox - The outbox of the tenant transaction that revokes the grant.
+ * @param grant - The revoked grant.
+ * @returns The ID of the one queued outbox message, to apply after the commit.
  */
 export async function queueGrantDeletion(outbox: OutboxTransaction, grant: IGrantRow): Promise<string[]> {
   const { resource, relation, subject } = grantRelationshipOf(grant);

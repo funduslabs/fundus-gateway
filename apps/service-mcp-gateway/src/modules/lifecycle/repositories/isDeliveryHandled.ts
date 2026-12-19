@@ -7,6 +7,10 @@ import { lifecycleDelivery } from "../tables/lifecycleDelivery.ts";
  * transaction's tenant, locking out a concurrent delivery of it: the
  * transaction-scoped advisory lock makes the second wait until the first
  * committed, and then see its row.
+ *
+ * @param transaction - The tenant transaction to lock and read in.
+ * @param webhookId - The delivery's `webhook-id` header.
+ * @returns Whether a delivery with that ID is recorded as handled.
  */
 export async function isDeliveryHandled(
   transaction: ITenantTransaction,

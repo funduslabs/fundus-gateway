@@ -7,6 +7,9 @@ import { readRequestFields } from "@fundusstack/server";
  * its middleware, its error handler and `readRequestContext` read from the
  * fields each time they log. Without the request fields there is nothing
  * to replace.
+ *
+ * @param event - The request.
+ * @param logger - The logger every later entry of the request is written with.
  */
 export function setRequestLogger(event: H3Event, logger: Logger): void {
   const fields = readRequestFields(event);

@@ -56,6 +56,10 @@ function conflict(
  * not list are left out. Nothing is usable before approval, since
  * `tool#call` needs the tool to be available. Answers the server the
  * command addressed, with its `ETag` (§ 8.10 (2)).
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID, the `If-Match` value, the parsed document and the `grantTools` of `permissions`.
+ * @returns The `200` result with the server's resource, or the `400`, `404`, `409`, `412`, `422` or write error.
  */
 export async function applyRecommendedPermissions(
   context: IRequestContext,

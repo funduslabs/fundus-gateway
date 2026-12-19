@@ -50,6 +50,10 @@ function expired(row: IConnectionRow): boolean {
  * `@fundusstack/secrets`. A connection whose token is sent records its last
  * use, to the minute. `rejected` marks the token expired after the target
  * refused it, so the next request renews it.
+ *
+ * @param context - The OAuth connections of the application and its logger.
+ * @param input - The tenant's and the person's IDs, the server, and the transaction runner of the connection's tenant.
+ * @returns The headers with `rejected`, or why there are none, or the error of a failed read or write.
  */
 export async function personalCredentialOf(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,

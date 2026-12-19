@@ -13,6 +13,10 @@ import { findOwnConnectionListRow } from "../repositories/findOwnConnectionListR
  * `ETag`, which `deleteConnection` needs. A connection that is missing, of
  * another person or of another tenant is `404`. Needs `mcp-gateway.use`
  * (`403`).
+ *
+ * @param context - The request context of the person reading.
+ * @param connectionId - The ID of the connection to read.
+ * @returns A `200` with the `connections` resource.
  */
 export async function getConnection(
   context: IRequestContext,

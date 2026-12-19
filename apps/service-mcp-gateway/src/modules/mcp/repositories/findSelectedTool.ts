@@ -15,6 +15,10 @@ import type { ICallableTool } from "../interfaces/ICallableTool.ts";
  * server's status, observe mode, URL, credential mode and configured credential and the time of the server's
  * last full listing, and whether a kill switch stops the tool or its server. `undefined` when the virtual server selects no tool of
  * that name.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The virtual server's ID and the exposed name the call names.
+ * @returns The selection and the stored tool (undefined once deleted), or undefined without a selection of the name.
  */
 export async function findSelectedTool(
   transaction: ITenantTransaction,

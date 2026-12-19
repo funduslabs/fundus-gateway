@@ -11,6 +11,10 @@ import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
  * PostgreSQL's `unique_violation` on `virtual_servers_server_slug` when the
  * tenant has a virtual server with that slug, which rolls back the whole
  * transaction.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param virtualServer - The virtual server to insert, without its tenant.
+ * @returns The inserted row, or `500` `internal` if the statement returned none.
  */
 export async function insertVirtualServer(
   transaction: ITenantTransaction,

@@ -17,6 +17,10 @@ import { inputRefused } from "./inputRefused.ts";
  *   system. A server that wants a client capability the gateway does not
  *   declare upstream (`-32021`) is an input request the gateway does not
  *   relay: `-31007`.
+ *
+ * @param answer - The upstream server's answer, a result or a JSON-RPC error.
+ * @param exposedName - The name the client called the tool by, used in the messages.
+ * @returns The result or the error the client gets.
  */
 export function upstreamOutcomeOf(answer: IUpstreamOutcome, exposedName: string): IMcpOutcome {
   if (answer.error !== undefined) {

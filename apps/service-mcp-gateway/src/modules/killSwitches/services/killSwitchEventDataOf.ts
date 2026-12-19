@@ -7,6 +7,9 @@ import { killSwitchScopeSchema } from "../schemas/killSwitchScopeSchema.ts";
  * contracts' event catalogue): the kill switch, its scope and the stopped
  * item's ids. Never the reason, and never the stopped person, who is read
  * through the kill-switch API.
+ *
+ * @param row - The kill switch.
+ * @returns The event data: the kill switch's ID, its scope and, where set, the server's and the tool's IDs.
  */
 export function killSwitchEventDataOf(
   row: IKillSwitchRow,

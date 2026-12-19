@@ -12,6 +12,10 @@ import { recordDelivery } from "../repositories/recordDelivery.ts";
  * their tokens, each with `mcp-gateway.connection.revoked`. Grants, kill
  * switches and the pseudonym stay: the platform already refuses the person,
  * and a reactivated person keeps their access but connects again.
+ *
+ * @param context - The application context, whose lifecycle revokes the connections.
+ * @param input - The platform event and the ID of the deactivated user.
+ * @returns Nothing once the connections are revoked or the delivery was handled before, or the revocation's error.
  */
 export async function revokeDeactivatedConnections(
   context: IApplicationContext,

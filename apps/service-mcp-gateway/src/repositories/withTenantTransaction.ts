@@ -12,6 +12,10 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * its outbox messages together. A tenant whose data is being purged is
  * refused (`503` `tenant_purging`). It rolls back on `err(…)`. Services own
  * this call; repositories get the transaction.
+ *
+ * @param context - The request's context with its database and verified caller.
+ * @param work - The request's work, given the tenant transaction.
+ * @returns The work's result, or the error of the work, of the transaction or of a refusal.
  */
 export function withTenantTransaction<TValue, TError extends RequestError>(
   context: ITenantTransactionContext,

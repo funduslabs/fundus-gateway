@@ -3,7 +3,13 @@ import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.
 import { OPEN_REIDENTIFICATION_STATUSES } from "../constants/OPEN_REIDENTIFICATION_STATUSES.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
-/** The ids of the open (requested or approved) re-identifications of a pseudonym in the transaction's tenant. */
+/**
+ * The ids of the open (requested or approved) re-identifications of a pseudonym in the transaction's tenant.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param pseudonym - The pseudonym `psn_…` the re-identifications are of.
+ * @returns The IDs in ascending order, empty when none is open.
+ */
 export async function findOpenReidentificationIds(
   transaction: ITenantTransaction,
   pseudonym: string,

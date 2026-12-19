@@ -21,6 +21,10 @@ import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySche
  * Callers are counted by pseudonym, never named; server and tool names
  * are shown to callers who may read servers (.docs/api.md rule 4), `null`
  * otherwise and for a removed one.
+ *
+ * @param context - The request, with the caller whose permissions are checked and the overview's dependencies.
+ * @param query - The parsed query with the optional `filter[from]` and `filter[to]` of the time range.
+ * @returns The `200` result with the tenant's `denials-overviews` document, or the `400`, `403` or read error.
  */
 export async function getDenialsOverview(
   context: IRequestContext,

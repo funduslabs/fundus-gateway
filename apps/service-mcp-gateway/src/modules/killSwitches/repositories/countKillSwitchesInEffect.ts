@@ -7,6 +7,9 @@ import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
  * Counts the kill switches of the transaction's tenant that stop their
  * target, per scope: `active` and `releasing`, until SpiceDB confirmed the
  * release.
+ *
+ * @param transaction - The tenant transaction to count in.
+ * @returns The number of kill switches in effect for each of `server`, `tool` and `person`; zero without any.
  */
 export async function countKillSwitchesInEffect(
   transaction: ITenantTransaction,

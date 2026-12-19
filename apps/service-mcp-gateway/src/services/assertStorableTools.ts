@@ -41,6 +41,9 @@ function holdsUnstorable(root: unknown): boolean {
  * canonical form to hash, or nesting deeper than 64 levels.
  * Checked before the write transaction, so such a definition never reaches
  * a failing statement.
+ *
+ * @param tools - The tools the upstream server listed.
+ * @returns Ok when every tool can be stored, the `discovery_failed` error for the first that cannot.
  */
 export function assertStorableTools(tools: readonly IUpstreamTool[]): IResult<void, RequestError> {
   for (const tool of tools) {

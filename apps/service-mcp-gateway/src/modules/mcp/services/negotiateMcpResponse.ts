@@ -13,6 +13,9 @@ const STREAM_TYPE = "text/event-stream";
  * otherwise) and lets the server choose: a single response is JSON unless
  * the client weights event streams higher (`q`); a response with messages
  * before it is always a stream.
+ *
+ * @param accept - The request's `Accept` header, or null without one.
+ * @returns `json` or `stream` for a single response, or the `not_acceptable` error.
  */
 export function negotiateMcpResponse(accept: string | null): IResult<"json" | "stream", IMcpError> {
   const json = qualityOf(accept ?? "", JSON_TYPE);

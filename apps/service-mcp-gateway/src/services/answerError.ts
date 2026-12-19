@@ -47,6 +47,10 @@ function serverErrorFieldsOf(fields: LogFields | undefined): LogFields {
  * objects with the same status and headers. Only a server error is logged,
  * once; no response carries `X-Request-Id`, the trace ID is the only
  * correlation ID.
+ *
+ * @param error - The error a route, a middleware or Nitro itself threw.
+ * @param event - The request the error belongs to.
+ * @returns The error response, or undefined when the error handler of `@fundusstack/server` writes none.
  */
 export function answerError(error: unknown, event: H3Event): Response | undefined {
   const response = handleErrorWithoutMessages(error, event);

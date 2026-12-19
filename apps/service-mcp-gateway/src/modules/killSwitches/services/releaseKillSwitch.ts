@@ -26,6 +26,10 @@ import { queueKillSwitchDeletion } from "./queueKillSwitchDeletion.ts";
  * comes once it did (`503` otherwise: it stays `releasing`, and releasing
  * it again queues the deletion again). A released kill switch is `409`
  * `kill_switch_released`.
+ *
+ * @param context - The request context of the caller releasing the kill switch.
+ * @param input - The kill switch's ID and the reason for the release.
+ * @returns A `200` with the `kill-switches` resource once SpiceDB confirmed the deletion.
  */
 export async function releaseKillSwitch(
   context: IRequestContext,

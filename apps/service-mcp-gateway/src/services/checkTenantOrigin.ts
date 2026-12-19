@@ -11,6 +11,9 @@ import { mcpError } from "../errors/mcpError.ts";
  * platform proxy forwarded the request from (`X-Forwarded-Proto`,
  * `X-Forwarded-Host`, which it always sets); without them no `Origin` is
  * accepted.
+ *
+ * @param headers - The headers of the MCP request.
+ * @returns Ok without an `Origin` or with the tenant origin, an `origin_forbidden` MCP error otherwise.
  */
 export function checkTenantOrigin(headers: Headers): IResult<void, IMcpError> {
   const origin = headers.get("origin");

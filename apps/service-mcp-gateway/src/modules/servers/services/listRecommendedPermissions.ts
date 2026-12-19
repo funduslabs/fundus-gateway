@@ -23,6 +23,10 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
  * in the template's order; the `ETag` covers the server's version and all
  * resolved recommendations, on every page; applying them needs it as
  * `If-Match`.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID and the parsed query with the page size and cursor.
+ * @returns The `200` result with a page of recommendations and the `ETag`, or the `404`, cursor or read error.
  */
 export async function listRecommendedPermissions(
   context: IRequestContext,

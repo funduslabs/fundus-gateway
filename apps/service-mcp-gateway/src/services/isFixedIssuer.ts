@@ -5,6 +5,9 @@
  * compared as a string with the authorization server's metadata, so it may
  * lack the slash of a root path. The OAuth client calls `http` only on
  * loopback for development and tests.
+ *
+ * @param issuer - The issuer with its placeholders filled.
+ * @returns `true` when parsing the issuer keeps its host and path as written.
  */
 export function isFixedIssuer(issuer: string): boolean {
   const parts = /^https?:\/\/([^/?#@]+)(\/[^?#]*)?$/u.exec(issuer);

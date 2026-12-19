@@ -28,6 +28,10 @@ const REFUSED_URL: readonly string[] = [
  * gateway may not call is `422` `server_url_refused`, any other failure
  * `422` `discovery_failed`, also a list that repeats the credential
  * (`credential_echoed`); `upstream_guard_unavailable` (`503`) passes.
+ *
+ * @param context - The request context: caller's tenant, upstream client, trace, request signal and configuration.
+ * @param input - The server's URL, its credential mode and the optional credential headers.
+ * @returns The listed tools, or the next step a pending discovery waits for, or the discovery's error.
  */
 export async function discoverTools(
   context: IRequestContext,

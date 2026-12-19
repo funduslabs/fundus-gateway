@@ -7,6 +7,10 @@ import { auditInFlight } from "../../../tables/auditInFlight.ts";
  * first: their tenant and id only. Runs in a transaction of the audit
  * sweeper (`withAuditSweeperTransactionThrowing`), which reads `audit_in_flight`
  * and nothing else.
+ *
+ * @param database - The audit sweeper's transaction, across tenants.
+ * @param input - The most records to return.
+ * @returns The tenant ID and record ID of each stale record, oldest deadline first.
  */
 export function findStaleCallRecords(
   database: IGatewayTransaction,

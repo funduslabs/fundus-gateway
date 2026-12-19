@@ -19,6 +19,10 @@ function isListedSubjectType(subjectType: string): boolean {
  * `getApproval`: one approval request of the tenant. Without
  * `manage_servers` or `approve_servers` it is `403`, before the request is
  * looked up; missing or of another tenant it is `404`.
+ *
+ * @param context - The request's context with the caller and tenant.
+ * @param approvalId - The ID of the approval request.
+ * @returns A `200` with the approval resource, or the `403` or `404` error.
  */
 export async function getApproval(
   context: IRequestContext,

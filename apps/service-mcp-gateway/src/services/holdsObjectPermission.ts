@@ -9,6 +9,11 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
  * (`mcp_gateway/server#manage`) on one object, asked of
  * SpiceDB through the platform's authorisation API, fully consistent. An
  * object that does not exist in SpiceDB grants nothing.
+ *
+ * @param context - The caller, the platform's access and the credentials that act for the caller.
+ * @param objectPermission - The object type and permission as `<type>#<permission>`.
+ * @param objectId - The ID of the object.
+ * @returns Whether the permission is held, or the error of a failed check.
  */
 export async function holdsObjectPermission(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,

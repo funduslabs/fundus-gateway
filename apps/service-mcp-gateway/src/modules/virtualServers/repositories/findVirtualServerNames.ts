@@ -2,7 +2,13 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
-/** The current names of the transaction's tenant's virtual servers with the given ids, by id; a deleted one is missing. */
+/**
+ * The current names of the transaction's tenant's virtual servers with the given ids, by id; a deleted one is missing.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param virtualServerIds - The IDs of the virtual servers; none reads nothing.
+ * @returns The name of each virtual server found, keyed by its ID.
+ */
 export async function findVirtualServerNames(
   transaction: ITenantTransaction,
   virtualServerIds: readonly string[],

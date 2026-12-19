@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `409` `reidentification_open`: a request for the pseudonym waits for its decision already. */
+/**
+ * `409` `reidentification_open`: a request for the pseudonym waits for its decision already.
+ *
+ * @returns The request error, without a source.
+ */
 export function reidentificationOpen(): RequestError {
   return {
     code: "reidentification_open",

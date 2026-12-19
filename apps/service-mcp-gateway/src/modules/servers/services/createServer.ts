@@ -54,6 +54,10 @@ import { registrationOf } from "./registrationOf.ts";
  * right away. With a catalog template, the template gives the URL and the
  * credential mode with its OAuth setup and the defaults of
  * name, description and prefix; the rest is the same.
+ *
+ * @param context - The request, with the caller who registers and whose permissions are checked.
+ * @param document - The parsed `servers` document with the server's attributes or its template.
+ * @returns The `201` result with the server's resource, or the `403`, `409`, `422` or write error.
  */
 export async function createServer(
   context: IRequestContext,

@@ -23,6 +23,9 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * API (`/authz/relationships`), both with the gateway's service account
  * credential of the message's tenant; the ZedToken of a change is stored with its resource.
  * Settings from `outbox` of the configuration.
+ *
+ * @param context - The application context so far: configuration, platform, service credentials and logger.
+ * @returns The dispatcher, or the error of its invalid settings.
  */
 export function createOutboxDispatcher(
   context: Omit<IApplicationContext, "outboxDispatcher">,

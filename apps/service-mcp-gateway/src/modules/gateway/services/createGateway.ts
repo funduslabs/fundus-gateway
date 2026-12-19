@@ -21,6 +21,9 @@ import { insertGateway } from "../repositories/insertGateway.ts";
  * the insert, and the rollback takes the queued messages with it (`409`).
  * After the commit it applies the relationship write right away, so the
  * next request is authorised with it; what fails stays for the dispatcher.
+ *
+ * @param context - The request, with the caller whose tenant gets the gateway.
+ * @returns The `201` result with the gateway's resource, or the `403`, `409` or transaction error.
  */
 export async function createGateway(
   context: IRequestContext,

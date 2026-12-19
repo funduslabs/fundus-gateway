@@ -29,6 +29,10 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * `getConnection` shows it (`428` without one, after the permission check),
  * checked under the lock (`412` otherwise).
  * Needs `mcp-gateway.use` (`403`).
+ *
+ * @param context - The request context of the person revoking.
+ * @param input - The connection's ID and the request's `If-Match` header, if any.
+ * @returns A `204` once the connection is deleted.
  */
 export async function deleteConnection(
   context: IRequestContext,

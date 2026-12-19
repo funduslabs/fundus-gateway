@@ -13,6 +13,10 @@ import { markKillSwitchReleased } from "../repositories/markKillSwitchReleased.t
  * if it has one, and the tenant's gateway and marks it
  * `released`. A kill switch gone with its server leaves the token to the
  * gateway alone.
+ *
+ * @param context - The database context of the background transaction.
+ * @param input - The message's tenant, the kill switch's ID as the resource and the ZedToken.
+ * @returns Ok once stored, or the error of the transaction.
  */
 export const storeKillSwitchZedToken: IZedTokenStore = (context, input) =>
   withBackgroundTenantTransaction(context, {

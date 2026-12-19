@@ -22,6 +22,9 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
  * a caller who may read neither is refused with `403`.
  * Kill switches of a person are only counted, and no reason is shown,
  * since either may name a person. One snapshot, so counts and lists agree.
+ *
+ * @param context - The request, with the caller whose permissions are checked and the overview's dependencies.
+ * @returns The `200` result with the tenant's `stopped-overviews` document, or the `403` or read error.
  */
 export async function getStoppedOverview(
   context: IRequestContext,

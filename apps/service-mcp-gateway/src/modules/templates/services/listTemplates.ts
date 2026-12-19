@@ -13,6 +13,10 @@ import type { listTemplatesQuerySchema } from "../schemas/listTemplatesQuerySche
  * `listTemplates`: a page of the catalog, ordered by vendor, name and id.
  * Needs `mcp-gateway.manage_servers` (`403` without it): templates are the
  * same for every tenant and hide nothing.
+ *
+ * @param context - The request, with the caller whose permission is checked and the loaded catalog.
+ * @param query - The parsed query with the page size and the cursor after or before which the page starts.
+ * @returns The `200` result with a page of template resources and its links, or the `403` or cursor error.
  */
 export async function listTemplates(
   context: IRequestContext,

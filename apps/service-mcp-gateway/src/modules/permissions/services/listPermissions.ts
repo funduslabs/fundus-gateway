@@ -26,6 +26,10 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * Without `mcp-gateway.manage_servers` it is `403` (.docs/api.md
  * rule 4). A subject filter lists direct grants; what a person may do
  * through their teams is `getToolPermissionCheck`'s answer.
+ *
+ * @param context - The request's context.
+ * @param query - The validated list query: filters, sort, cursor and page size.
+ * @returns The `200` answer with the page and its cursors, or the `400`, `403` or other request error.
  */
 export async function listPermissions(
   context: IRequestContext,

@@ -20,6 +20,9 @@ import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
  * the package generates and stores encrypted with the tenant's data key
  * (`audit_pseudonym_tenant_key`), and the erasure journal in its own database,
  * each of its operations in a transaction of the journal's tenant.
+ *
+ * @param input - The configuration with the re-identification settings, the journal's pool and the tenant data keys.
+ * @returns The pseudonymizer, or the error of a misconfigured key store, journal or pseudonymizer.
  */
 export function createGatewayPseudonymizer(input: {
   readonly config: Pick<IGatewayConfig, "platform" | "audit">;

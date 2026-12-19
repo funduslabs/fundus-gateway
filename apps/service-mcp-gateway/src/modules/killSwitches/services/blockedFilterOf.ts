@@ -8,6 +8,9 @@ import { blockedResourceOf } from "./blockedResourceOf.ts";
  * of its server or tool, or the person's on the gateway. Deleting by filter
  * succeeds also when the person has left the tenant meanwhile, where an
  * exact `delete` would be refused and hold up the tenant's later changes.
+ *
+ * @param row - The kill switch whose relationships are deleted.
+ * @returns The filter on the blocked resource and `blocked` relation, with the person as subject for a person.
  */
 export function blockedFilterOf(row: IKillSwitchRow): RelationshipFilter & { readonly resourceType: string } {
   const { type, id } = blockedResourceOf(row);

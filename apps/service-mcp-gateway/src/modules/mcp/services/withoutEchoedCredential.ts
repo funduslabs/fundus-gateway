@@ -6,6 +6,11 @@ import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
  * The outcome of a call whose upstream answer repeats the server's shared
  * credential: withheld, so a caller with access to the tool
  * never sees the target system's secret, with a generic `-31005`.
+ *
+ * @param outcome - The outcome of the upstream answer.
+ * @param echoes - The secrets of the call's credential an answer must not repeat.
+ * @param exposedName - The name the client called the tool by, used in the message.
+ * @returns `outcome` unchanged, or the `credential_echoed` error when it repeats a secret.
  */
 export function withoutEchoedCredential(
   outcome: IMcpOutcome,

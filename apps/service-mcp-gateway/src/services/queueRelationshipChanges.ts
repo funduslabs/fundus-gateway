@@ -14,6 +14,10 @@ const BATCH_SIZE = 500;
  * tenant's gateway), then the deletion of every relationship of each
  * removed tool and, for a removed server, of the server; those store their
  * ZedToken with the tenant's gateway only, since their objects are gone.
+ *
+ * @param outbox - The outbox of the state change's transaction.
+ * @param input - The tenant and server IDs, the writes, the removed tools, and whether server or approval went.
+ * @returns The IDs of the queued messages in the order they were queued.
  */
 export async function queueRelationshipChanges(
   outbox: OutboxTransaction,

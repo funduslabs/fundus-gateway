@@ -17,6 +17,9 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
  * it once. A renewal or revocation that fails is logged with the
  * reference and the provider's code, never the lease id, and the lease
  * ends at its TTL.
+ *
+ * @param input - The Vault provider, the lease, its tenant and reference, the longest hold in ms and the logger.
+ * @returns The release, which stops renewing and revokes the lease; calling it again does nothing.
  */
 export function holdLease(input: {
   readonly vault: VaultSecretProvider;

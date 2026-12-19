@@ -13,6 +13,9 @@ import { withSparseFieldsets } from "./withSparseFieldsets.ts";
  * `GET` trim the written document afterwards (`withSparseFieldsets`), so
  * the whole resource is validated and its `ETag` stays that of the whole
  * resource.
+ *
+ * @param responses - The successful responses of the operation by status, with their zod schemas.
+ * @returns The route middleware.
  */
 export function operationResponses(responses: Readonly<Record<string, ResponseDefinition>>): Middleware {
   return async (event, next) => {

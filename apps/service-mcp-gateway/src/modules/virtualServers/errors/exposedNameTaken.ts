@@ -4,6 +4,9 @@ import type { RequestError } from "@fundusstack/server";
  * `409` `exposed_name_taken`: another tool of the virtual server is exposed
  * under the same name, such as a tool of a removed server whose successor
  * has the same prefix.
+ *
+ * @param index - The position of the clashing tool in the request's `tools`, when known.
+ * @returns The request error, pointing at that tool's ID, or at `tools` without an index.
  */
 export function exposedNameTaken(index?: number): RequestError {
   return {

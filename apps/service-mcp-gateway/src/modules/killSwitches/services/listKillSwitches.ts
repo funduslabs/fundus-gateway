@@ -27,6 +27,10 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * status, scope, server (with its tools), tool and person; by default
  * newest first. Without `mcp-gateway.use_kill_switch` it is `403`
  * (.docs/api.md rule 4).
+ *
+ * @param context - The request context of the caller.
+ * @param query - The parsed query: page size, cursor, sort and the filters.
+ * @returns A `200` with the page of `kill-switches` resources, or `invalid_request` for an undeclared status or scope.
  */
 export async function listKillSwitches(
   context: IRequestContext,

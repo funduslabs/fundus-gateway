@@ -7,6 +7,10 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
  * Finds a kill switch of the transaction's tenant. With `shouldLock`, the row
  * stays locked until the transaction ends, so two releases do not both
  * release.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The kill switch's ID and whether to lock its row.
+ * @returns The kill switch's row, or undefined if the tenant has no such kill switch.
  */
 export async function findKillSwitch(
   transaction: ITenantTransaction,

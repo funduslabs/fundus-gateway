@@ -7,6 +7,9 @@ import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
  * admits without a wildcard subject, which the platform refuses. It is
  * `touch`ed when observe mode is switched on and deleted when it is switched
  * off, so writing the state it is in changes nothing.
+ *
+ * @param input - The tenant's ID, the server's ID and whether observe mode is on.
+ * @returns The one update of the server's `observed` relationship.
  */
 export function observeModeUpdatesOf(input: {
   readonly tenantId: string;

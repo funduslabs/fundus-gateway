@@ -28,7 +28,8 @@ import { requestedChangesOf } from "./requestedChangesOf.ts";
 
 /**
  * `updateServer`: changes the name, description, owner or URL of a server
- * with `If-Match`, or its status alone (`changeServerStatus`). Needs
+ * with `If-Match`, or its status alone (`changeServerStatus`) or its
+ * observe mode alone (`changeObserveMode`). Needs
  * `mcp-gateway.use`, the operation's permission (`403`), and then
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
  * or not manageable by the caller is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at
@@ -43,6 +44,10 @@ import { requestedChangesOf } from "./requestedChangesOf.ts";
  * withdrawn. Emits
  * `mcp-gateway.server.updated` with the changed attributes, nothing when
  * nothing changed.
+ *
+ * @param context - The request, with the caller whose permissions are checked.
+ * @param input - The server's ID, the `If-Match` value and the parsed update document.
+ * @returns The `200` result with the server's resource, or the `403`, `404`, `409`, `412`, `422` or write error.
  */
 export async function updateServer(
   context: IRequestContext,

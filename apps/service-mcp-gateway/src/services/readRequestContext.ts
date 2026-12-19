@@ -11,6 +11,9 @@ import type { IRequestContext } from "../interfaces/IRequestContext.ts";
  * context, the request fields (trace context, a logger that names the trace
  * and the caller, client address) and the caller the product authentication verified. Fails when
  * `authenticatedOperation(...)` did not run before.
+ *
+ * @param event - The request.
+ * @returns The request context, or the error of missing request fields or a missing caller.
  */
 export function readRequestContext(event: H3Event): IResult<IRequestContext, RequestError> {
   const fields = readRequestFields(event);

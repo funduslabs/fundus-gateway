@@ -6,6 +6,11 @@ import type { IVirtualServerToolRow } from "../interfaces/IVirtualServerToolRow.
  * Turns a virtual server row and its selected tools into its
  * `virtual-servers` resource; a tool is `isAvailable` while it is one of
  * `availableToolIds`.
+ *
+ * @param row - The stored virtual server.
+ * @param tools - The tools the virtual server selected.
+ * @param availableToolIds - The IDs of the tools that are available now.
+ * @returns The resource with ISO timestamps.
  */
 export function virtualServerResourceOf(
   row: IVirtualServerRow,

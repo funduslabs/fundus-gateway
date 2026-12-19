@@ -14,6 +14,10 @@ import { requestMetaSchema } from "../schemas/requestMetaSchema.ts";
  * protocol version or the client's capabilities the request is malformed
  * (`400` `-32602`, as the protocol prescribes); a version that differs from
  * `MCP-Protocol-Version` is `400` `-32020`.
+ *
+ * @param headers - The protocol headers already read, with `MCP-Protocol-Version`.
+ * @param message - The parsed request, whose `params._meta` is read.
+ * @returns The request's `_meta`, or the `-32602` or `-32020` error.
  */
 export function readRequestMeta(
   headers: IMcpHeaders,

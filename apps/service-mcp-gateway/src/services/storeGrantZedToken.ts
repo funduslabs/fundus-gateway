@@ -13,6 +13,10 @@ import { findGrant } from "../repositories/findGrant.ts";
  * tenant's gateway and deletes the revoked grant. A grant
  * deleted already, by a repeated revocation or with its server, leaves the
  * token to the gateway alone.
+ *
+ * @param context - The database context of the background transaction.
+ * @param input - The message's tenant, the grant's permission ID as the resource and the ZedToken.
+ * @returns Ok once stored, or the error of the transaction.
  */
 export const storeGrantZedToken: IZedTokenStore = (context, input) =>
   withBackgroundTenantTransaction(context, {

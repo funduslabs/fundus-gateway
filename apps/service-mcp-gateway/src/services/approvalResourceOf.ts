@@ -51,7 +51,12 @@ function snapshotOf(snapshot: IApprovalSnapshot): IApprovalResource["attributes"
   return { ...snapshot, changedFields: [...snapshot.changedFields] };
 }
 
-/** Turns an approval row into its `approvals` resource; the subject is a relationship. */
+/**
+ * Turns an approval row into its `approvals` resource; the subject is a relationship.
+ *
+ * @param row - The stored approval request of a server or a tool.
+ * @returns The resource; throws for a re-identification's request, which has none.
+ */
 export function approvalResourceOf(row: IApprovalRow): IApprovalResource {
   const { subjectType } = row;
   if (!isApprovalSubjectType(subjectType)) {

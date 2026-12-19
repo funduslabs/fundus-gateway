@@ -6,7 +6,13 @@ import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 
-/** Marks a grant of the transaction's tenant as `revoking` and returns it. */
+/**
+ * Marks a grant of the transaction's tenant as `revoking` and returns it.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param permissionId - The ID of the grant to mark.
+ * @returns The updated row with its revocation time, or `500` `internal` if the tenant has no such grant.
+ */
 export async function markGrantRevoked(
   transaction: ITenantTransaction,
   permissionId: string,

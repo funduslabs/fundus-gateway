@@ -14,6 +14,10 @@ import { measureAuthorization } from "./measureAuthorization.ts";
  * (`admissionRefusalOf`). Methods that evaluate permissions on items ask
  * it in their own evaluation instead (`evaluateForCaller`). Timed for the
  * MCP `method` (`measureAuthorization`).
+ *
+ * @param context - The request's context with the caller.
+ * @param method - The MCP method the check is timed for.
+ * @returns Undefined for an admitted caller, the refusal otherwise, or an error when SpiceDB could not be asked.
  */
 export async function admitCaller(
   context: IRequestContext,

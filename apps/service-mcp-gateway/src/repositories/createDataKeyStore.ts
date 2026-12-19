@@ -14,6 +14,9 @@ import { secretsDataKey } from "../tables/secretsDataKey.ts";
  * It is not refused while the tenant is purged: the purge removes the keys
  * last. `DataKeyStore` rejects on a failure, so a failed transaction is
  * thrown.
+ *
+ * @param context - The database context whose pool runs each call's tenant transaction.
+ * @returns The store that lists, inserts, replaces and removes a tenant's data keys.
  */
 export function createDataKeyStore(context: IDatabaseContext): DataKeyStore {
   return {

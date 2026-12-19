@@ -13,6 +13,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * `getPermission`: one grant of the tenant with its strong `ETag`. Without
  * `mcp-gateway.manage_servers` it is `403`, before the grant is looked up;
  * missing or of another tenant it is `404`.
+ *
+ * @param context - The request's context.
+ * @param permissionId - The ID of the grant to read.
+ * @returns The `200` answer with the grant's resource, or the `403`, `404` or other request error.
  */
 export async function getPermission(
   context: IRequestContext,

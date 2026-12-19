@@ -27,6 +27,10 @@ const PLATFORM_WEBHOOK_PATH = "/api/mcp-gateway/v1/webhooks/platform";
  * TLS handshake itself lets such a connection in only for that reason.
  * Without `http.tls` the gateway serves plain HTTP and every request goes
  * on. It returns the error, which h3 answers like a thrown one.
+ *
+ * @param event - The request.
+ * @param next - The rest of the middleware chain and the route.
+ * @returns The response of `next`, or the `403` error.
  */
 export const peerCertificateMiddleware: Middleware = async (event, next) => {
   if (readApplicationContext(event).config.http.tls === undefined) return next();

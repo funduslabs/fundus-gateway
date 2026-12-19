@@ -7,7 +7,13 @@ import { resolveTemplateRegistration } from "../../../services/resolveTemplateRe
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
 import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 
-/** The registration as requested, with what a template gives filled in. */
+/**
+ * The registration as requested, with what a template gives filled in.
+ *
+ * @param context - The request, with the loaded template catalog.
+ * @param requested - The attributes of the `createServer` document, with the optional template.
+ * @returns The registration's attributes, credential mode, OAuth and template, or the template's error.
+ */
 export function registrationOf(
   context: IRequestContext,
   requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],

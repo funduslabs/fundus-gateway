@@ -7,6 +7,10 @@ import { serversServer } from "../tables/serversServer.ts";
  * Finds a server of the transaction's tenant. With `shouldLock`, the row stays
  * locked until the transaction ends, so a change compares and writes the
  * same version.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The server's ID and whether to lock its row.
+ * @returns The server's row, or undefined if the tenant has no such server.
  */
 export async function findServer(
   transaction: ITenantTransaction,

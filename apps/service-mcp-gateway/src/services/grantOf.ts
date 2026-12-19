@@ -1,7 +1,12 @@
 import type { OAuthGrant } from "@fundusstack/secrets";
 import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 
-/** The encrypted grant of a connection row, as the OAuth client takes it. */
+/**
+ * The encrypted grant of a connection row, as the OAuth client takes it.
+ *
+ * @param row - The stored connection.
+ * @returns The grant, without the refresh token, expiry or scopes the row holds as `null`.
+ */
 export function grantOf(row: IConnectionRow): OAuthGrant {
   return {
     issuer: row.issuer,

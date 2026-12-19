@@ -15,6 +15,9 @@ import {
  * the id last, `page[size]` rows after or before the cursor. The list has
  * no `sort` parameter. Values compare as text, so `valueOf` writes numbers
  * with a fixed width.
+ *
+ * @param input - The list query, all rows, the default sort and the text value of a row's field.
+ * @returns The page with its rows and cursors, or the error of an invalid query.
  */
 export function readInMemoryListPage<TRow>(input: {
   readonly query: ListQuery;

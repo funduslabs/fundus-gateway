@@ -10,6 +10,9 @@ import { grantAccessSchema } from "../schemas/grantAccessSchema.ts";
  * The relationship of a grant in the schema fragment: on
  * the tool (`grantee`) or on the server (`tool_grantee`, …), to a user, a
  * service account, or a team's `member`s or, with subteams, `all_members`.
+ *
+ * @param grant - The stored or new grant.
+ * @returns The relationship's resource, relation and subject, as SpiceDB writes or deletes it.
  */
 export function grantRelationshipOf(grant: IGrantRow | INewGrant): RelationshipUpdate["relationship"] {
   const relation = SERVER_GRANT_RELATIONS[grantAccessSchema.parse(grant.access)];

@@ -24,6 +24,10 @@ function titleOf(definition: Record<string, unknown>): string | null {
  * whether the caller can use it and whether it needs a personal connection
  * and the caller has one. A tool without an entry in `access`
  * is not usable.
+ *
+ * @param input - The virtual server's row, its tools, their access by tool ID, the IDs of the servers the caller is
+ *   connected to, the templates and the MCP endpoint's base path.
+ * @returns The resource, with the MCP path of the virtual server's slug.
  */
 export function catalogVirtualServerResourceOf(input: {
   readonly row: IVirtualServerRow;

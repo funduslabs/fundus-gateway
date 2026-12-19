@@ -40,6 +40,10 @@ const MISSING = { server: "The server", tool: "The tool", person: "The person" }
  * exclusion, and PostgreSQL only tells such a refusal as a stop. The
  * answer comes once SpiceDB applied the relationships and their ZedToken
  * is stored (`503` otherwise), so every replica's next check denies.
+ *
+ * @param context - The request context of the caller triggering the kill switch.
+ * @param document - The request document with the scope, the server, tool or person to stop, and the reason.
+ * @returns A `201` with the new `kill-switches` resource.
  */
 export async function createKillSwitch(
   context: IRequestContext,

@@ -7,6 +7,10 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
  * Connections of the transaction's tenant, locked until the transaction
  * ends, so a renewal running now finishes first: every one of a person,
  * or with `principalId` absent up to `limit` of anyone (the tenant purge).
+ *
+ * @param transaction - The tenant transaction to read and lock in.
+ * @param input - The person's ID, if any, and the most rows to return.
+ * @returns The locked connection rows, ordered by ID.
  */
 export function findConnectionsOf(
   transaction: ITenantTransaction,

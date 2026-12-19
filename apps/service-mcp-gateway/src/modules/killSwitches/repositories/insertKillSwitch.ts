@@ -12,6 +12,10 @@ import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
  * kill switch of the same target is not released yet, and with
  * `foreign_key_violation` when its server or tool is gone; either rolls
  * back the whole transaction.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param killSwitch - The new kill switch's ID, scope, stopped server, tool or person, reason and who triggered it.
+ * @returns The inserted row, or `internal` if the statement returned none.
  */
 export async function insertKillSwitch(
   transaction: ITenantTransaction,

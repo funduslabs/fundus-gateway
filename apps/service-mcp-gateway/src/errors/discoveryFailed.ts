@@ -6,6 +6,9 @@ import type { RequestError } from "@fundusstack/server";
  * (`upstream_unreachable`, `upstream_unauthorized`, `credential_rejected`
  * when it refused the configured credential, …); nothing the server
  * sent is repeated, since it may hold a rejected credential.
+ *
+ * @param reason - The upstream client's error code, such as `upstream_unreachable`.
+ * @returns The `discovery_failed` request error, pointing at the URL attribute.
  */
 export function discoveryFailed(reason: string): RequestError {
   return {

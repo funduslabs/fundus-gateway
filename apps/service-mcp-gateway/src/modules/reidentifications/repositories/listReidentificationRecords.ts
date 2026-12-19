@@ -13,6 +13,10 @@ import { reidentificationSortColumns } from "./reidentificationSortColumns.ts";
  * pagination), with their deadlines. The rows are read `FOR SHARE`, so a
  * change in progress is waited for and the caller's later reads of their
  * approvals belong to the same moment (every change locks the request first).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The status filter (none filters nothing), the sort order, the cursor and the most rows.
+ * @returns Up to `limit` re-identifications in the sort order, each with its due time or null once it is final.
  */
 export async function listReidentificationRecords(
   transaction: ITenantTransaction,

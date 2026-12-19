@@ -7,6 +7,8 @@ import { checkTenantOrigin } from "./checkTenantOrigin.ts";
  * authentication: an `Origin` other than the tenant origin is `403`
  * before anything else about the request is looked at. It returns the
  * error, which h3 answers like a thrown one.
+ *
+ * @returns The middleware, which answers `403` `origin_forbidden` or passes the request on.
  */
 export function tenantOrigin(): Middleware {
   return (event, next) => {

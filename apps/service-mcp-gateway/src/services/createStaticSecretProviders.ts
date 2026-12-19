@@ -18,6 +18,9 @@ import type { IStaticSecret } from "../interfaces/IStaticSecret.ts";
  * tenants the entry names. An unknown reference and one of another tenant
  * are the same `secret_not_found`, so a tenant learns nothing about
  * another tenant's entries.
+ *
+ * @param config - The gateway's configuration with its `secrets.static` entries.
+ * @returns One provider per scheme the entries use; none without entries.
  */
 export function createStaticSecretProviders(config: IGatewayConfig): AnySecretProvider[] {
   const secrets = new Map<string, IStaticSecret>();

@@ -9,6 +9,9 @@ import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
  * confirmed yet. PostgreSQL holds it from the trigger's commit, before
  * the outbox applies the relationship, so the call path refuses a stopped
  * tool as stopped on every replica.
+ *
+ * @param columns - The outer query's columns of the tenant, the server and the tool.
+ * @returns The `exists` condition, true while a kill switch stops the tool.
  */
 export function stoppedCondition(columns: {
   readonly tenantId: AnyPgColumn;

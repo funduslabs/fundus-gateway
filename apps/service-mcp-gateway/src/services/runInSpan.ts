@@ -13,6 +13,11 @@ import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "
  * failed result marks the span as an error with `error.type` (the error's
  * code) and is passed on; what the work throws in a library it calls is the
  * cause of a `500` `internal`. The span never carries a message.
+ *
+ * @param context - The telemetry whose tracer starts the span and the logger the work's logger derives from.
+ * @param input - The span's name, its kind (`internal` by default), the optional parent and attributes.
+ * @param work - The work, given the logger that names the span.
+ * @returns The work's result, or `internal` for what it threw.
  */
 export async function runInSpan<TValue, TError extends RequestError>(
   context: { readonly telemetry: Telemetry; readonly logger: Logger },

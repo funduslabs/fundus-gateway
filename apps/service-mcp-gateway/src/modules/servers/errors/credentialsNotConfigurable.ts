@@ -5,6 +5,10 @@ import type { RequestError } from "@fundusstack/server";
  * nothing of this kind to configure: a secret reference only for
  * `secret_reference` and `dynamic_secret`, a stored secret only for
  * `stored_secret`, an OAuth configuration only for `oauth_per_person`.
+ *
+ * @param mode - The server's credential mode, named in the detail.
+ * @param what - The kind of configuration the request tried to change.
+ * @returns The request error with a detail that names the mode and what it lacks.
  */
 export function credentialsNotConfigurable(
   mode: string,

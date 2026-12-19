@@ -20,6 +20,10 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
  * withdrawn otherwise; an approved one stays
  * approved, and `@fundusstack/pseudonymization` refuses it after the window
  * anyway. Returns `undefined` when it was not open any more.
+ *
+ * @param transaction - The tenant transaction that holds the re-identification's lock.
+ * @param input - The re-identification with its approval, and the reason it is closed for.
+ * @returns The closed row, undefined if it was not open any more, or the error of the approval or event.
  */
 export async function closeReidentification(
   transaction: ITenantTransaction,

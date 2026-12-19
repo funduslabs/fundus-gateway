@@ -7,6 +7,10 @@ import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
  * Finds a virtual server of the transaction's tenant. With `shouldLock`, the row
  * stays locked until the transaction ends, so a change compares and writes
  * the same version.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The virtual server's ID and whether to lock its row.
+ * @returns The virtual server's row, or undefined if the tenant has no such virtual server.
  */
 export async function findVirtualServer(
   transaction: ITenantTransaction,

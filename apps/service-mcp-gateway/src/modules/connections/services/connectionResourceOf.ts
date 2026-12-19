@@ -1,7 +1,12 @@
 import type { IConnectionListRow } from "../interfaces/IConnectionListRow.ts";
 import type { IConnectionResource } from "../interfaces/IConnectionResource.ts";
 
-/** Turns a listed connection into its `connections` resource: what it reaches and how it stands, never its tokens. */
+/**
+ * Turns a listed connection into its `connections` resource: what it reaches and how it stands, never its tokens.
+ *
+ * @param row - The connection as `listConnectionRows` reads it.
+ * @returns The resource, `active` when the connection is usable and `broken` otherwise.
+ */
 export function connectionResourceOf(row: IConnectionListRow): IConnectionResource {
   return {
     type: "connections",

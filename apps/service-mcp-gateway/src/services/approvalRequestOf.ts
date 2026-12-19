@@ -18,7 +18,12 @@ function actorOf(type: string, id: string): Actor {
   return type === "system" ? { type: "system" } : identifiedActorOf(type, id);
 }
 
-/** Turns a stored row into the `ApprovalRequest` the functions of `@fundusstack/approvals` decide on. */
+/**
+ * Turns a stored row into the `ApprovalRequest` the functions of `@fundusstack/approvals` decide on.
+ *
+ * @param row - The stored approval request.
+ * @returns The request with ISO timestamps; expiry, closing and withdrawal reason only where the row has them.
+ */
 export function approvalRequestOf(row: IApprovalRow): ApprovalRequest {
   return {
     id: row.id,

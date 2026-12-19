@@ -13,6 +13,10 @@ import { createUuidV7 } from "./createUuidV7.ts";
  * transaction, with `@fundusstack/approvals` and the policy of the subject's
  * type. The subject's own state change emits the event; a subject with an
  * open request must withdraw it first (`withdrawOpenApproval`).
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The subject, requester, reason, policy, optional expiry, snapshot and warnings of the request.
+ * @returns The stored request, or an internal error when it could not be created or inserted.
  */
 export async function openApproval(
   transaction: ITenantTransaction,

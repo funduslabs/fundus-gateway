@@ -7,6 +7,9 @@ import { randomFillSync } from "node:crypto";
  * different milliseconds sort by creation time. The same as `createUuidV7`
  * of `@fundusstack/core` 0.2, which replaces it when the gateway moves to
  * that version.
+ *
+ * @param now - The creation time in milliseconds since the epoch; the current time by default.
+ * @returns The UUID in its 36-character text form.
  */
 export function createUuidV7(now: number = Date.now()): string {
   const bytes = randomFillSync(new Uint8Array(16));

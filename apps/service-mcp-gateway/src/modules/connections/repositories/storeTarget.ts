@@ -14,6 +14,10 @@ import { findTarget } from "../../../repositories/findTarget.ts";
  * configuration it was found for (`409` `server_changed` otherwise), and returns the stored target: when another request
  * stored one for the same URL and configuration first, that one, so every
  * authorization of the server uses one client.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The server as it was when the target was found, and the found target with its client.
+ * @returns The stored target, or `server_changed`, or `internal` if no target could be read back.
  */
 export async function storeTarget(
   transaction: ITenantTransaction,

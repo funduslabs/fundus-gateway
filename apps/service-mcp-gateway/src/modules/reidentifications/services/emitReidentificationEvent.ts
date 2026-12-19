@@ -11,6 +11,10 @@ import { reidentificationCloseReasonSchema } from "../schemas/reidentificationCl
  * Queues the event of a re-identification's state change in the caller's
  * transaction: ids only, never the pseudonym, the cited
  * records, the reason or a comment; `closed` adds its reason.
+ *
+ * @param transaction - The tenant transaction whose outbox takes the event.
+ * @param input - The change, the re-identification's row after it, and the actor who made it.
+ * @returns Success, or the error of an event that was not emitted.
  */
 export async function emitReidentificationEvent(
   transaction: ITenantTransaction,

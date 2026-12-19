@@ -68,6 +68,9 @@ const OUTCOMES: Readonly<Record<string, string>> = {
  * which kill switch or block applied, nor its reason; the
  * explanation says "stopped by an administrator", as the client's error
  * does.
+ *
+ * @param row - The audit record whose decision to explain.
+ * @returns The rule, the permission evaluated (null if none), the summary with the call's ending, and the next step.
  */
 export function auditExplanationOf(row: IAuditRecordRow): IAuditExplanation {
   const rule: IAuditRule =

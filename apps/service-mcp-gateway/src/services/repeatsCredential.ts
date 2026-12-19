@@ -3,6 +3,10 @@
  * string or a key, compared as decoded text (so JSON escapes and the
  * punctuation around keys neither hide nor fake a match). Walked without
  * recursion, so no depth overflows the stack.
+ *
+ * @param value - The decoded value the upstream server sent.
+ * @param echoes - The secrets of the credential headers (`echoesOf`).
+ * @returns `true` when a string or key contains one of them; `false` without echoes.
  */
 export function repeatsCredential(value: unknown, echoes: readonly string[]): boolean {
   if (echoes.length === 0) return false;

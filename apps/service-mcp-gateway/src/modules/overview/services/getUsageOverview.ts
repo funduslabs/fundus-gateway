@@ -21,6 +21,10 @@ import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocu
  * `mcp-gateway.read_audit` (`403` without). Server names are shown to
  * callers who may read servers, virtual server names to those who may
  * read virtual servers (.docs/api.md rule 4), `null` otherwise.
+ *
+ * @param context - The request, with the caller whose permissions are checked and the overview's dependencies.
+ * @param query - The parsed query with the optional `filter[from]` and `filter[to]` of the time range.
+ * @returns The `200` result with the tenant's `usage-overviews` document, or the `400`, `403` or read error.
  */
 export async function getUsageOverview(
   context: IRequestContext,

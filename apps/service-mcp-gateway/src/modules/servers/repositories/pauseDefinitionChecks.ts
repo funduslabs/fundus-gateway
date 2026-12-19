@@ -10,6 +10,10 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
  * tenant's `definitionChecksLockKey` exclusive until the transaction ends,
  * so a new server's check is inserted wholly before or after. Returns how
  * many checks changed.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - Whether to pause the checks (true) or resume them (false).
+ * @returns The number of checks whose pause changed; `0` when all were already so.
  */
 export async function pauseDefinitionChecks(
   transaction: ITenantTransaction,

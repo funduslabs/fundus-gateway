@@ -38,6 +38,10 @@ import { toolSnapshotChangesOf } from "./toolSnapshotChangesOf.ts";
  * Each emits `mcp-gateway.tool.definition_changed` with the gateway as its
  * actor. A tool listed with its stored hash changes nothing, also when it
  * is `rejected`. Returns the relationship changes to queue.
+ *
+ * @param transaction - The tenant transaction that holds the server's lock.
+ * @param input - The transaction's outbox, the locked server's row and the tools it lists now.
+ * @returns The relationship writes and the IDs of the removed tools, or the error of an approval request.
  */
 export async function followToolDefinitions(
   transaction: ITenantTransaction,

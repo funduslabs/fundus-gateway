@@ -3,7 +3,12 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { LAST_USE_RESOLUTION_MS } from "../constants/LAST_USE_RESOLUTION_MS.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
-/** Records that the gateway used a connection of the transaction's tenant now, at most once per `lastUseResolutionMs`. */
+/**
+ * Records that the gateway used a connection of the transaction's tenant now, at most once per `lastUseResolutionMs`.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param id - The connection's ID.
+ */
 export async function markConnectionUsed(transaction: ITenantTransaction, id: string): Promise<void> {
   await transaction.database
     .update(connectionsConnection)

@@ -6,7 +6,13 @@ import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { toolSortColumns } from "./toolSortColumns.ts";
 
-/** Reads a page of the tools of a server of the transaction's tenant (keyset pagination). */
+/**
+ * Reads a page of the tools of a server of the transaction's tenant (keyset pagination).
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The server's ID with the page's limit, sort and cursor.
+ * @returns At most `limit` tool rows of the server in the sort order.
+ */
 export async function listToolRows(
   transaction: ITenantTransaction,
   input: IServerToolsPage,

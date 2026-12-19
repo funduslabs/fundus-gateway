@@ -10,6 +10,11 @@ import { secretKindMismatch } from "../errors/secretKindMismatch.ts";
  * configured and again whenever it is acquired, so a provider
  * configuration changed later never turns an approved dynamic secret into
  * a long-lived stored one, nor issues a lease nothing revokes.
+ *
+ * @param context - The configuration, which says whether Vault is configured, and the secrets that know its mounts.
+ * @param mode - The server's credential mode.
+ * @param reference - The server's secret reference.
+ * @returns Ok when the reference fits the mode or Vault is not configured, `secret_kind_mismatch` otherwise.
  */
 export function assertCredentialKind(
   context: Pick<IApplicationContext, "config" | "secrets">,

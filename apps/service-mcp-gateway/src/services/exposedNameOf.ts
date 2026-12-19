@@ -16,6 +16,11 @@ const HASH_LENGTHS = { first: 8, last: 40 };
  * appended; on a collision a longer part of the hash, and after the
  * longest a counter. The prefix holds no
  * `_`, so names of different servers of a tenant never collide.
+ *
+ * @param prefix - The server's tool prefix.
+ * @param name - The tool's upstream name.
+ * @param taken - The exposed names the server's other tools already have.
+ * @returns An exposed name that is not taken.
  */
 export function exposedNameOf(prefix: string, name: string, taken: ReadonlySet<string>): string {
   const plain = plainExposedNameOf(prefix, name);

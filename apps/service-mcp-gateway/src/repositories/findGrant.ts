@@ -6,6 +6,10 @@ import { permissionsGrant } from "../tables/permissionsGrant.ts";
 /**
  * Finds a grant of the transaction's tenant. With `shouldLock`, the row stays
  * locked until the transaction ends, so two revocations do not both revoke.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The grant's ID and whether to lock its row.
+ * @returns The grant's row, or undefined if the tenant has no such grant.
  */
 export async function findGrant(
   transaction: ITenantTransaction,

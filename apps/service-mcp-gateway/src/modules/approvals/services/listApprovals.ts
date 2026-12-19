@@ -25,6 +25,11 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * `listApprovals`: a page of the tenant's approval requests, filtered by
  * status, subject type and subject; by default newest first. Without
  * `manage_servers` or `approve_servers` it is `403` (.docs/api.md rule 4).
+ *
+ * @param context - The request's context with the caller, tenant and URL.
+ * @param query - The parsed query string with filters, sort and page cursor.
+ * @returns A `200` with the collection document, `invalid_request` for an undeclared status or subject type, or the
+ *   `403`.
  */
 export async function listApprovals(
   context: IRequestContext,

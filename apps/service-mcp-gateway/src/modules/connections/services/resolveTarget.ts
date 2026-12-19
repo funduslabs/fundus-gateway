@@ -23,6 +23,10 @@ import { storeTarget } from "../repositories/storeTarget.ts";
  * callback URL. A target found for another callback URL is found again. Fails with the codes of
  * `@fundusstack/secrets` (`oauth_discovery_failed`, `oauth_target_unsupported`,
  * …) when the target cannot be used.
+ *
+ * @param context - The request context, whose tenant origin gives the callback URL.
+ * @param input - The tenant's OAuth connections client and the server's row.
+ * @returns The stored target with its client and callback URL, or `connections_unavailable` without a tenant origin.
  */
 export async function resolveTarget(
   context: IRequestContext,

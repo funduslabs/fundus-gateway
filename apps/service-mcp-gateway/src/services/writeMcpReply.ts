@@ -22,6 +22,11 @@ const STREAM_HEADERS = {
  * notifications of the request (progress) and last its response. When
  * the client goes away (`signal`, or the stream is cancelled), the
  * request's work is aborted and nothing more is written.
+ *
+ * @param reply - The endpoint's reply: an accepted notification, a response, or a forwarded request to stream.
+ * @param format - Whether the client prefers `json` or a `stream`.
+ * @param options - The signal of the client, the heartbeat interval in ms and the logger of a failed stream.
+ * @returns The operation result of a JSON answer, or the response of an event stream.
  */
 export function writeMcpReply(
   reply: IMcpReply,

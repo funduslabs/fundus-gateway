@@ -12,6 +12,10 @@ import type { WOULD_BE_DENIAL_GROUPINGS } from "../constants/WOULD_BE_DENIAL_GRO
  * first, and the totals over all groups, both from one statement
  * (`grouping sets`), so they count the same records; callers are counted by
  * their pseudonym or service account id, never resolved to a person.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The time range, the server IDs to keep (none keeps all), the grouping and the most groups.
+ * @returns The groups, each with the tool's latest name when grouped by tool, and the totals over all groups.
  */
 export async function countWouldBeDenials(
   transaction: ITenantTransaction,

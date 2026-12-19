@@ -14,6 +14,10 @@ import { REIDENTIFICATION_SWEEPER_SETTING } from "../constants/REIDENTIFICATION_
  * transaction sees no other tenant row; each deadline is then handled in a
  * transaction of its row's tenant.
  * It rolls back on `err(…)` (`runTransaction`).
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param work - The sweeper's work, given the marked transaction.
+ * @returns The work's result, or the error of the work or of the transaction.
  */
 export function withReidentificationSweeperTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

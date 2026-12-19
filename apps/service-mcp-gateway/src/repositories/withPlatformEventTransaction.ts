@@ -11,6 +11,10 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * unverified request. Like a
  * request it is refused while the tenant's data is being purged (`503`, so
  * the platform delivers it again later), except the purge's own (`isPurge`).
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param input - The event's tenant ID, the work and whether the event is the tenant purge.
+ * @returns The work's result, or the error of the work, of the transaction or of a refusal.
  */
 export function withPlatformEventTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

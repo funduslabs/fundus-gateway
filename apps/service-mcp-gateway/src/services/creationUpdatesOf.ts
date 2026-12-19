@@ -12,6 +12,9 @@ function create(resource: string, relation: string, subject: string): Relationsh
  * the server and the server for its tools. They are `create`d, never
  * `touch`ed: the ids are fresh, so no earlier link can exist, and no other
  * code path writes a parent link.
+ *
+ * @param input - The tenant's and the server's IDs, whether the server is new, and the IDs of its new tools.
+ * @returns The `create` updates: two for a new server, two per tool.
  */
 export function creationUpdatesOf(input: {
   readonly tenantId: string;

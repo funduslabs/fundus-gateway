@@ -13,6 +13,10 @@ import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObjec
  * system that did not answer. The messages say what to do next and never
  * repeat what the upstream server sent. A request the client could not
  * build (`internal`) is a failure of the gateway, which the caller handles.
+ *
+ * @param error - The upstream client's error, with its code and details such as the size limit or timeout.
+ * @param exposedName - The name the client called the tool by, used in the message.
+ * @returns The JSON-RPC error `-31004`, `-31005` or `-31006`.
  */
 export function upstreamFailureOf(
   error: IUpstreamError & { readonly code: IUpstreamErrorCode },

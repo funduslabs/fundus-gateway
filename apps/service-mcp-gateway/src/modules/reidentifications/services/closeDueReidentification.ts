@@ -15,6 +15,10 @@ import { isBeforeRestore } from "./isBeforeRestore.ts";
  * the requester did not reveal within the window, `restored` when it was
  * requested before a recorded database restore. A request
  * decided, revealed or closed meanwhile is left alone.
+ *
+ * @param context - The application's context, with the recorded restore time.
+ * @param deadline - The tenant ID and re-identification ID of the deadline the sweeper found.
+ * @returns Success also when nothing was closed, or the error of the transaction, e.g. a lock timeout.
  */
 export function closeDueReidentification(
   context: IApplicationContext,

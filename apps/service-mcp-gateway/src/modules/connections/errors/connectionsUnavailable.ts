@@ -3,6 +3,9 @@ import type { RequestError } from "@fundusstack/server";
 /**
  * `409` `connections_unavailable`: the gateway cannot connect accounts,
  * since it does not know the tenant origin for the callback.
+ *
+ * @param reason - Why connecting is unavailable, logged but not shown to the caller.
+ * @returns The error.
  */
 export function connectionsUnavailable(reason: "tenant_origin_unknown"): RequestError {
   return {

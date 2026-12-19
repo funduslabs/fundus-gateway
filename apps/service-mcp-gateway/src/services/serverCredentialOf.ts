@@ -1,7 +1,12 @@
 import type { IServerCredential } from "../interfaces/IServerCredential.ts";
 import type { CREDENTIAL_INJECTIONS } from "../constants/CREDENTIAL_INJECTIONS.ts";
 
-/** The configured credential of a server row; `undefined` while none is configured. */
+/**
+ * The configured credential of a server row; `undefined` while none is configured.
+ *
+ * @param row - The server's credential columns: reference, encrypted secret, injection and header name.
+ * @returns The credential, or `undefined` without a reference or secret, or without an injection.
+ */
 export function serverCredentialOf(row: {
   readonly credentialReference: string | null;
   readonly credentialSecret: string | null;

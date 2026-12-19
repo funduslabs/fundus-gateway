@@ -26,7 +26,12 @@ function objectOf(
   return isObject(value) ? value : null;
 }
 
-/** Turns a tool row into its `tools` resource: the listed definition's fields, the exposed name and its pin. */
+/**
+ * Turns a tool row into its `tools` resource: the listed definition's fields, the exposed name and its pin.
+ *
+ * @param row - The tool's row.
+ * @returns The resource with the tool's attributes and its server as a relationship.
+ */
 export function toolResourceOf(row: IToolRow): IToolResource {
   const { definition } = row;
   return {

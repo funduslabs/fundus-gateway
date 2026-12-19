@@ -7,6 +7,9 @@ import { auditRecordFieldsSchema } from "../schemas/auditRecordFieldsSchema.ts";
  * The fields of a record that the audit API and exports show: never `clientId`, `clientName` or `traceId`. A user is named by the
  * pseudonym the record holds, the client by its label ("Client 2"); nothing here resolves either. The text columns are
  * parsed into their values, which the table's check constraints already guarantee.
+ *
+ * @param row - The audit record to show.
+ * @returns The shown fields, with times as ISO 8601 strings and the client as its label.
  */
 export function auditRecordFieldsOf(row: IAuditRecordRow): IAuditRecordFields {
   return auditRecordFieldsSchema.parse({

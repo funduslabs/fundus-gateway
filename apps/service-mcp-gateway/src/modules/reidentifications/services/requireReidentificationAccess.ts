@@ -9,6 +9,9 @@ import { canReidentify } from "./canReidentify.ts";
  * Fails with `403` `permission_missing` unless the caller takes part in
  * re-identifications (`canReidentify`), before any re-identification is
  * looked up (policy § 9.8 (7)).
+ *
+ * @param context - The request's context, whose caller is asked about.
+ * @returns Success, `403` `permission_missing` naming both permissions, or the error of a failed check.
  */
 export async function requireReidentificationAccess(
   context: IRequestContext,

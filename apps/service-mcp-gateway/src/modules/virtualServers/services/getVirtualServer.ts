@@ -14,6 +14,10 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * strong `ETag`. Without `mcp-gateway.manage_servers` it is `403`, before
  * the virtual server is looked up; missing or of another tenant it is
  * `404`.
+ *
+ * @param context - The request's context.
+ * @param virtualServerId - The ID of the virtual server to read.
+ * @returns The `200` answer with the virtual server's resource, or the `403`, `404` or other request error.
  */
 export async function getVirtualServer(
   context: IRequestContext,

@@ -13,6 +13,10 @@ import { runTransaction } from "./runTransaction.ts";
  * tenant. Each tenant's keys are then wrapped again in a transaction of
  * that tenant.
  * It rolls back on `err(…)` (`runTransaction`).
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param work - The rewrap's work, given the marked transaction.
+ * @returns The work's result, or the error of the work or of the transaction.
  */
 export function withDataKeyRewrapTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

@@ -51,6 +51,11 @@ function purgeLeaseLost(): RequestError {
  * The platform deletes the tenant's relationships itself. Each step is
  * idempotent: a crash resumes on the platform's next delivery once the
  * lease ran out, and a delivery handled before deletes nothing again.
+ *
+ * @param context - The application context with the lifecycle's purge steps and the pseudonymizer.
+ * @param input - The platform event of the delivery and the ID of the tenant to purge.
+ * @returns Nothing once the data is purged or the delivery was handled before; `purge_running` or
+ *   `purge_lease_lost` while another delivery holds the purge.
  */
 export async function purgeTenantData(
   context: IApplicationContext,

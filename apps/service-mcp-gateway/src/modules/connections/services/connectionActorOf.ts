@@ -9,6 +9,10 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * The actor of a person's connection event:
  * the person by the pseudonym the audit gives them (`psn_…` as id),
  * assigned in the transaction that writes the event, never by their id.
+ *
+ * @param context - The caller, who is the person, and the pseudonymizer that assigns the pseudonym.
+ * @param transaction - The tenant transaction that writes the event.
+ * @returns The `user` actor with the pseudonym as ID, or the error of assigning the pseudonym.
  */
 export async function connectionActorOf(
   context: Pick<IRequestContext, "caller" | "pseudonymizer">,

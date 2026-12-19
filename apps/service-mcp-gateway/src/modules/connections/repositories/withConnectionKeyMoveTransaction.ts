@@ -8,6 +8,10 @@ import { CONNECTION_KEY_MOVE_SETTING } from "../constants/CONNECTION_KEY_MOVE_SE
  * `app.connection_key_move` (`SET LOCAL`), which the row-level security of
  * `connections_connection` and `connections_target` admits to read, never
  * to write, the rows of every tenant.
+ *
+ * @param context - The database to open the transaction on.
+ * @param work - The work to run with the marked transaction.
+ * @returns What the work returns, once the transaction committed.
  */
 export function withConnectionKeyMoveTransaction<TResult>(
   context: IDatabaseContext,

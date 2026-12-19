@@ -6,6 +6,9 @@ import type { RequestError } from "@fundusstack/server";
  * provider's code (`secret_not_found`, `secret_provider_missing`,
  * `secret_decryption_failed`, `credential_invalid`, …), never the value or what the provider said;
  * `log.reason` holds that code for the caller.
+ *
+ * @param reason - The provider's error code, such as `secret_not_found`.
+ * @returns The `credential_unavailable` request error.
  */
 export function credentialUnavailable(reason: string): RequestError {
   return {

@@ -19,6 +19,9 @@ import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
  * it comes with a version table. Stopping the service closes the
  * connection. Returns the database and table it migrated, which the
  * application role must reach (`assertErasureJournal`).
+ *
+ * @param input - The configuration with the journal's URLs and the signal that stops the service.
+ * @returns The journal's database and table, or the error of the step that failed.
  */
 export async function migrateErasureJournal(input: {
   readonly config: Pick<IGatewayConfig, "audit">;

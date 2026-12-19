@@ -52,6 +52,10 @@ function pageOf(
  * of `@fundusstack/secrets` or of the gateway, never what the target said).
  * A server that is missing, of another tenant or not `oauth_per_person` is
  * `404`: no authorization of the gateway leads there.
+ *
+ * @param context - The request context of the person completing the authorization.
+ * @param input - The server's ID from the callback URL and the callback's query parameters (`code`, `state`, …).
+ * @returns The path of the console page to redirect to, or the error for a refusal that is not shown on that page.
  */
 export async function completeConnectionAuthorization(
   context: IRequestContext,

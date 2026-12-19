@@ -5,6 +5,9 @@ import { connectionsAuthorization } from "../tables/connectionsAuthorization.ts"
 /**
  * Records an authorization a person started, so its `state` can be used
  * once, and forgets the tenant's authorizations that expired unused.
+ *
+ * @param transaction - The tenant transaction to write in.
+ * @param input - The authorization's ID, `state` ID, person, server with its URL and configuration time, and expiry.
  */
 export async function insertAuthorization(
   transaction: ITenantTransaction,

@@ -6,6 +6,8 @@ import { tenantWritersLockKey } from "../../../repositories/tenantWritersLockKey
  * Waits until every request transaction of the tenant admitted so far has
  * ended, and holds later ones back until this transaction commits
  * (`tenantWritersLockKey`), so none of them writes behind the purge.
+ *
+ * @param transaction - The tenant transaction that holds the advisory lock.
  */
 export async function lockTenantWriters(transaction: ITenantTransaction): Promise<void> {
   await transaction.database.execute(

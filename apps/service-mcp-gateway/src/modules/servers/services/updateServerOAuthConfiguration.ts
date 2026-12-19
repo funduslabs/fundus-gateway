@@ -90,6 +90,10 @@ function holds(row: IServerRow, requested: IServerOAuthConfiguration): boolean {
  * (`personal`); nothing when nothing changed. The target discovered with the
  * old configuration is not used again; people's connections
  * made with another client stop being used.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked again.
+ * @param input - The server's row as read, the `If-Match` value and the requested OAuth configuration, or `null`.
+ * @returns The `200` result with the `server-credentials` resource, or the `404`, `412`, `422` or write error.
  */
 export async function updateServerOAuthConfiguration(
   context: IRequestContext,

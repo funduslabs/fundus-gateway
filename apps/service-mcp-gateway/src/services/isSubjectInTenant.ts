@@ -10,6 +10,10 @@ import type { IRequestContext } from "../interfaces/IRequestContext.ts";
  * fully consistent with the gateway's credential: the platform refuses a
  * relationship to a subject outside the tenant, so a grant to one, or a
  * kill switch on one, would never take effect.
+ *
+ * @param context - The request context: the caller's tenant and the gateway's platform access.
+ * @param subject - The subject's SpiceDB type and ID.
+ * @returns Whether the subject belongs to the tenant, or the error of a failed check.
  */
 export async function isSubjectInTenant(
   context: IRequestContext,

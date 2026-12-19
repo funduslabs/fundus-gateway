@@ -35,6 +35,10 @@ import { virtualServerResourcesOf } from "../../../services/virtualServerResourc
  * available; a new one follows the rules of `createVirtualServer`. Emits
  * `mcp-gateway.virtual_server.updated` with the changed attributes, nothing
  * when nothing changed.
+ *
+ * @param context - The request's context.
+ * @param input - The virtual server's ID, the `If-Match` header and the validated request document.
+ * @returns The `200` answer with the virtual server's resource, or the `404`, `409`, `412`, `422` or other error.
  */
 export async function updateVirtualServer(
   context: IRequestContext,

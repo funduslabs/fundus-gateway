@@ -6,6 +6,10 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
  * Deletes up to `limit` rows of the transaction's tenant from one table and
  * returns how many it deleted, for the tenant purge, which
  * deletes a large table in batches of their own transaction each.
+ *
+ * @param transaction - The tenant transaction to delete in.
+ * @param input - The table, which has a `tenant_id` column, and the most rows to delete.
+ * @returns The number of rows deleted; `0` once the table holds none of the tenant.
  */
 export async function deleteTenantRows(
   transaction: ITenantTransaction,

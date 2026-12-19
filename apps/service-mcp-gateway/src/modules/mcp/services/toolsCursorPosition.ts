@@ -8,6 +8,10 @@ const EXPOSED_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
  * The exposed name a `tools/list` cursor continues after, or `null` when
  * it is not one `toolsCursorOf` could have written. A cursor carries no
  * secret: one made up only skips tools of the list the caller may see.
+ *
+ * @param cursor - The `cursor` param of the request, as sent.
+ * @returns The exposed name, or null for a cursor that is not a string of at most 200 characters in the canonical
+ *   encoding of a valid exposed name.
  */
 export function toolsCursorPosition(cursor: unknown): string | null {
   if (typeof cursor !== "string" || cursor.length > 200) return null;

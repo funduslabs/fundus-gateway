@@ -9,6 +9,9 @@ import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
  * transaction's tenant, with the oldest of each, on the partial unique
  * index of open requests. Requests of re-identifications are never counted
  * here.
+ *
+ * @param transaction - The tenant transaction to count in.
+ * @returns Per subject type, the number of open requests and the creation time of the oldest (null without any).
  */
 export async function countPendingApprovals(
   transaction: ITenantTransaction,

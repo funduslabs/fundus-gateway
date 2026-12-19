@@ -11,6 +11,9 @@ import { callerResourceOf } from "./callerResourceOf.ts";
  * caller's own token says, so it needs no permission besides
  * `mcp-gateway.use` (`403`). Never cached: the answer belongs to one
  * caller's credential.
+ *
+ * @param context - The request, with the verified caller whose permission is checked.
+ * @returns The `200` result with the caller's resource and `Cache-Control: no-store`, or the `403` error.
  */
 export async function getMe(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,

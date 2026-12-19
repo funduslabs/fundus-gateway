@@ -13,6 +13,10 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * first row, never by their id; a service account by its id. The client
  * acting for them gets its number in the tenant in the same transaction. Fails
  * with `pseudonym_subject_erased` for a user who was erased.
+ *
+ * @param context - The caller and the pseudonymizer.
+ * @param transaction - The tenant transaction that writes the call's first row.
+ * @returns The principal with the acting client's ID and number, or the error of the pseudonym or client number.
  */
 export async function principalOf(
   context: Pick<IAuditContext, "caller" | "pseudonymizer">,

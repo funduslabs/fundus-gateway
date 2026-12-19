@@ -18,6 +18,10 @@ const BY_VIRTUAL_SERVER = 2;
  * observe mode let through. One statement (`grouping sets`), so all counts
  * are of the same records. Never by client; callers are
  * counted by pseudonym or service account id.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The time range `[from, to)` and the most groups per server and per virtual server.
+ * @returns The totals and the counts per server and per virtual server, with calls, people, denied and observed.
  */
 export async function countUsage(
   transaction: ITenantTransaction,

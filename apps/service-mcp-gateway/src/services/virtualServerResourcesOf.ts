@@ -11,6 +11,11 @@ import { findVirtualServerTools } from "../repositories/findVirtualServerTools.t
  * server is `approved`; a tool of a blocked, rejected or removed server, or
  * one its server no longer lists, stays selected but is unavailable. A change passes `shouldLock`, so the servers it read cannot
  * change status until it commits and its `ETag` check stays true.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param rows - The stored virtual servers.
+ * @param options - Whether to lock the rows of the selected tools' servers; not by default.
+ * @returns One resource per row, in the order of the rows.
  */
 export async function virtualServerResourcesOf(
   transaction: ITenantTransaction,

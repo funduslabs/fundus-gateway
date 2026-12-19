@@ -62,6 +62,10 @@ const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
  * `mcp-gateway.server.credentials_changed` with how the target system is
  * reached from now on (`shared`, or `none` once the reference is removed);
  * nothing when nothing changed.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked.
+ * @param input - The server's ID, the `If-Match` value and the parsed `server-credentials` document.
+ * @returns The `200` result with the `server-credentials` resource, or the `404`, `409`, `412`, `422` or write error.
  */
 export async function updateServerCredentials(
   context: IRequestContext,

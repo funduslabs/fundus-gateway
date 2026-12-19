@@ -13,6 +13,10 @@ import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
  * are the client's change signal (§4.5). The virtual server's description
  * is its `instructions`. `ttlMs` never exceeds the interval of the
  * definition checks.
+ *
+ * @param context - The MCP request's context with the virtual server and configuration.
+ * @param servedMethods - The methods the endpoint serves.
+ * @returns The discovery result; it never fails.
  */
 export async function discoverServer(
   context: IMcpRequestContext,

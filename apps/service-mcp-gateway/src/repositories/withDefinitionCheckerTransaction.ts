@@ -13,6 +13,10 @@ import { runTransaction } from "./runTransaction.ts";
  * other table has a policy for it, so the transaction sees no other tenant
  * row; each check then runs in a transaction of its row's tenant.
  * It rolls back on `err(…)` (`runTransaction`).
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param work - The checker's work, given the marked transaction.
+ * @returns The work's result, or the error of the work or of the transaction.
  */
 export function withDefinitionCheckerTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

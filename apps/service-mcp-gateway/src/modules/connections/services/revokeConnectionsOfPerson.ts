@@ -21,6 +21,11 @@ const PERSON_LIMIT = 10_000;
  * actor would pair it with the platform's event). Authorizations the person
  * started and not completed are deleted too. Returns how many connections
  * were revoked.
+ *
+ * @param context - The OAuth connections client and the logger.
+ * @param transaction - The caller's tenant transaction.
+ * @param input - The platform's user ID of the person.
+ * @returns The number of revoked connections.
  */
 export async function revokeConnectionsOfPerson(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,

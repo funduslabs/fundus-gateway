@@ -12,6 +12,10 @@ import { OUTBOX_DISPATCHER_SETTING } from "../constants/OUTBOX_DISPATCHER_SETTIN
  * security admits to the messages of every tenant. No other table has a
  * policy for it, so the transaction sees no other tenant row.
  * It rolls back on `err(…)` (`runTransaction`).
+ *
+ * @param context - The database context whose pool runs the transaction.
+ * @param work - The dispatcher's work, given the marked transaction.
+ * @returns The work's result, or the error of the work or of the transaction.
  */
 export function withOutboxDispatcherTransaction<TValue, TError extends RequestError>(
   context: IDatabaseContext,

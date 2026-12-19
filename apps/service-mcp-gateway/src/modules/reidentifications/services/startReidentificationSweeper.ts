@@ -23,6 +23,9 @@ const RETRY_ROUNDS = 10;
  * closed. Every round runs in a span of its own. A closing that fails is
  * logged and left out for `RETRY_ROUNDS` intervals, so failing deadlines
  * never hold back the ones behind them.
+ *
+ * @param context - The application's context, with the sweep interval and the recorded restore time.
+ * @returns The running worker, which the caller stops on shutdown.
  */
 export function startReidentificationSweeper(context: IApplicationContext): PollingWorker {
   const { sweepInterval, restoredAt } = context.config.audit.reidentification;

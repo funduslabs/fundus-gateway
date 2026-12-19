@@ -18,6 +18,10 @@ const BY_TOOL = 4;
  * calls first and per server and tool at most `limit` groups. One statement
  * (`grouping sets`), so all counts are of the same records; callers are
  * counted by pseudonym or service account id, never resolved to a person.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The time range `[from, to)` and the most groups per server and per tool.
+ * @returns The totals and the counts per reason, per server and per tool, each with calls and people.
  */
 export async function countDenials(
   transaction: ITenantTransaction,

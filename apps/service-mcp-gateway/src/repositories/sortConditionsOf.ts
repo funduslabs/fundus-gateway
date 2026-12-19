@@ -30,6 +30,11 @@ function timestampOf(value: string | undefined): string {
  * The keyset condition (rows after the cursor) and the `ORDER BY` of a list
  * request of `readListPage` over the sort expressions of a table; cursor
  * values of `timestampFields` are compared as timestamps.
+ *
+ * @param request - The list request with its sort fields and, after the first page, its cursor.
+ * @param columns - The sort expression of each sortable field.
+ * @param timestampFields - The fields whose cursor values are timestamps.
+ * @returns The keyset condition, undefined without a cursor, and the `ORDER BY` expressions.
  */
 export function sortConditionsOf(
   request: ListRowsRequest,

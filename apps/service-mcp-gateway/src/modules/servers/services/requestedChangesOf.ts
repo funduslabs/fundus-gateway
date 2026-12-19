@@ -5,6 +5,10 @@ import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 /**
  * The attributes of an update that differ from the server as it is, and
  * their names for `mcp-gateway.server.updated` (`changedFields`).
+ *
+ * @param current - The server's row as it is.
+ * @param attributes - The name, description, URL and owner of the update; a missing one is not changed.
+ * @returns The changed attributes and their names; both empty when nothing differs.
  */
 export function requestedChangesOf(
   current: IServerRow,

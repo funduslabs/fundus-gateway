@@ -13,6 +13,10 @@ const BATCH_SIZE = 500;
  * returns the message ids. They are queued with the grants' server, which
  * stores the ZedToken with the server and the tenant's gateway; a tool's
  * token is its server's.
+ *
+ * @param outbox - The outbox of the tenant transaction that stored the grants.
+ * @param grants - The new grants, all of one server; none queues nothing.
+ * @returns The IDs of the queued outbox messages, to apply after the commit.
  */
 export async function queueGrantWrites(
   outbox: OutboxTransaction,

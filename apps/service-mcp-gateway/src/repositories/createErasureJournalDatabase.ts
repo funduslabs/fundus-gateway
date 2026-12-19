@@ -15,6 +15,9 @@ const CONNECT_TIMEOUT_S = 5;
  * a person, inside the call's tenant transaction, so its statements are
  * bounded in time. It connects lazily, on the first query; a URL the driver
  * cannot parse fails without repeating it.
+ *
+ * @param config - The gateway's configuration: the journal's URL and the pool size of `database`.
+ * @returns The journal's connection pool, or `invalid_config` when the URL cannot be parsed.
  */
 export function createErasureJournalDatabase(
   config: Pick<IGatewayConfig, "audit" | "database">,

@@ -10,6 +10,10 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
  * permissions given, asked of SpiceDB in one batch through the platform's
  * authorisation API as `tenant:<tenantId>#mcp_gateway_<verb>_<noun>`, fully consistent, so a permission revoked a moment ago no
  * longer reads.
+ *
+ * @param context - The caller, the platform's access and the credentials that act for the caller.
+ * @param permissions - The gateway permissions to check, such as `mcp-gateway.manage_servers`.
+ * @returns Whether every permission is held, or the error of a failed check.
  */
 export async function holdsAllTenantPermissions(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,

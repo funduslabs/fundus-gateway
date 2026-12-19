@@ -7,7 +7,13 @@ function anyOf(column: Parameters<typeof inArray>[0], values: readonly (string |
   return values.length > 0 ? inArray(column, [...values]) : undefined;
 }
 
-/** The conditions of the filters on the records of the tenant. */
+/**
+ * The conditions of the filters on the records of the tenant.
+ *
+ * @param tenantId - The ID of the tenant whose records the conditions select.
+ * @param filters - The parsed filters; an empty list or an unset time filters nothing.
+ * @returns The conjunction of the tenant condition and every set filter.
+ */
 export function auditRecordConditionsOf(tenantId: string, filters: IAuditRecordFilters): SQL | undefined {
   return and(
     eq(auditRecord.tenantId, tenantId),

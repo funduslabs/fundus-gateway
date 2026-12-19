@@ -10,6 +10,10 @@ import type { IDefinitionCheckClaim } from "../interfaces/IDefinitionCheckClaim.
  * earlier claim's; rows another replica is claiming are skipped, and so
  * are paused ones (see `serversDefinitionCheck.paused`). Returns
  * their tenant, server and token, oldest due first.
+ *
+ * @param database - The definition checker's transaction, which sees the rows of every tenant.
+ * @param input - The most checks to claim and the lease's length in milliseconds.
+ * @returns The claims, each with its tenant ID, server ID and lease token; empty when none is due.
  */
 export async function claimDueDefinitionChecks(
   database: IGatewayTransaction,

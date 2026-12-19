@@ -34,6 +34,10 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * `mcp-gateway.tool.approved`; a rejection makes it `rejected` and emits
  * `mcp-gateway.tool.rejected`. The server's status does not change.
  * Returns the decided request.
+ *
+ * @param context - The request, with the caller who decides and whose permission on the server is checked.
+ * @param input - The approval request's ID, the outcome and the reason, required for a rejection.
+ * @returns The `200` result with the decided request, or the `404`, `409`, `422` or write error.
  */
 export async function decideToolApproval(
   context: IRequestContext,

@@ -17,6 +17,10 @@ import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
  * discovered with it. The resolved value is dropped, a dynamic secret's
  * lease revoked. Returns the discovery, `undefined` without one or when the
  * credential is removed.
+ *
+ * @param context - The request, with the caller's tenant and the secret providers.
+ * @param input - The server's row as it is and the requested credential, `null` to remove it.
+ * @returns The discovery or undefined, or the error of resolving the credential or of the discovery.
  */
 export async function checkRequestedCredential(
   context: IRequestContext,

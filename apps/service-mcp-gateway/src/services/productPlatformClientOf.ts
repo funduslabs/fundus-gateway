@@ -7,6 +7,9 @@ import { platformAccessOf } from "./platformAccessOf.ts";
  * caller's tenant (client credentials): for questions about another
  * subject of the tenant than the caller, in the gateway's namespace, which
  * the gateway's service has decided the caller may ask.
+ *
+ * @param context - The platform's access, the caller whose tenant it acts in, and the service credentials.
+ * @returns A platform client whose requests act as the gateway's service account.
  */
 export function productPlatformClientOf(
   context: Pick<IRequestContext, "platform" | "caller" | "serviceCredentials">,

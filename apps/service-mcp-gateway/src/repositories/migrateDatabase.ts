@@ -21,6 +21,9 @@ import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
  * that session and ends with it, also when a step fails; a dropped
  * connection fails the step in flight, and the attempt is retried. Stopping
  * the service closes the connection, which also ends a wait for the lock.
+ *
+ * @param input - The configuration with both database URLs and the signal that stops the service.
+ * @returns Nothing once migrated, `invalid_config` for an unparsable owner URL, or `internal` when a step failed.
  */
 export async function migrateDatabase(input: IMigrateDatabaseArgs): Promise<IResult<void, IError>> {
   const connected = ownerConnectionOf(input.config);

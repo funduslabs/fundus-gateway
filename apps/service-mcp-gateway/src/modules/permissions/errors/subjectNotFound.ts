@@ -1,6 +1,10 @@
 import type { RequestError } from "@fundusstack/server";
 
-/** `422` `subject_not_found`: the user, service account or team is no member of the caller's organisation. */
+/**
+ * `422` `subject_not_found`: the user, service account or team is no member of the caller's organisation.
+ *
+ * @returns The request error, pointing at the subject's ID in the request document.
+ */
 export function subjectNotFound(): RequestError {
   return {
     code: "subject_not_found",

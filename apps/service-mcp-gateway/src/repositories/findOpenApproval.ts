@@ -3,7 +3,13 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
-/** The open (`pending`) request of a subject of the transaction's tenant, locked until the transaction ends. */
+/**
+ * The open (`pending`) request of a subject of the transaction's tenant, locked until the transaction ends.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param subject - The type and ID of the subject the request is about.
+ * @returns The open request's row, or undefined if the subject has none.
+ */
 export async function findOpenApproval(
   transaction: ITenantTransaction,
   subject: { readonly type: string; readonly id: string },

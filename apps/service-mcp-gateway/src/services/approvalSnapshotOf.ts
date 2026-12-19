@@ -9,6 +9,10 @@ import { sharedCredentialModes } from "../constants/sharedCredentialModes.ts";
  * credential mode and the tools its discovery listed, each with its full
  * definition and the hash approving pins, and the warning that
  * one credential serves every user when it does.
+ *
+ * @param server - The server the request approves.
+ * @param tools - The tools its discovery listed, new or stored.
+ * @returns The snapshot with the tools sorted by name, and `shared_credential` for a shared credential mode.
  */
 export function approvalSnapshotOf(
   server: IServerRow,
