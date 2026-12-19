@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /** Deletes every kill switch of the transaction's tenant that names the person, in effect or not, and returns them. */
 export function deleteKillSwitchesOfPerson(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   person: { readonly type: string; readonly id: string },
-): Promise<KillSwitchRow[]> {
+): Promise<IKillSwitchRow[]> {
   return transaction.database
     .delete(killSwitchesSwitch)
     .where(

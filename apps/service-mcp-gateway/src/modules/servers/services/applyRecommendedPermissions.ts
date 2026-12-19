@@ -5,10 +5,10 @@ import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { Grantee } from "../interfaces/Grantee.ts";
-import type { GrantTools } from "../interfaces/GrantTools.ts";
-import type { ToolGrant } from "../interfaces/ToolGrant.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IGrantee } from "../interfaces/IGrantee.ts";
+import type { IGrantTools } from "../interfaces/IGrantTools.ts";
+import type { IToolGrant } from "../interfaces/IToolGrant.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
@@ -58,19 +58,19 @@ function conflict(
  * command addressed, with its `ETag` (§ 8.10 (2)).
  */
 export async function applyRecommendedPermissions(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly serverId: string;
     readonly ifMatch: string;
     readonly document: z.output<typeof recommendedPermissionApplicationsDocumentSchema>;
-    readonly grantTools: GrantTools;
+    readonly grantTools: IGrantTools;
   },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
-  const grantees = new Map<string, { readonly grantee: Grantee; readonly pointer: string }>();
+  const grantees = new Map<string, { readonly grantee: IGrantee; readonly pointer: string }>();
   for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
     for (const [position, grantee] of accepted.grantees.entries()) {
       const key = `${grantee.type}:${grantee.id}`;
@@ -112,7 +112,7 @@ export async function applyRecommendedPermissions(
     const byId = new Map(
       recommendations.map((recommendation) => [recommendation.attributes.recommendation, recommendation]),
     );
-    const grants = new Map<string, ToolGrant>();
+    const grants = new Map<string, IToolGrant>();
     for (const [index, accepted] of input.document.data.attributes.grants.entries()) {
       const recommendation = byId.get(accepted.recommendation);
       if (recommendation === undefined) {

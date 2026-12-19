@@ -1,5 +1,5 @@
-import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
-import { ocsf } from "../constants/ocsf.ts";
+import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
+import { OCSF } from "../constants/OCSF.ts";
 import { auditExplanationOf } from "./auditExplanationOf.ts";
 import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
 
@@ -55,7 +55,7 @@ function present<TValue extends Record<string, unknown>>(value: TValue): Partial
  * OCSF attribute are in `unmapped` under their names in the audit record, so the
  * export holds the same fields as the JSON export.
  */
-export function ocsfApiActivityOf(row: AuditRecordRow): Record<string, unknown> {
+export function ocsfApiActivityOf(row: IAuditRecordRow): Record<string, unknown> {
   const fields = auditRecordFieldsOf(row);
   const activity = ACTIVITIES[row.method] ?? { id: 99, name: "Other" };
   const decision = DECISIONS[row.decision as keyof typeof DECISIONS];
@@ -64,12 +64,12 @@ export function ocsfApiActivityOf(row: AuditRecordRow): Record<string, unknown> 
   return present({
     activity_id: activity.id,
     activity_name: activity.name,
-    category_uid: ocsf.categoryUid,
-    category_name: ocsf.categoryName,
-    class_uid: ocsf.classUid,
-    class_name: ocsf.className,
-    type_uid: ocsf.classUid * 100 + activity.id,
-    type_name: `${ocsf.className}: ${activity.name}`,
+    category_uid: OCSF.categoryUid,
+    category_name: OCSF.categoryName,
+    class_uid: OCSF.classUid,
+    class_name: OCSF.className,
+    type_uid: OCSF.classUid * 100 + activity.id,
+    type_name: `${OCSF.className}: ${activity.name}`,
     time: startTime,
     start_time: startTime,
     end_time: row.finishedAt?.getTime(),
@@ -116,8 +116,8 @@ export function ocsfApiActivityOf(row: AuditRecordRow): Record<string, unknown> 
         : [present({ uid: row.itemId, name: row.exposedName ?? undefined, type: row.itemType })]),
     ],
     metadata: {
-      version: ocsf.version,
-      profiles: [...ocsf.profiles],
+      version: OCSF.version,
+      profiles: [...OCSF.profiles],
       product: { name: "Fundus MCP Gateway", vendor_name: "Fundus", uid: "mcp-gateway" },
       uid: row.id,
       tenant_uid: row.tenantId,

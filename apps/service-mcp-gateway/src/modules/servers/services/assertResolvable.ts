@@ -1,7 +1,7 @@
 import { err, type IResult } from "@fundusstack/core";
 import { parseSecretReference } from "@fundusstack/secrets";
 import { type RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
 import { assertCredentialKind } from "../../../services/assertCredentialKind.ts";
 
@@ -14,7 +14,7 @@ import { assertCredentialKind } from "../../../services/assertCredentialKind.ts"
  * revokes.
  */
 export function assertResolvable(
-  context: RequestContext,
+  context: IRequestContext,
   mode: string,
   reference: string,
 ): IResult<void, RequestError> {

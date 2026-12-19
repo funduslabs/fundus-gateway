@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { requireReidentificationAccess } from "./requireReidentificationAccess.ts";
@@ -15,7 +15,7 @@ import { requireReidentificationAccess } from "./requireReidentificationAccess.t
  * is `404`.
  */
 export async function getReidentification(
-  context: RequestContext,
+  context: IRequestContext,
   reidentificationId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireReidentificationAccess(context);

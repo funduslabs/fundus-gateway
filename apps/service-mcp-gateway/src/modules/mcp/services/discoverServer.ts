@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { discoveryTtlMs } from "../constants/discoveryTtlMs.ts";
+import { DISCOVERY_TTL_MS } from "../constants/DISCOVERY_TTL_MS.ts";
 import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 
 /**
  * `server/discover`: the virtual server's capabilities.
@@ -15,9 +15,9 @@ import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
  * definition checks.
  */
 export async function discoverServer(
-  context: McpRequestContext,
+  context: IMcpRequestContext,
   servedMethods: readonly string[],
-): Promise<IResult<McpOutcome, never>> {
+): Promise<IResult<IMcpOutcome, never>> {
   const { attributes } = context.virtualServer;
   const capabilities: Record<string, unknown> = {};
   if (servedMethods.includes("tools/list") && attributes.tools.some((tool) => tool.available)) {
@@ -29,7 +29,7 @@ export async function discoverServer(
       supportedVersions: [...supportedProtocolVersions],
       capabilities,
       ...(attributes.description === "" ? {} : { instructions: attributes.description }),
-      ttlMs: Math.min(discoveryTtlMs, context.config.definitionChecks.interval),
+      ttlMs: Math.min(DISCOVERY_TTL_MS, context.config.definitionChecks.interval),
       cacheScope: "private",
     },
   });

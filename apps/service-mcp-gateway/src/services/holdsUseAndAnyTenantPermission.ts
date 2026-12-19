@@ -5,7 +5,7 @@ import {
   spiceDbPermissionNameOf,
 } from "@fundusstack/mcp-gateway-contracts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
 
 /**
@@ -16,7 +16,7 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
  * `tenant:<tenantId>#mcp_gateway_<verb>_<noun>`, fully consistent.
  */
 export async function holdsUseAndAnyTenantPermission(
-  context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
+  context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permissions: readonly string[],
 ): Promise<IResult<boolean, RequestError>> {
   const resource = `tenant:${context.caller.tenantId}`;

@@ -2,9 +2,9 @@ import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ServerOAuthConfiguration } from "../../../interfaces/ServerOAuthConfiguration.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IServerOAuthConfiguration } from "../../../interfaces/IServerOAuthConfiguration.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 
 /**
@@ -15,9 +15,9 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * configuration apart.
  */
 export async function updateServerOAuthRow(
-  transaction: TenantTransaction,
-  input: { readonly serverId: string; readonly oauth: ServerOAuthConfiguration },
-): Promise<IResult<ServerRow, RequestError>> {
+  transaction: ITenantTransaction,
+  input: { readonly serverId: string; readonly oauth: IServerOAuthConfiguration },
+): Promise<IResult<IServerRow, RequestError>> {
   const { oauth } = input;
   return rowOf(
     await transaction.database

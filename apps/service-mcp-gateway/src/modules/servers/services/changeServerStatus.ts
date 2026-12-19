@@ -10,20 +10,20 @@ import {
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { updateServerRow } from "../../../repositories/updateServerRow.ts";
-import type { settableServerStatuses } from "../constants/settableServerStatuses.ts";
+import type { SETTABLE_SERVER_STATUSES } from "../constants/SETTABLE_SERVER_STATUSES.ts";
 import { serverStatusTransitionForbidden } from "../errors/serverStatusTransitionForbidden.ts";
 import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 
 /** The status each settable status may be set from. */
-const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], string>> = {
+const ALLOWED_FROM: Readonly<Record<(typeof SETTABLE_SERVER_STATUSES)[number], string>> = {
   blocked: "approved",
   approved: "blocked",
 };
@@ -42,11 +42,11 @@ const ALLOWED_FROM: Readonly<Record<(typeof settableServerStatuses)[number], str
  * unblocked server offers what it offered before.
  */
 export async function changeServerStatus(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly serverId: string;
     readonly ifMatch: string;
-    readonly status: (typeof settableServerStatuses)[number];
+    readonly status: (typeof SETTABLE_SERVER_STATUSES)[number];
     readonly reason: string | undefined;
   },
 ): Promise<IResult<OperationResult, RequestError>> {

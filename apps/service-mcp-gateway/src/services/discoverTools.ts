@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { requestErrorOfUpstream } from "../errors/requestErrorOfUpstream.ts";
 import { discoveryFailed } from "../errors/discoveryFailed.ts";
-import type { Discovery } from "../interfaces/Discovery.ts";
-import type { DiscoveryInput } from "../interfaces/DiscoveryInput.ts";
+import type { IDiscovery } from "../interfaces/IDiscovery.ts";
+import type { IDiscoverToolsArgs } from "../interfaces/IDiscoverToolsArgs.ts";
 import { serverUrlRefused } from "../errors/serverUrlRefused.ts";
 import { echoesOf } from "./echoesOf.ts";
 import { repeatsCredential } from "./repeatsCredential.ts";
@@ -30,9 +30,9 @@ const REFUSED_URL: readonly string[] = [
  * (`credential_echoed`); `upstream_guard_unavailable` (`503`) passes.
  */
 export async function discoverTools(
-  context: RequestContext,
-  input: DiscoveryInput,
-): Promise<IResult<Discovery, RequestError>> {
+  context: IRequestContext,
+  input: IDiscoverToolsArgs,
+): Promise<IResult<IDiscovery, RequestError>> {
   const deadline = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
   const listed = await context.upstream.listTools(
     { url: input.url, tenantId: context.caller.tenantId },

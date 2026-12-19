@@ -1,10 +1,10 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import { refreshTimeoutMs } from "../../../constants/refreshTimeoutMs.ts";
-import type { ConnectionRow } from "../../../interfaces/ConnectionRow.ts";
+import { REFRESH_TIMEOUT_MS } from "../../../constants/REFRESH_TIMEOUT_MS.ts";
+import type { IConnectionRow } from "../../../interfaces/IConnectionRow.ts";
 import { connectionRowOf } from "../../../services/connectionRowOf.ts";
 import { grantOf } from "../../../services/grantOf.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
@@ -18,8 +18,8 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * the tokens either way, so nobody can use them through it.
  */
 export async function revokeAtTarget(
-  context: Pick<ApplicationContext, "oauthConnections" | "logger">,
-  input: { readonly transaction: TenantTransaction; readonly row: ConnectionRow },
+  context: Pick<IApplicationContext, "oauthConnections" | "logger">,
+  input: { readonly transaction: ITenantTransaction; readonly row: IConnectionRow },
 ): Promise<IResult<boolean, RequestError>> {
   const { transaction, row } = input;
   const server = await findServer(transaction, { serverId: row.serverId });
@@ -33,7 +33,7 @@ export async function revokeAtTarget(
     return ok(false);
   }
   // Not the request's signal: the tokens are deleted even if the caller left.
-  const signal = AbortSignal.timeout(refreshTimeoutMs);
+  const signal = AbortSignal.timeout(REFRESH_TIMEOUT_MS);
   const oauth = await context.oauthConnections.clientOf(transaction.tenantId);
   const result = !oauth.isOk
     ? ok(oauth)

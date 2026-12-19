@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { TenantStateChange } from "../interfaces/TenantStateChange.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { ITenantStateChange } from "../interfaces/ITenantStateChange.ts";
 import { lifecycleTenantState } from "../tables/lifecycleTenantState.ts";
 
 /**
@@ -12,8 +12,8 @@ import { lifecycleTenantState } from "../tables/lifecycleTenantState.ts";
  * each other.
  */
 export async function saveTenantState(
-  transaction: TenantTransaction,
-  change: TenantStateChange,
+  transaction: ITenantTransaction,
+  change: ITenantStateChange,
 ): Promise<{ readonly paused: boolean }> {
   const { tenantId } = transaction;
   const occurredAt = new Date(change.occurredAt);

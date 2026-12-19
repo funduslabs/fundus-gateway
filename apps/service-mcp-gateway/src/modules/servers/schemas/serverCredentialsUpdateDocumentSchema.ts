@@ -1,6 +1,6 @@
 import { parseSecretReference } from "@fundusstack/secrets";
 import { z } from "zod";
-import { credentialInjections } from "../../../constants/credentialInjections.ts";
+import { CREDENTIAL_INJECTIONS } from "../../../constants/CREDENTIAL_INJECTIONS.ts";
 import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
 import { serverIdSchema } from "../../../schemas/serverIdSchema.ts";
 import { serverOAuthUpdateSchema } from "./serverOAuthUpdateSchema.ts";
@@ -45,7 +45,7 @@ export const serverCredentialsUpdateDocumentSchema = z.strictObject({
           )
           .nullable()
           .optional(),
-        injection: z.enum(credentialInjections).optional(),
+        injection: z.enum(CREDENTIAL_INJECTIONS).optional(),
         headerName: credentialHeaderNameSchema.optional(),
         oauth: serverOAuthUpdateSchema.nullable().optional(),
       })

@@ -3,7 +3,7 @@ import type { PollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
 import { withAuditSweeperTransaction } from "../../../repositories/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
 import { deleteInFlight } from "../../../repositories/deleteInFlight.ts";
@@ -22,7 +22,7 @@ import { auditRecord } from "../../../tables/auditRecord.ts";
  * a second write. Every round runs in a span of its own. A record that
  * fails is logged and left for the next round; the others go on.
  */
-export function startAuditSweeper(context: ApplicationContext): PollingWorker {
+export function startAuditSweeper(context: IApplicationContext): PollingWorker {
   const { poll, batchSize } = context.config.audit.sweeper;
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.audit_sweep.round",

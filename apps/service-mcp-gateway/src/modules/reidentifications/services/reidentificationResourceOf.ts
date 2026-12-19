@@ -1,7 +1,7 @@
-import type { ReidentificationResource } from "../interfaces/ReidentificationResource.ts";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import type { IReidentificationResource } from "../interfaces/IReidentificationResource.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 
-type Attributes = ReidentificationResource["attributes"];
+type IAttributes = IReidentificationResource["attributes"];
 
 /**
  * Turns a re-identification and its approval request into its
@@ -9,15 +9,15 @@ type Attributes = ReidentificationResource["attributes"];
  * comment come from the approval request; the cited records are a
  * relationship. Never the identity.
  */
-export function reidentificationResourceOf(view: ReidentificationView): ReidentificationResource {
+export function reidentificationResourceOf(view: IReidentificationView): IReidentificationResource {
   const { reidentification: row, approval, dueAt } = view;
   const [decision] = approval.decisions;
   return {
     type: "reidentifications",
     id: row.id,
     attributes: {
-      status: row.status as Attributes["status"],
-      closeReason: row.closeReason as Attributes["closeReason"],
+      status: row.status as IAttributes["status"],
+      closeReason: row.closeReason as IAttributes["closeReason"],
       pseudonym: row.pseudonym,
       reason: approval.reason,
       requester: { type: "user", id: row.requesterId },

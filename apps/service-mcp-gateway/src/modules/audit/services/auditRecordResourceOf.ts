@@ -1,10 +1,10 @@
-import type { AuditRecordResource } from "../interfaces/AuditRecordResource.ts";
-import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
+import type { IAuditRecordResource } from "../interfaces/IAuditRecordResource.ts";
+import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { auditExplanationOf } from "./auditExplanationOf.ts";
 import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
 
 /** Turns a record into its `audit-records` resource, with the explanation of its decision. */
-export function auditRecordResourceOf(row: AuditRecordRow): AuditRecordResource {
+export function auditRecordResourceOf(row: IAuditRecordRow): IAuditRecordResource {
   return {
     type: "audit-records",
     id: row.id,

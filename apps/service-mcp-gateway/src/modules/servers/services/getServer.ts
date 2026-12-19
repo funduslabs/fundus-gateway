@@ -3,7 +3,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { canReadServers } from "./canReadServers.ts";
@@ -15,7 +15,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * or of another tenant it is `404`.
  */
 export async function getServer(
-  context: RequestContext,
+  context: IRequestContext,
   serverId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadServers(context);

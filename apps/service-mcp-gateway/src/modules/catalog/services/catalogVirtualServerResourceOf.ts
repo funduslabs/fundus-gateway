@@ -1,8 +1,8 @@
-import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
-import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
-import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
-import type { CatalogVirtualServerResource } from "../interfaces/CatalogVirtualServerResource.ts";
-import type { ToolAccess } from "../interfaces/ToolAccess.ts";
+import type { ITemplateCatalog } from "../../../interfaces/ITemplateCatalog.ts";
+import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts";
+import type { ICatalogToolRow } from "../interfaces/ICatalogToolRow.ts";
+import type { ICatalogVirtualServerResource } from "../interfaces/ICatalogVirtualServerResource.ts";
+import type { IToolAccess } from "../interfaces/IToolAccess.ts";
 import { catalogDescriptionOf } from "./catalogDescriptionOf.ts";
 
 /** A non-blank title of a tool definition, its own or that of its annotations. */
@@ -26,13 +26,13 @@ function titleOf(definition: Record<string, unknown>): string | null {
  * is not usable.
  */
 export function catalogVirtualServerResourceOf(input: {
-  readonly row: VirtualServerRow;
-  readonly tools: readonly CatalogToolRow[];
-  readonly access: ReadonlyMap<string, ToolAccess>;
+  readonly row: IVirtualServerRow;
+  readonly tools: readonly ICatalogToolRow[];
+  readonly access: ReadonlyMap<string, IToolAccess>;
   readonly connectedServerIds: ReadonlySet<string>;
-  readonly templates: TemplateCatalog;
+  readonly templates: ITemplateCatalog;
   readonly mcpBasePath: string;
-}): CatalogVirtualServerResource {
+}): ICatalogVirtualServerResource {
   const { row } = input;
   return {
     type: "catalog-virtual-servers",

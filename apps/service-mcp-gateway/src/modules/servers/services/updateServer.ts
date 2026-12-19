@@ -14,12 +14,12 @@ import { holdsObjectPermission } from "../../../services/holdsObjectPermission.t
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { writeServerUpdate } from "./writeServerUpdate.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import type { serversUpdateDocumentSchema } from "../schemas/serversUpdateDocumentSchema.ts";
-import type { credentialModes } from "../../../constants/credentialModes.ts";
+import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { changeObserveMode } from "./changeObserveMode.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
@@ -45,7 +45,7 @@ import { requestedChangesOf } from "./requestedChangesOf.ts";
  * nothing changed.
  */
 export async function updateServer(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly serverId: string;
     readonly ifMatch: string;
@@ -89,7 +89,7 @@ export async function updateServer(
       ? ok(undefined)
       : await discoverTools(context, {
           url: requested.changes.url,
-          credentialMode: current.credentialMode as (typeof credentialModes)[number],
+          credentialMode: current.credentialMode as (typeof CREDENTIAL_MODES)[number],
         });
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;

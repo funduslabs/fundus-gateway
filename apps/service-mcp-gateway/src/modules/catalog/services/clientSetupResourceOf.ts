@@ -1,5 +1,5 @@
-import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
-import type { ClientSetupResource } from "../interfaces/ClientSetupResource.ts";
+import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts";
+import type { IClientSetupResource } from "../interfaces/IClientSetupResource.ts";
 
 /**
  * The `client-setups` resource of a virtual server at `mcpUrl`: the
@@ -10,7 +10,7 @@ import type { ClientSetupResource } from "../interfaces/ClientSetupResource.ts";
  * server in every client. Nothing in it is secret: clients find the
  * platform's authorization server through the `401` of the MCP URL.
  */
-export function clientSetupResourceOf(row: VirtualServerRow, mcpUrl: string): ClientSetupResource {
+export function clientSetupResourceOf(row: IVirtualServerRow, mcpUrl: string): IClientSetupResource {
   const name = row.slug;
   const http = { type: "http", url: mcpUrl };
   return {

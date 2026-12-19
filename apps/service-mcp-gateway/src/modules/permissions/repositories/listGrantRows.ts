@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
-import type { GrantListFilters } from "../interfaces/GrantListFilters.ts";
-import type { GrantRow } from "../../../interfaces/GrantRow.ts";
+import type { IGrantListFilters } from "../interfaces/IGrantListFilters.ts";
+import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 import { grantSortColumns } from "./grantSortColumns.ts";
 
@@ -16,9 +16,9 @@ function anyOf(column: Parameters<typeof inArray>[0], values: readonly string[])
  * the sort order, starting after the cursor (keyset pagination).
  */
 export async function listGrantRows(
-  transaction: TenantTransaction,
-  input: GrantListFilters,
-): Promise<GrantRow[]> {
+  transaction: ITenantTransaction,
+  input: IGrantListFilters,
+): Promise<IGrantRow[]> {
   const { after, orderBy } = sortConditionsOf(input, grantSortColumns, ["createdAt"]);
   return transaction.database
     .select()

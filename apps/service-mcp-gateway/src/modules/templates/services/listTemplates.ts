@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { templateResourceOf } from "./templateResourceOf.ts";
 import type { listTemplatesQuerySchema } from "../schemas/listTemplatesQuerySchema.ts";
 
@@ -15,7 +15,7 @@ import type { listTemplatesQuerySchema } from "../schemas/listTemplatesQuerySche
  * same for every tenant and hide nothing.
  */
 export async function listTemplates(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listTemplatesQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);

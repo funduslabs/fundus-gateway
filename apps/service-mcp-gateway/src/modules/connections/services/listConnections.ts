@@ -11,7 +11,7 @@ import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { connectionResourceOf } from "./connectionResourceOf.ts";
 import { connectionSortValueOf } from "./connectionSortValueOf.ts";
 import { listConnectionRows } from "../repositories/listConnectionRows.ts";
@@ -29,7 +29,7 @@ import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuery
  * `mcp-gateway.use` (`403`).
  */
 export async function listConnections(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listConnectionsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);

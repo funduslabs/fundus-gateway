@@ -11,9 +11,9 @@ import { readApplicationContext } from "./readApplicationContext.ts";
 import { callerOf } from "./callerOf.ts";
 import { verifierOfOrigin } from "./verifierOfOrigin.ts";
 import { tenantOriginOf } from "./tenantOriginOf.ts";
-import type { Caller } from "../interfaces/Caller.ts";
+import type { ICaller } from "../interfaces/ICaller.ts";
 import { setRequestLogger } from "./setRequestLogger.ts";
-import { callerKey } from "../constants/callerKey.ts";
+import { CALLER_KEY } from "../constants/CALLER_KEY.ts";
 
 /**
  * The product authentication of `@fundusstack/server`, whose request logger
@@ -30,7 +30,7 @@ const authenticateCaller: Middleware = async (event, next) => {
   });
   if (!verified.isOk) return toHttpError(verified.error);
   const caller = callerOf(verified.value, readBearerToken(event.req) ?? "");
-  event.context[callerKey] = caller;
+  event.context[CALLER_KEY] = caller;
   const fields = readRequestFields(event);
   if (!fields.isOk) return toHttpError(fields.error);
   setRequestLogger(event, fields.value.logger.child(callerFieldsOf(caller)));
@@ -38,7 +38,7 @@ const authenticateCaller: Middleware = async (event, next) => {
 };
 
 /** The fields of the caller every log entry of an authenticated request carries. */
-function callerFieldsOf(caller: Caller): LogFields {
+function callerFieldsOf(caller: ICaller): LogFields {
   return {
     sub: caller.principal.id,
     tenantId: caller.tenantId,

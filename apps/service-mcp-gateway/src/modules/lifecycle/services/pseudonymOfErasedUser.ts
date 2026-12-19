@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
@@ -14,8 +14,8 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * no pseudonym leads to the person any more.
  */
 export async function pseudonymOfErasedUser(
-  context: Pick<ApplicationContext, "pseudonymizer">,
-  transaction: TenantTransaction,
+  context: Pick<IApplicationContext, "pseudonymizer">,
+  transaction: ITenantTransaction,
   userId: string,
 ): Promise<IResult<string | undefined, RequestError>> {
   const assigned = await context.pseudonymizer.assign({

@@ -7,7 +7,7 @@ import {
 import type { H3Event } from "nitro/h3";
 
 /** A JSON:API document as the response middleware wrote it. */
-interface WrittenDocument {
+interface IWrittenDocument {
   /** One resource or a page of them. */
   readonly data?: JsonApiResource | readonly JsonApiResource[] | null;
   /** Other top-level members, kept as they are. */
@@ -28,7 +28,7 @@ export async function withSparseFieldsets(event: H3Event, response: unknown): Pr
   const query = Object.fromEntries(new URL(event.req.url).searchParams);
   const fieldsets = parseFieldsets(query);
   if (Object.keys(fieldsets).length === 0) return response;
-  const document = (await response.json()) as WrittenDocument;
+  const document = (await response.json()) as IWrittenDocument;
   const trim = (resource: JsonApiResource) => applySparseFieldsets({ resource, fieldsets });
   const data =
     document.data === undefined || document.data === null

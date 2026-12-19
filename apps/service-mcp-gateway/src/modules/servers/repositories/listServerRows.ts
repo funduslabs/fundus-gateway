@@ -1,9 +1,9 @@
 import { and, eq, ilike, inArray, or } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { likePatternOf } from "../../../repositories/likePatternOf.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
-import type { ServerListFilters } from "../interfaces/ServerListFilters.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerListFilters } from "../interfaces/IServerListFilters.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serverSortColumns } from "./serverSortColumns.ts";
 
@@ -12,9 +12,9 @@ import { serverSortColumns } from "./serverSortColumns.ts";
  * the sort order, starting after the cursor (keyset pagination).
  */
 export async function listServerRows(
-  transaction: TenantTransaction,
-  input: ServerListFilters,
-): Promise<ServerRow[]> {
+  transaction: ITenantTransaction,
+  input: IServerListFilters,
+): Promise<IServerRow[]> {
   const { after, orderBy } = sortConditionsOf(input, serverSortColumns, ["createdAt"]);
   const pattern = input.search === undefined ? undefined : likePatternOf(input.search);
   return transaction.database

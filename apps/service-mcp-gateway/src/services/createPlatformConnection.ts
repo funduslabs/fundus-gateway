@@ -2,8 +2,8 @@ import { rejectedValueOf } from "./rejectedValueOf.ts";
 import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
 import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
 import type { FetchFunction } from "@fundusstack/platform-sdk";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
-import type { PlatformConnection } from "../interfaces/PlatformConnection.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
+import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
 
 /** How long one read of the JWKS may take. */
 const JWKS_TIMEOUT_MS = 5000;
@@ -25,9 +25,9 @@ const JWKS_TIMEOUT_MS = 5000;
  * @returns The connection.
  */
 export function createPlatformConnection(
-  config: GatewayConfig,
+  config: IGatewayConfig,
   logger: Logger,
-): IResult<PlatformConnection, IError<"invalid_config">> {
+): IResult<IPlatformConnection, IError<"invalid_config">> {
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const { internalUrl } = config.platform;
   if (internalUrl === undefined || config.http.tls === undefined) {

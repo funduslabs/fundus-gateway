@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { AuditTimeRange } from "../../../interfaces/AuditTimeRange.ts";
-import type { UsageCounts } from "../../../interfaces/UsageCounts.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IAuditTimeRange } from "../../../interfaces/IAuditTimeRange.ts";
+import type { IUsageCounts } from "../../../interfaces/IUsageCounts.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** A row of the grouped count; PostgreSQL's `bigint` counts arrive as text. */
-interface UsageRow extends Record<string, unknown> {
+interface IUsageRow extends Record<string, unknown> {
   readonly grouping_set: number;
   readonly server_id: string | null;
   readonly virtual_server_id: string | null;
@@ -32,9 +32,9 @@ const BY_VIRTUAL_SERVER = 2;
  * counted by pseudonym or service account id.
  */
 export async function countUsage(
-  transaction: TenantTransaction,
-  input: AuditTimeRange & { readonly limit: number },
-): Promise<UsageCounts> {
+  transaction: ITenantTransaction,
+  input: IAuditTimeRange & { readonly limit: number },
+): Promise<IUsageCounts> {
   // The calls per server, virtual server and caller first, by hash; the grouping sets then sort far fewer rows.
   const calls = sql`select ${auditRecord.serverId} as server_id, ${auditRecord.virtualServerId} as virtual_server_id,
       ${auditRecord.principal} as principal, count(*) as calls,
@@ -58,8 +58,8 @@ export async function countUsage(
       group by grouping sets ((), (server_id), (virtual_server_id))
     ) as groups
     where rank <= ${input.limit}
-    order by grouping_set, rank`)) as unknown as readonly UsageRow[];
-  const countOf = (row: UsageRow | undefined) => ({
+    order by grouping_set, rank`)) as unknown as readonly IUsageRow[];
+  const countOf = (row: IUsageRow | undefined) => ({
     calls: Number(row?.calls ?? 0),
     people: Number(row?.people ?? 0),
     denied: Number(row?.denied ?? 0),

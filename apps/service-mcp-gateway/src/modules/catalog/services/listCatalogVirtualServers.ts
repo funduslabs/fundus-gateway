@@ -11,8 +11,8 @@ import { likePatternOf } from "../../../repositories/likePatternOf.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ICatalogSearch } from "../interfaces/ICatalogSearch.ts";
 import { catalogSortValueOf } from "./catalogSortValueOf.ts";
 import { findCatalogTools } from "../repositories/findCatalogTools.ts";
 import { listCatalogVirtualServerRows } from "../repositories/listCatalogVirtualServerRows.ts";
@@ -31,13 +31,13 @@ import { templateToolsMatching } from "./templateToolsMatching.ts";
  * the caller can (or cannot) use. By default ordered by name.
  */
 export async function listCatalogVirtualServers(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listCatalogVirtualServersQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const text = query["filter[search]"]?.trim();
-  const search: CatalogSearch | undefined =
+  const search: ICatalogSearch | undefined =
     text === undefined || text === ""
       ? undefined
       : { pattern: likePatternOf(text), templateTools: templateToolsMatching(context.templates, text) };

@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
-import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
+import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
 
 /** The mapping table of `@fundusstack/pseudonymization` in `mcp_gateway`. */
-const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${pseudonymTablePrefix}_mapping"`);
+const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${PSEUDONYM_TABLE_PREFIX}_mapping"`);
 
 /**
  * Whether the pseudonym's mapping row exists, locking it `FOR SHARE` until
@@ -16,7 +16,7 @@ const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${pseudonymTabl
  * pseudonym.
  */
 export async function lockPseudonymMapping(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   pseudonym: string,
   mode: "share" | "update" = "share",
 ): Promise<boolean> {

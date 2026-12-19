@@ -1,4 +1,4 @@
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 
 /**
  * Applies the relationship changes a committed state change queued right
@@ -6,7 +6,7 @@ import type { RequestContext } from "../interfaces/RequestContext.ts";
  * the outbox dispatcher.
  */
 export async function applyRelationships(
-  context: RequestContext,
+  context: IRequestContext,
   messageIds: readonly string[],
 ): Promise<void> {
   if (messageIds.length === 0) return;

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
 /**
@@ -9,9 +9,9 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * decide the same version (`@fundusstack/approvals`, "Usage").
  */
 export async function findApproval(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly approvalId: string; readonly lock?: boolean },
-): Promise<ApprovalRow | undefined> {
+): Promise<IApprovalRow | undefined> {
   const query = transaction.database
     .select()
     .from(approvalsRequest)

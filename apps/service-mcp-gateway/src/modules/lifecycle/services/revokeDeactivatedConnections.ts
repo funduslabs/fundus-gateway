@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
+import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 
@@ -14,8 +14,8 @@ import { recordDelivery } from "../repositories/recordDelivery.ts";
  * and a reactivated person keeps their access but connects again.
  */
 export async function revokeDeactivatedConnections(
-  context: ApplicationContext,
-  input: { readonly event: PlatformEvent; readonly userId: string },
+  context: IApplicationContext,
+  input: { readonly event: IPlatformEvent; readonly userId: string },
 ): Promise<IResult<void, RequestError>> {
   const { event, userId } = input;
   return withPlatformEventTransaction(context, {

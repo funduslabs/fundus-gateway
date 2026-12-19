@@ -1,15 +1,15 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { TemplateRegistration } from "../../../interfaces/TemplateRegistration.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ITemplateRegistration } from "../../../interfaces/ITemplateRegistration.ts";
 import { resolveTemplateRegistration } from "../../../services/resolveTemplateRegistration.ts";
 import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocumentSchema.ts";
-import type { credentialModes } from "../../../constants/credentialModes.ts";
+import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 
 /** The registration as requested, with what a template gives filled in. */
 export function registrationOf(
-  context: RequestContext,
+  context: IRequestContext,
   requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
 ): IResult<
   {
@@ -18,9 +18,9 @@ export function registrationOf(
     readonly url: string;
     readonly prefix: string;
     readonly owner: typeof requested.owner;
-    readonly credentialMode: (typeof credentialModes)[number];
-    readonly oauth: TemplateRegistration["oauth"];
-    readonly template: TemplateRegistration["template"] | undefined;
+    readonly credentialMode: (typeof CREDENTIAL_MODES)[number];
+    readonly oauth: ITemplateRegistration["oauth"];
+    readonly template: ITemplateRegistration["template"] | undefined;
   },
   RequestError
 > {

@@ -1,13 +1,13 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /**
  * `-32603`: the call could not be recorded. Before any
  * upstream request nothing ran; after one, the call may have run.
  */
-export function notRecorded(mayHaveRun: boolean): JsonRpcErrorObject {
+export function notRecorded(mayHaveRun: boolean): IJsonRpcErrorObject {
   return {
-    code: mcpErrorCodes.internalError,
+    code: MCP_ERROR_CODES.internalError,
     message: mayHaveRun
       ? "The MCP gateway could not record the call, which may have been executed; check the target system before you repeat it."
       : "The MCP gateway could not record the call, so it was not executed; try again later.",

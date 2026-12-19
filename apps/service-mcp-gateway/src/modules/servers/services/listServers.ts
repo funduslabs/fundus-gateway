@@ -10,12 +10,12 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { serverSortValueOf } from "./serverSortValueOf.ts";
 import { listServerRows } from "../repositories/listServerRows.ts";
 import type { listServersQuerySchema } from "../schemas/listServersQuerySchema.ts";
-import { serverStatuses } from "../constants/serverStatuses.ts";
+import { SERVER_STATUSES } from "../constants/SERVER_STATUSES.ts";
 import { canReadServers } from "./canReadServers.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
@@ -26,12 +26,12 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * Without a console permission it is `403` (.docs/api.md rule 4).
  */
 export async function listServers(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listServersQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  const declared = rejectUndeclared("filter[status]", statuses, serverStatuses);
+  const declared = rejectUndeclared("filter[status]", statuses, SERVER_STATUSES);
   if (!declared.isOk) return declared;
   const search = query["filter[search]"]?.trim();
   const readable = await canReadServers(context);

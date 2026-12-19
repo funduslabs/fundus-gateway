@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { toolStatuses } from "../../../constants/toolStatuses.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { TOOL_STATUSES } from "../../../constants/TOOL_STATUSES.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 
 /**
@@ -9,12 +9,12 @@ import { serversTool } from "../../../tables/serversTool.ts";
  * pinned definition stay.
  */
 export async function updateToolDefinition(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly id: string;
     readonly definition: Readonly<Record<string, unknown>>;
     readonly definitionHash: string;
-    readonly status: (typeof toolStatuses)[number];
+    readonly status: (typeof TOOL_STATUSES)[number];
   },
 ): Promise<void> {
   await transaction.database

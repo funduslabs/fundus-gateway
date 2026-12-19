@@ -2,16 +2,16 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { resolveVirtualServer } from "../../../services/resolveVirtualServer.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { McpHeaders } from "../interfaces/McpHeaders.ts";
-import type { McpMessage } from "../interfaces/McpMessage.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpReply } from "../../../interfaces/McpReply.ts";
-import type { McpResponse } from "../../../interfaces/McpResponse.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { IMcpHeaders } from "../interfaces/IMcpHeaders.ts";
+import type { IMcpMessage } from "../interfaces/IMcpMessage.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpReply } from "../../../interfaces/IMcpReply.ts";
+import type { IMcpResponse } from "../../../interfaces/IMcpResponse.ts";
 import { acceptedNotifications } from "../constants/acceptedNotifications.ts";
-import { metaKeys } from "../constants/metaKeys.ts";
+import { META_KEYS } from "../constants/META_KEYS.ts";
 import { methodsAdmittingInTheirEvaluation } from "../constants/methodsAdmittingInTheirEvaluation.ts";
-import { serverName } from "../constants/serverName.ts";
+import { SERVER_NAME } from "../constants/SERVER_NAME.ts";
 import { methodNotFound } from "../errors/methodNotFound.ts";
 import { notificationRefused } from "../errors/notificationRefused.ts";
 import { admitCaller } from "./admitCaller.ts";
@@ -34,14 +34,14 @@ import { readRequestMeta } from "./readRequestMeta.ts";
  * the JWT only. A refusal before the method runs is an `McpError`.
  */
 export async function answerMcpMessage(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly slug: string;
-    readonly headers: McpHeaders;
-    readonly message: McpMessage;
+    readonly headers: IMcpHeaders;
+    readonly message: IMcpMessage;
     readonly requestBytes: number;
   },
-): Promise<IResult<McpReply, RequestError>> {
+): Promise<IResult<IMcpReply, RequestError>> {
   const { headers, message } = input;
   const checked = checkMcpHeaders(headers, message);
   if (!checked.isOk) return checked;
@@ -71,7 +71,7 @@ export async function answerMcpMessage(
     if (refusal.value !== undefined)
       return ok({ kind: "response", response: { jsonrpc: "2.0", id, error: refusal.value } });
   }
-  const clientInfo = meta[metaKeys.clientInfo];
+  const clientInfo = meta[META_KEYS.clientInfo];
   const answered = await handler({
     ...context,
     virtualServer,
@@ -81,7 +81,7 @@ export async function answerMcpMessage(
         ? {}
         : { applicationId: context.caller.actingClientId }),
       ...(clientInfo === undefined ? {} : { info: clientInfo }),
-      capabilities: meta[metaKeys.clientCapabilities],
+      capabilities: meta[META_KEYS.clientCapabilities],
     },
     protocolVersion: headers.protocolVersion,
     paramHeaders: headers.params,
@@ -90,11 +90,11 @@ export async function answerMcpMessage(
   if (!answered.isOk) return answered;
   const answer = answered.value;
   const serverInfo = {
-    name: serverName,
+    name: SERVER_NAME,
     title: virtualServer.attributes.name,
     version: context.build.version,
   };
-  const responseOf = (outcome: McpOutcome): McpResponse => {
+  const responseOf = (outcome: IMcpOutcome): IMcpResponse => {
     if ("error" in outcome) return { jsonrpc: "2.0", id, error: outcome.error };
     // An upstream result's `_meta` is passed on, unless it is no object.
     const given = outcome.result["_meta"];
@@ -105,7 +105,7 @@ export async function answerMcpMessage(
     return {
       jsonrpc: "2.0",
       id,
-      result: { ...outcome.result, _meta: { ...resultMeta, [metaKeys.serverInfo]: serverInfo } },
+      result: { ...outcome.result, _meta: { ...resultMeta, [META_KEYS.serverInfo]: serverInfo } },
     };
   };
   if ("forward" in answer) {

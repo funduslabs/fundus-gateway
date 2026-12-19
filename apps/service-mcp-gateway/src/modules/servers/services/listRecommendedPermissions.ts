@@ -7,7 +7,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
 import type { listRecommendedPermissionsQuerySchema } from "../schemas/listRecommendedPermissionsQuerySchema.ts";
@@ -25,7 +25,7 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
  * `If-Match`.
  */
 export async function listRecommendedPermissions(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly serverId: string;
     readonly query: z.output<typeof listRecommendedPermissionsQuerySchema>;

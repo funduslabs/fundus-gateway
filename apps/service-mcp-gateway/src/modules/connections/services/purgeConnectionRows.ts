@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { deleteConnectionRow } from "../../../repositories/deleteConnectionRow.ts";
 import { findConnectionsOf } from "../repositories/findConnectionsOf.ts";
 import { purgeConnectionMetadataRows } from "../repositories/purgeConnectionMetadataRows.ts";
@@ -15,8 +15,8 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
  * Returns how many rows it deleted, `0` when the module holds none.
  */
 export async function purgeConnectionRows(
-  context: Pick<ApplicationContext, "oauthConnections" | "logger">,
-  transaction: TenantTransaction,
+  context: Pick<IApplicationContext, "oauthConnections" | "logger">,
+  transaction: ITenantTransaction,
   limit: number,
 ): Promise<IResult<number, RequestError>> {
   const rows = await findConnectionsOf(transaction, { limit });

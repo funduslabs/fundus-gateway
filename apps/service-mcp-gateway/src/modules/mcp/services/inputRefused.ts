@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /** `-31007`: the tool asked for input the gateway does not pass on yet. */
-export function inputRefused(exposedName: string): JsonRpcErrorObject {
+export function inputRefused(exposedName: string): IJsonRpcErrorObject {
   return {
-    code: mcpErrorCodes.inputRefused,
+    code: MCP_ERROR_CODES.inputRefused,
     message: `The tool ${exposedName} asked for further input, which the MCP gateway does not pass on yet.`,
     data: { reason: "input_refused" },
   };

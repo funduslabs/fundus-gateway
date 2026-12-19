@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
 
 /**
@@ -9,7 +9,7 @@ import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
  * still holds the check; returns whether the row was changed.
  */
 export async function scheduleDefinitionCheck(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly serverId: string;
     readonly intervalMs: number;

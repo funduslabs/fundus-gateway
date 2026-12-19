@@ -1,6 +1,6 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { repeatsCredential } from "../../../services/repeatsCredential.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 
 /**
  * The outcome of a call whose upstream answer repeats the server's shared
@@ -8,14 +8,14 @@ import type { McpOutcome } from "../interfaces/McpOutcome.ts";
  * never sees the target system's secret, with a generic `-31005`.
  */
 export function withoutEchoedCredential(
-  outcome: McpOutcome,
+  outcome: IMcpOutcome,
   echoes: readonly string[],
   exposedName: string,
-): McpOutcome {
+): IMcpOutcome {
   if (!repeatsCredential(outcome, echoes)) return outcome;
   return {
     error: {
-      code: mcpErrorCodes.upstreamUnavailable,
+      code: MCP_ERROR_CODES.upstreamUnavailable,
       message: `The target system's answer to ${exposedName} repeated its credential and was withheld; ask an administrator.`,
       data: { reason: "credential_echoed" },
     },

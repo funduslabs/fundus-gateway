@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { shippedTemplates } from "../constants/shippedTemplates.ts";
-import type { Template } from "../interfaces/Template.ts";
-import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
+import type { ITemplate } from "../interfaces/ITemplate.ts";
+import type { ITemplateCatalog } from "../interfaces/ITemplateCatalog.ts";
 import { templateSchema } from "../schemas/templateSchema.ts";
 
 /** The `invalid_config` of a template that cannot be loaded. */
@@ -11,7 +11,7 @@ function invalidConfig(detail: string, cause?: unknown): IError {
 }
 
 /** Validates one template; the error names where it came from and each problem's path, never a value. */
-function templateOf(input: unknown, origin: string): IResult<Template, IError> {
+function templateOf(input: unknown, origin: string): IResult<ITemplate, IError> {
   const result = templateSchema.safeParse(input);
   if (result.success) return ok(result.data);
   const problems = result.error.issues.map(
@@ -27,8 +27,8 @@ function templateOf(input: unknown, origin: string): IResult<Template, IError> {
  * template, an unreadable file or an id used twice is `invalid_config`,
  * which stops the start.
  */
-export function loadTemplateCatalog(files: readonly string[]): IResult<TemplateCatalog, IError> {
-  const catalog = new Map<string, Template>();
+export function loadTemplateCatalog(files: readonly string[]): IResult<ITemplateCatalog, IError> {
+  const catalog = new Map<string, ITemplate>();
   const add = (input: unknown, origin: string): IResult<void, IError> => {
     const template = templateOf(input, origin);
     if (!template.isOk) return template;

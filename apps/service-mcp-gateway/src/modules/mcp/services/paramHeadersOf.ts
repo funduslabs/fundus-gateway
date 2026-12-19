@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { headerMismatch } from "../errors/headerMismatch.ts";
-import type { McpError } from "../../../interfaces/McpError.ts";
+import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 
 /** An HTTP token (RFC 9110 §5.1), the characters a header name may have. */
 const TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
@@ -36,7 +36,7 @@ const SCHEMA_KEYWORDS = new Set([
 ]);
 
 /** One `x-mcp-header` annotation: the header name and the chain of `properties` keys to its argument. */
-interface Annotation {
+interface IAnnotation {
   readonly name: string;
   readonly path: readonly string[];
   readonly type: "string" | "integer" | "boolean";
@@ -62,7 +62,7 @@ export function paramHeadersOf(
   inputSchema: unknown,
   args: Readonly<Record<string, unknown>>,
   sent: Readonly<Record<string, string | null>>,
-): IResult<Record<string, string>, McpError | RequestError> {
+): IResult<Record<string, string>, IMcpError | RequestError> {
   const annotations = annotationsOf(inputSchema);
   if (annotations === undefined) {
     return err({
@@ -95,8 +95,8 @@ export function paramHeadersOf(
 }
 
 /** The annotations of an input schema; `undefined` when any breaks the rules of MCP 2026-07-28. */
-function annotationsOf(inputSchema: unknown): Annotation[] | undefined {
-  const annotations: Annotation[] = [];
+function annotationsOf(inputSchema: unknown): IAnnotation[] | undefined {
+  const annotations: IAnnotation[] = [];
   const names = new Set<string>();
   // `false` once an annotation breaks the rules.
   const visit = (node: unknown, path: readonly string[] | undefined): boolean => {
@@ -117,7 +117,7 @@ function annotationsOf(inputSchema: unknown): Annotation[] | undefined {
         return false;
       }
       names.add(name.toLowerCase());
-      annotations.push({ name, path, type: type as Annotation["type"] });
+      annotations.push({ name, path, type: type as IAnnotation["type"] });
     }
     for (const [keyword, child] of Object.entries(schema)) {
       if (typeof child !== "object" || child === null) continue;
@@ -149,7 +149,7 @@ function valueAt(args: Readonly<Record<string, unknown>>, path: readonly string[
 }
 
 /** The header text of an argument of the annotated type; `undefined` for a value of another type. */
-function textOf(value: unknown, type: Annotation["type"]): string | undefined {
+function textOf(value: unknown, type: IAnnotation["type"]): string | undefined {
   if (type === "string" && typeof value === "string") return value;
   if (type === "boolean" && typeof value === "boolean") return String(value);
   if (type === "integer" && typeof value === "number" && Number.isSafeInteger(value)) return String(value);
@@ -164,6 +164,6 @@ function matches(header: string, value: unknown, text: string | undefined): bool
 }
 
 /** `400` `-32020` naming an `Mcp-Param-*` header. */
-function mismatch(name: string, why: string): McpError {
+function mismatch(name: string, why: string): IMcpError {
   return headerMismatch(`Mcp-Param-${name}`, `Mcp-Param-${name} does not fit the call: ${why}.`);
 }

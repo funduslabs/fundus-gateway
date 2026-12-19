@@ -1,14 +1,14 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
-import { gatewayActor } from "../../../constants/gatewayActor.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
-import type { PersonErasureCounts } from "../../../interfaces/PersonErasureCounts.ts";
+import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
+import type { IPersonErasureCounts } from "../../../interfaces/IPersonErasureCounts.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
-import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
+import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
@@ -31,8 +31,8 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * nothing; the relationship deletions are applied after the commit.
  */
 export async function erasePerson(
-  context: ApplicationContext,
-  input: { readonly event: PlatformEvent; readonly userId: string },
+  context: IApplicationContext,
+  input: { readonly event: IPlatformEvent; readonly userId: string },
 ): Promise<IResult<void, RequestError>> {
   const { event, userId } = input;
   // First, in a transaction of its own, so the erasure below takes its locks in the order of a
@@ -53,7 +53,7 @@ export async function erasePerson(
       const locked =
         pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"));
       const person = { userId, pseudonym: locked ? pseudonym : undefined };
-      let counts: Partial<PersonErasureCounts> = {};
+      let counts: Partial<IPersonErasureCounts> = {};
       const messageIds: string[] = [];
       for (const step of context.lifecycle.personErasure) {
         const done = await step(context, transaction, person);
@@ -70,7 +70,7 @@ export async function erasePerson(
       if (!forgotten.isOk) return err(requestErrorOfStack(forgotten.error));
       const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
         type: "mcp-gateway.person.erased",
-        actor: gatewayActor,
+        actor: GATEWAY_ACTOR,
         data: {
           grantCount: counts.grantCount ?? 0,
           killSwitchCount: counts.killSwitchCount ?? 0,

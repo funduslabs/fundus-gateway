@@ -1,11 +1,11 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { GatewayDatabase } from "../interfaces/GatewayDatabase.ts";
-import type { GatewayTransaction } from "../interfaces/GatewayTransaction.ts";
+import type { IGatewayDatabase } from "../interfaces/IGatewayDatabase.ts";
+import type { IGatewayTransaction } from "../interfaces/IGatewayTransaction.ts";
 
 /** What `runTransaction` passes on to Drizzle: isolation and access mode. */
-type TransactionConfig = Parameters<GatewayDatabase["transaction"]>[1];
+type ITransactionConfig = Parameters<IGatewayDatabase["transaction"]>[1];
 
 /**
  * Runs work in a transaction of the database: it commits when the work
@@ -20,9 +20,9 @@ type TransactionConfig = Parameters<GatewayDatabase["transaction"]>[1];
  * @returns The value of the work, or why it failed.
  */
 export async function runTransaction<TValue, TError extends RequestError>(
-  database: GatewayDatabase,
-  work: (transaction: GatewayTransaction) => Promise<IResult<TValue, TError>>,
-  config?: TransactionConfig,
+  database: IGatewayDatabase,
+  work: (transaction: IGatewayTransaction) => Promise<IResult<TValue, TError>>,
+  config?: ITransactionConfig,
 ): Promise<IResult<TValue, TError | RequestError>> {
   // The refusal of the work, kept here because Drizzle rolls back only on a thrown error.
   const outcome: { refusal?: TError } = {};

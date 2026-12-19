@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /**
@@ -9,9 +9,9 @@ import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
  * the same version.
  */
 export async function findVirtualServer(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly virtualServerId: string; readonly lock?: boolean },
-): Promise<VirtualServerRow | undefined> {
+): Promise<IVirtualServerRow | undefined> {
   const query = transaction.database
     .select()
     .from(virtualServersServer)

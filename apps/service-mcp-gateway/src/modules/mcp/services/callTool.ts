@@ -1,13 +1,13 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { openCallRecord } from "../../../services/openCallRecord.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpForward } from "../interfaces/McpForward.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
-import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpForward } from "../interfaces/IMcpForward.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IToolCallDecision } from "../interfaces/IToolCallDecision.ts";
+import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
 import { auditedToolCallOf } from "./auditedToolCallOf.ts";
 import { toolRefusalOf } from "./toolRefusalOf.ts";
 import { toolUnavailable } from "./toolUnavailable.ts";
@@ -53,12 +53,12 @@ import { unknownTool } from "./unknownTool.ts";
  * a stopped person learns nothing of the virtual server's tools.
  */
 export async function callTool(
-  context: McpRequestContext,
-): Promise<IResult<McpOutcome | { readonly forward: McpForward }, RequestError>> {
+  context: IMcpRequestContext,
+): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>> {
   const params = toolCallParamsSchema.safeParse(context.message.params);
   if (!params.success) {
     return admittedOr(context, {
-      code: mcpErrorCodes.invalidParams,
+      code: MCP_ERROR_CODES.invalidParams,
       message: "tools/call needs params.name as a string and params.arguments, when sent, as an object.",
       data: { reason: "invalid_params" },
     });
@@ -70,13 +70,13 @@ export async function callTool(
   const { selected, tool } = found.value;
   if (tool === undefined) return admittedOr(context, toolUnavailable(exposedName));
   const audited = auditedToolCallOf(context, { exposedName, selected, tool });
-  const call: ToolCallRequest = {
+  const call: IToolCallRequest = {
     exposedName,
     tool,
     arguments: args,
     ...(meta.progressToken === undefined ? {} : { progressToken: meta.progressToken }),
   };
-  const recorded = (decision: ToolCallDecision, error: JsonRpcErrorObject) =>
+  const recorded = (decision: IToolCallDecision, error: IJsonRpcErrorObject) =>
     recordToolCall(context, { call: audited, decision, error }).then(ok);
 
   // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old.
@@ -116,12 +116,12 @@ export async function callTool(
     const error =
       invalid === undefined
         ? {
-            code: mcpErrorCodes.invalidParams,
+            code: MCP_ERROR_CODES.invalidParams,
             message: `The arguments of ${exposedName} could not be checked against its input schema in time; shorten them or ask an administrator to review the tool.`,
             data: { reason: "arguments_unchecked" },
           }
         : {
-            code: mcpErrorCodes.invalidParams,
+            code: MCP_ERROR_CODES.invalidParams,
             message: `The arguments of ${exposedName} do not match its input schema at ${invalid.map((path) => (path === "" ? "/" : path)).join(", ")}.`,
             data: { reason: "invalid_arguments", paths: invalid },
           };

@@ -1,9 +1,9 @@
 import { ok } from "@fundusstack/core";
-import type { ModuleLifecycleSteps } from "../../../interfaces/ModuleLifecycleSteps.ts";
-import { purgeBatchSize } from "../../../constants/purgeBatchSize.ts";
+import type { IModuleLifecycleSteps } from "../../../interfaces/IModuleLifecycleSteps.ts";
+import { PURGE_BATCH_SIZE } from "../../../constants/PURGE_BATCH_SIZE.ts";
 import { purgeServerRows } from "../repositories/purgeServerRows.ts";
 
 /** What servers contributes to the lifecycle (`lifecycleOrder`): the purge of its servers, tools and definition checks. */
-export const serverLifecycleSteps: ModuleLifecycleSteps = {
-  tenantPurge: async (_context, transaction) => ok(await purgeServerRows(transaction, purgeBatchSize)),
+export const serverLifecycleSteps: IModuleLifecycleSteps = {
+  tenantPurge: async (_context, transaction) => ok(await purgeServerRows(transaction, PURGE_BATCH_SIZE)),
 };

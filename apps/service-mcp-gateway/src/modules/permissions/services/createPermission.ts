@@ -7,7 +7,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { isForeignKeyViolation } from "../../../repositories/isForeignKeyViolation.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { grantEventDataOf } from "./grantEventDataOf.ts";
@@ -33,7 +33,7 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * stored; the answer comes once SpiceDB applied it (`503` otherwise).
  */
 export async function createPermission(
-  context: RequestContext,
+  context: IRequestContext,
   document: z.output<typeof permissionsCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { attributes, relationships } = document.data;

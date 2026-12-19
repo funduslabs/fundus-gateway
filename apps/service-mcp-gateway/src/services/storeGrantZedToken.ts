@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
 import { withBackgroundTenantTransaction } from "../repositories/withBackgroundTenantTransaction.ts";
-import type { ZedTokenStore } from "../interfaces/ZedTokenStore.ts";
+import type { IZedTokenStore } from "../interfaces/IZedTokenStore.ts";
 import { recordGatewayZedToken } from "./recordGatewayZedToken.ts";
 import { recordServerZedToken } from "./recordServerZedToken.ts";
 import { deleteRevokedGrant } from "../repositories/deleteRevokedGrant.ts";
@@ -14,7 +14,7 @@ import { findGrant } from "../repositories/findGrant.ts";
  * deleted already, by a repeated revocation or with its server, leaves the
  * token to the gateway alone.
  */
-export const storeGrantZedToken: ZedTokenStore = (context, input) =>
+export const storeGrantZedToken: IZedTokenStore = (context, input) =>
   withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {

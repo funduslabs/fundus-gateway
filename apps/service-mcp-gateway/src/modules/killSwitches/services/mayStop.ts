@@ -2,7 +2,7 @@ import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 
 /**
  * Whether the caller may trigger and release a kill switch on a target: `mcp_gateway/server#stop` on the server, or the server of
@@ -10,7 +10,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * person; both are `mcp-gateway.use_kill_switch` in the first release.
  */
 export function mayStop(
-  context: RequestContext,
+  context: IRequestContext,
   target: { readonly serverId: string | null },
 ): Promise<IResult<boolean, RequestError>> {
   return target.serverId === null

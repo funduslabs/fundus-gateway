@@ -2,10 +2,10 @@ import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/co
 import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
 import type { ServiceCredentials } from "@fundusstack/platform-sdk";
 import { createWayOutFetch, type IWayOutTransportInit, WAY_OUT_AUDIENCE } from "@fundusstack/server";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { rejectedValueOf } from "./rejectedValueOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
-import type { WayOut } from "../interfaces/WayOut.ts";
+import type { IWayOut } from "../interfaces/IWayOut.ts";
 
 /**
  * The way out of `wayOut.url`. Every call authenticates with the gateway's
@@ -20,10 +20,10 @@ import type { WayOut } from "../interfaces/WayOut.ts";
  * @returns The way out.
  */
 export function createWayOut(input: {
-  readonly config: GatewayConfig;
+  readonly config: IGatewayConfig;
   readonly serviceCredentials: Pick<ServiceCredentials, "forTenant">;
   readonly logger: Logger;
-}): IResult<WayOut, IError<"invalid_config">> {
+}): IResult<IWayOut, IError<"invalid_config">> {
   const { config, serviceCredentials, logger } = input;
   const transport = transportOf(config, logger);
   if (!transport.isOk) return transport;
@@ -48,7 +48,7 @@ export function createWayOut(input: {
 
 /** The `fetch` to the way out: over mutual TLS for `https`, the global one for `http`. */
 function transportOf(
-  config: GatewayConfig,
+  config: IGatewayConfig,
   logger: Logger,
 ): IResult<
   {

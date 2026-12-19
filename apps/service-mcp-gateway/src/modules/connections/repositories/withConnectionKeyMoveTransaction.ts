@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import type { DatabaseContext } from "../../../interfaces/DatabaseContext.ts";
-import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
-import { connectionKeyMoveSetting } from "../constants/connectionKeyMoveSetting.ts";
+import type { IDatabaseContext } from "../../../interfaces/IDatabaseContext.ts";
+import type { IGatewayTransaction } from "../../../interfaces/IGatewayTransaction.ts";
+import { CONNECTION_KEY_MOVE_SETTING } from "../constants/CONNECTION_KEY_MOVE_SETTING.ts";
 
 /**
  * Runs work of the move to data keys in a transaction marked with
@@ -10,11 +10,11 @@ import { connectionKeyMoveSetting } from "../constants/connectionKeyMoveSetting.
  * to write, the rows of every tenant.
  */
 export function withConnectionKeyMoveTransaction<TResult>(
-  context: DatabaseContext,
-  work: (database: GatewayTransaction) => Promise<TResult>,
+  context: IDatabaseContext,
+  work: (database: IGatewayTransaction) => Promise<TResult>,
 ): Promise<TResult> {
   return context.database.transaction(async (database) => {
-    await database.execute(sql`select set_config(${connectionKeyMoveSetting}, 'on', true)`);
+    await database.execute(sql`select set_config(${CONNECTION_KEY_MOVE_SETTING}, 'on', true)`);
     return work(database);
   });
 }

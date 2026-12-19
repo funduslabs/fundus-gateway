@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /**
@@ -9,9 +9,9 @@ import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
  * left out: they name the person.
  */
 export async function findKillSwitchesInEffect(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly limit: number },
-): Promise<KillSwitchRow[]> {
+): Promise<IKillSwitchRow[]> {
   return transaction.database
     .select()
     .from(killSwitchesSwitch)

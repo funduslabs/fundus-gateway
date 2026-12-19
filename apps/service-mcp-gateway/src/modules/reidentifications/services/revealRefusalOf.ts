@@ -1,5 +1,5 @@
 import type { RequestError } from "@fundusstack/server";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { notRequester } from "../errors/notRequester.ts";
 import { revealRefused } from "../errors/revealRefused.ts";
 
@@ -10,7 +10,7 @@ import { revealRefused } from "../errors/revealRefused.ts";
  * re-identification locked, so the answer follows the state that commits.
  */
 export function revealRefusalOf(
-  view: ReidentificationView,
+  view: IReidentificationView,
   input: { readonly requesterId: string; readonly now: number },
 ): RequestError | undefined {
   const { reidentification, dueAt } = view;

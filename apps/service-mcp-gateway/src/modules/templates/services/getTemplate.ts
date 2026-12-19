@@ -3,12 +3,12 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { templateResourceOf } from "./templateResourceOf.ts";
 
 /** `getTemplate`: one template of the catalog. Needs `mcp-gateway.manage_servers`; an unknown id is `404`. */
 export async function getTemplate(
-  context: RequestContext,
+  context: IRequestContext,
   templateId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);

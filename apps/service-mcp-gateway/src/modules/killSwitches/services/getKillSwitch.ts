@@ -3,7 +3,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { killSwitchResourceOf } from "./killSwitchResourceOf.ts";
 import { findKillSwitch } from "../../../repositories/findKillSwitch.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
@@ -15,7 +15,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * switch is looked up; missing or of another tenant it is `404`.
  */
 export async function getKillSwitch(
-  context: RequestContext,
+  context: IRequestContext,
   killSwitchId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadKillSwitches(context);

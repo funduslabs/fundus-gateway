@@ -9,10 +9,10 @@ import {
 } from "@fundusstack/secrets";
 import { createAzureKeyVaultSecretProvider } from "@fundusstack/secrets-azure-key-vault";
 import { createVaultSecretProvider } from "@fundusstack/secrets-vault";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { createStaticSecretProviders } from "./createStaticSecretProviders.ts";
 import { holdLease } from "./holdLease.ts";
-import type { SecretSource } from "../interfaces/SecretSource.ts";
+import type { ISecretSource } from "../interfaces/ISecretSource.ts";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
@@ -32,11 +32,11 @@ const LEASE_LIMIT_MARGIN_MS = 30_000;
  * the OAuth client of people's connections.
  */
 export function createGatewaySecrets(
-  config: GatewayConfig,
+  config: IGatewayConfig,
   logger: Logger,
 ): IResult<
   {
-    readonly secrets: SecretSource;
+    readonly secrets: ISecretSource;
     readonly secretResolver: SecretResolver;
     readonly secretSchemes: readonly SecretScheme[];
   },

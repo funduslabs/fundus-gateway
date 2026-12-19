@@ -1,6 +1,6 @@
 import type { RelationshipFilter } from "@fundusstack/platform-sdk";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
-import { blockedRelation } from "../constants/blockedRelation.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
+import { BLOCKED_RELATION } from "../constants/BLOCKED_RELATION.ts";
 import { blockedResourceOf } from "./blockedResourceOf.ts";
 
 /**
@@ -9,12 +9,12 @@ import { blockedResourceOf } from "./blockedResourceOf.ts";
  * succeeds also when the person has left the tenant meanwhile, where an
  * exact `delete` would be refused and hold up the tenant's later changes.
  */
-export function blockedFilterOf(row: KillSwitchRow): RelationshipFilter & { readonly resourceType: string } {
+export function blockedFilterOf(row: IKillSwitchRow): RelationshipFilter & { readonly resourceType: string } {
   const { type, id } = blockedResourceOf(row);
   return {
     resourceType: type,
     resourceId: id,
-    relation: blockedRelation,
+    relation: BLOCKED_RELATION,
     ...(row.personType === null || row.personId === null
       ? {}
       : { subject: `${row.personType}:${row.personId}` }),

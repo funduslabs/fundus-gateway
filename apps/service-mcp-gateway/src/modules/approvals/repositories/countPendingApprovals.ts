@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, min } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
-import type { PendingApprovalCounts } from "../../../interfaces/PendingApprovalCounts.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import { APPROVAL_SUBJECT_TYPES } from "../../../constants/APPROVAL_SUBJECT_TYPES.ts";
+import type { IPendingApprovalCounts } from "../../../interfaces/IPendingApprovalCounts.ts";
 import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
 
 /**
@@ -10,7 +10,9 @@ import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
  * index of open requests. Requests of re-identifications are never counted
  * here.
  */
-export async function countPendingApprovals(transaction: TenantTransaction): Promise<PendingApprovalCounts> {
+export async function countPendingApprovals(
+  transaction: ITenantTransaction,
+): Promise<IPendingApprovalCounts> {
   const rows = await transaction.database
     .select({
       subjectType: approvalsRequest.subjectType,
@@ -22,7 +24,7 @@ export async function countPendingApprovals(transaction: TenantTransaction): Pro
       and(
         eq(approvalsRequest.tenantId, transaction.tenantId),
         eq(approvalsRequest.status, "pending"),
-        inArray(approvalsRequest.subjectType, [...approvalSubjectTypes]),
+        inArray(approvalsRequest.subjectType, [...APPROVAL_SUBJECT_TYPES]),
       ),
     )
     .groupBy(approvalsRequest.subjectType);

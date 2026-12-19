@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
 
 /**
@@ -12,7 +12,7 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
  * longer reads.
  */
 export async function holdsAllTenantPermissions(
-  context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
+  context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permissions: readonly string[],
 ): Promise<IResult<boolean, RequestError>> {
   const resource = `tenant:${context.caller.tenantId}`;

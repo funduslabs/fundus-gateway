@@ -1,5 +1,5 @@
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { tenantOriginOf } from "./tenantOriginOf.ts";
 
 /**
@@ -8,7 +8,7 @@ import { tenantOriginOf } from "./tenantOriginOf.ts";
  * targets is refused. `undefined` when the tenant origin is not known.
  */
 export function oauthRedirectUriOf(
-  context: Pick<RequestContext, "request" | "config">,
+  context: Pick<IRequestContext, "request" | "config">,
   serverId: string,
 ): string | undefined {
   const origin = tenantOriginOf(context.request.headers);

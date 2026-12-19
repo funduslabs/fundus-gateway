@@ -1,14 +1,14 @@
 import { z } from "zod";
-import { reidentificationCloseReasons } from "../constants/reidentificationCloseReasons.ts";
-import { reidentificationStatuses } from "../constants/reidentificationStatuses.ts";
+import { REIDENTIFICATION_CLOSE_REASONS } from "../constants/REIDENTIFICATION_CLOSE_REASONS.ts";
+import { REIDENTIFICATION_STATUSES } from "../constants/REIDENTIFICATION_STATUSES.ts";
 import { reidentificationActorSchema } from "./reidentificationActorSchema.ts";
 
 const time = z.iso.datetime({ offset: true });
 
 /** zod twin of `ReidentificationsAttributes`: a re-identification as the gateway answers it. */
 export const reidentificationsAttributesSchema = z.strictObject({
-  status: z.enum(reidentificationStatuses),
-  closeReason: z.enum(reidentificationCloseReasons).nullable(),
+  status: z.enum(REIDENTIFICATION_STATUSES),
+  closeReason: z.enum(REIDENTIFICATION_CLOSE_REASONS).nullable(),
   pseudonym: z.string(),
   reason: z.string(),
   requester: reidentificationActorSchema,

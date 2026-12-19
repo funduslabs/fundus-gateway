@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { grantColumnsOf } from "../../../services/grantColumnsOf.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
@@ -12,7 +12,7 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
  * the last one's.
  */
 export async function saveConnection(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly id: string;
     readonly principalId: string;

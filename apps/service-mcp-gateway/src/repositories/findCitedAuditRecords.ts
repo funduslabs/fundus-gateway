@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { CitedAuditRecord } from "../interfaces/CitedAuditRecord.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { ICitedAuditRecord } from "../interfaces/ICitedAuditRecord.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
 
 /**
@@ -9,9 +9,9 @@ import { auditRecord } from "../tables/auditRecord.ts";
  * missing from the result.
  */
 export async function findCitedAuditRecords(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   ids: readonly string[],
-): Promise<CitedAuditRecord[]> {
+): Promise<ICitedAuditRecord[]> {
   if (ids.length === 0) return [];
   return transaction.database
     .select({

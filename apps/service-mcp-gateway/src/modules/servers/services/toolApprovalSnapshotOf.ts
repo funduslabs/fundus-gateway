@@ -1,6 +1,6 @@
-import type { ToolApprovalSnapshot } from "../../../interfaces/ToolApprovalSnapshot.ts";
-import type { NewTool } from "../../../interfaces/NewTool.ts";
-import type { ToolRow } from "../../../interfaces/ToolRow.ts";
+import type { IToolApprovalSnapshot } from "../../../interfaces/IToolApprovalSnapshot.ts";
+import type { INewTool } from "../../../interfaces/INewTool.ts";
+import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 import { changedFieldsOf } from "./changedFieldsOf.ts";
 
 /**
@@ -9,9 +9,9 @@ import { changedFieldsOf } from "./changedFieldsOf.ts";
  * replaces, with the names of the members that differ.
  */
 export function toolApprovalSnapshotOf(
-  tool: NewTool | ToolRow,
+  tool: INewTool | IToolRow,
   pinned: { readonly definition: Readonly<Record<string, unknown>>; readonly definitionHash: string } | null,
-): ToolApprovalSnapshot {
+): IToolApprovalSnapshot {
   return {
     serverId: tool.serverId,
     tool: { id: tool.id, name: tool.name, exposedName: tool.exposedName },

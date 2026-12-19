@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { serversServer } from "../tables/serversServer.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
@@ -11,7 +11,7 @@ import { currentTargetCondition } from "./currentTargetCondition.ts";
  * issuer and client of its current target, as a call would use it.
  */
 export async function findConnectedServerIds(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly principalId: string; readonly serverIds: readonly string[] },
 ): Promise<ReadonlySet<string>> {
   if (input.serverIds.length === 0) return new Set();

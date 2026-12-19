@@ -1,7 +1,7 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { TenantTransactionContext } from "../interfaces/TenantTransactionContext.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { ITenantTransactionContext } from "../interfaces/ITenantTransactionContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
 
 /**
@@ -14,8 +14,8 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * this call; repositories get the transaction.
  */
 export function withTenantTransaction<TValue, TError extends RequestError>(
-  context: TenantTransactionContext,
-  work: (transaction: TenantTransaction) => Promise<IResult<TValue, TError>>,
+  context: ITenantTransactionContext,
+  work: (transaction: ITenantTransaction) => Promise<IResult<TValue, TError>>,
 ): Promise<IResult<TValue, TError | RequestError>> {
   return runTenantTransaction(context, { tenantId: context.caller.tenantId, work, refusePurging: true });
 }

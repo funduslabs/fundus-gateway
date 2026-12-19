@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { oauthClientAuthMethods } from "../../../constants/oauthClientAuthMethods.ts";
+import { OAUTH_CLIENT_AUTH_METHODS } from "../../../constants/OAUTH_CLIENT_AUTH_METHODS.ts";
 
 /**
  * zod twin of `ServerOAuthAttributes`: the OAuth configuration of an
@@ -12,7 +12,7 @@ export const serverOAuthAttributesSchema = z.strictObject({
   clientId: z.string().nullable(),
   clientSecretReference: z.string().nullable(),
   clientSecretStored: z.boolean(),
-  tokenEndpointAuthMethod: z.enum(oauthClientAuthMethods).nullable(),
+  tokenEndpointAuthMethod: z.enum(OAUTH_CLIENT_AUTH_METHODS).nullable(),
   scopes: z.array(z.string()).nullable(),
   redirectUri: z.string().nullable(),
 });

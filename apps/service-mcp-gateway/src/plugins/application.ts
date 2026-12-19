@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
 import { definePlugin, type H3Event } from "nitro";
-import { applicationContextKey } from "../constants/applicationContextKey.ts";
+import { APPLICATION_CONTEXT_KEY } from "../constants/APPLICATION_CONTEXT_KEY.ts";
 import { restoreApiPrefix } from "../services/restoreApiPrefix.ts";
 import { createApplicationContext } from "../services/createApplicationContext.ts";
 import { moveConnectionsToDataKeys } from "../modules/connections/services/moveConnectionsToDataKeys.ts";
@@ -12,7 +12,7 @@ import { startDefinitionChecks } from "../modules/servers/services/startDefiniti
 import { startApplication } from "../services/startApplication.ts";
 import { zedTokenStores } from "../constants/zedTokenStores.ts";
 import { orderLifecycleSteps } from "../services/orderLifecycleSteps.ts";
-import type { LifecycleOperations } from "../interfaces/LifecycleOperations.ts";
+import type { ILifecycleOperations } from "../interfaces/ILifecycleOperations.ts";
 import { dataKeyLifecycleSteps } from "../constants/dataKeyLifecycleSteps.ts";
 import { approvalLifecycleSteps } from "../modules/approvals/constants/approvalLifecycleSteps.ts";
 import { auditLifecycleSteps } from "../modules/audit/constants/auditLifecycleSteps.ts";
@@ -26,7 +26,7 @@ import { reidentificationLifecycleSteps } from "../modules/reidentifications/con
 import { serverLifecycleSteps } from "../modules/servers/constants/serverLifecycleSteps.ts";
 import { pauseDefinitionChecks } from "../modules/servers/repositories/pauseDefinitionChecks.ts";
 import { virtualServerLifecycleSteps } from "../modules/virtualServers/constants/virtualServerLifecycleSteps.ts";
-import type { OverviewReads } from "../interfaces/OverviewReads.ts";
+import type { IOverviewReads } from "../interfaces/IOverviewReads.ts";
 import { countPendingApprovals } from "../modules/approvals/repositories/countPendingApprovals.ts";
 import { countDenials } from "../modules/audit/repositories/countDenials.ts";
 import { countUsage } from "../modules/audit/repositories/countUsage.ts";
@@ -43,7 +43,7 @@ import { canManageVirtualServers } from "../modules/virtualServers/services/canM
 import { findVirtualServerNames } from "../modules/virtualServers/repositories/findVirtualServerNames.ts";
 
 /** What the overview module reads of the other modules. */
-const overview: OverviewReads = {
+const overview: IOverviewReads = {
   canReadKillSwitches,
   canReadServers,
   canManageVirtualServers,
@@ -65,7 +65,7 @@ const overview: OverviewReads = {
  * registered steps in the order of `lifecycleOrder`, which refuses the
  * start when a module is missing here.
  */
-function lifecycleOperations(): LifecycleOperations {
+function lifecycleOperations(): ILifecycleOperations {
   const ordered = orderLifecycleSteps({
     approvals: approvalLifecycleSteps,
     audit: auditLifecycleSteps,
@@ -123,7 +123,7 @@ export default definePlugin((nitroApp) => {
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
-    (event as H3Event).context[applicationContextKey] = application;
+    (event as H3Event).context[APPLICATION_CONTEXT_KEY] = application;
     restoreApiPrefix(event as H3Event);
   });
   nitroApp.hooks.hook("close", async () => {

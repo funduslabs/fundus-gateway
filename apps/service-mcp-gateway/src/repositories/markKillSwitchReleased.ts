@@ -1,10 +1,10 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
 /** Marks a releasing kill switch of the transaction's tenant as `released`: SpiceDB confirmed the deletion. */
 export async function markKillSwitchReleased(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   killSwitchId: string,
 ): Promise<void> {
   await transaction.database

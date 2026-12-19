@@ -5,7 +5,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { tenantOriginOf } from "../../../services/tenantOriginOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { clientSetupResourceOf } from "./clientSetupResourceOf.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
@@ -17,7 +17,7 @@ import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServ
  * platform names as OAuth issuer (`tenantOriginOf`).
  */
 export async function getClientSetup(
-  context: RequestContext,
+  context: IRequestContext,
   headers: Headers,
   virtualServerId: string,
 ): Promise<IResult<OperationResult, RequestError>> {

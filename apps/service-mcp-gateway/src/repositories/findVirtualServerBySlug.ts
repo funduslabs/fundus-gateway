@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IVirtualServerRow } from "../interfaces/IVirtualServerRow.ts";
 import { virtualServersServer } from "../tables/virtualServersServer.ts";
 
 /** Finds a virtual server of the transaction's tenant by the slug of its MCP URL. */
 export async function findVirtualServerBySlug(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   slug: string,
-): Promise<VirtualServerRow | undefined> {
+): Promise<IVirtualServerRow | undefined> {
   const [row] = await transaction.database
     .select()
     .from(virtualServersServer)

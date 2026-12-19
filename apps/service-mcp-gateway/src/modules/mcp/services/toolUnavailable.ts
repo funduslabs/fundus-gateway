@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /** `-32602`: a selected tool its server no longer lists, or that moved to another server. */
-export function toolUnavailable(exposedName: string): JsonRpcErrorObject {
+export function toolUnavailable(exposedName: string): IJsonRpcErrorObject {
   return {
-    code: mcpErrorCodes.invalidParams,
+    code: MCP_ERROR_CODES.invalidParams,
     message: `The tool ${exposedName} is no longer offered by its server; ask the owner of the virtual server to remove it.`,
     data: { reason: "tool_unavailable" },
   };

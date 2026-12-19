@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { gatewayTenant } from "../tables/gatewayTenant.ts";
 
 /** Whether the transaction's tenant has provisioned its gateway. */
-export async function gatewayExistsFor(transaction: TenantTransaction): Promise<boolean> {
+export async function gatewayExistsFor(transaction: ITenantTransaction): Promise<boolean> {
   const rows = await transaction.database
     .select({ id: gatewayTenant.id })
     .from(gatewayTenant)

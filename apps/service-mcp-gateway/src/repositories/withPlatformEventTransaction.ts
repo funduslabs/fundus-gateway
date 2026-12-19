@@ -1,7 +1,7 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { BackgroundTenantTransactionInput } from "../interfaces/BackgroundTenantTransactionInput.ts";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
+import type { IBackgroundTenantTransactionArgs } from "../interfaces/IBackgroundTenantTransactionArgs.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
 
 /**
@@ -13,8 +13,8 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * the platform delivers it again later), except the purge's own (`purge`).
  */
 export function withPlatformEventTransaction<TValue, TError extends RequestError>(
-  context: DatabaseContext,
-  input: BackgroundTenantTransactionInput<TValue, TError> & { readonly purge?: boolean },
+  context: IDatabaseContext,
+  input: IBackgroundTenantTransactionArgs<TValue, TError> & { readonly purge?: boolean },
 ): Promise<IResult<TValue, TError | RequestError>> {
   return runTenantTransaction(context, { ...input, refusePurging: input.purge !== true });
 }

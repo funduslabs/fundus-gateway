@@ -4,15 +4,15 @@ import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { discoverConnectedServer } from "../../../services/discoverConnectedServer.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
-import type { ConnectionServer } from "../../../interfaces/ConnectionServer.ts";
-import { connectionsPagePath } from "../../../constants/connectionsPagePath.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import type { IConnectionServer } from "../../../interfaces/IConnectionServer.ts";
+import { CONNECTIONS_PAGE_PATH } from "../../../constants/CONNECTIONS_PAGE_PATH.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { connectionRowOf } from "../../../services/connectionRowOf.ts";
 import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";
@@ -31,7 +31,7 @@ function pageOf(
   const query = new URLSearchParams(
     "error" in outcome ? { server: serverId, error: outcome.error } : { connected: serverId },
   );
-  return `${connectionsPagePath}?${query.toString()}`;
+  return `${CONNECTIONS_PAGE_PATH}?${query.toString()}`;
 }
 
 /**
@@ -54,7 +54,7 @@ function pageOf(
  * `404`: no authorization of the gateway leads there.
  */
 export async function completeConnectionAuthorization(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
 ): Promise<IResult<string, RequestError>> {
   const { serverId } = input;
@@ -73,18 +73,18 @@ export async function completeConnectionAuthorization(
 }
 
 /** What a grant is made for: the server's URL and its OAuth configuration. */
-function identityOf(server: ServerRow): ConnectionServer {
+function identityOf(server: IServerRow): IConnectionServer {
   return { id: server.id, url: server.url, configuredAt: server.credentialUpdatedAt };
 }
 
 /** Whether two identities of a server are the same. */
-function sameIdentity(left: ConnectionServer, right: ConnectionServer): boolean {
+function sameIdentity(left: IConnectionServer, right: IConnectionServer): boolean {
   return left.url === right.url && left.configuredAt?.getTime() === right.configuredAt?.getTime();
 }
 
 /** The callback's work; a refusal fails with an error whose code the console shows. */
 async function complete(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
 ): Promise<IResult<string, RequestError>> {
   const { serverId, parameters } = input;

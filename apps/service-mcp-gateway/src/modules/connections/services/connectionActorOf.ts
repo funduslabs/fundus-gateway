@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
@@ -11,8 +11,8 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * assigned in the transaction that writes the event, never by their id.
  */
 export async function connectionActorOf(
-  context: Pick<RequestContext, "caller" | "pseudonymizer">,
-  transaction: TenantTransaction,
+  context: Pick<IRequestContext, "caller" | "pseudonymizer">,
+  transaction: ITenantTransaction,
 ): Promise<IResult<{ readonly type: "user"; readonly id: string }, RequestError>> {
   const id = await context.pseudonymizer.assign({
     sql: pseudonymSqlOf(transaction),

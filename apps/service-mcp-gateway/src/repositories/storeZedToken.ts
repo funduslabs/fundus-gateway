@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { WrittenZedToken } from "@fundusstack/events-server";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
-import type { ZedTokenStores } from "../interfaces/ZedTokenStores.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
+import type { IZedTokenStores } from "../interfaces/IZedTokenStores.ts";
 
 /**
  * Hands the ZedToken of an applied relationship change to the module that
@@ -11,7 +11,7 @@ import type { ZedTokenStores } from "../interfaces/ZedTokenStores.ts";
  * retried and finally `dead` instead of losing the token silently.
  */
 export async function storeZedToken(
-  context: DatabaseContext & { readonly zedTokenStores: ZedTokenStores },
+  context: IDatabaseContext & { readonly zedTokenStores: IZedTokenStores },
   written: WrittenZedToken,
 ): Promise<IResult<void, RequestError>> {
   if (written.resource === undefined) return ok(undefined);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { metaKeys } from "../constants/metaKeys.ts";
+import { META_KEYS } from "../constants/META_KEYS.ts";
 
 /**
  * The `_meta` of a request that MCP 2026-07-28 requires: its protocol
@@ -7,7 +7,7 @@ import { metaKeys } from "../constants/metaKeys.ts";
  * Other keys (a progress token) are kept.
  */
 export const requestMetaSchema = z.looseObject({
-  [metaKeys.protocolVersion]: z.string(),
-  [metaKeys.clientCapabilities]: z.record(z.string(), z.unknown()),
-  [metaKeys.clientInfo]: z.record(z.string(), z.unknown()).optional(),
+  [META_KEYS.protocolVersion]: z.string(),
+  [META_KEYS.clientCapabilities]: z.record(z.string(), z.unknown()),
+  [META_KEYS.clientInfo]: z.record(z.string(), z.unknown()).optional(),
 });

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 
 /**
  * Serialises the start and the end of the transaction's tenant purge
@@ -7,7 +7,7 @@ import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts
  * start, take over or skip only after the one finishing it has committed
  * its receipt.
  */
-export async function lockTenantPurge(transaction: TenantTransaction): Promise<void> {
+export async function lockTenantPurge(transaction: ITenantTransaction): Promise<void> {
   await transaction.database.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`fundus-tenant-purge:${transaction.tenantId}`}, 0))`,
   );

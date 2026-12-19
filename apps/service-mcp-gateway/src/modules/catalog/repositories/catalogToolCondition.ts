@@ -1,7 +1,7 @@
 import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
-import { catalogToolStatuses } from "../constants/catalogToolStatuses.ts";
+import { CATALOG_TOOL_STATUSES } from "../constants/CATALOG_TOOL_STATUSES.ts";
 
 /**
  * Which selected tools are in the catalog: only approved
@@ -13,5 +13,5 @@ import { catalogToolStatuses } from "../constants/catalogToolStatuses.ts";
  */
 export const catalogToolCondition: SQL = and(
   eq(serversServer.status, "approved"),
-  inArray(serversTool.status, [...catalogToolStatuses]),
+  inArray(serversTool.status, [...CATALOG_TOOL_STATUSES]),
 ) as SQL;

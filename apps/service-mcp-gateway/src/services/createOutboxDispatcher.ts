@@ -8,10 +8,10 @@ import {
   platformRelationshipTarget,
 } from "@fundusstack/events-server";
 import { withOutboxDispatcherTransaction } from "../repositories/withOutboxDispatcherTransaction.ts";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { executeStatement } from "../repositories/executeStatement.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
-import { platformTargetName } from "../constants/platformTargetName.ts";
+import { PLATFORM_TARGET_NAME } from "../constants/PLATFORM_TARGET_NAME.ts";
 import { storeZedToken } from "../repositories/storeZedToken.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 
@@ -25,7 +25,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * Settings from `outbox` of the configuration.
  */
 export function createOutboxDispatcher(
-  context: Omit<ApplicationContext, "outboxDispatcher">,
+  context: Omit<IApplicationContext, "outboxDispatcher">,
 ): IResult<OutboxDispatcher, RequestError> {
   const { config, serviceCredentials: credentials } = context;
   // The targets take no internal address: `fetch` sends their requests there.
@@ -46,7 +46,7 @@ export function createOutboxDispatcher(
       ),
     targets: {
       events: {
-        [platformTargetName]: platformEvents,
+        [PLATFORM_TARGET_NAME]: platformEvents,
       },
       relationships: platformRelationshipTarget({
         platformUrl,

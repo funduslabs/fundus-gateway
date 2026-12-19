@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { maxExposedNameLength } from "../constants/maxExposedNameLength.ts";
+import { MAX_EXPOSED_NAME_LENGTH } from "../constants/MAX_EXPOSED_NAME_LENGTH.ts";
 import { plainExposedNameOf } from "./plainExposedNameOf.ts";
 
 /** Characters an exposed name may not hold. */
@@ -24,13 +24,13 @@ export function exposedNameOf(prefix: string, name: string, taken: ReadonlySet<s
   const base = `${prefix}__${name.replaceAll(INVALID, "_")}`;
   for (let length = HASH_LENGTHS.first; length <= HASH_LENGTHS.last; length += 4) {
     const suffix = `_${hash.slice(0, length)}`;
-    const candidate = `${base.slice(0, maxExposedNameLength - suffix.length)}${suffix}`;
+    const candidate = `${base.slice(0, MAX_EXPOSED_NAME_LENGTH - suffix.length)}${suffix}`;
     if (!taken.has(candidate)) return candidate;
   }
   // Every hash length is taken by other names: a counter after the shortest one is free sooner or later.
   for (let counter = 2; ; counter += 1) {
     const suffix = `_${hash.slice(0, HASH_LENGTHS.first)}_${counter}`;
-    const candidate = `${base.slice(0, maxExposedNameLength - suffix.length)}${suffix}`;
+    const candidate = `${base.slice(0, MAX_EXPOSED_NAME_LENGTH - suffix.length)}${suffix}`;
     if (!taken.has(candidate)) return candidate;
   }
 }

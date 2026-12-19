@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
@@ -11,7 +11,7 @@ import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { approvalRequestOf } from "../../../services/approvalRequestOf.ts";
 import { clientLabelOf } from "../../../services/clientLabelOf.ts";
 import { findCitedAuditRecords } from "../../../repositories/findCitedAuditRecords.ts";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
@@ -27,9 +27,9 @@ import { revealRefusalOf } from "./revealRefusalOf.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** What the reveal's transaction found: the identity, or that the person was deleted. */
-type Revealed =
+type IRevealed =
   | {
-      readonly view: ReidentificationView;
+      readonly view: IReidentificationView;
       readonly userId: string;
       readonly clients: readonly {
         readonly auditRecordId: string;
@@ -43,7 +43,7 @@ type Revealed =
 
 /** Closes the re-identification, locked again, for the reason, and answers that reason. */
 async function closedAs(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly reidentificationId: string; readonly reason: "restored" | "subject_erased" },
 ): Promise<IResult<"erased" | "restored", RequestError>> {
   const { reidentificationId, reason } = input;
@@ -78,7 +78,7 @@ async function closedAs(
  * `reidentification_restored`).
  */
 export async function revealReidentification(
-  context: RequestContext,
+  context: IRequestContext,
   reidentificationId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireReidentificationAccess(context);
@@ -87,7 +87,7 @@ export async function revealReidentification(
   const notFound = notFoundError("The re-identification");
   const revealed = await withTenantTransaction(
     context,
-    async (transaction): Promise<IResult<Revealed, RequestError>> => {
+    async (transaction): Promise<IResult<IRevealed, RequestError>> => {
       const viewRead = await readReidentification(transaction, { reidentificationId });
       if (!viewRead.isOk) return viewRead;
       const view = viewRead.value;

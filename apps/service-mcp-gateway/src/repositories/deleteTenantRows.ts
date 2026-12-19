@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 
 /**
  * Deletes up to `limit` rows of the transaction's tenant from one table and
@@ -8,7 +8,7 @@ import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
  * deletes a large table in batches of their own transaction each.
  */
 export async function deleteTenantRows(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly table: PgTable; readonly limit: number },
 ): Promise<number> {
   const { table, limit } = input;

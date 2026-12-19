@@ -1,10 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
-import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
+import type { IListedToolRow } from "../interfaces/IListedToolRow.ts";
 
 /**
  * The tools of a virtual server of the transaction's tenant that
@@ -18,14 +18,14 @@ import type { ListedToolRow } from "../interfaces/ListedToolRow.ts";
  * check.
  */
 export async function findListedTools(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly virtualServerId: string;
     readonly staleAfterMs: number;
     readonly toolIds?: readonly string[];
     readonly definitions?: boolean;
   },
-): Promise<ListedToolRow[]> {
+): Promise<IListedToolRow[]> {
   if (input.toolIds?.length === 0) return [];
   const rows = await transaction.database
     .select({

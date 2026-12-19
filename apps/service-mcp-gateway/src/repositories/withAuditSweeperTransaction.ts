@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
-import { auditSweeperSetting } from "../constants/auditSweeperSetting.ts";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
-import type { GatewayTransaction } from "../interfaces/GatewayTransaction.ts";
+import { AUDIT_SWEEPER_SETTING } from "../constants/AUDIT_SWEEPER_SETTING.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
+import type { IGatewayTransaction } from "../interfaces/IGatewayTransaction.ts";
 import { runTransaction } from "./runTransaction.ts";
 
 /**
@@ -15,11 +15,11 @@ import { runTransaction } from "./runTransaction.ts";
  * It rolls back on `err(…)` (`runTransaction`).
  */
 export function withAuditSweeperTransaction<TValue, TError extends RequestError>(
-  context: DatabaseContext,
-  work: (database: GatewayTransaction) => Promise<IResult<TValue, TError>>,
+  context: IDatabaseContext,
+  work: (database: IGatewayTransaction) => Promise<IResult<TValue, TError>>,
 ): Promise<IResult<TValue, TError | RequestError>> {
   return runTransaction(context.database, async (database) => {
-    await database.execute(sql`select set_config(${auditSweeperSetting}, 'on', true)`);
+    await database.execute(sql`select set_config(${AUDIT_SWEEPER_SETTING}, 'on', true)`);
     return work(database);
   });
 }

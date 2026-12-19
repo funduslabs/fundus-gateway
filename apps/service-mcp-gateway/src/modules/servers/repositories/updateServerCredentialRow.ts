@@ -2,9 +2,9 @@ import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ServerCredential } from "../../../interfaces/ServerCredential.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 
 /**
@@ -13,9 +13,9 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * `updatedAt` stays: the configuration is its own resource.
  */
 export async function updateServerCredentialRow(
-  transaction: TenantTransaction,
-  input: { readonly serverId: string; readonly credential: ServerCredential | null },
-): Promise<IResult<ServerRow, RequestError>> {
+  transaction: ITenantTransaction,
+  input: { readonly serverId: string; readonly credential: IServerCredential | null },
+): Promise<IResult<IServerRow, RequestError>> {
   const { credential } = input;
   return rowOf(
     await transaction.database

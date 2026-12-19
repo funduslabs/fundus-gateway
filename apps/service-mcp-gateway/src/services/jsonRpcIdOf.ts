@@ -1,5 +1,5 @@
 import type { H3Event } from "nitro";
-import { jsonRpcKey } from "../constants/jsonRpcKey.ts";
+import { JSON_RPC_KEY } from "../constants/JSON_RPC_KEY.ts";
 
 /**
  * For an MCP request, the id its JSON-RPC error answers, absent before the
@@ -7,5 +7,5 @@ import { jsonRpcKey } from "../constants/jsonRpcKey.ts";
  * `null`); `undefined` for any other request.
  */
 export function jsonRpcIdOf(event: H3Event): { readonly id?: string | number } | undefined {
-  return event.context[jsonRpcKey] as { readonly id?: string | number } | undefined;
+  return event.context[JSON_RPC_KEY] as { readonly id?: string | number } | undefined;
 }

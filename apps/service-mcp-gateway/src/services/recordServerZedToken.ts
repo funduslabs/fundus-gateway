@@ -1,6 +1,6 @@
 import type { RequestError } from "@fundusstack/server";
 import type { IResult } from "@fundusstack/core";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { recordGatewayZedToken } from "./recordGatewayZedToken.ts";
 import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
 
@@ -11,7 +11,7 @@ import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
  * server row is locked first, like a removal's cascade does.
  */
 export async function recordServerZedToken(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly serverId: string; readonly zedToken: string },
 ): Promise<IResult<void, RequestError>> {
   await updateServerZedToken(transaction, { id: input.serverId, zedToken: input.zedToken });

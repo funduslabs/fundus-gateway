@@ -1,10 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { tenantPurge } from "../../../tables/tenantPurge.ts";
 
 /** Renews the lease of the purge while `leaseToken` still holds it, locking the record; whether it does. */
 export async function renewTenantPurge(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly leaseToken: string; readonly leaseMs: number },
 ): Promise<boolean> {
   const rows = await transaction.database

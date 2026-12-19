@@ -1,6 +1,6 @@
 import { attempt } from "@fundusstack/core";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 
 /**
  * The display name of a user as the platform shows it to the caller, read
@@ -11,7 +11,7 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * paths, does not pair the requester with the person. Neither
  * the name nor the failure is logged with the user id.
  */
-export async function displayNameOf(context: RequestContext, userId: string): Promise<string | null> {
+export async function displayNameOf(context: IRequestContext, userId: string): Promise<string | null> {
   const read = await attempt(() =>
     callerPlatformClientOf(context).users.page({ filter: { id: [userId] }, pageSize: 1 }),
   );

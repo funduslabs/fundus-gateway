@@ -5,11 +5,11 @@ import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
 import { defaultOverviewRangeMs } from "../constants/defaultOverviewRangeMs.ts";
-import { maxUsageRangeDays } from "../constants/maxUsageRangeDays.ts";
-import { overviewTopCount } from "../constants/overviewTopCount.ts";
+import { MAX_USAGE_RANGE_DAYS } from "../constants/MAX_USAGE_RANGE_DAYS.ts";
+import { OVERVIEW_TOP_COUNT } from "../constants/OVERVIEW_TOP_COUNT.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocumentSchema.ts";
 
@@ -23,10 +23,13 @@ import type { usageOverviewsDocumentSchema } from "../schemas/usageOverviewsDocu
  * read virtual servers (.docs/api.md rule 4), `null` otherwise.
  */
 export async function getUsageOverview(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const ranged = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxUsageRangeDays });
+  const ranged = auditTimeRangeOf(query, {
+    defaultMs: defaultOverviewRangeMs,
+    maxDays: MAX_USAGE_RANGE_DAYS,
+  });
   if (!ranged.isOk) return ranged;
   const range = ranged.value;
   const permitted = await requireTenantPermission(context, PERMISSIONS.readAudit);
@@ -40,10 +43,13 @@ export async function getUsageOverview(
   const serversNamed = serversReadable.value;
   const virtualServersNamed = virtualServersManaged.value;
   const read = await withTenantTransaction(context, async (transaction) => {
-    const counts = await context.overview.countUsage(transaction, { ...range, limit: overviewTopCount + 1 });
-    const servers = counts.byServer.slice(0, overviewTopCount).map((group) => group.serverId);
+    const counts = await context.overview.countUsage(transaction, {
+      ...range,
+      limit: OVERVIEW_TOP_COUNT + 1,
+    });
+    const servers = counts.byServer.slice(0, OVERVIEW_TOP_COUNT).map((group) => group.serverId);
     const virtualServers = counts.byVirtualServer
-      .slice(0, overviewTopCount)
+      .slice(0, OVERVIEW_TOP_COUNT)
       .map((group) => group.virtualServerId);
     return ok({
       counted: counts,
@@ -71,21 +77,21 @@ export async function getUsageOverview(
         observed: totals.observed,
         servers: totals.servers,
         virtualServers: totals.virtualServers,
-        byServer: counted.byServer.slice(0, overviewTopCount).map(({ serverId, ...count }) => ({
+        byServer: counted.byServer.slice(0, OVERVIEW_TOP_COUNT).map(({ serverId, ...count }) => ({
           serverId,
           serverName: serverNames.get(serverId) ?? null,
           ...count,
         })),
         byVirtualServer: counted.byVirtualServer
-          .slice(0, overviewTopCount)
+          .slice(0, OVERVIEW_TOP_COUNT)
           .map(({ virtualServerId, ...count }) => ({
             virtualServerId,
             virtualServerName: virtualServerNames.get(virtualServerId) ?? null,
             ...count,
           })),
         truncated: {
-          servers: counted.byServer.length > overviewTopCount,
-          virtualServers: counted.byVirtualServer.length > overviewTopCount,
+          servers: counted.byServer.length > OVERVIEW_TOP_COUNT,
+          virtualServers: counted.byVirtualServer.length > OVERVIEW_TOP_COUNT,
         },
       },
     },

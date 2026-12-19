@@ -1,0 +1,9 @@
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
+
+/**
+ * The gateway itself as the actor of what its definition check and the
+ * closing of a re-identification ask for or withdraw in `@fundusstack/approvals`,
+ * whose requesters and deciders are identified: its own service account,
+ * whose id is its slug, as the platform issues the gateway's own tokens.
+ */
+export const GATEWAY_APPROVAL_ACTOR = { type: "service_account", id: SLUG } as const;

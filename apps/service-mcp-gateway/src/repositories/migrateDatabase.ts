@@ -2,13 +2,13 @@ import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundu
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
 import { grantApplicationRole } from "./grantApplicationRole.ts";
-import type { MigrationInput } from "../interfaces/MigrationInput.ts";
-import { migrationLockKey } from "../constants/migrationLockKey.ts";
+import type { IMigrateDatabaseArgs } from "../interfaces/IMigrateDatabaseArgs.ts";
+import { MIGRATION_LOCK_KEY } from "../constants/MIGRATION_LOCK_KEY.ts";
 import { migrationsDirectory } from "../constants/migrationsDirectory.ts";
-import { migrationsTable } from "../constants/migrationsTable.ts";
+import { MIGRATIONS_TABLE } from "../constants/MIGRATIONS_TABLE.ts";
 import { readRoleName } from "./readRoleName.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
 
@@ -22,7 +22,7 @@ import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
  * connection fails the step in flight, and the attempt is retried. Stopping
  * the service closes the connection, which also ends a wait for the lock.
  */
-export async function migrateDatabase(input: MigrationInput): Promise<IResult<void, IError>> {
+export async function migrateDatabase(input: IMigrateDatabaseArgs): Promise<IResult<void, IError>> {
   const connected = ownerConnectionOf(input.config);
   if (!connected.isOk) return connected;
   const owner = connected.value;
@@ -31,14 +31,14 @@ export async function migrateDatabase(input: MigrationInput): Promise<IResult<vo
   };
   input.signal.addEventListener("abort", stop, { once: true });
   const migrated = await attempt(async () => {
-    await owner`select pg_advisory_lock(${migrationLockKey})`;
+    await owner`select pg_advisory_lock(${MIGRATION_LOCK_KEY})`;
     await migrate(drizzle({ client: owner }), {
       migrationsFolder: migrationsDirectory,
       migrationsSchema: mcpGatewaySchema.schemaName,
-      migrationsTable,
+      migrationsTable: MIGRATIONS_TABLE,
     });
     await grantApplicationRole({ owner, applicationRole: readRoleName(input.config.database.url) });
-    await owner`select pg_advisory_unlock(${migrationLockKey})`;
+    await owner`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
   });
   input.signal.removeEventListener("abort", stop);
   await attempt(() => owner.end({ timeout: 5 }));
@@ -48,7 +48,7 @@ export async function migrateDatabase(input: MigrationInput): Promise<IResult<vo
 }
 
 /** The pool of the migration role; a URL the driver cannot parse fails without repeating it. */
-function ownerConnectionOf(config: Pick<GatewayConfig, "database">): IResult<postgres.Sql, IError> {
+function ownerConnectionOf(config: Pick<IGatewayConfig, "database">): IResult<postgres.Sql, IError> {
   const connected = attemptSync(() =>
     postgres(config.database.ownerUrl, {
       max: 1,

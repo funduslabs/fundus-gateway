@@ -1,5 +1,5 @@
 import { createPlatformClient, type PlatformClient } from "@fundusstack/platform-sdk";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { platformAccessOf } from "./platformAccessOf.ts";
 
 /**
@@ -9,7 +9,7 @@ import { platformAccessOf } from "./platformAccessOf.ts";
  * the gateway's service has decided the caller may ask.
  */
 export function productPlatformClientOf(
-  context: Pick<RequestContext, "platform" | "caller" | "serviceCredentials">,
+  context: Pick<IRequestContext, "platform" | "caller" | "serviceCredentials">,
 ): PlatformClient {
   return createPlatformClient({
     ...platformAccessOf(context.platform),

@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /** `-31005`: an answer nested too deep to pass on, like any malformed answer. */
-export function unusableAnswer(exposedName: string): JsonRpcErrorObject {
+export function unusableAnswer(exposedName: string): IJsonRpcErrorObject {
   return {
-    code: mcpErrorCodes.upstreamUnavailable,
+    code: MCP_ERROR_CODES.upstreamUnavailable,
     message: `The target system of the tool ${exposedName} gave no valid answer; try again later.`,
     data: { reason: "upstream_protocol_error" },
   };

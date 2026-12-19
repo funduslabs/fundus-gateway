@@ -1,6 +1,6 @@
 import { computeEtag } from "@fundusstack/server";
-import type { RecommendedPermissionResource } from "../interfaces/RecommendedPermissionResource.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IRecommendedPermissionResource } from "../interfaces/IRecommendedPermissionResource.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 
 /**
@@ -9,8 +9,8 @@ import { serverResourceOf } from "./serverResourceOf.ts";
  * changed server, catalog or tool list changes it.
  */
 export function recommendationsEtagOf(
-  server: ServerRow,
-  recommendations: readonly RecommendedPermissionResource[],
+  server: IServerRow,
+  recommendations: readonly IRecommendedPermissionResource[],
 ): string {
   return computeEtag({ server: computeEtag(serverResourceOf(server)), recommendations });
 }

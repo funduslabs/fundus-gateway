@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
-import type { ReidentificationListFilters } from "../interfaces/ReidentificationListFilters.ts";
-import type { ReidentificationRecord } from "../interfaces/ReidentificationRecord.ts";
+import type { IReidentificationListFilters } from "../interfaces/IReidentificationListFilters.ts";
+import type { IReidentificationRecord } from "../interfaces/IReidentificationRecord.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 import { reidentificationSortColumns } from "./reidentificationSortColumns.ts";
@@ -15,9 +15,9 @@ import { reidentificationSortColumns } from "./reidentificationSortColumns.ts";
  * approvals belong to the same moment (every change locks the request first).
  */
 export async function listReidentificationRecords(
-  transaction: TenantTransaction,
-  input: ReidentificationListFilters,
-): Promise<ReidentificationRecord[]> {
+  transaction: ITenantTransaction,
+  input: IReidentificationListFilters,
+): Promise<IReidentificationRecord[]> {
   const { tenantId, database } = transaction;
   const { after, orderBy } = sortConditionsOf(input, reidentificationSortColumns, ["createdAt"]);
   const rows = await database

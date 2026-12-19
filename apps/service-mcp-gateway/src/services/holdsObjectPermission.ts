@@ -1,7 +1,7 @@
 import { err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
 
 /**
@@ -11,7 +11,7 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
  * object that does not exist in SpiceDB grants nothing.
  */
 export async function holdsObjectPermission(
-  context: Pick<RequestContext, "config" | "platform" | "caller" | "callerCredentials">,
+  context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   objectPermission: string,
   objectId: string,
 ): Promise<IResult<boolean, RequestError>> {

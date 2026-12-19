@@ -1,5 +1,5 @@
-import type { ToolResource } from "../interfaces/ToolResource.ts";
-import type { ToolRow } from "../../../interfaces/ToolRow.ts";
+import type { IToolResource } from "../interfaces/IToolResource.ts";
+import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 
 /** A string member of a definition, `null` when it is missing or no string. */
 function textOf(definition: Readonly<Record<string, unknown>>, member: string): string | null {
@@ -19,7 +19,7 @@ function objectOf(
 }
 
 /** Turns a tool row into its `tools` resource: the listed definition's fields, the exposed name and its pin. */
-export function toolResourceOf(row: ToolRow): ToolResource {
+export function toolResourceOf(row: IToolRow): IToolResource {
   const { definition } = row;
   return {
     type: "tools",
@@ -32,7 +32,7 @@ export function toolResourceOf(row: ToolRow): ToolResource {
       inputSchema: objectOf(definition, "inputSchema") ?? {},
       outputSchema: objectOf(definition, "outputSchema"),
       annotations: objectOf(definition, "annotations"),
-      status: row.status as ToolResource["attributes"]["status"],
+      status: row.status as IToolResource["attributes"]["status"],
       definitionHash: row.definitionHash,
       approvedDefinitionHash: row.approvedDefinitionHash,
       approvedAt: row.approvedAt?.toISOString() ?? null,

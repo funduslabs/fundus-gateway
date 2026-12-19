@@ -1,12 +1,12 @@
 import { and, eq, gt, lt, or, type SQL } from "drizzle-orm";
-import type { KeysetField } from "../interfaces/KeysetField.ts";
+import type { IKeysetField } from "../interfaces/IKeysetField.ts";
 
 /**
  * The condition of keyset pagination: rows after the cursor in the order of
  * the fields, the last of which must be unique (the id). For `(a, b)` it is
  * `a > va or (a = va and b > vb)`, with `<` for descending fields.
  */
-export function keysetCondition(fields: readonly KeysetField[]): SQL | undefined {
+export function keysetCondition(fields: readonly IKeysetField[]): SQL | undefined {
   return or(
     ...fields.map((field, index) =>
       and(

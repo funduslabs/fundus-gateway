@@ -2,14 +2,14 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
-import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
-import type { CredentialHeaders } from "../../../interfaces/CredentialHeaders.ts";
-import type { PersonalCredentialHeadersOf } from "../../../interfaces/PersonalCredentialHeadersOf.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IDefinitionCheckClaim } from "../interfaces/IDefinitionCheckClaim.ts";
+import type { ICredentialHeaders } from "../../../interfaces/ICredentialHeaders.ts";
+import type { IPersonalCredentialHeadersOf } from "../../../interfaces/IPersonalCredentialHeadersOf.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverCredentialOf } from "../../../services/serverCredentialOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { holdsDefinitionCheck } from "../repositories/holdsDefinitionCheck.ts";
@@ -44,9 +44,9 @@ const CHECKED_STATUSES: readonly string[] = ["approved", "blocked"];
  * relationship changes are applied right after the commit.
  */
 export async function checkServerDefinitions(
-  context: ApplicationContext,
-  claim: DefinitionCheckClaim,
-  personalCredentialHeadersOf?: PersonalCredentialHeadersOf,
+  context: IApplicationContext,
+  claim: IDefinitionCheckClaim,
+  personalCredentialHeadersOf?: IPersonalCredentialHeadersOf,
 ): Promise<IResult<void, RequestError>> {
   const { tenantId, serverId, leaseToken } = claim;
   const intervalMs = context.config.definitionChecks.interval;
@@ -120,10 +120,10 @@ export async function checkServerDefinitions(
  * repeats the credential, is a failure like one that was not answered.
  */
 async function listedToolsOf(
-  context: ApplicationContext,
+  context: IApplicationContext,
   input: {
-    readonly server: ServerRow;
-    readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
+    readonly server: IServerRow;
+    readonly personalCredentialHeadersOf: IPersonalCredentialHeadersOf | undefined;
   },
 ): Promise<IResult<readonly IUpstreamTool[], RequestError>> {
   const { server } = input;
@@ -152,13 +152,13 @@ async function listedToolsOf(
 
 /** The credential of a check, to release after it: the configured one, the registrant's connection, or none. */
 async function checkHeadersOf(
-  context: ApplicationContext,
+  context: IApplicationContext,
   input: {
-    readonly server: ServerRow;
+    readonly server: IServerRow;
     readonly signal: AbortSignal;
-    readonly personalCredentialHeadersOf: PersonalCredentialHeadersOf | undefined;
+    readonly personalCredentialHeadersOf: IPersonalCredentialHeadersOf | undefined;
   },
-): Promise<IResult<CredentialHeaders | undefined, RequestError>> {
+): Promise<IResult<ICredentialHeaders | undefined, RequestError>> {
   const { server, signal } = input;
   if (server.credentialMode === "oauth_per_person") {
     const headers = await input.personalCredentialHeadersOf?.(context, {

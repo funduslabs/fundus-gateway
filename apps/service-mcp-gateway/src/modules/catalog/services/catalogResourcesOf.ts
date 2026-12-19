@@ -2,11 +2,11 @@ import { type IResult, ok } from "@fundusstack/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findConnectedServerIds } from "../../../repositories/findConnectedServerIds.ts";
-import type { VirtualServerRow } from "../../../interfaces/VirtualServerRow.ts";
-import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
-import type { CatalogVirtualServerResource } from "../interfaces/CatalogVirtualServerResource.ts";
+import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts";
+import type { ICatalogToolRow } from "../interfaces/ICatalogToolRow.ts";
+import type { ICatalogVirtualServerResource } from "../interfaces/ICatalogVirtualServerResource.ts";
 import { catalogVirtualServerResourceOf } from "./catalogVirtualServerResourceOf.ts";
 import { toolAccessOf } from "./toolAccessOf.ts";
 
@@ -27,10 +27,10 @@ const mcpBasePath = `/api/${SLUG}/v1/mcp`;
  * server left without tools is not shown.
  */
 export async function catalogResourcesOf(
-  context: RequestContext,
-  entries: readonly { readonly row: VirtualServerRow; readonly tools: readonly CatalogToolRow[] }[],
+  context: IRequestContext,
+  entries: readonly { readonly row: IVirtualServerRow; readonly tools: readonly ICatalogToolRow[] }[],
   usable?: boolean,
-): Promise<IResult<CatalogVirtualServerResource[], RequestError>> {
+): Promise<IResult<ICatalogVirtualServerResource[], RequestError>> {
   const checked = await toolAccessOf(
     context,
     entries.flatMap((entry) => entry.tools),

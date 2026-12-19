@@ -5,7 +5,7 @@ import { holdsObjectPermission } from "../../../services/holdsObjectPermission.t
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 
@@ -17,7 +17,7 @@ import { findServer } from "../../../repositories/findServer.ts";
  * manageable it is `404`.
  */
 export async function getServerCredentials(
-  context: RequestContext,
+  context: IRequestContext,
   serverId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);

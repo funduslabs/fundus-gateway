@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { definitionChecksLockKey } from "../../../repositories/definitionChecksLockKey.ts";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
 /**
@@ -12,7 +12,7 @@ import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.t
  * many checks changed.
  */
 export async function pauseDefinitionChecks(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly paused: boolean },
 ): Promise<number> {
   await transaction.database.execute(

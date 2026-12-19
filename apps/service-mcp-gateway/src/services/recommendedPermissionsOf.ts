@@ -1,5 +1,5 @@
-import type { Template } from "../interfaces/Template.ts";
-import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
+import type { ITemplate } from "../interfaces/ITemplate.ts";
+import type { ITemplateCatalog } from "../interfaces/ITemplateCatalog.ts";
 
 /**
  * The recommended permissions of a template as the catalog ships it now,
@@ -7,9 +7,9 @@ import type { TemplateCatalog } from "../interfaces/TemplateCatalog.ts";
  * longer in the catalog.
  */
 export function recommendedPermissionsOf(
-  catalog: TemplateCatalog,
+  catalog: ITemplateCatalog,
   templateId: string,
-): { readonly version: number; readonly recommendations: Template["recommendedPermissions"] } | undefined {
+): { readonly version: number; readonly recommendations: ITemplate["recommendedPermissions"] } | undefined {
   const template = catalog.get(templateId);
   return template === undefined
     ? undefined

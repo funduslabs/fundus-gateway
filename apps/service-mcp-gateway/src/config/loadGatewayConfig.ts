@@ -3,7 +3,7 @@ import { loadFundusConfig } from "@fundusstack/config";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
 import { gatewayConfigSchema } from "../schemas/gatewayConfigSchema.ts";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 
 /**
  * The `products` section with the gateway's entry. Other products' entries
@@ -17,7 +17,7 @@ const productsSectionSchema = z.looseObject({ [SLUG]: gatewayConfigSchema });
  * `FUNDUS_CONFIG`, else the one in the working directory) and fails fast
  * when it is invalid.
  */
-export function loadGatewayConfig(): IResult<GatewayConfig, IError<"invalid_config">> {
+export function loadGatewayConfig(): IResult<IGatewayConfig, IError<"invalid_config">> {
   const config = loadFundusConfig({ schema: productsSectionSchema, section: "products" });
   return config.isOk ? ok(config.value[SLUG]) : config;
 }

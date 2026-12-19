@@ -1,5 +1,5 @@
 import type { IErrorCode } from "@fundusstack/core";
-import type { McpError } from "../interfaces/McpError.ts";
+import type { IMcpError } from "../interfaces/IMcpError.ts";
 
 /**
  * A refusal of the MCP endpoint before a method runs, which the error
@@ -12,7 +12,7 @@ export function mcpError(input: {
   readonly reason: IErrorCode;
   readonly message: string;
   readonly data?: Readonly<Record<string, unknown>>;
-}): McpError {
+}): IMcpError {
   return {
     code: input.reason,
     detail: input.message,

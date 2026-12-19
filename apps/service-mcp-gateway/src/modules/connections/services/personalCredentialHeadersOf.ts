@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
-import type { PersonalCredentialHeadersOf } from "../../../interfaces/PersonalCredentialHeadersOf.ts";
+import type { IPersonalCredentialHeadersOf } from "../../../interfaces/IPersonalCredentialHeadersOf.ts";
 import { personalCredentialOf } from "../../../services/personalCredentialOf.ts";
 
 /**
@@ -8,7 +8,7 @@ import { personalCredentialOf } from "../../../services/personalCredentialOf.ts"
  * `oauth_per_person` server, in transactions of the server's
  * tenant; `undefined` while the person has no usable connection.
  */
-export const personalCredentialHeadersOf: PersonalCredentialHeadersOf = async (context, input) => {
+export const personalCredentialHeadersOf: IPersonalCredentialHeadersOf = async (context, input) => {
   const credential = await personalCredentialOf(context, {
     ...input,
     transact: (work) => withBackgroundTenantTransaction(context, { tenantId: input.tenantId, work }),

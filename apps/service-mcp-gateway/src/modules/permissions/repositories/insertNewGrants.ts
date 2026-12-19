@@ -1,6 +1,6 @@
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { GrantRow } from "../../../interfaces/GrantRow.ts";
-import type { NewGrant } from "../interfaces/NewGrant.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
+import type { INewGrant } from "../interfaces/INewGrant.ts";
 import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 
 /**
@@ -9,9 +9,9 @@ import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
  * its row and is left out.
  */
 export async function insertNewGrants(
-  transaction: TenantTransaction,
-  grants: readonly NewGrant[],
-): Promise<GrantRow[]> {
+  transaction: ITenantTransaction,
+  grants: readonly INewGrant[],
+): Promise<IGrantRow[]> {
   if (grants.length === 0) return [];
   return transaction.database
     .insert(permissionsGrant)

@@ -1,15 +1,15 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { outboxTransactionOf } from "../repositories/outboxTransactionOf.ts";
-import { lastUseResolutionMs } from "../constants/lastUseResolutionMs.ts";
-import { refreshAheadMs } from "../constants/refreshAheadMs.ts";
-import { refreshTimeoutMs } from "../constants/refreshTimeoutMs.ts";
-import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
-import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
-import type { PersonalCredential } from "../interfaces/PersonalCredential.ts";
+import { LAST_USE_RESOLUTION_MS } from "../constants/LAST_USE_RESOLUTION_MS.ts";
+import { REFRESH_AHEAD_MS } from "../constants/REFRESH_AHEAD_MS.ts";
+import { REFRESH_TIMEOUT_MS } from "../constants/REFRESH_TIMEOUT_MS.ts";
+import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
+import type { IConnectionServer } from "../interfaces/IConnectionServer.ts";
+import type { IPersonalCredential } from "../interfaces/IPersonalCredential.ts";
 import { connectionRowOf } from "./connectionRowOf.ts";
 import { grantOf } from "./grantOf.ts";
 import { deleteConnectionRow } from "../repositories/deleteConnectionRow.ts";
@@ -25,17 +25,17 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
 
 /** Runs work in a transaction of the connection's tenant: the caller's, or the server row's in the background. */
-type Transact = <TValue>(
-  work: (transaction: TenantTransaction) => Promise<IResult<TValue, RequestError>>,
+type ITransact = <TValue>(
+  work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
 ) => Promise<IResult<TValue, RequestError>>;
 
 /** Whether the access token of a connection expires within `refreshAheadMs` or has expired. */
-function expiring(row: ConnectionRow): boolean {
-  return row.expiresAt !== null && row.expiresAt.getTime() <= Date.now() + refreshAheadMs;
+function expiring(row: IConnectionRow): boolean {
+  return row.expiresAt !== null && row.expiresAt.getTime() <= Date.now() + REFRESH_AHEAD_MS;
 }
 
 /** Whether the access token of a connection has expired. */
-function expired(row: ConnectionRow): boolean {
+function expired(row: IConnectionRow): boolean {
   return row.expiresAt !== null && row.expiresAt.getTime() <= Date.now();
 }
 
@@ -57,16 +57,16 @@ function expired(row: ConnectionRow): boolean {
  * refused it, so the next request renews it.
  */
 export async function personalCredentialOf(
-  context: Pick<ApplicationContext, "oauthConnections" | "logger">,
+  context: Pick<IApplicationContext, "oauthConnections" | "logger">,
   input: {
     readonly tenantId: string;
     readonly principalId: string;
-    readonly server: ConnectionServer;
-    readonly transact: Transact;
+    readonly server: IConnectionServer;
+    readonly transact: ITransact;
   },
 ): Promise<
   IResult<
-    PersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> },
+    IPersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> },
     RequestError
   >
 > {
@@ -86,7 +86,7 @@ export async function personalCredentialOf(
   if (row === undefined) return ok({ missing: "connection_missing" });
   if (target === undefined) return ok({ missing: "connection_stale" });
   // A grant is used only for the URL, issuer and client it was made for.
-  const usable = (candidate: ConnectionRow): boolean =>
+  const usable = (candidate: IConnectionRow): boolean =>
     candidate.serverUrl === server.url &&
     candidate.issuer === target.target.issuer &&
     candidate.clientId === target.client.clientId;
@@ -96,7 +96,7 @@ export async function personalCredentialOf(
     if (row.refreshToken === null) return ok({ missing: "connection_expired" });
     const seen = row;
     const renewed = await transact(
-      async (transaction): Promise<IResult<ConnectionRow | PersonalCredential, RequestError>> => {
+      async (transaction): Promise<IResult<IConnectionRow | IPersonalCredential, RequestError>> => {
         const locked = await findConnection(transaction, { principalId, serverId: server.id, lock: true });
         if (locked === undefined) return ok({ missing: "connection_missing" });
         // The server and its target as they are now: a grant is renewed only for the URL and configuration it was read for.
@@ -120,7 +120,7 @@ export async function personalCredentialOf(
           owner,
           associatedData: connectionRowOf(locked.id),
           // Not the request's signal: a refresh the target has rotated must be stored, even if the caller left.
-          signal: AbortSignal.timeout(refreshTimeoutMs),
+          signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
         });
         if (refreshed.isOk)
           return await updateConnectionGrant(transaction, { id: locked.id, grant: refreshed.value });
@@ -148,7 +148,7 @@ export async function personalCredentialOf(
   if (!HEADER_VALUE.test(token.value)) return ok({ unavailable: "credential_invalid" });
   const { id, accessToken, lastUsedAt } = row;
   // "My connections" shows when the gateway last sent the person's token.
-  if (lastUsedAt === null || lastUsedAt.getTime() <= Date.now() - lastUseResolutionMs) {
+  if (lastUsedAt === null || lastUsedAt.getTime() <= Date.now() - LAST_USE_RESOLUTION_MS) {
     const marked = await transact(async (transaction) => ok(await markConnectionUsed(transaction, id)));
     if (!marked.isOk) return marked;
   }

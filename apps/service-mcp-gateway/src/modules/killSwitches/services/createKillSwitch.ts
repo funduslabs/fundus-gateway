@@ -6,7 +6,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { isForeignKeyViolation } from "../../../repositories/isForeignKeyViolation.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
@@ -42,7 +42,7 @@ const MISSING = { server: "The server", tool: "The tool", person: "The person" }
  * is stored (`503` otherwise), so every replica's next check denies.
  */
 export async function createKillSwitch(
-  context: RequestContext,
+  context: IRequestContext,
   document: z.output<typeof killSwitchesCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { attributes } = document.data;

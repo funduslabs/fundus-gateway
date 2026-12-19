@@ -9,7 +9,7 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { virtualServerSortValueOf } from "./virtualServerSortValueOf.ts";
 import { listVirtualServerRows } from "../repositories/listVirtualServerRows.ts";
 import type { listVirtualServersQuerySchema } from "../schemas/listVirtualServersQuerySchema.ts";
@@ -24,7 +24,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * (.docs/api.md rule 4).
  */
 export async function listVirtualServers(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listVirtualServersQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const search = query["filter[search]"]?.trim();

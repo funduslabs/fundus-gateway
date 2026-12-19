@@ -1,4 +1,4 @@
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { deleteTenantRows } from "./deleteTenantRows.ts";
 import { secretsDataKey } from "../tables/secretsDataKey.ts";
 
@@ -8,6 +8,6 @@ import { secretsDataKey } from "../tables/secretsDataKey.ts";
  * secret of the tenant can be decrypted, also not from a backup; another
  * replica may hold a key in memory for up to `durations.dataKeyCache`.
  */
-export function purgeDataKeyRows(transaction: TenantTransaction, limit: number): Promise<number> {
+export function purgeDataKeyRows(transaction: ITenantTransaction, limit: number): Promise<number> {
   return deleteTenantRows(transaction, { table: secretsDataKey, limit });
 }

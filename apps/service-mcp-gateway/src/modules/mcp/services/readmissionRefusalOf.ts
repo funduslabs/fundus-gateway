@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS, SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
-import type { CallableTool } from "../interfaces/CallableTool.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
+import type { ICallableTool } from "../interfaces/ICallableTool.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import { isToolStopped } from "./isToolStopped.ts";
 import { toolStopped } from "./toolStopped.ts";
 import { admitCaller } from "./admitCaller.ts";
@@ -26,9 +26,9 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * else `-31001`.
  */
 export async function readmissionRefusalOf(
-  context: McpRequestContext,
-  tool: CallableTool,
-): Promise<IResult<JsonRpcErrorObject | undefined, RequestError>> {
+  context: IMcpRequestContext,
+  tool: ICallableTool,
+): Promise<IResult<IJsonRpcErrorObject | undefined, RequestError>> {
   const { method } = context.message;
   const resource = `${SCHEMA_TYPES.tool}:${tool.toolId}`;
   const evaluated = await measureAuthorization(context.telemetry, method, async () => {
@@ -48,7 +48,7 @@ export async function readmissionRefusalOf(
   const admission = await admitCaller(context, method);
   if (!admission.isOk || admission.value !== undefined) return admission;
   return ok({
-    code: mcpErrorCodes.permissionMissing,
+    code: MCP_ERROR_CODES.permissionMissing,
     message: `The permission ${OBJECT_PERMISSIONS.toolCall} was withdrawn while the call ran.`,
     data: { reason: "permission_missing", permission: OBJECT_PERMISSIONS.toolCall },
   });

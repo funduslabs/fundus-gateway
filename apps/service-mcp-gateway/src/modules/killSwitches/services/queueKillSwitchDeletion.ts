@@ -1,8 +1,8 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { blockedFilterOf } from "./blockedFilterOf.ts";
-import { killSwitchRecordType } from "../../../constants/killSwitchRecordType.ts";
+import { KILL_SWITCH_RECORD_TYPE } from "../../../constants/KILL_SWITCH_RECORD_TYPE.ts";
 
 /**
  * Queues the deletion of a released kill switch's relationships by filter.
@@ -11,12 +11,12 @@ import { killSwitchRecordType } from "../../../constants/killSwitchRecordType.ts
  */
 export async function queueKillSwitchDeletion(
   outbox: OutboxTransaction,
-  row: KillSwitchRow,
+  row: IKillSwitchRow,
 ): Promise<string[]> {
   return [
     await gatewayOutbox.enqueueRelationshipDelete(outbox, {
       filter: blockedFilterOf(row),
-      resource: `${killSwitchRecordType}:${row.id}`,
+      resource: `${KILL_SWITCH_RECORD_TYPE}:${row.id}`,
     }),
   ];
 }

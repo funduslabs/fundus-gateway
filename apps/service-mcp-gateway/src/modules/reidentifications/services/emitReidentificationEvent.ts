@@ -1,11 +1,11 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { IMcpGatewayActor } from "@fundusstack/mcp-gateway-contracts";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
-import type { reidentificationCloseReasons } from "../constants/reidentificationCloseReasons.ts";
+import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts";
+import type { REIDENTIFICATION_CLOSE_REASONS } from "../constants/REIDENTIFICATION_CLOSE_REASONS.ts";
 
 /**
  * Queues the event of a re-identification's state change in the caller's
@@ -13,10 +13,10 @@ import type { reidentificationCloseReasons } from "../constants/reidentification
  * records, the reason or a comment; `closed` adds its reason.
  */
 export async function emitReidentificationEvent(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly change: "requested" | "approved" | "rejected" | "closed";
-    readonly row: ReidentificationRow;
+    readonly row: IReidentificationRow;
     readonly actor: IMcpGatewayActor;
   },
 ): Promise<IResult<void, RequestError>> {
@@ -27,7 +27,7 @@ export async function emitReidentificationEvent(
     actor,
     data:
       change === "closed"
-        ? { ...ids, reason: row.closeReason as (typeof reidentificationCloseReasons)[number] }
+        ? { ...ids, reason: row.closeReason as (typeof REIDENTIFICATION_CLOSE_REASONS)[number] }
         : ids,
   });
   if (!emitted.isOk) return emitted;

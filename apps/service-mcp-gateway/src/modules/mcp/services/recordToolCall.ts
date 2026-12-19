@@ -1,8 +1,8 @@
-import type { AuditedCall } from "../../../interfaces/AuditedCall.ts";
+import type { IAuditedCall } from "../../../interfaces/IAuditedCall.ts";
 import { recordCall } from "../../../services/recordCall.ts";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IToolCallDecision } from "../interfaces/IToolCallDecision.ts";
 import { callEndingOf } from "./callEndingOf.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { notRecorded } from "./notRecorded.ts";
@@ -18,13 +18,13 @@ import { notRecorded } from "./notRecorded.ts";
  * client gets `-32603` instead, and nothing ran.
  */
 export async function recordToolCall(
-  context: McpRequestContext,
+  context: IMcpRequestContext,
   input: {
-    readonly call: AuditedCall;
-    readonly decision: ToolCallDecision;
-    readonly error: JsonRpcErrorObject;
+    readonly call: IAuditedCall;
+    readonly decision: IToolCallDecision;
+    readonly error: IJsonRpcErrorObject;
   },
-): Promise<{ readonly error: JsonRpcErrorObject }> {
+): Promise<{ readonly error: IJsonRpcErrorObject }> {
   const { call, decision, error } = input;
   const recorded = await recordCall(context, {
     call,

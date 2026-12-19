@@ -4,14 +4,14 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import type { ApprovalDecisionInput } from "../../../interfaces/ApprovalDecisionInput.ts";
+import type { IApprovalDecisionArgs } from "../../../interfaces/IApprovalDecisionArgs.ts";
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
-import type { ToolApprovalSnapshot } from "../../../interfaces/ToolApprovalSnapshot.ts";
+import type { IToolApprovalSnapshot } from "../../../interfaces/IToolApprovalSnapshot.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findTool } from "../../../repositories/findTool.ts";
 import { pinTools } from "../repositories/pinTools.ts";
@@ -37,8 +37,8 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * Returns the decided request.
  */
 export async function decideToolApproval(
-  context: RequestContext,
-  input: ApprovalDecisionInput,
+  context: IRequestContext,
+  input: IApprovalDecisionArgs,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { approvalId } = input;
   const notFound = notFoundError("The approval");
@@ -48,7 +48,7 @@ export async function decideToolApproval(
   if (!read.isOk) return read;
   const found = read.value;
   if (found?.subjectType !== "tools") return err(notFound);
-  const { serverId } = found.snapshot as ToolApprovalSnapshot;
+  const { serverId } = found.snapshot as IToolApprovalSnapshot;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFound);
@@ -70,7 +70,7 @@ export async function decideToolApproval(
     if (!decision.isOk) return decision;
     const { row: approval, change } = decision.value;
     if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
-    const { current } = approval.snapshot as ToolApprovalSnapshot;
+    const { current } = approval.snapshot as IToolApprovalSnapshot;
     // An open request always names the listed definition; a newer one withdrew it.
     if (tool === undefined || tool.definitionHash !== current.definitionHash) {
       return err(

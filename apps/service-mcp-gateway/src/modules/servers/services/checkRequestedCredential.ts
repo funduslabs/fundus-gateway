@@ -1,10 +1,10 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import type { credentialModes } from "../../../constants/credentialModes.ts";
-import type { Discovery } from "../../../interfaces/Discovery.ts";
-import type { ServerCredential } from "../../../interfaces/ServerCredential.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
+import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
+import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { assertResolvable } from "./assertResolvable.ts";
 import { credentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
 import { discoverTools } from "../../../services/discoverTools.ts";
@@ -19,9 +19,9 @@ import { waitsForCredential } from "./waitsForCredential.ts";
  * credential is removed.
  */
 export async function checkRequestedCredential(
-  context: RequestContext,
-  input: { readonly current: ServerRow; readonly requested: ServerCredential | null },
-): Promise<IResult<Discovery | undefined, RequestError>> {
+  context: IRequestContext,
+  input: { readonly current: IServerRow; readonly requested: IServerCredential | null },
+): Promise<IResult<IDiscovery | undefined, RequestError>> {
   const { current, requested } = input;
   if (requested === null) return ok(undefined);
   if (requested.reference !== null) {
@@ -39,7 +39,7 @@ export async function checkRequestedCredential(
   const discovered = waitsForCredential(current)
     ? await discoverTools(context, {
         url: current.url,
-        credentialMode: current.credentialMode as (typeof credentialModes)[number],
+        credentialMode: current.credentialMode as (typeof CREDENTIAL_MODES)[number],
         credentialHeaders: credential.value.headers,
       })
     : ok(undefined);

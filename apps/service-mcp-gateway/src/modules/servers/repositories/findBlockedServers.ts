@@ -1,5 +1,5 @@
 import { and, count, desc, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 
 /**
@@ -8,7 +8,7 @@ import { serversServer } from "../../../tables/serversServer.ts";
  * status reasons are left out: they are free text and may name a person.
  */
 export async function findBlockedServers(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly limit: number },
 ): Promise<{
   readonly count: number;

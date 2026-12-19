@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IToolRow } from "../interfaces/IToolRow.ts";
 import { serversTool } from "../tables/serversTool.ts";
 
 /**
@@ -8,10 +8,10 @@ import { serversTool } from "../tables/serversTool.ts";
  * stays locked until the transaction ends.
  */
 export async function findTool(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   toolId: string,
   options: { readonly lock?: boolean } = {},
-): Promise<ToolRow | undefined> {
+): Promise<IToolRow | undefined> {
   const query = transaction.database
     .select()
     .from(serversTool)

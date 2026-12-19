@@ -1,5 +1,5 @@
-import type { ServerCredentialsResource } from "../interfaces/ServerCredentialsResource.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerCredentialsResource } from "../interfaces/IServerCredentialsResource.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
 
 /**
@@ -10,18 +10,18 @@ import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigu
  * (.docs/api.md rule 5): of a stored secret only whether one is stored.
  */
 export function serverCredentialsResourceOf(
-  row: ServerRow,
+  row: IServerRow,
   redirectUri: string | undefined,
-): ServerCredentialsResource {
+): IServerCredentialsResource {
   const oauth = row.credentialMode === "oauth_per_person" ? serverOAuthConfigurationOf(row) : undefined;
   return {
     type: "server-credentials",
     id: row.id,
     attributes: {
-      mode: row.credentialMode as ServerCredentialsResource["attributes"]["mode"],
+      mode: row.credentialMode as IServerCredentialsResource["attributes"]["mode"],
       reference: row.credentialReference,
       secretStored: row.credentialSecret !== null,
-      injection: row.credentialInjection as ServerCredentialsResource["attributes"]["injection"],
+      injection: row.credentialInjection as IServerCredentialsResource["attributes"]["injection"],
       headerName: row.credentialHeaderName,
       oauth:
         oauth === undefined

@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { headerMismatch } from "../errors/headerMismatch.ts";
-import type { McpError } from "../../../interfaces/McpError.ts";
-import type { McpHeaders } from "../interfaces/McpHeaders.ts";
-import type { McpMessage } from "../interfaces/McpMessage.ts";
+import type { IMcpError } from "../../../interfaces/IMcpError.ts";
+import type { IMcpHeaders } from "../interfaces/IMcpHeaders.ts";
+import type { IMcpMessage } from "../interfaces/IMcpMessage.ts";
 import { namedMethods } from "../constants/namedMethods.ts";
 
 /**
@@ -13,7 +13,7 @@ import { namedMethods } from "../constants/namedMethods.ts";
  * header is `400` `-32020`. `Mcp-Param-*` headers are compared by the
  * methods that know the tool's pinned input schema.
  */
-export function checkMcpHeaders(headers: McpHeaders, message: McpMessage): IResult<void, McpError> {
+export function checkMcpHeaders(headers: IMcpHeaders, message: IMcpMessage): IResult<void, IMcpError> {
   const isRequest = message.id !== undefined;
   if (headers.method === undefined ? isRequest : headers.method !== message.method) {
     return err(headerMismatch("Mcp-Method", "Mcp-Method must repeat the method of the body."));

@@ -1,6 +1,6 @@
 import { ERROR_CODES, isErrorCode } from "@fundusstack/core";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
-import type { McpError } from "../../../interfaces/McpError.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
+import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import { mcpError } from "../../../errors/mcpError.ts";
 
 /**
@@ -9,7 +9,7 @@ import { mcpError } from "../../../errors/mcpError.ts";
  * it is a `403` code (`permission_missing`), else `forbidden`; a reason that
  * is a code of another status stays in `data.reason`.
  */
-export function notificationRefused(refusal: JsonRpcErrorObject): McpError {
+export function notificationRefused(refusal: IJsonRpcErrorObject): IMcpError {
   const { reason, ...data } = refusal.data ?? {};
   const forbidding = isErrorCode(reason) && ERROR_CODES[reason].status === 403;
   return mcpError({

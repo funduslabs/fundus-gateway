@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
 /**
@@ -8,7 +8,7 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
  * again; the grant itself did not change, so neither does `updated_at`.
  */
 export async function updateConnectionTokens(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly id: string; readonly grant: OAuthGrant },
 ): Promise<void> {
   await transaction.database

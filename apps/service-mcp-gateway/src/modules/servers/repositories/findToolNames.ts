@@ -1,10 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 
 /** The current names at their server of the transaction's tenant's tools with the given ids, by id. */
 export async function findToolNames(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   toolIds: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
   if (toolIds.length === 0) return new Map();

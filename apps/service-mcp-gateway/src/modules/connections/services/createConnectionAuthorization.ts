@@ -6,9 +6,9 @@ import type { OAuthConnectionClient } from "@fundusstack/secrets";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { connectionNotRequired } from "../errors/connectionNotRequired.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
@@ -24,16 +24,16 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * one that is not rejected, so a server waiting for their connection can be
  * discovered.
  */
-function mayConnect(row: ServerRow, principalId: string): boolean {
+function mayConnect(row: IServerRow, principalId: string): boolean {
   return row.status === "approved" || (row.registeredById === principalId && row.status !== "rejected");
 }
 
 /** The target of the server and the person's authorization URL there. */
 async function authorizationOf(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly oauth: OAuthConnectionClient;
-    readonly server: ServerRow;
+    readonly server: IServerRow;
     readonly owner: { readonly tenantId: string; readonly principalId: string };
   },
 ): Promise<IResult<AuthorizationRequest, RequestError>> {
@@ -70,7 +70,7 @@ async function authorizationOf(
  * once authorized, is the state change (`mcp-gateway.connection.created`).
  */
 export async function createConnectionAuthorization(
-  context: RequestContext,
+  context: IRequestContext,
   document: z.output<typeof connectionAuthorizationsCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { caller } = context;

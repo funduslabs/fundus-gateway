@@ -1,10 +1,10 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
-import type { AuditContext } from "../interfaces/AuditContext.ts";
-import type { AuditedCall } from "../interfaces/AuditedCall.ts";
-import type { CallDecision } from "../interfaces/CallDecision.ts";
-import type { CallEnding } from "../interfaces/CallEnding.ts";
+import type { IAuditContext } from "../interfaces/IAuditContext.ts";
+import type { IAuditedCall } from "../interfaces/IAuditedCall.ts";
+import type { ICallDecision } from "../interfaces/ICallDecision.ts";
+import type { ICallEnding } from "../interfaces/ICallEnding.ts";
 import { insertAuditRecord } from "../repositories/insertAuditRecord.ts";
 import { finalValuesOf } from "./finalValuesOf.ts";
 import { principalOf } from "./principalOf.ts";
@@ -19,8 +19,8 @@ import { recordValuesOf } from "./recordValuesOf.ts";
  * without the outcome.
  */
 export async function recordCall(
-  context: AuditContext,
-  input: { readonly call: AuditedCall; readonly decision: CallDecision; readonly ending: CallEnding },
+  context: IAuditContext,
+  input: { readonly call: IAuditedCall; readonly decision: ICallDecision; readonly ending: ICallEnding },
 ): Promise<IResult<void, RequestError>> {
   const { call, decision, ending } = input;
   return withTenantTransaction(context, async (transaction) => {

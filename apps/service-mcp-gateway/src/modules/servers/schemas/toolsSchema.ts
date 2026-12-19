@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { toolStatuses } from "../../../constants/toolStatuses.ts";
+import { TOOL_STATUSES } from "../../../constants/TOOL_STATUSES.ts";
 
 const hash = z.string().regex(/^[0-9a-f]{64}$/u);
 
@@ -16,7 +16,7 @@ export const toolsSchema = z.strictObject({
     inputSchema: z.record(z.string(), z.unknown()),
     outputSchema: z.record(z.string(), z.unknown()).nullable(),
     annotations: z.record(z.string(), z.unknown()).nullable(),
-    status: z.enum(toolStatuses),
+    status: z.enum(TOOL_STATUSES),
     definitionHash: hash,
     approvedDefinitionHash: hash.nullable(),
     approvedAt: z.iso.datetime({ offset: true }).nullable(),

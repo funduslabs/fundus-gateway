@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
 import { toolRefusalOf } from "./toolRefusalOf.ts";
 import { toolUnavailable } from "./toolUnavailable.ts";
 import { inputRefused } from "./inputRefused.ts";
@@ -21,10 +21,10 @@ import { unknownTool } from "./unknownTool.ts";
  * for input, which the gateway does not relay yet (`-31007`).
  */
 export async function finalOutcomeOf(
-  context: McpRequestContext,
-  call: ToolCallRequest,
-  outcome: McpOutcome,
-): Promise<IResult<McpOutcome, RequestError>> {
+  context: IMcpRequestContext,
+  call: IToolCallRequest,
+  outcome: IMcpOutcome,
+): Promise<IResult<IMcpOutcome, RequestError>> {
   const found = await selectedToolOf(context, call.exposedName);
   if (!found.isOk) return found;
   const now = found.value;

@@ -2,7 +2,7 @@ import { err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { productPlatformClientOf } from "./productPlatformClientOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 
 /**
  * Whether a user, service account or team belongs to the caller's
@@ -12,7 +12,7 @@ import type { RequestContext } from "../interfaces/RequestContext.ts";
  * kill switch on one, would never take effect.
  */
 export async function isSubjectInTenant(
-  context: RequestContext,
+  context: IRequestContext,
   subject: { readonly type: string; readonly id: string },
 ): Promise<IResult<boolean, RequestError>> {
   const inTenant = await productPlatformClientOf(context).authz.check({

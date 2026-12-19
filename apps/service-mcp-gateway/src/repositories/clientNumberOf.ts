@@ -3,12 +3,12 @@ import type { RequestError } from "@fundusstack/server";
 import { rowOf } from "./rowOf.ts";
 import { and, eq, sql } from "drizzle-orm";
 import { auditClientsLockKey } from "./auditClientsLockKey.ts";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { auditClient } from "../tables/auditClient.ts";
 
 /** The number of a client the tenant already has. */
 async function findClientNumber(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   clientId: string,
 ): Promise<number | undefined> {
   const [row] = await transaction.database
@@ -26,7 +26,7 @@ async function findClientNumber(
  * takes no lock.
  */
 export async function clientNumberOf(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   clientId: string,
 ): Promise<IResult<number, RequestError>> {
   const known = await findClientNumber(transaction, clientId);

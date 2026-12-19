@@ -6,11 +6,11 @@ import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findTool } from "../../../repositories/findTool.ts";
-import { serverGrantRelations } from "../constants/serverGrantRelations.ts";
-import { toolGrantRelation } from "../constants/toolGrantRelation.ts";
+import { SERVER_GRANT_RELATIONS } from "../constants/SERVER_GRANT_RELATIONS.ts";
+import { TOOL_GRANT_RELATION } from "../constants/TOOL_GRANT_RELATION.ts";
 import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermissionCheckQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
@@ -29,7 +29,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  * someone else of the tenant.
  */
 export async function getToolPermissionCheck(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly toolId: string; readonly query: z.output<typeof getToolPermissionCheckQuerySchema> },
 ): Promise<IResult<OperationResult, RequestError>> {
   const readable = await canReadPermissions(context);
@@ -49,10 +49,10 @@ export async function getToolPermissionCheck(
     checks: [
       { resource: `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
       { resource: toolObject, permission: "available", subject },
-      { resource: toolObject, permission: toolGrantRelation, subject },
+      { resource: toolObject, permission: TOOL_GRANT_RELATION, subject },
       {
         resource: `${SCHEMA_TYPES.server}:${tool.serverId}`,
-        permission: serverGrantRelations.tools,
+        permission: SERVER_GRANT_RELATIONS.tools,
         subject,
       },
       { resource: toolObject, permission: "call", subject },

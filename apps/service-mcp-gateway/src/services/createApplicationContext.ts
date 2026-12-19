@@ -15,8 +15,8 @@ import { loadGatewayConfig } from "../config/loadGatewayConfig.ts";
 import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";
 import { createValkeyConnection } from "./createValkeyConnection.ts";
 import { createDatabase } from "../repositories/createDatabase.ts";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
-import type { ApplicationContextInput } from "../interfaces/ApplicationContextInput.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
+import type { ICreateApplicationContextArgs } from "../interfaces/ICreateApplicationContextArgs.ts";
 import { createOutboxDispatcher } from "./createOutboxDispatcher.ts";
 import { createErasureJournalDatabase } from "../repositories/createErasureJournalDatabase.ts";
 import { createGatewayPseudonymizer } from "./createGatewayPseudonymizer.ts";
@@ -55,8 +55,8 @@ const SERVICE_NAME = "service-mcp-gateway";
  * background; the guard starts resolving the gateway's own hosts.
  */
 export function createApplicationContext(
-  input: ApplicationContextInput,
-): IResult<ApplicationContext, IError | RequestError> {
+  input: ICreateApplicationContextArgs,
+): IResult<IApplicationContext, IError | RequestError> {
   const loaded = loadGatewayConfig();
   if (!loaded.isOk) return loaded;
   const config = loaded.value;

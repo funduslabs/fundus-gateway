@@ -12,7 +12,7 @@ import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
@@ -64,7 +64,7 @@ const CREDENTIAL_CONFIGURED = "The server's credential was configured.";
  * nothing when nothing changed.
  */
 export async function updateServerCredentials(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly serverId: string;
     readonly ifMatch: string;

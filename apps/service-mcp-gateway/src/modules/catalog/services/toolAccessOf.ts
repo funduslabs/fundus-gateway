@@ -2,10 +2,10 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { concurrentEvaluations } from "../constants/concurrentEvaluations.ts";
-import { maxChecksPerEvaluation } from "../constants/maxChecksPerEvaluation.ts";
-import type { ToolAccess } from "../interfaces/ToolAccess.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import { CONCURRENT_EVALUATIONS } from "../constants/CONCURRENT_EVALUATIONS.ts";
+import { MAX_CHECKS_PER_EVALUATION } from "../constants/MAX_CHECKS_PER_EVALUATION.ts";
+import type { IToolAccess } from "../interfaces/IToolAccess.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
@@ -24,7 +24,7 @@ function accessOf(checks: {
   readonly serving: boolean;
   readonly available: boolean;
   readonly admit: boolean;
-}): ToolAccess | undefined {
+}): IToolAccess | undefined {
   if (!checks.admit && checks.stopped) return undefined;
   if (!checks.admitted) return { usable: false, reason: "stopped" };
   if (checks.awaiting) return { usable: false, reason: "awaiting_approval" };
@@ -48,7 +48,7 @@ function accessOf(checks: {
  * tools take several evaluations of at most 500 checks.
  */
 export async function toolAccessOf(
-  context: RequestContext,
+  context: IRequestContext,
   tools: readonly {
     readonly toolId: string;
     readonly status: string;
@@ -56,8 +56,8 @@ export async function toolAccessOf(
     readonly serverObserved: boolean;
     readonly stopped: boolean;
   }[],
-): Promise<IResult<ReadonlyMap<string, ToolAccess>, RequestError>> {
-  const access = new Map<string, ToolAccess>();
+): Promise<IResult<ReadonlyMap<string, IToolAccess>, RequestError>> {
+  const access = new Map<string, IToolAccess>();
   const awaiting = new Set(tools.filter((tool) => tool.status !== "approved").map((tool) => tool.toolId));
   const stale = new Set(tools.filter((tool) => !tool.serving).map((tool) => tool.toolId));
   const observed = new Set(tools.filter((tool) => tool.serverObserved).map((tool) => tool.toolId));
@@ -65,7 +65,7 @@ export async function toolAccessOf(
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
   if (toolIds.length === 0) return ok(access);
   const gateway = `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`;
-  const perEvaluation = Math.floor((maxChecksPerEvaluation - 1) / 2);
+  const perEvaluation = Math.floor((MAX_CHECKS_PER_EVALUATION - 1) / 2);
   const chunks: string[][] = [];
   for (let start = 0; start < toolIds.length; start += perEvaluation) {
     chunks.push(toolIds.slice(start, start + perEvaluation));
@@ -87,8 +87,8 @@ export async function toolAccessOf(
     });
   // A few evaluations at a time, so one large page does not flood the platform.
   const results: (readonly boolean[])[] = [];
-  for (let start = 0; start < chunks.length; start += concurrentEvaluations) {
-    const evaluated = await Promise.all(chunks.slice(start, start + concurrentEvaluations).map(evaluate));
+  for (let start = 0; start < chunks.length; start += CONCURRENT_EVALUATIONS) {
+    const evaluated = await Promise.all(chunks.slice(start, start + CONCURRENT_EVALUATIONS).map(evaluate));
     for (const result of evaluated) {
       if (!result.isOk) return err(requestErrorOfStack(result.error));
       results.push(result.value);

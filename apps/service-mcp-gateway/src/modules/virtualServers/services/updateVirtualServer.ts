@@ -11,11 +11,11 @@ import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
-import type { VirtualServerChanges } from "../interfaces/VirtualServerChanges.ts";
+import type { IVirtualServerChanges } from "../interfaces/IVirtualServerChanges.ts";
 import { deleteVirtualServerTools } from "../repositories/deleteVirtualServerTools.ts";
 import { findVirtualServer } from "../repositories/findVirtualServer.ts";
 import { findVirtualServerTools } from "../../../repositories/findVirtualServerTools.ts";
@@ -37,7 +37,7 @@ import { virtualServerResourcesOf } from "../../../services/virtualServerResourc
  * when nothing changed.
  */
 export async function updateVirtualServer(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
     readonly virtualServerId: string;
     readonly ifMatch: string;
@@ -59,7 +59,7 @@ export async function updateVirtualServer(
     if (current === undefined) return err(notFoundError("The virtual server"));
     const matches = checkIfMatch({ ifMatch: input.ifMatch, currentEtag: computeEtag(current) });
     if (!matches.isOk) return matches;
-    const changes: VirtualServerChanges = {
+    const changes: IVirtualServerChanges = {
       ...(attributes.name === undefined || attributes.name === row.name ? {} : { name: attributes.name }),
       ...(attributes.description === undefined || attributes.description === row.description
         ? {}

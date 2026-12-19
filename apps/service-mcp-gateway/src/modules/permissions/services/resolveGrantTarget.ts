@@ -1,10 +1,10 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findTool } from "../../../repositories/findTool.ts";
-import type { GrantTarget } from "../interfaces/GrantTarget.ts";
+import type { IGrantTarget } from "../interfaces/IGrantTarget.ts";
 
 /**
  * What a grant request names, from the tenant-filtered records: a server,
@@ -13,12 +13,12 @@ import type { GrantTarget } from "../interfaces/GrantTarget.ts";
  * keys.
  */
 export function resolveGrantTarget(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly serverId?: string | undefined; readonly toolId?: string | undefined },
-): Promise<IResult<GrantTarget | undefined, RequestError>> {
+): Promise<IResult<IGrantTarget | undefined, RequestError>> {
   return withTenantTransaction(
     context,
-    async (transaction): Promise<IResult<GrantTarget | undefined, never>> => {
+    async (transaction): Promise<IResult<IGrantTarget | undefined, never>> => {
       if (input.toolId !== undefined) {
         const tool = await findTool(transaction, input.toolId);
         return ok(tool === undefined ? undefined : { serverId: tool.serverId, toolId: tool.id });

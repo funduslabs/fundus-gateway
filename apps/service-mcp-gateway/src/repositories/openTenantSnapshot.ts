@@ -2,9 +2,9 @@ import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { GatewayDatabase } from "../interfaces/GatewayDatabase.ts";
-import type { TenantSnapshot } from "../interfaces/TenantSnapshot.ts";
-import type { TenantTransactionContext } from "../interfaces/TenantTransactionContext.ts";
+import type { IGatewayDatabase } from "../interfaces/IGatewayDatabase.ts";
+import type { ITenantSnapshot } from "../interfaces/ITenantSnapshot.ts";
+import type { ITenantTransactionContext } from "../interfaces/ITenantTransactionContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
 
 /** How long an open snapshot may wait between two reads before PostgreSQL ends it. */
@@ -22,8 +22,8 @@ const IDLE_TIMEOUT_MS = 60_000;
  * the next read.
  */
 export function openTenantSnapshot(
-  context: TenantTransactionContext & { readonly exportDatabase: GatewayDatabase },
-): Promise<IResult<TenantSnapshot, RequestError>> {
+  context: ITenantTransactionContext & { readonly exportDatabase: IGatewayDatabase },
+): Promise<IResult<ITenantSnapshot, RequestError>> {
   return new Promise((resolve) => {
     let close: () => void = () => {};
     const closed = new Promise<void>((resolveClosed) => {

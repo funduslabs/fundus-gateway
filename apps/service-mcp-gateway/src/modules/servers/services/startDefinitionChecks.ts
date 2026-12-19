@@ -1,10 +1,10 @@
 import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { withDefinitionCheckerTransaction } from "../../../repositories/withDefinitionCheckerTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
-import type { PersonalCredentialHeadersOf } from "../../../interfaces/PersonalCredentialHeadersOf.ts";
+import type { IPersonalCredentialHeadersOf } from "../../../interfaces/IPersonalCredentialHeadersOf.ts";
 import { claimDueDefinitionChecks } from "../repositories/claimDueDefinitionChecks.ts";
 import { checkServerDefinitions } from "./checkServerDefinitions.ts";
 
@@ -19,8 +19,8 @@ import { checkServerDefinitions } from "./checkServerDefinitions.ts";
  * connection for `oauth_per_person` servers.
  */
 export function startDefinitionChecks(
-  context: ApplicationContext,
-  personalCredentialHeadersOf?: PersonalCredentialHeadersOf,
+  context: IApplicationContext,
+  personalCredentialHeadersOf?: IPersonalCredentialHeadersOf,
 ): PollingWorker {
   const { batchSize, lease } = context.config.definitionChecks;
   return startTracedPollingWorker(context, {

@@ -4,7 +4,7 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findCatalogTools } from "../repositories/findCatalogTools.ts";
 import { findCatalogVirtualServer } from "../repositories/findCatalogVirtualServer.ts";
 import { catalogResourcesOf } from "./catalogResourcesOf.ts";
@@ -15,7 +15,7 @@ import { catalogResourcesOf } from "./catalogResourcesOf.ts";
  * without a tool in the catalog is `404`.
  */
 export async function getCatalogVirtualServer(
-  context: RequestContext,
+  context: IRequestContext,
   virtualServerId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);

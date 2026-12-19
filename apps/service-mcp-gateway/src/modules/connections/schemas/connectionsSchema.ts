@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { connectionStatuses } from "../constants/connectionStatuses.ts";
+import { CONNECTION_STATUSES } from "../constants/CONNECTION_STATUSES.ts";
 
 /** zod twin of `Connections`: one `connections` resource object, a person's connection; never a token. */
 export const connectionsSchema = z.strictObject({
@@ -7,7 +7,7 @@ export const connectionsSchema = z.strictObject({
   id: z.string(),
   attributes: z.strictObject({
     serverName: z.string(),
-    status: z.enum(connectionStatuses),
+    status: z.enum(CONNECTION_STATUSES),
     connectedAt: z.iso.datetime({ offset: true }),
     lastUsedAt: z.iso.datetime({ offset: true }).nullable(),
     scopes: z.array(z.string()).nullable(),

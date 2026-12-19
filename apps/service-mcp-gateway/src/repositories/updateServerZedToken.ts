@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { serversServer } from "../tables/serversServer.ts";
 
 /**
@@ -8,7 +8,7 @@ import { serversServer } from "../tables/serversServer.ts";
  * since the token is no attribute of the resource.
  */
 export async function updateServerZedToken(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly id: string; readonly zedToken: string },
 ): Promise<boolean> {
   const updated = await transaction.database

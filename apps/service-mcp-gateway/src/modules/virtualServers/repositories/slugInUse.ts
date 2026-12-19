@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /** Whether a virtual server of the transaction's tenant has the slug. */
-export async function slugInUse(transaction: TenantTransaction, slug: string): Promise<boolean> {
+export async function slugInUse(transaction: ITenantTransaction, slug: string): Promise<boolean> {
   const rows = await transaction.database
     .select({ id: virtualServersServer.id })
     .from(virtualServersServer)

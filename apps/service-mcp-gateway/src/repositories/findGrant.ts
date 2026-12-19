@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IGrantRow } from "../interfaces/IGrantRow.ts";
 import { permissionsGrant } from "../tables/permissionsGrant.ts";
 
 /**
@@ -8,9 +8,9 @@ import { permissionsGrant } from "../tables/permissionsGrant.ts";
  * locked until the transaction ends, so two revocations do not both revoke.
  */
 export async function findGrant(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly permissionId: string; readonly lock?: boolean },
-): Promise<GrantRow | undefined> {
+): Promise<IGrantRow | undefined> {
   const query = transaction.database
     .select()
     .from(permissionsGrant)

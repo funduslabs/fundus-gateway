@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { OAuthConnectionClient } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { connectionRowOf } from "../../../services/connectionRowOf.ts";
 import { connectionTargetOf } from "../../../services/connectionTargetOf.ts";
 import { grantOf } from "../../../services/grantOf.ts";
@@ -28,7 +28,7 @@ const TENANT_LIMIT = 100_000;
  * a start reports none, the operator removes `connections.encryptionKeys`.
  */
 export async function moveConnectionsToDataKeys(
-  context: Pick<ApplicationContext, "oauthConnections" | "database" | "start" | "logger">,
+  context: Pick<IApplicationContext, "oauthConnections" | "database" | "start" | "logger">,
 ): Promise<IResult<number, RequestError>> {
   const connections = context.oauthConnections;
   if (connections === undefined || !connections.hasPreviousKeyRing) return ok(0);
@@ -51,8 +51,8 @@ export async function moveConnectionsToDataKeys(
 
 /** Moves the rows of the transaction's tenant; returns how many changed. */
 async function moveTenant(
-  context: Pick<ApplicationContext, "logger">,
-  input: { readonly oauth: OAuthConnectionClient; readonly transaction: TenantTransaction },
+  context: Pick<IApplicationContext, "logger">,
+  input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
 ): Promise<IResult<number, RequestError>> {
   const { oauth, transaction } = input;
   const { tenantId } = transaction;

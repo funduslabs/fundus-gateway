@@ -2,9 +2,9 @@ import { createApprovalRequest } from "@fundusstack/approvals";
 import { err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import type { OpenApprovalInput } from "../interfaces/OpenApprovalInput.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
+import type { IOpenApprovalArgs } from "../interfaces/IOpenApprovalArgs.ts";
 import { insertApproval } from "../repositories/insertApproval.ts";
 import { createUuidV7 } from "./createUuidV7.ts";
 
@@ -15,9 +15,9 @@ import { createUuidV7 } from "./createUuidV7.ts";
  * open request must withdraw it first (`withdrawOpenApproval`).
  */
 export async function openApproval(
-  transaction: TenantTransaction,
-  input: OpenApprovalInput,
-): Promise<IResult<ApprovalRow, RequestError>> {
+  transaction: ITenantTransaction,
+  input: IOpenApprovalArgs,
+): Promise<IResult<IApprovalRow, RequestError>> {
   const created = createApprovalRequest({
     id: createUuidV7(),
     tenantId: transaction.tenantId,

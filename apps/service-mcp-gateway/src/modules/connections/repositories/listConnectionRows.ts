@@ -1,10 +1,10 @@
 import type { ListRowsRequest } from "@fundusstack/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
-import { refreshAheadMs } from "../../../constants/refreshAheadMs.ts";
-import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
+import { REFRESH_AHEAD_MS } from "../../../constants/REFRESH_AHEAD_MS.ts";
+import type { IConnectionListRow } from "../interfaces/IConnectionListRow.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 import { connectionSortColumns } from "./connectionSortColumns.ts";
@@ -18,13 +18,13 @@ import { currentTargetCondition } from "../../../repositories/currentTargetCondi
  * or does not expire within `refreshAheadMs`, as a call decides.
  */
 export async function listConnectionRows(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: ListRowsRequest & {
     readonly principalId: string;
     readonly serverIds: readonly string[];
     readonly connectionId?: string;
   },
-): Promise<ConnectionListRow[]> {
+): Promise<IConnectionListRow[]> {
   const { after, orderBy } = sortConditionsOf(input, connectionSortColumns, ["connectedAt"]);
   const connection = connectionsConnection;
   return transaction.database
@@ -37,7 +37,7 @@ export async function listConnectionRows(
       scopes: connection.scopes,
       usable: sql<boolean>`(${connectionsTarget.serverId} is not null
         and ${serversServer.url} = ${connection.serverUrl}
-        and (${connection.refreshToken} is not null or ${connection.expiresAt} is null or ${connection.expiresAt} > now() + ${refreshAheadMs} * interval '1 millisecond'))`,
+        and (${connection.refreshToken} is not null or ${connection.expiresAt} is null or ${connection.expiresAt} > now() + ${REFRESH_AHEAD_MS} * interval '1 millisecond'))`,
     })
     .from(connection)
     .innerJoin(

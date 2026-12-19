@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import type { OAuthClientCredentials } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 
 /** Stores the client of a target of the transaction's tenant, e.g. with its secret encrypted again. */
 export async function updateTargetClient(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly serverId: string; readonly client: OAuthClientCredentials },
 ): Promise<void> {
   await transaction.database

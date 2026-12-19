@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { credentialModes } from "../../../constants/credentialModes.ts";
+import { CREDENTIAL_MODES } from "../../../constants/CREDENTIAL_MODES.ts";
 import { serverFieldSchemas } from "./serverFieldSchemas.ts";
 import { serverPrefixSchema } from "./serverPrefixSchema.ts";
 import { serverOwnerSchema } from "../../../schemas/serverOwnerSchema.ts";
@@ -25,7 +25,7 @@ export const serversCreateDocumentSchema = z.strictObject({
         url: serverFieldSchemas.url.optional(),
         prefix: serverPrefixSchema.optional(),
         owner: serverOwnerSchema,
-        credentialMode: z.enum(credentialModes).optional(),
+        credentialMode: z.enum(CREDENTIAL_MODES).optional(),
         template: templateReferenceSchema.optional(),
       })
       .superRefine((attributes, context) => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { accesses } from "../constants/accesses.ts";
-import { grantStatuses } from "../constants/grantStatuses.ts";
+import { ACCESSES } from "../constants/ACCESSES.ts";
+import { GRANT_STATUSES } from "../constants/GRANT_STATUSES.ts";
 import { permissionSubjectSchema } from "./permissionSubjectSchema.ts";
 
 /** A to-one relationship to a resource of `type`. */
@@ -13,9 +13,9 @@ export const permissionsSchema = z.strictObject({
   type: z.literal("permissions"),
   id: z.string(),
   attributes: z.strictObject({
-    access: z.enum(accesses),
+    access: z.enum(ACCESSES),
     subject: permissionSubjectSchema,
-    status: z.enum(grantStatuses),
+    status: z.enum(GRANT_STATUSES),
     createdAt: z.iso.datetime({ offset: true }),
   }),
   relationships: z.strictObject({

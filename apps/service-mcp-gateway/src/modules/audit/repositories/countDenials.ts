@@ -1,14 +1,14 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { AuditReason } from "../../../interfaces/AuditReason.ts";
-import type { AuditTimeRange } from "../../../interfaces/AuditTimeRange.ts";
-import type { DenialCounts } from "../../../interfaces/DenialCounts.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IAuditReason } from "../../../interfaces/IAuditReason.ts";
+import type { IAuditTimeRange } from "../../../interfaces/IAuditTimeRange.ts";
+import type { IDenialCounts } from "../../../interfaces/IDenialCounts.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** A row of the grouped count; PostgreSQL's `bigint` counts arrive as text. */
-interface DenialRow extends Record<string, unknown> {
+interface IDenialRow extends Record<string, unknown> {
   readonly grouping_set: number;
-  readonly reason: AuditReason | null;
+  readonly reason: IAuditReason | null;
   readonly server_id: string | null;
   readonly tool_id: string | null;
   readonly calls: string;
@@ -32,9 +32,9 @@ const BY_TOOL = 4;
  * counted by pseudonym or service account id, never resolved to a person.
  */
 export async function countDenials(
-  transaction: TenantTransaction,
-  input: AuditTimeRange & { readonly limit: number },
-): Promise<DenialCounts> {
+  transaction: ITenantTransaction,
+  input: IAuditTimeRange & { readonly limit: number },
+): Promise<IDenialCounts> {
   const tool = sql`case when ${auditRecord.itemType} = 'tool' then ${auditRecord.itemId} end`;
   const grouping = sql`grouping(${auditRecord.reason}, ${auditRecord.serverId}, ${tool})`;
   const rows = (await transaction.database.execute(sql`
@@ -54,9 +54,9 @@ export async function countDenials(
       group by grouping sets ((), (${auditRecord.reason}), (${auditRecord.serverId}), (${auditRecord.serverId}, ${tool}))
     ) as groups
     where grouping_set = ${BY_REASON} or rank <= ${input.limit}
-    order by grouping_set, rank`)) as unknown as readonly DenialRow[];
+    order by grouping_set, rank`)) as unknown as readonly IDenialRow[];
   const total = rows.find((row) => row.grouping_set === ALL);
-  const countOf = (row: DenialRow) => ({ calls: Number(row.calls), people: Number(row.people) });
+  const countOf = (row: IDenialRow) => ({ calls: Number(row.calls), people: Number(row.people) });
   return {
     totals: {
       calls: Number(total?.calls ?? 0),

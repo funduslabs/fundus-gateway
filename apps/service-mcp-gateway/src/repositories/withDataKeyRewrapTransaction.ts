@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
-import { dataKeyRewrapSetting } from "../constants/dataKeyRewrapSetting.ts";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
-import type { GatewayTransaction } from "../interfaces/GatewayTransaction.ts";
+import { DATA_KEY_REWRAP_SETTING } from "../constants/DATA_KEY_REWRAP_SETTING.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
+import type { IGatewayTransaction } from "../interfaces/IGatewayTransaction.ts";
 import { runTransaction } from "./runTransaction.ts";
 
 /**
@@ -15,11 +15,11 @@ import { runTransaction } from "./runTransaction.ts";
  * It rolls back on `err(…)` (`runTransaction`).
  */
 export function withDataKeyRewrapTransaction<TValue, TError extends RequestError>(
-  context: DatabaseContext,
-  work: (database: GatewayTransaction) => Promise<IResult<TValue, TError>>,
+  context: IDatabaseContext,
+  work: (database: IGatewayTransaction) => Promise<IResult<TValue, TError>>,
 ): Promise<IResult<TValue, TError | RequestError>> {
   return runTransaction(context.database, async (database) => {
-    await database.execute(sql`select set_config(${dataKeyRewrapSetting}, 'on', true)`);
+    await database.execute(sql`select set_config(${DATA_KEY_REWRAP_SETTING}, 'on', true)`);
     return work(database);
   });
 }

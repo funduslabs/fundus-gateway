@@ -1,10 +1,10 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
-import type { GatewayTransaction } from "../interfaces/GatewayTransaction.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
+import type { IGatewayTransaction } from "../interfaces/IGatewayTransaction.ts";
 import { runTransaction } from "./runTransaction.ts";
-import { reidentificationSweeperSetting } from "../constants/reidentificationSweeperSetting.ts";
+import { REIDENTIFICATION_SWEEPER_SETTING } from "../constants/REIDENTIFICATION_SWEEPER_SETTING.ts";
 
 /**
  * Runs work of the re-identification sweeper in a transaction marked with
@@ -16,11 +16,11 @@ import { reidentificationSweeperSetting } from "../constants/reidentificationSwe
  * It rolls back on `err(…)` (`runTransaction`).
  */
 export function withReidentificationSweeperTransaction<TValue, TError extends RequestError>(
-  context: DatabaseContext,
-  work: (database: GatewayTransaction) => Promise<IResult<TValue, TError>>,
+  context: IDatabaseContext,
+  work: (database: IGatewayTransaction) => Promise<IResult<TValue, TError>>,
 ): Promise<IResult<TValue, TError | RequestError>> {
   return runTransaction(context.database, async (database) => {
-    await database.execute(sql`select set_config(${reidentificationSweeperSetting}, 'on', true)`);
+    await database.execute(sql`select set_config(${REIDENTIFICATION_SWEEPER_SETTING}, 'on', true)`);
     return work(database);
   });
 }

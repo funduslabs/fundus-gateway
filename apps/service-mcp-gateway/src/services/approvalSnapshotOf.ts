@@ -1,7 +1,7 @@
-import type { ServerApprovalSnapshot } from "../interfaces/ServerApprovalSnapshot.ts";
-import type { NewTool } from "../interfaces/NewTool.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { IServerApprovalSnapshot } from "../interfaces/IServerApprovalSnapshot.ts";
+import type { INewTool } from "../interfaces/INewTool.ts";
+import type { IServerRow } from "../interfaces/IServerRow.ts";
+import type { IToolRow } from "../interfaces/IToolRow.ts";
 import { sharedCredentialModes } from "../constants/sharedCredentialModes.ts";
 
 /**
@@ -11,9 +11,9 @@ import { sharedCredentialModes } from "../constants/sharedCredentialModes.ts";
  * one credential serves every user when it does.
  */
 export function approvalSnapshotOf(
-  server: ServerRow,
-  tools: readonly (NewTool | ToolRow)[],
-): { readonly snapshot: ServerApprovalSnapshot; readonly warnings: "shared_credential"[] } {
+  server: IServerRow,
+  tools: readonly (INewTool | IToolRow)[],
+): { readonly snapshot: IServerApprovalSnapshot; readonly warnings: "shared_credential"[] } {
   return {
     snapshot: {
       url: server.url,

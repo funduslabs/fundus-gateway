@@ -1,5 +1,5 @@
 import { withBackgroundTenantTransaction } from "../repositories/withBackgroundTenantTransaction.ts";
-import type { ZedTokenStore } from "../interfaces/ZedTokenStore.ts";
+import type { IZedTokenStore } from "../interfaces/IZedTokenStore.ts";
 import { recordGatewayZedToken } from "./recordGatewayZedToken.ts";
 import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
 
@@ -11,7 +11,7 @@ import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";
  * it. A server removed before its change was applied has nothing to store
  * it with: its removal queued the deletion of the relationships after it.
  */
-export const storeServerZedToken: ZedTokenStore = (context, input) =>
+export const storeServerZedToken: IZedTokenStore = (context, input) =>
   withBackgroundTenantTransaction(context, {
     tenantId: input.tenantId,
     work: async (transaction) => {

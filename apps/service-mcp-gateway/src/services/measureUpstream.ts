@@ -2,10 +2,10 @@ import type { IResult } from "@fundusstack/core";
 import type { IUpstreamError } from "@fundusstack/mcp-gateway-upstream";
 import type { Telemetry } from "@fundusstack/server";
 
-type Histogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
+type IHistogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
 
 /** The histogram of each meter, created once: instruments are registered per meter, not per request. */
-const histograms = new WeakMap<Telemetry["meter"], Histogram>();
+const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
 
 /**
  * Runs one operation against an upstream server and records its duration

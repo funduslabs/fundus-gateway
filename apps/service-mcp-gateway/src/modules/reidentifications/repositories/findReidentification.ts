@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ReidentificationRecord } from "../interfaces/ReidentificationRecord.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IReidentificationRecord } from "../interfaces/IReidentificationRecord.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 import { selectReidentificationRecords } from "./selectReidentificationRecords.ts";
 
@@ -13,9 +13,9 @@ import { selectReidentificationRecords } from "./selectReidentificationRecords.t
  * moment (every change locks the request first).
  */
 export async function findReidentification(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly reidentificationId: string; readonly lock?: "update" | "share" },
-): Promise<ReidentificationRecord | undefined> {
+): Promise<IReidentificationRecord | undefined> {
   const where = and(
     eq(reidentificationsRequest.tenantId, transaction.tenantId),
     eq(reidentificationsRequest.id, input.reidentificationId),

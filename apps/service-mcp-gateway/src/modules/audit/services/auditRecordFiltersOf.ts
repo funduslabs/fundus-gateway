@@ -1,10 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { parseFilters, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { auditDecisions } from "../constants/auditDecisions.ts";
-import { auditOutcomes } from "../constants/auditOutcomes.ts";
-import { auditReasons } from "../../../constants/auditReasons.ts";
-import type { AuditRecordFilters } from "../interfaces/AuditRecordFilters.ts";
+import { AUDIT_DECISIONS } from "../constants/AUDIT_DECISIONS.ts";
+import { AUDIT_OUTCOMES } from "../constants/AUDIT_OUTCOMES.ts";
+import { AUDIT_REASONS } from "../../../constants/AUDIT_REASONS.ts";
+import type { IAuditRecordFilters } from "../interfaces/IAuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
 import { invalidQueryError } from "../errors/invalidQueryError.ts";
 import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
@@ -45,7 +45,7 @@ function clientNumbersOf(labels: readonly string[]): IResult<number[], RequestEr
  */
 export function auditRecordFiltersOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,
-): IResult<AuditRecordFilters, RequestError> {
+): IResult<IAuditRecordFilters, RequestError> {
   const filters = parseFilters(query);
   // A filter sent without a value would lift itself and widen a list or an export.
   const empty = LIST_FILTERS.filter(
@@ -59,13 +59,13 @@ export function auditRecordFiltersOf(
     );
   }
   const decisions = filters["decision"] ?? [];
-  const decisionsDeclared = rejectUndeclared("filter[decision]", decisions, auditDecisions);
+  const decisionsDeclared = rejectUndeclared("filter[decision]", decisions, AUDIT_DECISIONS);
   if (!decisionsDeclared.isOk) return decisionsDeclared;
   const reasons = filters["reason"] ?? [];
-  const reasonsDeclared = rejectUndeclared("filter[reason]", reasons, auditReasons);
+  const reasonsDeclared = rejectUndeclared("filter[reason]", reasons, AUDIT_REASONS);
   if (!reasonsDeclared.isOk) return reasonsDeclared;
   const outcomes = filters["outcome"] ?? [];
-  const outcomesDeclared = rejectUndeclared("filter[outcome]", outcomes, auditOutcomes);
+  const outcomesDeclared = rejectUndeclared("filter[outcome]", outcomes, AUDIT_OUTCOMES);
   if (!outcomesDeclared.isOk) return outcomesDeclared;
   const from = query["filter[from]"] === undefined ? undefined : new Date(query["filter[from]"]);
   const to = query["filter[to]"] === undefined ? undefined : new Date(query["filter[to]"]);

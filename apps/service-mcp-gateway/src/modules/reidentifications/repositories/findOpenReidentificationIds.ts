@@ -1,11 +1,11 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { openReidentificationStatuses } from "../constants/openReidentificationStatuses.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import { OPEN_REIDENTIFICATION_STATUSES } from "../constants/OPEN_REIDENTIFICATION_STATUSES.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
 /** The ids of the open (requested or approved) re-identifications of a pseudonym in the transaction's tenant. */
 export async function findOpenReidentificationIds(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   pseudonym: string,
 ): Promise<string[]> {
   const rows = await transaction.database
@@ -15,7 +15,7 @@ export async function findOpenReidentificationIds(
       and(
         eq(reidentificationsRequest.tenantId, transaction.tenantId),
         eq(reidentificationsRequest.pseudonym, pseudonym),
-        inArray(reidentificationsRequest.status, [...openReidentificationStatuses]),
+        inArray(reidentificationsRequest.status, [...OPEN_REIDENTIFICATION_STATUSES]),
       ),
     )
     .orderBy(reidentificationsRequest.id);

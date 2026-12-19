@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { deleteVirtualServerRow } from "../repositories/deleteVirtualServerRow.ts";
@@ -18,7 +18,7 @@ import { virtualServerResourcesOf } from "../../../services/virtualServerResourc
  * Emits `mcp-gateway.virtual_server.deleted` in the same transaction.
  */
 export async function deleteVirtualServer(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly virtualServerId: string; readonly ifMatch: string },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { virtualServerId } = input;

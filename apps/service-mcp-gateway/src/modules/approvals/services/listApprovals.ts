@@ -10,9 +10,9 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { approvalStatuses } from "../../../constants/approvalStatuses.ts";
-import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import { APPROVAL_STATUSES } from "../../../constants/APPROVAL_STATUSES.ts";
+import { APPROVAL_SUBJECT_TYPES } from "../../../constants/APPROVAL_SUBJECT_TYPES.ts";
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { approvalSortValueOf } from "./approvalSortValueOf.ts";
 import { listApprovalRows } from "../repositories/listApprovalRows.ts";
@@ -27,15 +27,15 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * `manage_servers` or `approve_servers` it is `403` (.docs/api.md rule 4).
  */
 export async function listApprovals(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listApprovalsQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  const declaredStatuses = rejectUndeclared("filter[status]", statuses, approvalStatuses);
+  const declaredStatuses = rejectUndeclared("filter[status]", statuses, APPROVAL_STATUSES);
   if (!declaredStatuses.isOk) return declaredStatuses;
   const subjectTypes = filters["subjectType"] ?? [];
-  const declaredSubjectTypes = rejectUndeclared("filter[subjectType]", subjectTypes, approvalSubjectTypes);
+  const declaredSubjectTypes = rejectUndeclared("filter[subjectType]", subjectTypes, APPROVAL_SUBJECT_TYPES);
   if (!declaredSubjectTypes.isOk) return declaredSubjectTypes;
   const readable = await canReadApprovals(context);
   if (!readable.isOk) return readable;
@@ -53,7 +53,7 @@ export async function listApprovals(
           ...request,
           statuses,
           // Requests of re-identifications are never listed here.
-          subjectTypes: subjectTypes.length > 0 ? subjectTypes : approvalSubjectTypes,
+          subjectTypes: subjectTypes.length > 0 ? subjectTypes : APPROVAL_SUBJECT_TYPES,
           subjectIds: filters["subject"] ?? [],
         }),
       valueOf: approvalSortValueOf,

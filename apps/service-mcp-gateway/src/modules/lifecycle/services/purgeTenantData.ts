@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
-import { gatewayActor } from "../../../constants/gatewayActor.ts";
-import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
+import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
-import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
+import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
 import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { lockTenantPurge } from "../repositories/lockTenantPurge.ts";
@@ -53,17 +53,17 @@ function purgeLeaseLost(): RequestError {
  * lease ran out, and a delivery handled before deletes nothing again.
  */
 export async function purgeTenantData(
-  context: ApplicationContext,
-  input: { readonly event: PlatformEvent; readonly tenantId: string },
+  context: IApplicationContext,
+  input: { readonly event: IPlatformEvent; readonly tenantId: string },
 ): Promise<IResult<void, RequestError>> {
   const { event, tenantId } = input;
   const leaseToken = randomUUID();
   const inTenant = <TValue>(
-    work: (transaction: TenantTransaction) => Promise<IResult<TValue, RequestError>>,
+    work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
   ) => withPlatformEventTransaction(context, { tenantId, work, purge: true });
   // Every later step runs only while this delivery still holds the purge.
   const inLease = <TValue>(
-    work: (transaction: TenantTransaction) => Promise<IResult<TValue, RequestError>>,
+    work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
   ) =>
     inTenant(async (transaction): Promise<IResult<TValue, RequestError>> => {
       if (!(await renewTenantPurge(transaction, { leaseToken, leaseMs: LEASE_MS })))
@@ -102,7 +102,7 @@ export async function purgeTenantData(
     const outbox = outboxTransactionOf(transaction);
     const emitted = await gatewayOutbox.emitEvent(outbox, {
       type: "mcp-gateway.tenant_data.purged",
-      actor: gatewayActor,
+      actor: GATEWAY_ACTOR,
       data: { dataRetainedUntil: retainedUntil.toISOString() },
     });
     if (!emitted.isOk) return emitted;

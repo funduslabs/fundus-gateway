@@ -1,14 +1,14 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { gatewayActor } from "../../../constants/gatewayActor.ts";
-import { gatewayApprovalActor } from "../../../constants/gatewayApprovalActor.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
+import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
 import { expireApproval } from "../../../services/expireApproval.ts";
 import { withdrawApproval } from "../../../services/withdrawApproval.ts";
-import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
-import { openReidentificationStatuses } from "../constants/openReidentificationStatuses.ts";
-import { type reidentificationCloseReasons } from "../constants/reidentificationCloseReasons.ts";
+import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
+import { OPEN_REIDENTIFICATION_STATUSES } from "../constants/OPEN_REIDENTIFICATION_STATUSES.ts";
+import { type REIDENTIFICATION_CLOSE_REASONS } from "../constants/REIDENTIFICATION_CLOSE_REASONS.ts";
 import { updateReidentification } from "../repositories/updateReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 
@@ -22,12 +22,12 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
  * anyway. Returns `undefined` when it was not open any more.
  */
 export async function closeReidentification(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
-    readonly view: ReidentificationView;
-    readonly reason: (typeof reidentificationCloseReasons)[number];
+    readonly view: IReidentificationView;
+    readonly reason: (typeof REIDENTIFICATION_CLOSE_REASONS)[number];
   },
-): Promise<IResult<ReidentificationRow | undefined, RequestError>> {
+): Promise<IResult<IReidentificationRow | undefined, RequestError>> {
   const { reidentification, approval } = input.view;
   if (approval.status === "pending") {
     // Past its expiry the approvals package only lets the request expire, whatever the
@@ -36,10 +36,10 @@ export async function closeReidentification(
     const now = new Date();
     const expired = approval.expiresAt !== null && approval.expiresAt.getTime() <= now.getTime();
     const closed = expired
-      ? await expireApproval(transaction, { row: approval, actor: gatewayApprovalActor, now })
+      ? await expireApproval(transaction, { row: approval, actor: GATEWAY_APPROVAL_ACTOR, now })
       : await withdrawApproval(transaction, {
           row: approval,
-          actor: gatewayApprovalActor,
+          actor: GATEWAY_APPROVAL_ACTOR,
           reason: `The re-identification was closed (${input.reason}).`,
           now,
         });
@@ -47,7 +47,7 @@ export async function closeReidentification(
   }
   const row = await updateReidentification(transaction, {
     reidentificationId: reidentification.id,
-    from: openReidentificationStatuses,
+    from: OPEN_REIDENTIFICATION_STATUSES,
     changes: { status: "closed", closeReason: input.reason, closedAt: new Date() },
     dueAt: null,
   });
@@ -55,7 +55,7 @@ export async function closeReidentification(
     const announced = await emitReidentificationEvent(transaction, {
       change: "closed",
       row,
-      actor: gatewayActor,
+      actor: GATEWAY_ACTOR,
     });
     if (!announced.isOk) return announced;
   }

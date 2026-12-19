@@ -1,8 +1,8 @@
 import { and } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
-import type { AuditRecordListFilters } from "../interfaces/AuditRecordListFilters.ts";
-import type { AuditRecordRow } from "../../../interfaces/AuditRecordRow.ts";
+import type { IAuditRecordListFilters } from "../interfaces/IAuditRecordListFilters.ts";
+import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
 import { auditRecordConditionsOf } from "./auditRecordConditionsOf.ts";
 import { auditRecordSortColumns } from "./auditRecordSortColumns.ts";
@@ -13,9 +13,9 @@ import { auditRecordSortColumns } from "./auditRecordSortColumns.ts";
  * the list and each batch of an export.
  */
 export async function listAuditRecordRows(
-  transaction: TenantTransaction,
-  input: AuditRecordListFilters,
-): Promise<AuditRecordRow[]> {
+  transaction: ITenantTransaction,
+  input: IAuditRecordListFilters,
+): Promise<IAuditRecordRow[]> {
   const { after, orderBy } = sortConditionsOf(input, auditRecordSortColumns, ["startedAt"]);
   return transaction.database
     .select()

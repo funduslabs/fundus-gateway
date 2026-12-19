@@ -1,10 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findToolReferences } from "../../../repositories/findToolReferences.ts";
 import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
-import type { SelectedTool } from "../interfaces/SelectedTool.ts";
-import type { VirtualServerToolRow } from "../../../interfaces/VirtualServerToolRow.ts";
+import type { ISelectedTool } from "../interfaces/ISelectedTool.ts";
+import type { IVirtualServerToolRow } from "../../../interfaces/IVirtualServerToolRow.ts";
 import { toolNotSelectable } from "../errors/toolNotSelectable.ts";
 
 /**
@@ -15,14 +15,14 @@ import { toolNotSelectable } from "../errors/toolNotSelectable.ts";
  * another tool (`409` `exposed_name_taken`).
  */
 export async function toolSelectionOf(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
-    readonly stored: readonly VirtualServerToolRow[];
+    readonly stored: readonly IVirtualServerToolRow[];
     readonly requested: readonly { readonly toolId: string }[];
   },
 ): Promise<
   IResult<
-    { readonly added: readonly SelectedTool[]; readonly removedToolIds: readonly string[] },
+    { readonly added: readonly ISelectedTool[]; readonly removedToolIds: readonly string[] },
     RequestError
   >
 > {
@@ -40,7 +40,7 @@ export async function toolSelectionOf(
   const exposedNames = new Set(
     input.stored.filter((tool) => requestedIds.has(tool.toolId)).map((tool) => tool.exposedName),
   );
-  const added: SelectedTool[] = [];
+  const added: ISelectedTool[] = [];
   for (const [index, { toolId }] of input.requested.entries()) {
     if (storedIds.has(toolId)) continue;
     const reference = references.get(toolId);

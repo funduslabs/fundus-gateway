@@ -1,11 +1,11 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { OpenCallRecord } from "../../../interfaces/OpenCallRecord.ts";
-import type { McpOutcome } from "../interfaces/McpOutcome.ts";
-import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { McpStream } from "../../../interfaces/McpStream.ts";
-import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
-import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
+import type { IOpenCallRecord } from "../../../interfaces/IOpenCallRecord.ts";
+import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
+import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
+import type { IMcpStream } from "../../../interfaces/IMcpStream.ts";
+import type { IToolCallDecision } from "../interfaces/IToolCallDecision.ts";
+import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
 import { callEndingOf } from "./callEndingOf.ts";
 import { refusalReasonOf } from "./refusalReasonOf.ts";
 import { notRecorded } from "./notRecorded.ts";
@@ -23,17 +23,17 @@ import { refused } from "./refused.ts";
  * changed or stopped meanwhile) is a denied call.
  */
 export async function passedOn(
-  context: McpRequestContext,
+  context: IMcpRequestContext,
   input: {
-    readonly call: ToolCallRequest;
-    readonly record: OpenCallRecord;
-    readonly decision: ToolCallDecision;
+    readonly call: IToolCallRequest;
+    readonly record: IOpenCallRecord;
+    readonly decision: IToolCallDecision;
     readonly echoes: ReturnType<typeof echoesOf>;
-    readonly stream: McpStream;
+    readonly stream: IMcpStream;
   },
-  answer: McpOutcome,
+  answer: IMcpOutcome,
   upstreamDurationMs: number,
-): Promise<IResult<McpOutcome, RequestError>> {
+): Promise<IResult<IMcpOutcome, RequestError>> {
   const { call, record, decision } = input;
   const final = await finalOutcomeOf(context, call, answer);
   if (!final.isOk) return final;

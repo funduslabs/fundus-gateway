@@ -10,9 +10,9 @@ import {
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
-import { killSwitchScopes } from "../../../constants/killSwitchScopes.ts";
-import { killSwitchStatuses } from "../../../constants/killSwitchStatuses.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import { KILL_SWITCH_SCOPES } from "../../../constants/KILL_SWITCH_SCOPES.ts";
+import { KILL_SWITCH_STATUSES } from "../../../constants/KILL_SWITCH_STATUSES.ts";
 import { killSwitchResourceOf } from "./killSwitchResourceOf.ts";
 import { killSwitchSortValueOf } from "./killSwitchSortValueOf.ts";
 import { listKillSwitchRows } from "../repositories/listKillSwitchRows.ts";
@@ -29,15 +29,15 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  * (.docs/api.md rule 4).
  */
 export async function listKillSwitches(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof listKillSwitchesQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
-  const statusesDeclared = rejectUndeclared("filter[status]", statuses, killSwitchStatuses);
+  const statusesDeclared = rejectUndeclared("filter[status]", statuses, KILL_SWITCH_STATUSES);
   if (!statusesDeclared.isOk) return statusesDeclared;
   const scopes = filters["scope"] ?? [];
-  const scopesDeclared = rejectUndeclared("filter[scope]", scopes, killSwitchScopes);
+  const scopesDeclared = rejectUndeclared("filter[scope]", scopes, KILL_SWITCH_SCOPES);
   if (!scopesDeclared.isOk) return scopesDeclared;
   const readable = await canReadKillSwitches(context);
   if (!readable.isOk) return readable;

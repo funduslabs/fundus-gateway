@@ -1,6 +1,6 @@
 import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
 import postgres from "postgres";
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";
 
 /** How long one statement of the journal may take, so a slow journal fails calls instead of holding their transactions. */
@@ -17,7 +17,7 @@ const CONNECT_TIMEOUT_S = 5;
  * cannot parse fails without repeating it.
  */
 export function createErasureJournalDatabase(
-  config: Pick<GatewayConfig, "audit" | "database">,
+  config: Pick<IGatewayConfig, "audit" | "database">,
 ): IResult<postgres.Sql, IError<"invalid_config">> {
   const created = attemptSync(() => {
     return postgres(config.audit.erasureJournal.url, {

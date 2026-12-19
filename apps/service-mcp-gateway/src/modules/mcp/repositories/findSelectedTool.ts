@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { stoppedCondition } from "../../../repositories/stoppedCondition.ts";
 import { serverCredentialOf } from "../../../services/serverCredentialOf.ts";
 import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 import { serversServer } from "../../../tables/serversServer.ts";
 import { serversTool } from "../../../tables/serversTool.ts";
 import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
-import type { CallableTool } from "../interfaces/CallableTool.ts";
+import type { ICallableTool } from "../interfaces/ICallableTool.ts";
 
 /**
  * The tool a virtual server of the transaction's tenant selects under an
@@ -17,12 +17,12 @@ import type { CallableTool } from "../interfaces/CallableTool.ts";
  * that name.
  */
 export async function findSelectedTool(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly virtualServerId: string; readonly exposedName: string },
 ): Promise<
   | {
       readonly selected: { readonly toolId: string; readonly serverId: string };
-      readonly tool: CallableTool | undefined;
+      readonly tool: ICallableTool | undefined;
     }
   | undefined
 > {

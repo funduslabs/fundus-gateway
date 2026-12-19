@@ -3,16 +3,16 @@ import { rowOf } from "./rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 import { grantColumnsOf } from "../services/grantColumnsOf.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 
 /** Stores a renewed grant of a connection of the transaction's tenant and returns the row. */
 export async function updateConnectionGrant(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly id: string; readonly grant: OAuthGrant },
-): Promise<IResult<ConnectionRow, RequestError>> {
+): Promise<IResult<IConnectionRow, RequestError>> {
   return rowOf(
     await transaction.database
       .update(connectionsConnection)

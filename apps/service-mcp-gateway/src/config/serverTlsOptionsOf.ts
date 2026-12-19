@@ -1,7 +1,7 @@
 import { createLogger, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { createMtlsServerOptions, loadTlsIdentity, type IMtlsServerOptions } from "@fundusstack/mtls";
 import packageJson from "../../package.json" with { type: "json" };
-import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
+import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 
 /**
  * The options of the HTTPS server for `http.tls`, or `undefined` without
@@ -13,7 +13,7 @@ import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
  * gateway configured for TLS never serves plain HTTP.
  */
 export function serverTlsOptionsOf(
-  config: GatewayConfig,
+  config: IGatewayConfig,
 ): IResult<IMtlsServerOptions | undefined, IError<"invalid_config">> {
   if (config.http.tls === undefined) return ok(undefined);
   const logger = createLogger({

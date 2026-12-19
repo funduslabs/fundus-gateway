@@ -4,7 +4,7 @@ import { checkIfMatch, computeEtag, type OperationResult, type RequestError } fr
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
@@ -25,7 +25,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * states included, so nothing of it stays in SpiceDB.
  */
 export async function deleteServer(
-  context: RequestContext,
+  context: IRequestContext,
   input: { readonly serverId: string; readonly ifMatch: string },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;

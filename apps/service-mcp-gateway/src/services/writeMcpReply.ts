@@ -1,7 +1,7 @@
 import { attempt, attemptSync, type Logger } from "@fundusstack/core";
 import type { OperationResult } from "@fundusstack/server";
 import { jsonRpcErrorOf } from "./jsonRpcErrorOf.ts";
-import type { McpReply } from "../interfaces/McpReply.ts";
+import type { IMcpReply } from "../interfaces/IMcpReply.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 
 /** Headers of an event stream: never stored, never buffered by a proxy on the way. */
@@ -24,7 +24,7 @@ const STREAM_HEADERS = {
  * request's work is aborted and nothing more is written.
  */
 export function writeMcpReply(
-  reply: McpReply,
+  reply: IMcpReply,
   format: "json" | "stream",
   options: { readonly signal: AbortSignal; readonly heartbeatMs: number; readonly logger: Logger },
 ): OperationResult | Response {
@@ -36,7 +36,7 @@ export function writeMcpReply(
 
 /** The event stream of a forwarded request. */
 function streamOf(
-  reply: Extract<McpReply, { readonly kind: "stream" }>,
+  reply: Extract<IMcpReply, { readonly kind: "stream" }>,
   options: { readonly signal: AbortSignal; readonly heartbeatMs: number; readonly logger: Logger },
 ): Response {
   const encoder = new TextEncoder();

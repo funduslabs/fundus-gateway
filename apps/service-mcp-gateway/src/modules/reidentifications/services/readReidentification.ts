@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
-import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { findReidentification } from "../repositories/findReidentification.ts";
 
 /**
@@ -12,9 +12,9 @@ import { findReidentification } from "../repositories/findReidentification.ts";
  * first; with `lock: "share"`, the read waits for a change in progress.
  */
 export async function readReidentification(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly reidentificationId: string; readonly lock?: "update" | "share" },
-): Promise<IResult<ReidentificationView | undefined, RequestError>> {
+): Promise<IResult<IReidentificationView | undefined, RequestError>> {
   const found = await findReidentification(transaction, input);
   if (found === undefined) return ok(undefined);
   const approval = await findApproval(transaction, {

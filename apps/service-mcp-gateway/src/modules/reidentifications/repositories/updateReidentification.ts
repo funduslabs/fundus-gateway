@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ReidentificationChanges } from "../interfaces/ReidentificationChanges.ts";
-import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IReidentificationChanges } from "../interfaces/IReidentificationChanges.ts";
+import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
 import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts";
 
@@ -12,14 +12,14 @@ import { reidentificationsRequest } from "../tables/reidentificationsRequest.ts"
  * `undefined` when its status was another, and then changes nothing.
  */
 export async function updateReidentification(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly reidentificationId: string;
     readonly from: readonly string[];
-    readonly changes: ReidentificationChanges;
+    readonly changes: IReidentificationChanges;
     readonly dueAt: Date | null;
   },
-): Promise<ReidentificationRow | undefined> {
+): Promise<IReidentificationRow | undefined> {
   const { tenantId, database } = transaction;
   const [row] = await database
     .update(reidentificationsRequest)

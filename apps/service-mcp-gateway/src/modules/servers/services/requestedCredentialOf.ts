@@ -1,13 +1,13 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
-import type { ServerCredential } from "../../../interfaces/ServerCredential.ts";
-import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
 import { referencedCredentialModes } from "../constants/referencedCredentialModes.ts";
-import { storedCredentialMode } from "../constants/storedCredentialMode.ts";
+import { STORED_CREDENTIAL_MODE } from "../constants/STORED_CREDENTIAL_MODE.ts";
 import { storedSecretBindingOf } from "../../../services/storedSecretBindingOf.ts";
 
 /**
@@ -17,18 +17,18 @@ import { storedSecretBindingOf } from "../../../services/storedSecretBindingOf.t
  * credential.
  */
 export async function requestedCredentialOf(
-  context: RequestContext,
+  context: IRequestContext,
   input: {
-    readonly current: ServerRow;
+    readonly current: IServerRow;
     readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
   },
-): Promise<IResult<ServerCredential | null, RequestError>> {
+): Promise<IResult<IServerCredential | null, RequestError>> {
   const { current, attributes } = input;
   // The document schema requires the injection with a reference or a secret, and the header name exactly with `header`.
   const injection = attributes.injection ?? "authorization_bearer";
   const headerName = attributes.injection === "header" ? (attributes.headerName ?? null) : null;
   if (attributes.secret !== undefined) {
-    if (current.credentialMode !== storedCredentialMode) {
+    if (current.credentialMode !== STORED_CREDENTIAL_MODE) {
       return err(credentialsNotConfigurable(current.credentialMode, "secret"));
     }
     const { secret } = attributes;

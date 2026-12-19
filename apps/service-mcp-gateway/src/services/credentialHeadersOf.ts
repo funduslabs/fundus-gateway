@@ -1,12 +1,12 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";
-import type { AcquiredSecret } from "../interfaces/AcquiredSecret.ts";
+import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
+import type { IAcquiredSecret } from "../interfaces/IAcquiredSecret.ts";
 import { credentialUnavailable } from "../errors/credentialUnavailable.ts";
 import { storedSecretBindingOf } from "./storedSecretBindingOf.ts";
 import { assertCredentialKind } from "./assertCredentialKind.ts";
-import type { CredentialHeaders } from "../interfaces/CredentialHeaders.ts";
-import type { ServerCredential } from "../interfaces/ServerCredential.ts";
+import type { ICredentialHeaders } from "../interfaces/ICredentialHeaders.ts";
+import type { IServerCredential } from "../interfaces/IServerCredential.ts";
 
 /** Visible ASCII with inner spaces: a value no header can be split or smuggled with. */
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
@@ -35,17 +35,17 @@ function reasonOf(error: RequestError): string {
  * `credential_unavailable` naming only the provider's code.
  */
 export async function credentialHeadersOf(
-  context: Pick<ApplicationContext, "config" | "secrets" | "storedSecrets">,
+  context: Pick<IApplicationContext, "config" | "secrets" | "storedSecrets">,
   input: {
     readonly tenantId: string;
     /** The server whose credential it is: its stored secret is bound to its id and URL. */
     readonly server: { readonly id: string; readonly url: string };
     /** The server's credential mode, which the reference must suit (`assertCredentialKind`). */
     readonly mode: string;
-    readonly credential: ServerCredential;
+    readonly credential: IServerCredential;
     readonly signal?: AbortSignal;
   },
-): Promise<IResult<CredentialHeaders, RequestError>> {
+): Promise<IResult<ICredentialHeaders, RequestError>> {
   const acquired = await acquire(context, input);
   if (!acquired.isOk) return acquired;
   const { value, release } = acquired.value;
@@ -62,9 +62,9 @@ export async function credentialHeadersOf(
 
 /** The value of the credential: its stored secret decrypted, or its reference resolved. */
 async function acquire(
-  context: Pick<ApplicationContext, "config" | "secrets" | "storedSecrets">,
+  context: Pick<IApplicationContext, "config" | "secrets" | "storedSecrets">,
   input: Parameters<typeof credentialHeadersOf>[1],
-): Promise<IResult<AcquiredSecret, RequestError>> {
+): Promise<IResult<IAcquiredSecret, RequestError>> {
   const { credential } = input;
   const { ciphertext } = credential;
   if (ciphertext !== null) {

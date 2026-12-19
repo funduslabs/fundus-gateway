@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import {
   type IUpstreamError,
   type IUpstreamErrorCode,
   UPSTREAM_ERROR_CODES,
 } from "@fundusstack/mcp-gateway-upstream";
-import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /**
  * The JSON-RPC error of a call whose upstream request failed, with the upstream client's code as `data.reason`: an answer above
@@ -17,31 +17,31 @@ import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.
 export function upstreamFailureOf(
   error: IUpstreamError & { readonly code: IUpstreamErrorCode },
   exposedName: string,
-): JsonRpcErrorObject {
+): IJsonRpcErrorObject {
   const reason = error.code;
   if (reason === UPSTREAM_ERROR_CODES.responseTooLarge) {
     return {
-      code: mcpErrorCodes.responseTooLarge,
+      code: MCP_ERROR_CODES.responseTooLarge,
       message: `The answer of the tool ${exposedName} exceeded the size limit of ${String(error.details?.["maxResponseBytes"])} bytes; narrow the request.`,
       data: { reason },
     };
   }
   if (reason === UPSTREAM_ERROR_CODES.unauthorized) {
     return {
-      code: mcpErrorCodes.connectionMissing,
+      code: MCP_ERROR_CODES.connectionMissing,
       message: `The target system of the tool ${exposedName} did not accept the gateway's credential; ask an administrator to check the server's connection.`,
       data: { reason },
     };
   }
   if (reason === UPSTREAM_ERROR_CODES.timedOut) {
     return {
-      code: mcpErrorCodes.upstreamUnavailable,
+      code: MCP_ERROR_CODES.upstreamUnavailable,
       message: `The target system of the tool ${exposedName} did not answer within ${String(error.details?.["timeoutMs"])} ms; try again later.`,
       data: { reason },
     };
   }
   return {
-    code: mcpErrorCodes.upstreamUnavailable,
+    code: MCP_ERROR_CODES.upstreamUnavailable,
     message: `The target system of the tool ${exposedName} did not answer; try again later.`,
     data: { reason },
   };

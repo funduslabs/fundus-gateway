@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { tenantPurge } from "../../../tables/tenantPurge.ts";
 
 /**
@@ -8,7 +8,7 @@ import { tenantPurge } from "../../../tables/tenantPurge.ts";
  * commit the tenant's requests are refused.
  */
 export async function leaseTenantPurge(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: { readonly dataRetainedUntil: Date; readonly leaseToken: string; readonly leaseMs: number },
 ): Promise<void> {
   // The time now, not the transaction's start, which may lie long before a slow step's commit.

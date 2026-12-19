@@ -1,7 +1,7 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { BackgroundTenantTransactionInput } from "../interfaces/BackgroundTenantTransactionInput.ts";
-import type { DatabaseContext } from "../interfaces/DatabaseContext.ts";
+import type { IBackgroundTenantTransactionArgs } from "../interfaces/IBackgroundTenantTransactionArgs.ts";
+import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
 
 /**
@@ -15,8 +15,8 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * the purge; the job fails and is retried or dropped with its rows.
  */
 export function withBackgroundTenantTransaction<TValue, TError extends RequestError>(
-  context: DatabaseContext,
-  input: BackgroundTenantTransactionInput<TValue, TError>,
+  context: IDatabaseContext,
+  input: IBackgroundTenantTransactionArgs<TValue, TError>,
 ): Promise<IResult<TValue, TError | RequestError>> {
   return runTenantTransaction(context, { ...input, refusePurging: true });
 }

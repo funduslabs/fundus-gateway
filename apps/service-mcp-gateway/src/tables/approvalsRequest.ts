@@ -3,7 +3,7 @@ import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "d
 import type { ApprovalDecision, ApprovalPolicy } from "@fundusstack/approvals";
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
-import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
+import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
 import { uuidV7IdCheck } from "./uuidV7IdCheck.ts";
 
 /**
@@ -37,7 +37,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
     /** The decisions so far, oldest first. */
     decisions: jsonb("decisions").$type<ApprovalDecision[]>().notNull(),
     /** What is approved, as it was when the request was created. */
-    snapshot: jsonb("snapshot").$type<ApprovalSnapshot>().notNull(),
+    snapshot: jsonb("snapshot").$type<IApprovalSnapshot>().notNull(),
     /** What the approver should look at twice. */
     warnings: jsonb("warnings").$type<string[]>().notNull(),
     /** When the request was created. */

@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";
-import type { Grantee } from "../interfaces/Grantee.ts";
+import type { IGrantee } from "../interfaces/IGrantee.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** Checks per request of the platform's evaluations. */
@@ -17,8 +17,8 @@ const CHECKS_PER_REQUEST = 500;
  * foreign grantee look the same and nothing of other tenants is revealed.
  */
 export async function assertGranteesInTenant(
-  context: Pick<RequestContext, "config" | "platform" | "caller" | "serviceCredentials">,
-  grantees: readonly { readonly grantee: Grantee; readonly pointer: string }[],
+  context: Pick<IRequestContext, "config" | "platform" | "caller" | "serviceCredentials">,
+  grantees: readonly { readonly grantee: IGrantee; readonly pointer: string }[],
 ): Promise<IResult<void, RequestError>> {
   const { authz } = productPlatformClientOf(context);
   for (let start = 0; start < grantees.length; start += CHECKS_PER_REQUEST) {

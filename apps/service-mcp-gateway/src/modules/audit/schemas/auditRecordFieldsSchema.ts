@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { auditDecisions } from "../constants/auditDecisions.ts";
-import { auditOutcomes } from "../constants/auditOutcomes.ts";
-import { auditReasons } from "../../../constants/auditReasons.ts";
+import { AUDIT_DECISIONS } from "../constants/AUDIT_DECISIONS.ts";
+import { AUDIT_OUTCOMES } from "../constants/AUDIT_OUTCOMES.ts";
+import { AUDIT_REASONS } from "../../../constants/AUDIT_REASONS.ts";
 import { auditInputRequestSchema } from "./auditInputRequestSchema.ts";
 
 /**
@@ -21,11 +21,11 @@ export const auditRecordFieldsSchema = z.strictObject({
   exposedName: z.string().nullable(),
   upstreamName: z.string().nullable(),
   definitionHash: z.string().nullable(),
-  decision: z.enum(auditDecisions),
-  reason: z.enum(auditReasons),
+  decision: z.enum(AUDIT_DECISIONS),
+  reason: z.enum(AUDIT_REASONS),
   permission: z.string().nullable(),
   credentialKind: z.enum(["personal", "shared", "none"]).nullable(),
-  outcome: z.enum(auditOutcomes).nullable(),
+  outcome: z.enum(AUDIT_OUTCOMES).nullable(),
   errorCode: z.number().int().nullable(),
   upstreamError: z.boolean(),
   rounds: z.number().int(),

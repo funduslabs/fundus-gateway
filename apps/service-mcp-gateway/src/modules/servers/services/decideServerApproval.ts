@@ -4,10 +4,10 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import type { ApprovalDecisionInput } from "../../../interfaces/ApprovalDecisionInput.ts";
+import type { IApprovalDecisionArgs } from "../../../interfaces/IApprovalDecisionArgs.ts";
 import { approvalResourceOf } from "../../../services/approvalResourceOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
@@ -35,8 +35,8 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * emits `mcp-gateway.server.rejected`. Returns the decided request.
  */
 export async function decideServerApproval(
-  context: RequestContext,
-  input: ApprovalDecisionInput,
+  context: IRequestContext,
+  input: IApprovalDecisionArgs,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { approvalId } = input;
   const notFound = notFoundError("The approval");

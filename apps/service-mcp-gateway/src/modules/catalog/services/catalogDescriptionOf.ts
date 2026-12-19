@@ -1,8 +1,8 @@
-import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
-import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
+import type { ITemplateCatalog } from "../../../interfaces/ITemplateCatalog.ts";
+import type { ICatalogToolRow } from "../interfaces/ICatalogToolRow.ts";
 
 /** A catalog description in both languages and where it comes from. */
-interface CatalogDescription {
+interface ICatalogDescription {
   readonly description: { readonly en: string; readonly de: string };
   readonly descriptionSource: "template" | "server";
 }
@@ -20,7 +20,10 @@ function textOf(definition: Record<string, unknown>, field: string): string | un
  * the server's description as registered. A text of the server has one
  * language, so it stands for both.
  */
-export function catalogDescriptionOf(tool: CatalogToolRow, templates: TemplateCatalog): CatalogDescription {
+export function catalogDescriptionOf(
+  tool: ICatalogToolRow,
+  templates: ITemplateCatalog,
+): ICatalogDescription {
   const template = tool.templateId === null ? undefined : templates.get(tool.templateId);
   // An own entry only: a tool named `constructor` must not read the prototype.
   const fromTemplate =

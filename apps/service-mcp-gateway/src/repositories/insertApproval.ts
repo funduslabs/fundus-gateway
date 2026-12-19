@@ -2,9 +2,9 @@ import type { IResult } from "@fundusstack/core";
 import { rowOf } from "./rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import type { ApprovalRequest } from "@fundusstack/approvals";
-import type { TenantTransaction } from "../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
+import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
+import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
+import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
 import { approvalChangesOf } from "../services/approvalChangesOf.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
@@ -14,13 +14,13 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * subject has an open request already.
  */
 export async function insertApproval(
-  transaction: TenantTransaction,
+  transaction: ITenantTransaction,
   input: {
     readonly request: ApprovalRequest;
-    readonly snapshot: ApprovalSnapshot;
+    readonly snapshot: IApprovalSnapshot;
     readonly warnings: readonly string[];
   },
-): Promise<IResult<ApprovalRow, RequestError>> {
+): Promise<IResult<IApprovalRow, RequestError>> {
   const { request } = input;
   return rowOf(
     await transaction.database

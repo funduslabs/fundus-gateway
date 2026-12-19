@@ -3,7 +3,7 @@ import { readRequestFields, type RequestError } from "@fundusstack/server";
 import type { H3Event } from "nitro";
 import { readApplicationContext } from "./readApplicationContext.ts";
 import { readCaller } from "./readCaller.ts";
-import type { RequestContext } from "../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 
 /**
  * The request context of an authenticated operation, which handlers,
@@ -12,7 +12,7 @@ import type { RequestContext } from "../interfaces/RequestContext.ts";
  * and the caller, client address) and the caller the product authentication verified. Fails when
  * `authenticatedOperation(...)` did not run before.
  */
-export function readRequestContext(event: H3Event): IResult<RequestContext, RequestError> {
+export function readRequestContext(event: H3Event): IResult<IRequestContext, RequestError> {
   const fields = readRequestFields(event);
   if (!fields.isOk) return fields;
   const caller = readCaller(event);

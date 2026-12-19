@@ -5,11 +5,11 @@ import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
 import { defaultOverviewRangeMs } from "../constants/defaultOverviewRangeMs.ts";
-import { maxDenialsRangeDays } from "../constants/maxDenialsRangeDays.ts";
-import { overviewTopCount } from "../constants/overviewTopCount.ts";
+import { MAX_DENIALS_RANGE_DAYS } from "../constants/MAX_DENIALS_RANGE_DAYS.ts";
+import { OVERVIEW_TOP_COUNT } from "../constants/OVERVIEW_TOP_COUNT.ts";
 import type { denialsOverviewsDocumentSchema } from "../schemas/denialsOverviewsDocumentSchema.ts";
 import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySchema.ts";
 
@@ -23,10 +23,13 @@ import type { overviewRangeQuerySchema } from "../schemas/overviewRangeQuerySche
  * otherwise and for a removed one.
  */
 export async function getDenialsOverview(
-  context: RequestContext,
+  context: IRequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const ranged = auditTimeRangeOf(query, { defaultMs: defaultOverviewRangeMs, maxDays: maxDenialsRangeDays });
+  const ranged = auditTimeRangeOf(query, {
+    defaultMs: defaultOverviewRangeMs,
+    maxDays: MAX_DENIALS_RANGE_DAYS,
+  });
   if (!ranged.isOk) return ranged;
   const range = ranged.value;
   const permitted = await requireTenantPermission(context, PERMISSIONS.readAudit);
@@ -37,7 +40,7 @@ export async function getDenialsOverview(
   const read = await withTenantTransaction(context, async (transaction) => {
     const counts = await context.overview.countDenials(transaction, {
       ...range,
-      limit: overviewTopCount + 1,
+      limit: OVERVIEW_TOP_COUNT + 1,
     });
     if (!named)
       return ok({
@@ -45,8 +48,8 @@ export async function getDenialsOverview(
         serverNames: new Map<string, string>(),
         toolNames: new Map<string, string>(),
       });
-    const tools = counts.byTool.slice(0, overviewTopCount);
-    const serverIds = [...counts.byServer.slice(0, overviewTopCount), ...tools].map(
+    const tools = counts.byTool.slice(0, OVERVIEW_TOP_COUNT);
+    const serverIds = [...counts.byServer.slice(0, OVERVIEW_TOP_COUNT), ...tools].map(
       (group) => group.serverId,
     );
     return ok({
@@ -73,13 +76,13 @@ export async function getDenialsOverview(
         tools: totals.tools,
         servers: totals.servers,
         byReason: [...counted.byReason],
-        byServer: counted.byServer.slice(0, overviewTopCount).map((group) => ({
+        byServer: counted.byServer.slice(0, OVERVIEW_TOP_COUNT).map((group) => ({
           serverId: group.serverId,
           serverName: serverNames.get(group.serverId) ?? null,
           calls: group.calls,
           people: group.people,
         })),
-        byTool: counted.byTool.slice(0, overviewTopCount).map((group) => ({
+        byTool: counted.byTool.slice(0, OVERVIEW_TOP_COUNT).map((group) => ({
           toolId: group.toolId,
           toolName: toolNames.get(group.toolId) ?? null,
           serverId: group.serverId,
@@ -88,8 +91,8 @@ export async function getDenialsOverview(
           people: group.people,
         })),
         truncated: {
-          servers: counted.byServer.length > overviewTopCount,
-          tools: counted.byTool.length > overviewTopCount,
+          servers: counted.byServer.length > OVERVIEW_TOP_COUNT,
+          tools: counted.byTool.length > OVERVIEW_TOP_COUNT,
         },
       },
     },

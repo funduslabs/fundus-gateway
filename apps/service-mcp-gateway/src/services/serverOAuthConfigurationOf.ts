@@ -1,11 +1,11 @@
-import type { ServerOAuthConfiguration } from "../interfaces/ServerOAuthConfiguration.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import type { oauthClientAuthMethods } from "../constants/oauthClientAuthMethods.ts";
+import type { IServerOAuthConfiguration } from "../interfaces/IServerOAuthConfiguration.ts";
+import type { IServerRow } from "../interfaces/IServerRow.ts";
+import type { OAUTH_CLIENT_AUTH_METHODS } from "../constants/OAUTH_CLIENT_AUTH_METHODS.ts";
 
 /** The OAuth configuration of an `oauth_per_person` server row. */
 export function serverOAuthConfigurationOf(
   row: Pick<
-    ServerRow,
+    IServerRow,
     | "oauthIssuer"
     | "oauthClientId"
     | "oauthClientSecretReference"
@@ -13,7 +13,7 @@ export function serverOAuthConfigurationOf(
     | "oauthClientAuthMethod"
     | "oauthScopes"
   >,
-): ServerOAuthConfiguration {
+): IServerOAuthConfiguration {
   return {
     issuer: row.oauthIssuer,
     client:
@@ -24,7 +24,7 @@ export function serverOAuthConfigurationOf(
             clientSecretReference: row.oauthClientSecretReference,
             clientSecret: row.oauthClientSecret,
             tokenEndpointAuthMethod: (row.oauthClientAuthMethod ??
-              "none") as (typeof oauthClientAuthMethods)[number],
+              "none") as (typeof OAUTH_CLIENT_AUTH_METHODS)[number],
           },
     scopes: row.oauthScopes,
   };
