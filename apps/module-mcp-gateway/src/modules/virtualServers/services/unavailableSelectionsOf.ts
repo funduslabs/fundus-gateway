@@ -20,7 +20,7 @@ export function unavailableSelectionsOf(args: IUnavailableSelectionsOfArgs): IUn
             name: tool.name,
             exposedName: tool.exposedName,
             reason:
-              unavailabilityOf(tool, servers, i18n) ?? i18n.t("pages.virtualServers.status.toolRemoved"),
+              unavailabilityOf({ tool, servers }, i18n) ?? i18n.t("pages.virtualServers.status.toolRemoved"),
           },
         ],
   );

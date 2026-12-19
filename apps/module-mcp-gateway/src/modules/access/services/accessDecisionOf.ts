@@ -2,6 +2,53 @@ import type { IKillSwitch, IToolPermissionCheck } from "@fundusstack/mcp-gateway
 import type { IAccessDecision } from "../interfaces/IAccessDecision.ts";
 import type { IAccessDecisionContext } from "../interfaces/IAccessDecisionContext.ts";
 
+/** The sentence of a kill switch in effect, per scope. */
+const STOPPED_KEYS = {
+  person: "stoppedPerson",
+  server: "stoppedServer",
+  tool: "stoppedTool",
+} as const satisfies Readonly<Record<IKillSwitch["scope"], IAccessDecision["key"]>>;
+
+/**
+ * The decision of a kill switch of a scope that is not yet released.
+ * @param context The kill switches in effect, where the console may read them.
+ * @param scope The scope of the kill switch.
+ * @returns The decision, or `undefined` without such a kill switch.
+ */
+function stoppedOf(
+  context: IAccessDecisionContext,
+  scope: IKillSwitch["scope"],
+): IAccessDecision | undefined {
+  const killSwitch = context.killSwitches?.find(
+    (candidate) => candidate.scope === scope && candidate.status !== "released",
+  );
+  if (killSwitch === undefined) return undefined;
+  return { tone: "danger", key: STOPPED_KEYS[scope], values: { reason: killSwitch.reason } };
+}
+
+/**
+ * Why the tool is not available: its server is blocked, its definition is not approved, or neither is known.
+ * @param context The tool and its server, where the console may read them.
+ * @returns The decision.
+ */
+function unavailableOf(context: IAccessDecisionContext): IAccessDecision {
+  if (context.server?.status === "blocked") return { tone: "danger", key: "serverBlocked" };
+  if (context.tool !== undefined && context.tool.status !== "approved")
+    return { tone: "danger", key: "toolNotApproved" };
+  return { tone: "danger", key: "notAvailable" };
+}
+
+/**
+ * What the grants decide for an available tool: allowed, let through by observe mode, or refused.
+ * @param check The gateway's check of the tool for the person.
+ * @returns The decision.
+ */
+function grantedOf(check: IToolPermissionCheck): IAccessDecision {
+  if (check.canCall) return { tone: "success", key: "allowed" };
+  if (check.isAllowed) return { tone: "warning", key: "observed" };
+  return { tone: "danger", key: "noPermission" };
+}
+
 /**
  * Explains in one sentence what the gateway decides for a `tools/call` of
  * the checked person: the first
@@ -18,26 +65,11 @@ export function accessDecisionOf(
   check: IToolPermissionCheck,
   context: IAccessDecisionContext = {},
 ): IAccessDecision {
-  const stop = (scope: IKillSwitch["scope"]) =>
-    context.killSwitches?.find(
-      (killSwitch) => killSwitch.scope === scope && killSwitch.status !== "released",
-    );
-  const person = stop("person");
-  if (person !== undefined)
-    return { tone: "danger", key: "stoppedPerson", values: { reason: person.reason } };
+  const person = stoppedOf(context, "person");
+  if (person !== undefined) return person;
   if (!check.isAdmitted) return { tone: "danger", key: "notAdmitted" };
-  const server = stop("server");
-  if (server !== undefined)
-    return { tone: "danger", key: "stoppedServer", values: { reason: server.reason } };
-  const tool = stop("tool");
-  if (tool !== undefined) return { tone: "danger", key: "stoppedTool", values: { reason: tool.reason } };
-  if (!check.isAvailable) {
-    if (context.server?.status === "blocked") return { tone: "danger", key: "serverBlocked" };
-    if (context.tool !== undefined && context.tool.status !== "approved")
-      return { tone: "danger", key: "toolNotApproved" };
-    return { tone: "danger", key: "notAvailable" };
-  }
-  if (check.canCall) return { tone: "success", key: "allowed" };
-  if (check.isAllowed) return { tone: "warning", key: "observed" };
-  return { tone: "danger", key: "noPermission" };
+  const stopped = stoppedOf(context, "server") ?? stoppedOf(context, "tool");
+  if (stopped !== undefined) return stopped;
+  if (!check.isAvailable) return unavailableOf(context);
+  return grantedOf(check);
 }

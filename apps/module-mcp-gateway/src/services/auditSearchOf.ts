@@ -34,6 +34,27 @@ function idsOf(
 }
 
 /**
+ * The named range, or `custom` when it is named so or left out with a start.
+ * @param named The range as the URL names it.
+ * @param from The start of a custom range, when the URL holds a valid one.
+ * @returns The range; the default one for an unknown name.
+ */
+function rangeOf(named: unknown, from: string | undefined): IAuditRange {
+  if (named === "custom" || (named === undefined && from !== undefined)) return "custom";
+  return isKeyOf(auditRanges, named) ? named : DEFAULT_AUDIT_RANGE;
+}
+
+/**
+ * The bounds of a custom range that the URL holds.
+ * @param from The start, when the URL holds a valid one.
+ * @param to The end, when the URL holds one.
+ * @returns The bounds that are set.
+ */
+function boundsOf(from: string | undefined, to: string | undefined): Pick<IAuditSearch, "from" | "to"> {
+  return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
+}
+
+/**
  * Reads the explorer's state from the URL's search parameters; unknown or malformed values are dropped.
  * @param search The URL's search parameters.
  * @returns The explorer's state.
@@ -44,18 +65,6 @@ export function auditSearchOf(search: Readonly<Record<string, unknown>>): IAudit
   const from = isTime(search["from"]) ? search["from"] : undefined;
   // A malformed end is kept, so the range is refused rather than silently widened to now.
   const to = typeof search["to"] === "string" && search["to"] !== "" ? search["to"] : undefined;
-  const named = search["range"];
-  const range: IAuditRange =
-    named === "custom" || (named === undefined && from !== undefined)
-      ? "custom"
-      : isKeyOf(auditRanges, named)
-        ? named
-        : DEFAULT_AUDIT_RANGE;
-  return {
-    range,
-    ...(range === "custom" && from !== undefined ? { from } : {}),
-    ...(range === "custom" && to !== undefined ? { to } : {}),
-    decision,
-    ...ids,
-  };
+  const range = rangeOf(search["range"], from);
+  return { range, ...(range === "custom" ? boundsOf(from, to) : {}), decision, ...ids };
 }

@@ -27,11 +27,17 @@ export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetail
   );
 }
 
-/** An item of a value that is shown as code, none when the record has no such value. */
-function optional(i18n: IConsoleI18n, key: string, term: string, value: string | number | null) {
+/**
+ * An item of a value that is shown as code, none when the record has no such value.
+ * @param i18n The console's texts.
+ * @param key The item's key, which names its term in `pages.audit.detail` too.
+ * @param value The value, `null` for none.
+ * @returns The item, or none.
+ */
+function optional(i18n: IConsoleI18n, key: string, value: string | number | null): IDescriptionListItem[] {
   return value === null
     ? []
-    : [{ key, term: i18n.t(`${DETAIL}.${term}`), details: <Code>{String(value)}</Code> }];
+    : [{ key, term: i18n.t(`${DETAIL}.${key}`), details: <Code>{String(value)}</Code> }];
 }
 
 /** When, by whom, through which client and what was called. */
@@ -93,7 +99,7 @@ function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: IAuditNames
 /** The permission, how it ended, with which credential and how long it took. */
 function howItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
   return [
-    ...optional(i18n, "permission", "permission", record.permission),
+    ...optional(i18n, "permission", record.permission),
     {
       key: "outcome",
       term: i18n.t(`${DETAIL}.outcome`),
@@ -120,7 +126,7 @@ function howItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListIte
             details: i18n.t(`${DETAIL}.milliseconds`, { count: record.durationMs }),
           },
         ]),
-    ...optional(i18n, "errorCode", "errorCode", record.errorCode),
+    ...optional(i18n, "errorCode", record.errorCode),
     { key: "id", term: i18n.t(`${DETAIL}.id`), details: <Code>{record.id}</Code> },
   ];
 }

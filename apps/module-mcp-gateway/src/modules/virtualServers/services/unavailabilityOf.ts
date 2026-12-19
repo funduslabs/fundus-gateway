@@ -1,21 +1,17 @@
-import type { IServer, ITool, IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
+import type { IUnavailabilityOfArgs } from "../interfaces/IUnavailabilityOfArgs.ts";
 
 /**
  * Why clients do not see a selected tool, translated: its server is gone,
  * not approved, or no longer lists it, or its definition is not approved
  * (`toolStatus`). `undefined` when the tool is served.
- * @param tool The tool as the virtual server selects it.
- * @param servers The tenant's servers.
+ * @param args The tool, the tenant's servers and the approval of the tool's definition, when it is known.
  * @param i18n The console's texts.
- * @param toolStatus The approval of the tool's definition, when it is known.
  * @returns Why clients do not see the tool, or `undefined`.
  */
 export function unavailabilityOf(
-  tool: IVirtualServer["tools"][number],
-  servers: readonly IServer[],
+  { tool, servers, toolStatus }: IUnavailabilityOfArgs,
   i18n: IConsoleI18n,
-  toolStatus?: ITool["status"],
 ): string | undefined {
   if (tool.isAvailable) {
     return toolStatus === undefined || toolStatus === "approved"

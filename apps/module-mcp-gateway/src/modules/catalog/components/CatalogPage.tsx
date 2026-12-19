@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { hasSeveralPages } from "../../../services/hasSeveralPages.ts";
 import { useCatalogPages } from "../hooks/useCatalogPages.ts";
 import type { ICatalogPages } from "../interfaces/ICatalogPages.ts";
 import { CatalogFilters } from "./CatalogFilters.tsx";
@@ -46,15 +47,23 @@ function CatalogList() {
   return (
     <>
       <CatalogFilters pages={pages} />
-      {catalog.isError ? (
-        <LoadFailed retry={() => void catalog.refetch()} />
-      ) : isEmpty && query === "" ? (
-        <NothingUsable showEverything={() => pages.showEverything(true)} />
-      ) : (
-        <CatalogTable rows={page?.items ?? []} isLoading={catalog.isPending || pages.skipTo !== undefined} />
-      )}
-      {cursors.length === 1 && page?.after === undefined ? null : <Pager pages={pages} />}
+      <CatalogResults pages={pages} />
+      {hasSeveralPages(cursors, page?.after) ? <Pager pages={pages} /> : null}
     </>
+  );
+}
+
+/** The table of the current page, that nothing is usable yet, or why the catalog cannot be read. */
+function CatalogResults({ pages }: { readonly pages: ICatalogPages }) {
+  const { catalog } = pages;
+  if (catalog.isError) return <LoadFailed retry={() => void catalog.refetch()} />;
+  if (pages.isEmpty && pages.query === "")
+    return <NothingUsable showEverything={() => pages.showEverything(true)} />;
+  return (
+    <CatalogTable
+      rows={catalog.data?.items ?? []}
+      isLoading={catalog.isPending || pages.skipTo !== undefined}
+    />
   );
 }
 

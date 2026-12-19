@@ -1,24 +1,21 @@
-import type { IPermission, IPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
-import type { ISubject } from "../../../interfaces/ISubject.ts";
+import type { IPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
+import type { IGrantRequestOfArgs } from "../interfaces/IGrantRequestOfArgs.ts";
 
 /**
  * The grant the dialog asks for: on the whole server with the chosen access,
  * or on one tool.
- * @param serverId The server.
- * @param subject Who receives the access.
- * @param shouldIncludeSubteams Whether a team grant reaches the members of its subteams too.
- * @param on The tool's id, or `WHOLE_SERVER`.
- * @param access What a grant on the whole server gives.
+ * @param args The server, who receives the access, whether a team grant reaches its subteams, what the
+ *   grant is on and which access a grant on the whole server gives.
  * @returns The request of the grant.
  */
-export function grantRequestOf(
-  serverId: string,
-  subject: ISubject,
-  shouldIncludeSubteams: boolean,
-  on: string,
-  access: IPermission["access"],
-): IPermissionGrant {
+export function grantRequestOf({
+  serverId,
+  subject,
+  shouldIncludeSubteams,
+  on,
+  access,
+}: IGrantRequestOfArgs): IPermissionGrant {
   const recipient =
     subject.type === "team"
       ? { type: "team" as const, id: subject.id, shouldIncludeSubteams }

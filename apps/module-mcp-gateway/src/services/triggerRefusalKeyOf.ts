@@ -1,7 +1,16 @@
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import { isKeyOf } from "./isKeyOf.ts";
 
 /** Texts of `pages.killSwitches.stop`. */
 const STOP = "pages.killSwitches.stop";
+
+/** The message of each refusal code, in `pages.killSwitches.stop`. */
+const CODE_KEYS = {
+  kill_switch_exists: "errorExists",
+  subject_not_found: "errorSubject",
+  gateway_not_provisioned: "errorNoGateway",
+  relationships_not_applied: "errorNotApplied",
+} as const;
 
 /**
  * The message of a refused trigger, naming the next step.
@@ -9,10 +18,9 @@ const STOP = "pages.killSwitches.stop";
  * @returns The key of the message.
  */
 export function triggerRefusalKeyOf(error: unknown): string {
-  if (apiErrorOf(error)?.code === "kill_switch_exists") return `${STOP}.errorExists`;
-  if (apiErrorOf(error)?.code === "subject_not_found") return `${STOP}.errorSubject`;
-  if (apiErrorOf(error)?.code === "gateway_not_provisioned") return `${STOP}.errorNoGateway`;
-  if (apiErrorOf(error)?.code === "relationships_not_applied") return `${STOP}.errorNotApplied`;
-  if (apiErrorOf(error)?.status === 404) return `${STOP}.errorForbidden`;
+  const refusal = apiErrorOf(error);
+  const code = refusal?.code;
+  if (isKeyOf(CODE_KEYS, code)) return `${STOP}.${CODE_KEYS[code]}`;
+  if (refusal?.status === 404) return `${STOP}.errorForbidden`;
   return `${STOP}.errorUnknown`;
 }

@@ -13,6 +13,8 @@ import {
 import { useDeferredValue, useState, type ReactElement } from "react";
 import { SERVER_STATUS_FILTERS } from "../../../constants/SERVER_STATUS_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { hasSeveralPages } from "../../../services/hasSeveralPages.ts";
+import { isFirstPageEmpty } from "../../../services/isFirstPageEmpty.ts";
 import { isKeyOf } from "../../../services/isKeyOf.ts";
 import { useServerListFilters } from "../hooks/useServerListFilters.ts";
 import type { IServerListFilters } from "../interfaces/IServerListFilters.ts";
@@ -35,29 +37,36 @@ export function ServerList(): ReactElement {
   // The cursors of the pages before the current one, and the current one's.
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
   const after = cursors.at(-1);
-  const statuses = SERVER_STATUS_FILTERS[filters.status];
-  const filtered = query !== "" || statuses !== undefined || filters.isMine;
-  const servers = useServers({
-    sort: "name",
-    filter: {
-      ...(query === "" ? {} : { search: query }),
-      ...(statuses === undefined ? {} : { status: statuses }),
-      ...(filters.isMine ? { owner: [principal.id] } : {}),
-    },
-    ...(after === undefined ? {} : { after }),
-  });
+  const filter = serverFilterOf(query, filters, principal.id);
+  const servers = useServers({ sort: "name", filter, ...(after === undefined ? {} : { after }) });
   const page = servers.data;
-  if (page !== undefined && page.items.length === 0 && !filtered && after === undefined)
-    return <ServerListEmpty />;
+  // Without a search, a status or the owner the filter is empty.
+  if (isFirstPageEmpty(page, after) && Object.keys(filter).length === 0) return <ServerListEmpty />;
   return (
     <>
       <ServerListFilters filters={filters} restart={() => setCursors([undefined])} />
       <ServerListResults servers={servers} />
-      {cursors.length === 1 && page?.after === undefined ? null : (
+      {hasSeveralPages(cursors, page?.after) ? (
         <ServerListPages cursors={cursors} setCursors={setCursors} after={page?.after} />
-      )}
+      ) : null}
     </>
   );
+}
+
+/**
+ * The filter of the servers: the search, the statuses and the owner, each only where it is set.
+ * @param query The search, trimmed.
+ * @param filters The status filter and whether only the session's servers are shown.
+ * @param owner The session's user.
+ * @returns The filter.
+ */
+function serverFilterOf(query: string, filters: IServerListFilters, owner: string) {
+  const statuses = SERVER_STATUS_FILTERS[filters.status];
+  return {
+    ...(query === "" ? {} : { search: query }),
+    ...(statuses === undefined ? {} : { status: statuses }),
+    ...(filters.isMine ? { owner: [owner] } : {}),
+  };
 }
 
 /** The way to register the first server. */
