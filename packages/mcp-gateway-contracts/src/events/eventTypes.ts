@@ -12,4 +12,4 @@ function isEventType(key: string): key is IMcpGatewayEventType {
 }
 
 /** Every event type of {@link eventCatalogue}, in its order. */
-export const eventTypes = Object.keys(eventCatalogue).filter(isEventType);
+export const eventTypes: IMcpGatewayEventType[] = Object.keys(eventCatalogue).filter(isEventType);

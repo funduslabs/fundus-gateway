@@ -1,5 +1,6 @@
 import { defineExtensionPoint, type IStandardSchema, localizedText, type } from "@fundusstack/module-sdk";
 import type { IServerTabMeta } from "../interfaces/IServerTabMeta.ts";
+import type { IServerTabsExtensionPoint } from "../interfaces/IServerTabsExtensionPoint.ts";
 import type { IServerTabsProps } from "../interfaces/IServerTabsProps.ts";
 import type { IStandardResult } from "../interfaces/IStandardResult.ts";
 
@@ -41,7 +42,7 @@ const serverTabMetaSchema: IStandardSchema<IServerTabMeta> = {
  * });
  * ```
  */
-export const serverTabs = defineExtensionPoint({
+export const serverTabs: IServerTabsExtensionPoint = defineExtensionPoint({
   id: "mcp-gateway.server.tabs",
   version: 1,
   kind: "component",
