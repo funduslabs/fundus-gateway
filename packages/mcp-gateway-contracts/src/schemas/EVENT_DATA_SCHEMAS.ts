@@ -133,11 +133,11 @@ const virtualServerUpdatedData = z.strictObject({ virtualServerId, changedFields
 
 /** Subject types of a grant and the prefix of their ids. */
 /** What a grant on each object type may give. */
-const GRANTABLE_ACCESS = {
+const GRANTABLE_ACCESS: Readonly<Record<"server" | "tool" | "prompt", readonly string[]>> = {
   server: ["tools", "prompts", "resources", "sampling"],
   tool: ["tools"],
   prompt: ["prompts"],
-} as const;
+};
 
 /**
  * A grant. It names its grantee: granting is an
@@ -165,7 +165,7 @@ const permissionData = z
         message: "must be serverId for a server grant.",
       });
     }
-    if (!(GRANTABLE_ACCESS[data.objectType] as readonly string[]).includes(data.access)) {
+    if (!GRANTABLE_ACCESS[data.objectType].includes(data.access)) {
       context.addIssue({
         code: "custom",
         path: ["access"],
@@ -198,12 +198,13 @@ const killSwitchData = z
       prompt: { serverId: true, toolId: false, promptId: true },
       person: { serverId: false, toolId: false, promptId: false },
     }[data.scope];
-    for (const [field, required] of Object.entries(expected)) {
-      if ((data[field as keyof typeof expected] !== undefined) !== required) {
+    for (const field of ["serverId", "toolId", "promptId"] as const) {
+      const isRequired = expected[field];
+      if ((data[field] !== undefined) !== isRequired) {
         context.addIssue({
           code: "custom",
           path: [field],
-          message: required
+          message: isRequired
             ? `is required for scope ${data.scope}.`
             : `must be absent for scope ${data.scope}.`,
         });
@@ -261,7 +262,7 @@ const reidentificationClosedData = z.strictObject({
 const pseudonymReidentifiedData = z.strictObject({ approvalId });
 
 /** `data` schema of every event type, keyed by the type. */
-export const eventDataSchemas = {
+export const EVENT_DATA_SCHEMAS = {
   "mcp-gateway.gateway.provisioned": gatewayProvisionedData,
   "mcp-gateway.server.registered": serverData,
   "mcp-gateway.server.updated": serverUpdatedData,

@@ -1,6 +1,7 @@
 import { z } from "zod";
-import type { McpGatewayEvent } from "../interfaces/McpGatewayEvent.ts";
-import type { McpGatewayEventType } from "../interfaces/McpGatewayEventType.ts";
+import type { IMcpGatewayEvent } from "../interfaces/IMcpGatewayEvent.ts";
+import type { IMcpGatewayEventType } from "../interfaces/IMcpGatewayEventType.ts";
+import { eventTypes } from "../events/eventTypes.ts";
 import { eventAudienceOf } from "../services/eventAudienceOf.ts";
 import { eventCatalogue } from "../events/eventCatalogue.ts";
 import { idSchema } from "./idSchema.ts";
@@ -58,7 +59,7 @@ function audienceKeysOf(audience: readonly z.output<typeof audienceEntry>[]): st
 }
 
 /** The schema of a whole event of one type. */
-function eventOf(type: McpGatewayEventType) {
+function eventOf(type: IMcpGatewayEventType) {
   const definition = eventCatalogue[type];
   return z.strictObject({
     id: z.string().min(1),
@@ -71,6 +72,10 @@ function eventOf(type: McpGatewayEventType) {
   });
 }
 
+/** The schema of every event type, one per type, in the order of the catalogue. */
+const [firstEventSchema, ...otherEventSchemas] = eventTypes.map((type) => eventOf(type));
+if (firstEventSchema === undefined) throw new Error("The event catalogue lists no event type.");
+
 /**
  * zod schema of every event the gateway emits, in the plain envelope of
  * the platform's webhooks and realtime channel: exactly `id`, `type`,
@@ -78,16 +83,11 @@ function eventOf(type: McpGatewayEventType) {
  * one its type allows, by id only; `data` is that of its type; and the
  * audience is exactly that of {@link eventAudienceOf}, in any order. The
  * service parses every event with it before it enqueues it; consumers may
- * parse what they receive.
+ * parse what they receive. Its output is the event as parsed, typed as the
+ * {@link IMcpGatewayEvent} of its type, which zod cannot infer from the union.
  */
-export const eventSchema: z.ZodType<McpGatewayEvent> = z
-  .discriminatedUnion(
-    "type",
-    (Object.keys(eventCatalogue) as McpGatewayEventType[]).map((type) => eventOf(type)) as unknown as [
-      ReturnType<typeof eventOf>,
-      ...ReturnType<typeof eventOf>[],
-    ],
-  )
+export const eventSchema: z.ZodType<IMcpGatewayEvent> = z
+  .discriminatedUnion("type", [firstEventSchema, ...otherEventSchemas])
   .superRefine((event, context) => {
     const expected = audienceKeysOf(eventAudienceOf(event.type, event.tenantId));
     if (audienceKeysOf(event.audience) !== expected) {
@@ -97,4 +97,5 @@ export const eventSchema: z.ZodType<McpGatewayEvent> = z
         message: `must be the audience of ${event.type}.`,
       });
     }
-  }) as unknown as z.ZodType<McpGatewayEvent>;
+  })
+  .pipe(z.custom<IMcpGatewayEvent>());

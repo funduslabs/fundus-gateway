@@ -1,14 +1,10 @@
 import { defineExtensionPoint, type IStandardSchema, localizedText, type } from "@fundusstack/module-sdk";
-import type { ServerTabMeta } from "../interfaces/ServerTabMeta.ts";
-import type { ServerTabsProps } from "../interfaces/ServerTabsProps.ts";
-
-/** The result of a Standard Schema. */
-type StandardResult<TOutput> = Awaited<
-  ReturnType<IStandardSchema<unknown, TOutput>["~standard"]["validate"]>
->;
+import type { IServerTabMeta } from "../interfaces/IServerTabMeta.ts";
+import type { IServerTabsProps } from "../interfaces/IServerTabsProps.ts";
+import type { IStandardResult } from "../interfaces/IStandardResult.ts";
 
 /** `meta` with the label of `result`, or the issues of the label. */
-function toServerTabMeta(result: StandardResult<ServerTabMeta["label"]>): StandardResult<ServerTabMeta> {
+function toServerTabMeta(result: IStandardResult<IServerTabMeta["label"]>): IStandardResult<IServerTabMeta> {
   return result.issues === undefined
     ? { value: { label: result.value } }
     : { issues: result.issues.map((issue) => ({ message: `label: ${issue.message}` })) };
@@ -19,13 +15,12 @@ function toServerTabMeta(result: StandardResult<ServerTabMeta["label"]>): Standa
  * `localizedText` of the module SDK, so the module configuration that
  * offers the extension point bundles no schema library.
  */
-const serverTabMetaSchema: IStandardSchema<ServerTabMeta> = {
+const serverTabMetaSchema: IStandardSchema<IServerTabMeta> = {
   "~standard": {
     version: 1,
     vendor: "mcp-gateway",
     validate: (value) => {
-      const label =
-        typeof value === "object" && value !== null ? (value as { label?: unknown }).label : undefined;
+      const label = typeof value === "object" && value !== null && "label" in value ? value.label : undefined;
       const result = localizedText["~standard"].validate(label);
       return result instanceof Promise ? result.then(toServerTabMeta) : toServerTabMeta(result);
     },
@@ -53,5 +48,5 @@ export const serverTabs = defineExtensionPoint({
   isMultiple: true,
   description: "Tabs on the page of an MCP server, after the gateway's own tabs.",
   meta: serverTabMetaSchema,
-  props: type<ServerTabsProps>(),
+  props: type<IServerTabsProps>(),
 });

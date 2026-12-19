@@ -4,12 +4,12 @@ import {
   eventCatalogue,
   eventSchema,
   eventTypes,
-  type McpGatewayActor,
-  type McpGatewayEvent,
-  type McpGatewayEventAudience,
-  type McpGatewayEventData,
-  type McpGatewayEventType,
-  permissions,
+  type IMcpGatewayActor,
+  type IMcpGatewayEvent,
+  type IMcpGatewayEventAudience,
+  type IMcpGatewayEventData,
+  type IMcpGatewayEventType,
+  PERMISSIONS,
 } from "@fundusstack/mcp-gateway-contracts";
 
 let lastId = 0;
@@ -19,7 +19,7 @@ let lastId = 0;
  * `permission` entry on `tenant:<tenantId>` per permission of its catalogue
  * entry, as the service builds it.
  */
-function eventAudienceOf(type: McpGatewayEventType, tenantId: string): McpGatewayEventAudience[] {
+function eventAudienceOf(type: IMcpGatewayEventType, tenantId: string): IMcpGatewayEventAudience[] {
   return eventCatalogue[type].audience.map((permission) => ({
     kind: "permission",
     resource: `tenant:${tenantId}`,
@@ -59,7 +59,7 @@ const pseudonym = { type: "user", id: createId("psn") } as const;
 const agent = { type: "service_account", id: resourceId() } as const;
 
 /** At least one valid `data` per event type; the type makes sure none is missing. */
-const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } = {
+const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] } = {
   "mcp-gateway.gateway.provisioned": [{}],
   "mcp-gateway.server.registered": [{ serverId }],
   "mcp-gateway.server.updated": [
@@ -152,7 +152,7 @@ const samples: { [TType in McpGatewayEventType]: McpGatewayEventData<TType>[] } 
 };
 
 /** A whole event of `type` with `data`, its audience and a fitting actor. */
-function eventWith(type: McpGatewayEventType, data: unknown, actor?: McpGatewayActor) {
+function eventWith(type: IMcpGatewayEventType, data: unknown, actor?: IMcpGatewayActor) {
   const defaultActor = { pseudonym, user: admin, service_account: agent, system }[
     eventCatalogue[type].actors[0] ?? "user"
   ];
@@ -173,28 +173,28 @@ function accepts(event: unknown): boolean {
 }
 
 /** Whether `eventSchema` accepts an event of `type` with `data`. */
-function acceptsData(type: McpGatewayEventType, data: Record<string, unknown>): boolean {
+function acceptsData(type: IMcpGatewayEventType, data: Record<string, unknown>): boolean {
   return accepts(eventWith(type, data));
 }
 
 /** Whether `eventSchema` accepts an event of `type` with `data` and `actor`. */
 function acceptsWith(
-  type: McpGatewayEventType,
+  type: IMcpGatewayEventType,
   data: Record<string, unknown>,
   actor: Record<string, unknown>,
 ): boolean {
-  return accepts(eventWith(type, data, actor as unknown as McpGatewayActor));
+  return accepts(eventWith(type, data, actor as unknown as IMcpGatewayActor));
 }
 
 /** The permissions of the audience of `type`. */
-function audiencePermissionsOf(type: McpGatewayEventType): string[] {
+function audiencePermissionsOf(type: IMcpGatewayEventType): string[] {
   return eventAudienceOf(type, tenantId).map((entry) =>
     entry.kind === "permission" ? entry.permission : entry.kind,
   );
 }
 
 /** The first sample of `type`. */
-function sampleOf(type: McpGatewayEventType): Record<string, unknown> {
+function sampleOf(type: IMcpGatewayEventType): Record<string, unknown> {
   return samples[type][0] as Record<string, unknown>;
 }
 
@@ -245,22 +245,22 @@ describe("event types", () => {
   });
 
   it("type the plain envelope as the schema accepts it", () => {
-    expectTypeOf<keyof McpGatewayEvent>().toEqualTypeOf<
+    expectTypeOf<keyof IMcpGatewayEvent>().toEqualTypeOf<
       "id" | "type" | "tenantId" | "occurredAt" | "actor" | "data" | "audience"
     >();
-    expectTypeOf<McpGatewayEvent["actor"]>().toEqualTypeOf<McpGatewayActor>();
-    expectTypeOf<McpGatewayEvent["audience"]>().toEqualTypeOf<McpGatewayEventAudience[]>();
+    expectTypeOf<IMcpGatewayEvent["actor"]>().toEqualTypeOf<IMcpGatewayActor>();
+    expectTypeOf<IMcpGatewayEvent["audience"]>().toEqualTypeOf<IMcpGatewayEventAudience[]>();
   });
 
   it("type the data of each event type narrowly", () => {
-    expectTypeOf<McpGatewayEventData<"mcp-gateway.audit_records.exported">["format"]>().toEqualTypeOf<
+    expectTypeOf<IMcpGatewayEventData<"mcp-gateway.audit_records.exported">["format"]>().toEqualTypeOf<
       "json" | "ocsf"
     >();
-    expectTypeOf<McpGatewayEventData<"mcp-gateway.kill_switch.triggered">["scope"]>().toEqualTypeOf<
+    expectTypeOf<IMcpGatewayEventData<"mcp-gateway.kill_switch.triggered">["scope"]>().toEqualTypeOf<
       "server" | "tool" | "prompt" | "person"
     >();
 
-    expectTypeOf<McpGatewayEventData<"mcp-gateway.server.observe_mode_changed">>().toEqualTypeOf<{
+    expectTypeOf<IMcpGatewayEventData<"mcp-gateway.server.observe_mode_changed">>().toEqualTypeOf<{
       serverId: string;
       observed: boolean;
     }>();
@@ -343,7 +343,7 @@ describe("eventSchema", () => {
         eventWith("mcp-gateway.audit_records.expired", sampleOf("mcp-gateway.audit_records.expired"), {
           type: "system",
           id: "fundus-mcp-gateway",
-        } as McpGatewayActor),
+        } as IMcpGatewayActor),
       ),
     ).toBe(false);
   });
@@ -544,8 +544,8 @@ describe("the event audience", () => {
   });
 
   it("uses only the tenant-wide permissions besides use, by their SpiceDB names", () => {
-    const declared = Object.values(permissions)
-      .filter((permission) => permission !== permissions.use)
+    const declared = Object.values(PERMISSIONS)
+      .filter((permission) => permission !== PERMISSIONS.use)
       .map((permission) => permission.replace(/[.-]/gu, "_"));
     for (const type of eventTypes) {
       expect(declared).toEqual(expect.arrayContaining([...eventCatalogue[type].audience]));

@@ -8,31 +8,31 @@ the running gateway never differ. What only the service uses (its manifest,
 the SpiceDB schema fragment, the MCP error codes) lives in the service and the
 internal package `@fundusstack/mcp-gateway-authz`.
 
-| Export                    | Contract                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `slug`                    | `mcp-gateway`: manifest `slug`, URLs and the ids of extension points                                          |
-| `permissions`             | The tenant-wide permissions, `mcp-gateway.<verb>_<noun>`                                                      |
-| `spiceDbPermissionNameOf` | The SpiceDB name of such a permission: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`                   |
-| `eventCatalogue`          | Every event type with the zod schema of its `data`, its actors and its audience (below)                       |
-| `eventTypes`              | The keys of `eventCatalogue`, each `mcp-gateway.<resource>.<event>`                                           |
-| `eventSchema`             | zod schema of a whole gateway event in the plain envelope: its members, actor, `data` and `audience` per type |
-| `McpGatewayEventType`     | Type of one of `eventTypes`                                                                                   |
-| `McpGatewayEventData`     | Type of the `data` of an event type                                                                           |
-| `McpGatewayActor`         | Type of the actor of a gateway event, by id only                                                              |
-| `McpGatewayEvent`         | Type of a gateway event in the plain envelope                                                                 |
-| `McpGatewayEventAudience` | Type of an entry of an event's `audience`                                                                     |
-| `EventDefinition`         | Type of an entry of `eventCatalogue`                                                                          |
+| Export                     | Contract                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `SLUG`                     | `mcp-gateway`: manifest `slug`, URLs and the ids of extension points                                          |
+| `PERMISSIONS`              | The tenant-wide permissions, `mcp-gateway.<verb>_<noun>`                                                      |
+| `spiceDbPermissionNameOf`  | The SpiceDB name of such a permission: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`                   |
+| `eventCatalogue`           | Every event type with the zod schema of its `data`, its actors and its audience (below)                       |
+| `eventTypes`               | The keys of `eventCatalogue`, each `mcp-gateway.<resource>.<event>`                                           |
+| `eventSchema`              | zod schema of a whole gateway event in the plain envelope: its members, actor, `data` and `audience` per type |
+| `IMcpGatewayEventType`     | Type of one of `eventTypes`                                                                                   |
+| `IMcpGatewayEventData`     | Type of the `data` of an event type                                                                           |
+| `IMcpGatewayActor`         | Type of the actor of a gateway event, by id only                                                              |
+| `IMcpGatewayEvent`         | Type of a gateway event in the plain envelope                                                                 |
+| `IMcpGatewayEventAudience` | Type of an entry of an event's `audience`                                                                     |
+| `IEventDefinition`         | Type of an entry of `eventCatalogue`                                                                          |
 
 `@fundusstack/mcp-gateway-contracts/extension-points` holds the extension
 points the console offers other modules. It needs `@fundusstack/module-sdk`
 0.9 or a later 0.x as a peer dependency, which every module has; the root
 entry does not, so the service imports it without the module SDK.
 
-| Export            | Contract                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `serverTabs`      | The extension point `mcp-gateway.server.tabs`: tabs on the page of an MCP server, any number of `component` plugins |
-| `ServerTabMeta`   | Its `meta`: `{ label: { en, de } }`, the label of the tab                                                           |
-| `ServerTabsProps` | The props of a tab: `{ serverId }`, a server of the current tenant                                                  |
+| Export             | Contract                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `serverTabs`       | The extension point `mcp-gateway.server.tabs`: tabs on the page of an MCP server, any number of `component` plugins |
+| `IServerTabMeta`   | Its `meta`: `{ label: { en, de } }`, the label of the tab                                                           |
+| `IServerTabsProps` | The props of a tab: `{ serverId }`, a server of the current tenant                                                  |
 
 What a plugin of it gets and how the console orders the tabs:
 [.docs/extension-points.md](../../.docs/extension-points.md).
@@ -44,7 +44,7 @@ declares each with an English and a German title; `use` is implicit.
 `spiceDbPermissionNameOf` gives the SpiceDB name of each, as event
 audiences use it: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`.
 
-| `permissions.…`   | Permission                     | Allows                                                                    |
+| `PERMISSIONS.…`   | Permission                     | Allows                                                                    |
 | ----------------- | ------------------------------ | ------------------------------------------------------------------------- |
 | `use`             | `mcp-gateway.use`              | Use the gateway; every MCP request needs it                               |
 | `manageServers`   | `mcp-gateway.manage_servers`   | Register, change and remove servers and virtual servers; grant and revoke |
@@ -124,7 +124,7 @@ Adding an event type or an optional field is a minor change of this package;
 removing a type, adding a required field or narrowing a field is a major one.
 Consumers that parse strictly with an older version reject events with a
 newer optional field or type, and an exhaustive `switch` over
-`McpGatewayEventType` stops compiling on a new type: update the package
+`IMcpGatewayEventType` stops compiling on a new type: update the package
 before the gateway, or parse leniently.
 
 ```ts

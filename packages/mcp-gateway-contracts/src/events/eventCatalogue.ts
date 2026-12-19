@@ -1,18 +1,20 @@
-import type { EventDefinition } from "../interfaces/EventDefinition.ts";
-import { permissions } from "../constants/permissions.ts";
+import type { IEventCatalogue } from "../interfaces/IEventCatalogue.ts";
+import type { IEventDefinition } from "../interfaces/IEventDefinition.ts";
+import type { IMcpGatewayEventType } from "../interfaces/IMcpGatewayEventType.ts";
+import { PERMISSIONS } from "../constants/PERMISSIONS.ts";
 import { spiceDbPermissionNameOf } from "../services/spiceDbPermissionNameOf.ts";
-import { eventDataSchemas } from "../schemas/eventDataSchemas.ts";
+import { EVENT_DATA_SCHEMAS } from "../schemas/EVENT_DATA_SCHEMAS.ts";
 
 /** Whoever may read servers, tools and prompts: any console permission (api.md rule 4). */
-const SERVER_READERS = [permissions.manageServers, permissions.approveServers, permissions.useKillSwitch].map(
+const SERVER_READERS = [PERMISSIONS.manageServers, PERMISSIONS.approveServers, PERMISSIONS.useKillSwitch].map(
   spiceDbPermissionNameOf,
 );
 /** Whoever may read approvals: `manage_servers` or `approve_servers` (api.md rule 4). */
-const APPROVAL_READERS = [permissions.manageServers, permissions.approveServers].map(spiceDbPermissionNameOf);
-const MANAGERS = [spiceDbPermissionNameOf(permissions.manageServers)];
-const KILL_SWITCH_USERS = [spiceDbPermissionNameOf(permissions.useKillSwitch)];
-const AUDIT_READERS = [spiceDbPermissionNameOf(permissions.readAudit)];
-const REIDENTIFIERS = [spiceDbPermissionNameOf(permissions.reidentifyAudit)];
+const APPROVAL_READERS = [PERMISSIONS.manageServers, PERMISSIONS.approveServers].map(spiceDbPermissionNameOf);
+const MANAGERS = [spiceDbPermissionNameOf(PERMISSIONS.manageServers)];
+const KILL_SWITCH_USERS = [spiceDbPermissionNameOf(PERMISSIONS.useKillSwitch)];
+const AUDIT_READERS = [spiceDbPermissionNameOf(PERMISSIONS.readAudit)];
+const REIDENTIFIERS = [spiceDbPermissionNameOf(PERMISSIONS.reidentifyAudit)];
 
 /** An administrative action of a person or an agent. */
 const ADMINISTRATOR = ["user", "service_account"] as const;
@@ -25,10 +27,8 @@ const PERSON = ["user"] as const;
 /** Only the gateway: closing, retention, erasure and purge. */
 const GATEWAY = ["system"] as const;
 
-type EventType = keyof typeof eventDataSchemas;
-
 /** Actors and audience of every event type. */
-const DEFINITIONS: Record<EventType, Omit<EventDefinition, "data">> = {
+const DEFINITIONS: Record<IMcpGatewayEventType, Omit<IEventDefinition, "data">> = {
   "mcp-gateway.gateway.provisioned": { actors: ADMINISTRATOR, audience: MANAGERS },
   "mcp-gateway.server.registered": { actors: ADMINISTRATOR, audience: SERVER_READERS },
   "mcp-gateway.server.updated": { actors: ADMINISTRATOR, audience: SERVER_READERS },
@@ -66,6 +66,18 @@ const DEFINITIONS: Record<EventType, Omit<EventDefinition, "data">> = {
 };
 
 /**
+ * The entry of `type`: the zod schema of its `data`, with its actors and audience.
+ *
+ * @param type - The event type whose schema and definition the entry joins.
+ * @returns The catalogue entry of `type`.
+ */
+function entryOf<TType extends IMcpGatewayEventType>(
+  type: TType,
+): IEventDefinition<(typeof EVENT_DATA_SCHEMAS)[TType]> {
+  return { data: EVENT_DATA_SCHEMAS[type], ...DEFINITIONS[type] };
+}
+
+/**
  * Every event type the gateway emits (`mcp-gateway.<resource>.<event>`),
  * with the zod schema of its `data`, who may be its actor (a pseudonym for
  * usage, the real actor for administrative actions) and who sees it in
@@ -73,6 +85,39 @@ const DEFINITIONS: Record<EventType, Omit<EventDefinition, "data">> = {
  * exactly one of them. Adding a type is a minor change of
  * this package; removing one or narrowing its `data` is a major one.
  */
-export const eventCatalogue = Object.fromEntries(
-  Object.entries(eventDataSchemas).map(([type, data]) => [type, { data, ...DEFINITIONS[type as EventType] }]),
-) as { [TType in EventType]: EventDefinition<(typeof eventDataSchemas)[TType]> };
+export const eventCatalogue: IEventCatalogue = {
+  "mcp-gateway.gateway.provisioned": entryOf("mcp-gateway.gateway.provisioned"),
+  "mcp-gateway.server.registered": entryOf("mcp-gateway.server.registered"),
+  "mcp-gateway.server.updated": entryOf("mcp-gateway.server.updated"),
+  "mcp-gateway.server.credentials_changed": entryOf("mcp-gateway.server.credentials_changed"),
+  "mcp-gateway.server.removed": entryOf("mcp-gateway.server.removed"),
+  "mcp-gateway.server.approved": entryOf("mcp-gateway.server.approved"),
+  "mcp-gateway.server.rejected": entryOf("mcp-gateway.server.rejected"),
+  "mcp-gateway.server.blocked": entryOf("mcp-gateway.server.blocked"),
+  "mcp-gateway.server.unblocked": entryOf("mcp-gateway.server.unblocked"),
+  "mcp-gateway.server.observe_mode_changed": entryOf("mcp-gateway.server.observe_mode_changed"),
+  "mcp-gateway.tool.definition_changed": entryOf("mcp-gateway.tool.definition_changed"),
+  "mcp-gateway.tool.approved": entryOf("mcp-gateway.tool.approved"),
+  "mcp-gateway.tool.rejected": entryOf("mcp-gateway.tool.rejected"),
+  "mcp-gateway.prompt.definition_changed": entryOf("mcp-gateway.prompt.definition_changed"),
+  "mcp-gateway.prompt.approved": entryOf("mcp-gateway.prompt.approved"),
+  "mcp-gateway.prompt.rejected": entryOf("mcp-gateway.prompt.rejected"),
+  "mcp-gateway.virtual_server.created": entryOf("mcp-gateway.virtual_server.created"),
+  "mcp-gateway.virtual_server.updated": entryOf("mcp-gateway.virtual_server.updated"),
+  "mcp-gateway.virtual_server.deleted": entryOf("mcp-gateway.virtual_server.deleted"),
+  "mcp-gateway.permission.granted": entryOf("mcp-gateway.permission.granted"),
+  "mcp-gateway.permission.revoked": entryOf("mcp-gateway.permission.revoked"),
+  "mcp-gateway.kill_switch.triggered": entryOf("mcp-gateway.kill_switch.triggered"),
+  "mcp-gateway.kill_switch.released": entryOf("mcp-gateway.kill_switch.released"),
+  "mcp-gateway.connection.created": entryOf("mcp-gateway.connection.created"),
+  "mcp-gateway.connection.revoked": entryOf("mcp-gateway.connection.revoked"),
+  "mcp-gateway.audit_records.exported": entryOf("mcp-gateway.audit_records.exported"),
+  "mcp-gateway.audit_records.expired": entryOf("mcp-gateway.audit_records.expired"),
+  "mcp-gateway.tenant_data.purged": entryOf("mcp-gateway.tenant_data.purged"),
+  "mcp-gateway.person.erased": entryOf("mcp-gateway.person.erased"),
+  "mcp-gateway.reidentification.requested": entryOf("mcp-gateway.reidentification.requested"),
+  "mcp-gateway.reidentification.approved": entryOf("mcp-gateway.reidentification.approved"),
+  "mcp-gateway.reidentification.rejected": entryOf("mcp-gateway.reidentification.rejected"),
+  "mcp-gateway.reidentification.closed": entryOf("mcp-gateway.reidentification.closed"),
+  "mcp-gateway.pseudonym.reidentified": entryOf("mcp-gateway.pseudonym.reidentified"),
+};

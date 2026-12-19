@@ -12,14 +12,14 @@ which events it receives.
 Tabs on the page of an MCP server (`/mcp-gateway/servers/<id>`), after the gateway's own tabs. Any
 module of the tenant may add one, for example the costs of a server.
 
-| Field       | Value                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| Export      | `serverTabs` of `@fundusstack/mcp-gateway-contracts/extension-points`                             |
-| Id, version | `mcp-gateway.server.tabs`, `1`                                                                    |
-| Kind        | `component`, any number of plugins (`isMultiple`)                                                 |
-| `meta`      | `{ label: { en, de } }` (`ServerTabMeta`): the label of the tab in every language of the platform |
-| Props       | `{ serverId }` (`ServerTabsProps`): the id of the server the page shows, of the current tenant    |
-| Order       | The gateway's tabs, then the plugins by `order`, then by the order of their modules               |
+| Field       | Value                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| Export      | `serverTabs` of `@fundusstack/mcp-gateway-contracts/extension-points`                              |
+| Id, version | `mcp-gateway.server.tabs`, `1`                                                                     |
+| Kind        | `component`, any number of plugins (`isMultiple`)                                                  |
+| `meta`      | `{ label: { en, de } }` (`IServerTabMeta`): the label of the tab in every language of the platform |
+| Props       | `{ serverId }` (`IServerTabsProps`): the id of the server the page shows, of the current tenant    |
+| Order       | The gateway's tabs, then the plugins by `order`, then by the order of their modules                |
 
 ```ts
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";

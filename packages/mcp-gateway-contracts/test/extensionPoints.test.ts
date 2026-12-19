@@ -2,10 +2,10 @@ import { definePlugin, type IMetaInputOf, type IPropsOf } from "@fundusstack/mod
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   serverTabs,
-  type ServerTabMeta,
-  type ServerTabsProps,
+  type IServerTabMeta,
+  type IServerTabsProps,
 } from "@fundusstack/mcp-gateway-contracts/extension-points";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 
 /** Validates `meta` with the schema of the extension point, as the host does. */
 const validate = (meta: unknown) => serverTabs.meta["~standard"].validate(meta);
@@ -13,7 +13,7 @@ const validate = (meta: unknown) => serverTabs.meta["~standard"].validate(meta);
 describe("serverTabs", () => {
   it("is the component extension point mcp-gateway.server.tabs for any number of plugins", () => {
     expect(serverTabs).toMatchObject({
-      id: `${slug}.server.tabs`,
+      id: `${SLUG}.server.tabs`,
       version: 1,
       kind: "component",
       isMultiple: true,
@@ -21,9 +21,9 @@ describe("serverTabs", () => {
   });
 
   it("passes the server's id to every tab and takes its label", () => {
-    expectTypeOf<IPropsOf<typeof serverTabs>>().toEqualTypeOf<ServerTabsProps>();
-    expectTypeOf<ServerTabsProps>().toEqualTypeOf<{ readonly serverId: string }>();
-    expectTypeOf<IMetaInputOf<typeof serverTabs>>().toEqualTypeOf<ServerTabMeta>();
+    expectTypeOf<IPropsOf<typeof serverTabs>>().toEqualTypeOf<IServerTabsProps>();
+    expectTypeOf<IServerTabsProps>().toEqualTypeOf<{ readonly serverId: string }>();
+    expectTypeOf<IMetaInputOf<typeof serverTabs>>().toEqualTypeOf<IServerTabMeta>();
   });
 
   it("takes a label in every language and refuses a plugin without one", async () => {
@@ -39,7 +39,7 @@ describe("serverTabs", () => {
       meta: { label: { en: "Costs", de: "Kosten" } },
       load:
         async () =>
-        ({ serverId }: ServerTabsProps) =>
+        ({ serverId }: IServerTabsProps) =>
           serverId,
     });
 
