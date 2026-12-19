@@ -1,6 +1,7 @@
 import type { PlatformToast } from "@fundusstack/module-sdk";
 import type { ITestPlatform } from "@fundusstack/module-sdk/testing";
-import type { Page, Request } from "playwright/test";
+import type { Page } from "playwright/test";
+import type { IRecordedRequest } from "../fixtures/interfaces/IRecordedRequest.ts";
 
 /**
  * Every toast the console showed in the open route story, in order: the
@@ -13,14 +14,14 @@ export async function toastsOf(page: Page): Promise<PlatformToast[]> {
 }
 
 /**
- * Every request to the gateway's API the page sends from now on.
- * @param page The test's page.
- * @returns The requests, filled as the page sends them.
+ * Every request to the gateway's API the open story sent so far, in order,
+ * as `fetchHandlers` recorded it.
+ * @param page The test's page, with a story open.
+ * @returns The requests.
  */
-export function gatewayRequests(page: Page): Request[] {
-  const requests: Request[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/api/mcp-gateway/")) requests.push(request);
-  });
-  return requests;
+export async function gatewayRequests(page: Page): Promise<IRecordedRequest[]> {
+  const requests = await page.evaluate(
+    () => (Reflect.get(window, "apiRequests") as IRecordedRequest[] | undefined) ?? [],
+  );
+  return requests.filter((request) => new URL(request.url).pathname.startsWith("/api/mcp-gateway/"));
 }

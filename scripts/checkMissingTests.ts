@@ -105,7 +105,6 @@ for (const prefix of consumed.prefixes) {
 
 /** The routes whose flows are still tested in jsdom, until their module tests replace them (FUN-258). */
 const pendingRoutes = [
-  "accessRoute",
   "approvalRoute",
   "approvalsRoute",
   "auditRoute",
@@ -113,16 +112,13 @@ const pendingRoutes = [
   "catalogVirtualServerRoute",
   "consoleRoute",
   "editVirtualServerRoute",
-  "killSwitchesRoute",
   "newVirtualServerRoute",
   "overviewRoute",
   "registerServerRoute",
   "reidentificationRoute",
   "reidentificationsRoute",
-  "serverAccessRoute",
   "serverRoute",
   "serversRoute",
-  "subjectAccessRoute",
   "virtualServerRoute",
   "virtualServersRoute",
 ];
