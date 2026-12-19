@@ -9,11 +9,32 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IPendingApprovalCount } from "../../../interfaces/IPendingApprovalCount.ts";
+import type { IPendingApprovalCounts } from "../../../interfaces/IPendingApprovalCounts.ts";
 import type { pendingOverviewsDocumentSchema } from "../schemas/pendingOverviewsDocumentSchema.ts";
 
 /** A count of open requests as the API shows it. */
 function pendingOf(count: IPendingApprovalCount) {
   return { count: count.count, oldestCreatedAt: count.oldestCreatedAt?.toISOString() ?? null };
+}
+
+/**
+ * The attributes of the `pending-overviews` document; a part the caller may not decide is `null`.
+ *
+ * @param approvals - The open approval requests of servers and tools, or `null`.
+ * @param reidentifications - The re-identifications the caller may decide, or `null`.
+ * @returns The document's attributes.
+ */
+function attributesOf(
+  approvals: IPendingApprovalCounts | null,
+  reidentifications: IPendingApprovalCount | null,
+): z.input<typeof pendingOverviewsDocumentSchema>["data"]["attributes"] {
+  return {
+    approvals:
+      approvals === null
+        ? null
+        : { servers: pendingOf(approvals.servers), tools: pendingOf(approvals.tools) },
+    reidentifications: reidentifications === null ? null : pendingOf(reidentifications),
+  };
 }
 
 /**
@@ -61,13 +82,7 @@ export async function getPendingOverview(
     data: {
       type: "pending-overviews",
       id: context.caller.tenantId,
-      attributes: {
-        approvals:
-          approvals === null
-            ? null
-            : { servers: pendingOf(approvals.servers), tools: pendingOf(approvals.tools) },
-        reidentifications: reidentifications === null ? null : pendingOf(reidentifications),
-      },
+      attributes: attributesOf(approvals, reidentifications),
     },
   };
   return ok({ status: 200, document });

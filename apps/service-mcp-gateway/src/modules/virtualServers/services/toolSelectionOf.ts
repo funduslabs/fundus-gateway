@@ -4,8 +4,22 @@ import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.
 import { findToolReferences } from "../../../repositories/findToolReferences.ts";
 import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
 import type { ISelectedTool } from "../interfaces/ISelectedTool.ts";
+import type { IToolSelection } from "../interfaces/IToolSelection.ts";
 import type { IVirtualServerToolRow } from "../../../interfaces/IVirtualServerToolRow.ts";
 import { toolNotSelectable } from "../errors/toolNotSelectable.ts";
+
+/**
+ * The references of the requested tools not selected yet, by tool ID; their
+ * servers stay approved until the selection is committed.
+ *
+ * @param transaction - The tenant transaction, which locks the tools' servers until it ends.
+ * @param toolIds - The IDs of the requested tools not selected yet.
+ * @returns The references by tool ID.
+ */
+async function newReferencesOf(transaction: ITenantTransaction, toolIds: readonly string[]) {
+  const references = await findToolReferences(transaction, { toolIds, shouldLock: true });
+  return new Map(references.map((reference) => [reference.toolId, reference]));
+}
 
 /**
  * How the selected tools of a virtual server follow a requested list. A
@@ -24,22 +38,12 @@ export async function toolSelectionOf(
     readonly stored: readonly IVirtualServerToolRow[];
     readonly requested: readonly { readonly toolId: string }[];
   },
-): Promise<
-  IResult<
-    { readonly added: readonly ISelectedTool[]; readonly removedToolIds: readonly string[] },
-    RequestError
-  >
-> {
+): Promise<IResult<IToolSelection, RequestError>> {
   const storedIds = new Set(input.stored.map((tool) => tool.toolId));
   const requestedIds = new Set(input.requested.map((tool) => tool.toolId));
-  const references = new Map(
-    (
-      await findToolReferences(transaction, {
-        toolIds: [...requestedIds].filter((toolId) => !storedIds.has(toolId)),
-        // The servers stay approved until the selection is committed.
-        shouldLock: true,
-      })
-    ).map((reference) => [reference.toolId, reference]),
+  const references = await newReferencesOf(
+    transaction,
+    [...requestedIds].filter((toolId) => !storedIds.has(toolId)),
   );
   const exposedNames = new Set(
     input.stored.filter((tool) => requestedIds.has(tool.toolId)).map((tool) => tool.exposedName),

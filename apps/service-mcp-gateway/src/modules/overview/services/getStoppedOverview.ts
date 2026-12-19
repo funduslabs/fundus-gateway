@@ -5,12 +5,92 @@ import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchStatusOf } from "../../../services/killSwitchStatusOf.ts";
 import { OVERVIEW_TOP_COUNT } from "../constants/OVERVIEW_TOP_COUNT.ts";
 import type { IStoppedOverview } from "../interfaces/IStoppedOverview.ts";
 import type { stoppedOverviewsDocumentSchema } from "../schemas/stoppedOverviewsDocumentSchema.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+
+/**
+ * The newest kill switches of servers and tools still in effect, with the
+ * names of their servers and tools; a person's is only counted.
+ *
+ * @param rows - The newest kill switches in effect.
+ * @param names - The names of their servers and tools.
+ * @returns The kill switches as the overview shows them.
+ */
+function latestKillSwitchesOf(
+  rows: readonly IKillSwitchRow[],
+  names: {
+    readonly serverNames: ReadonlyMap<string, string>;
+    readonly toolNames: ReadonlyMap<string, string>;
+  },
+): NonNullable<IStoppedOverview["killSwitches"]>["latest"] {
+  return rows.flatMap((row) => {
+    const status = killSwitchStatusOf(row);
+    if (row.serverId === null || status === "released" || row.scope === "person") return [];
+    return [
+      {
+        killSwitchId: row.id,
+        scope: row.scope === "tool" ? "tool" : "server",
+        status,
+        serverId: row.serverId,
+        serverName: names.serverNames.get(row.serverId) ?? null,
+        toolId: row.toolId,
+        toolName: row.toolId === null ? null : (names.toolNames.get(row.toolId) ?? null),
+        triggeredAt: row.triggeredAt.toISOString(),
+      },
+    ];
+  });
+}
+
+/**
+ * The kill switches in effect, counted per scope, with the ten newest of servers and tools.
+ *
+ * @param context - The request, with the overview's dependencies.
+ * @param transaction - The tenant snapshot.
+ * @returns The kill switches part of the overview.
+ */
+async function killSwitchesOf(
+  context: IRequestContext,
+  transaction: ITenantTransaction,
+): Promise<NonNullable<IStoppedOverview["killSwitches"]>> {
+  const counts = await context.overview.countKillSwitchesInEffect(transaction);
+  const rows = await context.overview.findKillSwitchesInEffect(transaction, {
+    limit: OVERVIEW_TOP_COUNT,
+  });
+  const serverIds = rows.flatMap((row) => (row.serverId === null ? [] : [row.serverId]));
+  const toolIds = rows.flatMap((row) => (row.toolId === null ? [] : [row.toolId]));
+  const serverNames = await context.overview.findServerNames(transaction, [...new Set(serverIds)]);
+  const toolNames = await context.overview.findToolNames(transaction, toolIds);
+  return {
+    servers: counts.server,
+    tools: counts.tool,
+    persons: counts.person,
+    latest: latestKillSwitchesOf(rows, { serverNames, toolNames }),
+  };
+}
+
+/**
+ * The blocked servers, counted, with the ten most recently changed.
+ *
+ * @param context - The request, with the overview's dependencies.
+ * @param transaction - The tenant snapshot.
+ * @returns The blocked servers part of the overview.
+ */
+async function blockedServersOf(
+  context: IRequestContext,
+  transaction: ITenantTransaction,
+): Promise<NonNullable<IStoppedOverview["blockedServers"]>> {
+  const blocked = await context.overview.findBlockedServers(transaction, { limit: OVERVIEW_TOP_COUNT });
+  return {
+    count: blocked.count,
+    latest: blocked.servers.map((server) => ({ serverId: server.id, serverName: server.name })),
+  };
+}
 
 /**
  * `getStoppedOverview`: "Is anything stopped?". The kill
@@ -51,46 +131,8 @@ export async function getStoppedOverview(
   const read = await withTenantSnapshot(
     context,
     async (transaction): Promise<IResult<IStoppedOverview, never>> => {
-      let killSwitches: IStoppedOverview["killSwitches"] = null;
-      if (readsKillSwitches) {
-        const counts = await context.overview.countKillSwitchesInEffect(transaction);
-        const rows = await context.overview.findKillSwitchesInEffect(transaction, {
-          limit: OVERVIEW_TOP_COUNT,
-        });
-        const serverIds = rows.flatMap((row) => (row.serverId === null ? [] : [row.serverId]));
-        const toolIds = rows.flatMap((row) => (row.toolId === null ? [] : [row.toolId]));
-        const serverNames = await context.overview.findServerNames(transaction, [...new Set(serverIds)]);
-        const toolNames = await context.overview.findToolNames(transaction, toolIds);
-        killSwitches = {
-          servers: counts.server,
-          tools: counts.tool,
-          persons: counts.person,
-          latest: rows.flatMap((row) => {
-            const status = killSwitchStatusOf(row);
-            if (row.serverId === null || status === "released" || row.scope === "person") return [];
-            return [
-              {
-                killSwitchId: row.id,
-                scope: row.scope === "tool" ? "tool" : "server",
-                status,
-                serverId: row.serverId,
-                serverName: serverNames.get(row.serverId) ?? null,
-                toolId: row.toolId,
-                toolName: row.toolId === null ? null : (toolNames.get(row.toolId) ?? null),
-                triggeredAt: row.triggeredAt.toISOString(),
-              },
-            ];
-          }),
-        };
-      }
-      let blockedServers: IStoppedOverview["blockedServers"] = null;
-      if (readsServers) {
-        const blocked = await context.overview.findBlockedServers(transaction, { limit: OVERVIEW_TOP_COUNT });
-        blockedServers = {
-          count: blocked.count,
-          latest: blocked.servers.map((server) => ({ serverId: server.id, serverName: server.name })),
-        };
-      }
+      const killSwitches = readsKillSwitches ? await killSwitchesOf(context, transaction) : null;
+      const blockedServers = readsServers ? await blockedServersOf(context, transaction) : null;
       return ok({ killSwitches, blockedServers });
     },
   );

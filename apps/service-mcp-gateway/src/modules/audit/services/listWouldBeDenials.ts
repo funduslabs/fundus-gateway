@@ -14,11 +14,59 @@ import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts"
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { wouldBeDenialsResourceOf } from "./wouldBeDenialsResourceOf.ts";
 import { countWouldBeDenials } from "../repositories/countWouldBeDenials.ts";
+import type { IWouldBeDenialGroup } from "../interfaces/IWouldBeDenialGroup.ts";
 import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenialsQuerySchema.ts";
 import { defaultWouldBeDenialRangeMs } from "../constants/defaultWouldBeDenialRangeMs.ts";
 import { MAX_WOULD_BE_DENIAL_GROUPS } from "../constants/MAX_WOULD_BE_DENIAL_GROUPS.ts";
 import { MAX_WOULD_BE_DENIAL_RANGE_DAYS } from "../constants/MAX_WOULD_BE_DENIAL_RANGE_DAYS.ts";
 import { auditTimeRangeOf } from "../../../services/auditTimeRangeOf.ts";
+
+/**
+ * Pages the at most 1000 groups with the most calls in that order.
+ *
+ * @param query - The validated query, with the cursor and the page size.
+ * @param groups - The groups, most calls first, one more than the most if there are more.
+ * @returns The page of resources, or the error of an invalid query.
+ */
+async function pageOf(
+  query: z.output<typeof listWouldBeDenialsQuerySchema>,
+  groups: readonly IWouldBeDenialGroup[],
+) {
+  return readInMemoryListPage({
+    query,
+    rows: groups
+      .slice(0, MAX_WOULD_BE_DENIAL_GROUPS)
+      .map((group, position) => ({ resource: wouldBeDenialsResourceOf(group), position })),
+    defaultSort: [{ field: "position", direction: "ascending" }],
+    valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
+  });
+}
+
+/**
+ * Counts the would-be denials of the range in a tenant transaction, one group more than the most to tell whether there are more.
+ *
+ * @param context - The request's context.
+ * @param query - The validated query, with the grouping and the server filter.
+ * @param range - The time range.
+ * @returns The groups and the totals, or the request error of the transaction.
+ */
+async function readCounts(
+  context: IRequestContext,
+  query: z.output<typeof listWouldBeDenialsQuerySchema>,
+  range: { readonly from: Date; readonly to: Date },
+) {
+  return withTenantTransaction(context, async (transaction) =>
+    ok(
+      await countWouldBeDenials(transaction, {
+        from: range.from,
+        to: range.to,
+        serverIds: parseFilters(query)["server"] ?? [],
+        groupBy: query.groupBy,
+        limit: MAX_WOULD_BE_DENIAL_GROUPS + 1,
+      }),
+    ),
+  );
+}
 
 /**
  * `listWouldBeDenials`: what enforcement would have blocked in a time range, the tool calls observe mode admitted without `tool#call`,
@@ -46,27 +94,10 @@ export async function listWouldBeDenials(
   const permitted = await requireTenantPermission(context, PERMISSIONS.readAudit);
   if (!permitted.isOk) return permitted;
   const { groupBy } = query;
-  const read = await withTenantTransaction(context, async (transaction) =>
-    ok(
-      await countWouldBeDenials(transaction, {
-        from,
-        to,
-        serverIds: parseFilters(query)["server"] ?? [],
-        groupBy,
-        limit: MAX_WOULD_BE_DENIAL_GROUPS + 1,
-      }),
-    ),
-  );
+  const read = await readCounts(context, query, range.value);
   if (!read.isOk) return read;
   const counted = read.value;
-  const page = await readInMemoryListPage({
-    query,
-    rows: counted.groups
-      .slice(0, MAX_WOULD_BE_DENIAL_GROUPS)
-      .map((group, position) => ({ resource: wouldBeDenialsResourceOf(group), position })),
-    defaultSort: [{ field: "position", direction: "ascending" }],
-    valueOf: (row, field) => (field === "position" ? String(row.position).padStart(6, "0") : row.resource.id),
-  });
+  const page = await pageOf(query, counted.groups);
   if (!page.isOk) return page;
   const { rows, nextCursor, previousCursor } = page.value;
   return ok({

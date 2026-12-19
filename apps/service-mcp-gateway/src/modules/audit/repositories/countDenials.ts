@@ -12,24 +12,31 @@ const BY_SERVER = 5;
 const BY_TOOL = 4;
 
 /**
- * Counts the denied calls of the transaction's tenant in `[from, to)`
- * on the partial index `audit_record_denials`: the totals,
- * and per reason, per server and per tool (a tool call's item), each most
- * calls first and per server and tool at most `limit` groups. One statement
- * (`grouping sets`), so all counts are of the same records; callers are
- * counted by pseudonym or service account id, never resolved to a person.
+ * The calls and people of a group row.
+ *
+ * @param row - A group row.
+ * @returns Its counts as numbers.
+ */
+function countOf(row: IDenialRow): { readonly calls: number; readonly people: number } {
+  return { calls: Number(row.calls), people: Number(row.people) };
+}
+
+/**
+ * Reads the rows of the totals, the reasons, and the most denied servers
+ * and tools, in one statement (`grouping sets`), on the partial index
+ * `audit_record_denials`.
  *
  * @param transaction - The tenant transaction to read in.
  * @param input - The time range `[from, to)` and the most groups per server and per tool.
- * @returns The totals and the counts per reason, per server and per tool, each with calls and people.
+ * @returns The rows by grouping set, then by rank.
  */
-export async function countDenials(
+async function selectDenialRows(
   transaction: ITenantTransaction,
   input: IAuditTimeRange & { readonly limit: number },
-): Promise<IDenialCounts> {
+): Promise<readonly IDenialRow[]> {
   const tool = sql`case when ${auditRecord.itemType} = 'tool' then ${auditRecord.itemId} end`;
   const grouping = sql`grouping(${auditRecord.reason}, ${auditRecord.serverId}, ${tool})`;
-  const rows = await transaction.database.execute<IDenialRow>(sql`
+  return transaction.database.execute<IDenialRow>(sql`
     select * from (
       select ${grouping}::int as grouping_set, ${auditRecord.reason} as reason,
         ${auditRecord.serverId} as server_id, ${tool} as tool_id,
@@ -47,8 +54,16 @@ export async function countDenials(
     ) as groups
     where grouping_set = ${BY_REASON} or rank <= ${input.limit}
     order by grouping_set, rank`);
+}
+
+/**
+ * The denial counts of the group rows.
+ *
+ * @param rows - The rows of `selectDenialRows`.
+ * @returns The totals and the counts per reason, per server and per tool.
+ */
+function denialCountsOf(rows: readonly IDenialRow[]): IDenialCounts {
   const total = rows.find((row) => row.grouping_set === ALL);
-  const countOf = (row: IDenialRow) => ({ calls: Number(row.calls), people: Number(row.people) });
   return {
     totals: {
       calls: Number(total?.calls ?? 0),
@@ -70,4 +85,23 @@ export async function countDenials(
         : [],
     ),
   };
+}
+
+/**
+ * Counts the denied calls of the transaction's tenant in `[from, to)`
+ * on the partial index `audit_record_denials`: the totals,
+ * and per reason, per server and per tool (a tool call's item), each most
+ * calls first and per server and tool at most `limit` groups. One statement
+ * (`grouping sets`), so all counts are of the same records; callers are
+ * counted by pseudonym or service account id, never resolved to a person.
+ *
+ * @param transaction - The tenant transaction to read in.
+ * @param input - The time range `[from, to)` and the most groups per server and per tool.
+ * @returns The totals and the counts per reason, per server and per tool, each with calls and people.
+ */
+export async function countDenials(
+  transaction: ITenantTransaction,
+  input: IAuditTimeRange & { readonly limit: number },
+): Promise<IDenialCounts> {
+  return denialCountsOf(await selectDenialRows(transaction, input));
 }

@@ -11,10 +11,75 @@ import { findServer } from "../../../repositories/findServer.ts";
 import { findTool } from "../../../repositories/findTool.ts";
 import { SERVER_GRANT_RELATIONS } from "../constants/SERVER_GRANT_RELATIONS.ts";
 import { TOOL_GRANT_RELATION } from "../constants/TOOL_GRANT_RELATION.ts";
+import type { CALLER_TYPES } from "../constants/CALLER_TYPES.ts";
+import type { toolPermissionChecksDocumentSchema } from "../schemas/toolPermissionChecksDocumentSchema.ts";
 import type { getToolPermissionCheckQuerySchema } from "../schemas/getToolPermissionCheckQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
+
+/**
+ * Evaluates, with the gateway's own credential and fully consistent, the
+ * checks of a `tools/call` and the grant on their own: `gateway#admitted`,
+ * `tool#available`, the tool's and the server's grant, `tool#call` and `tool#admit`.
+ *
+ * @param context - The request's context.
+ * @param input - The tool's and its server's IDs and the subject as SpiceDB names it.
+ * @returns The results in that order, or the error of the evaluation.
+ */
+async function evaluateChecks(
+  context: IRequestContext,
+  input: { readonly toolId: string; readonly serverId: string; readonly subject: string },
+): Promise<IResult<readonly boolean[], RequestError>> {
+  const { subject } = input;
+  const toolObject = `${SCHEMA_TYPES.tool}:${input.toolId}`;
+  const evaluated = await productPlatformClientOf(context).authz.evaluate({
+    checks: [
+      { resource: `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
+      { resource: toolObject, permission: "available", subject },
+      { resource: toolObject, permission: TOOL_GRANT_RELATION, subject },
+      {
+        resource: `${SCHEMA_TYPES.server}:${input.serverId}`,
+        permission: SERVER_GRANT_RELATIONS.tools,
+        subject,
+      },
+      { resource: toolObject, permission: "call", subject },
+      { resource: toolObject, permission: "admit", subject },
+    ],
+    consistency: { kind: "full" },
+  });
+  if (!evaluated.isOk) return err(requestErrorOfStack(evaluated.error));
+  return ok(evaluated.value);
+}
+
+/**
+ * The attributes of the check from the results: PostgreSQL first, as on the
+ * call path, so a tool whose pinned definition is not the listed one is
+ * withheld; observe mode admits without `tool#call` only while PostgreSQL says so too.
+ *
+ * @param results - The results of `evaluateChecks`, in its order.
+ * @param input - Whether the tool is pinned, whether its server is observed, and the subject.
+ * @returns The attributes of the `tool-permission-checks` resource.
+ */
+function attributesOf(
+  results: readonly boolean[],
+  input: {
+    readonly isPinned: boolean;
+    readonly isObserved: boolean;
+    readonly subject: { readonly type: (typeof CALLER_TYPES)[number]; readonly id: string };
+  },
+): z.input<typeof toolPermissionChecksDocumentSchema>["data"]["attributes"] {
+  const [admitted, available, toolGrant, serverGrant, call, admit] = results;
+  const { isPinned } = input;
+  return {
+    subject: input.subject,
+    isAllowed: isPinned && (call === true || (input.isObserved && admit === true)),
+    canCall: isPinned && call === true,
+    isGranted: toolGrant === true || serverGrant === true,
+    isAvailable: isPinned && available === true,
+    isAdmitted: admitted === true,
+  };
+}
 
 /**
  * `getToolPermissionCheck`: whether a person or agent may call a tool now, and
@@ -47,43 +112,24 @@ export async function getToolPermissionCheck(
   if (!found.isOk) return found;
   const { tool, server } = found.value;
   const { subjectType, subjectId } = input.query;
-  const subject = `${subjectType}:${subjectId}`;
-  const toolObject = `${SCHEMA_TYPES.tool}:${tool.id}`;
-  const evaluated = await productPlatformClientOf(context).authz.evaluate({
-    checks: [
-      { resource: `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`, permission: "admitted", subject },
-      { resource: toolObject, permission: "available", subject },
-      { resource: toolObject, permission: TOOL_GRANT_RELATION, subject },
-      {
-        resource: `${SCHEMA_TYPES.server}:${tool.serverId}`,
-        permission: SERVER_GRANT_RELATIONS.tools,
-        subject,
-      },
-      { resource: toolObject, permission: "call", subject },
-      { resource: toolObject, permission: "admit", subject },
-    ],
-    consistency: { kind: "full" },
+  const evaluated = await evaluateChecks(context, {
+    toolId: tool.id,
+    serverId: tool.serverId,
+    subject: `${subjectType}:${subjectId}`,
   });
-  if (!evaluated.isOk) return err(requestErrorOfStack(evaluated.error));
-  const [admitted, available, toolGrant, serverGrant, call, admit] = evaluated.value;
-  // PostgreSQL first, as on the call path: a tool whose pinned definition is not the listed one is withheld.
-  const isPinned = tool.status === "approved";
-  // Observe mode admits without `tool#call` only while PostgreSQL says so too, as on the call path.
-  const isObserved = server?.isObserved === true;
+  if (!evaluated.isOk) return evaluated;
+  const attributes = attributesOf(evaluated.value, {
+    isPinned: tool.status === "approved",
+    isObserved: server?.isObserved === true,
+    subject: { type: subjectType, id: subjectId },
+  });
   return ok({
     status: 200,
     document: {
       data: {
         type: "tool-permission-checks",
         id: `${tool.id}:${subjectId}`,
-        attributes: {
-          subject: { type: subjectType, id: subjectId },
-          isAllowed: isPinned && (call === true || (isObserved && admit === true)),
-          canCall: isPinned && call === true,
-          isGranted: toolGrant === true || serverGrant === true,
-          isAvailable: isPinned && available === true,
-          isAdmitted: admitted === true,
-        },
+        attributes,
         relationships: { tool: { data: { type: "tools", id: tool.id } } },
       },
     },

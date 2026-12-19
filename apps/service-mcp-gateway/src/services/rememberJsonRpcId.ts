@@ -8,5 +8,5 @@ import { JSON_RPC_KEY } from "../constants/JSON_RPC_KEY.ts";
  * @param id - The message's id; `undefined` for a notification, which keeps nothing.
  */
 export function rememberJsonRpcId(event: H3Event, id: string | number | undefined): void {
-  if (id !== undefined) event.context[JSON_RPC_KEY] = { id };
+  if (id !== undefined) Object.assign(event.context, { [JSON_RPC_KEY]: { id } });
 }

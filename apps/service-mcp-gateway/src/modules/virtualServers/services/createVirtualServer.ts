@@ -6,6 +6,9 @@ import { requireTenantPermission } from "../../../services/requireTenantPermissi
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
+import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
+import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts";
+import type { IVirtualServerResource } from "../../../interfaces/IVirtualServerResource.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
@@ -17,6 +20,37 @@ import { virtualServerSlugTaken } from "../errors/virtualServerSlugTaken.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "../../../services/virtualServerResourcesOf.ts";
 import { createUuidV7 } from "../../../services/createUuidV7.ts";
+
+/**
+ * The error of a failed creation: a slug or an exposed name another request took meanwhile is its `409`.
+ *
+ * @param error - The error of the transaction.
+ * @returns `virtual_server_slug_taken`, `exposed_name_taken` or the error itself.
+ */
+function creationErrorOf(error: RequestError): RequestError {
+  if (isUniqueViolation(error.cause, "virtual_servers_server_slug")) return virtualServerSlugTaken();
+  return isUniqueViolation(error.cause, "virtual_servers_tool_exposed_name") ? exposedNameTaken() : error;
+}
+
+/**
+ * The resource of the new virtual server, read back in the transaction.
+ *
+ * @param transaction - The tenant transaction.
+ * @param row - The new virtual server's row.
+ * @returns The resource, or `internal` when it was not read back.
+ */
+async function readBack(
+  transaction: ITenantTransaction,
+  row: IVirtualServerRow,
+): Promise<IResult<IVirtualServerResource, RequestError>> {
+  const [resource] = await virtualServerResourcesOf(transaction, [row]);
+  if (resource !== undefined) return ok(resource);
+  return err({
+    code: "internal",
+    detail: "The request could not be completed.",
+    cause: new Error("The virtual server was not read back."),
+  });
+}
 
 /**
  * `createVirtualServer`: bundles tools of approved servers under one MCP
@@ -60,20 +94,8 @@ export async function createVirtualServer(
       data: { virtualServerId: row.id },
     });
     if (!emitted.isOk) return emitted;
-    const [resource] = await virtualServerResourcesOf(transaction, [row]);
-    if (resource !== undefined) return ok(resource);
-    return err({
-      code: "internal",
-      detail: "The request could not be completed.",
-      cause: new Error("The virtual server was not read back."),
-    });
+    return readBack(transaction, row);
   });
-  if (!created.isOk) {
-    if (isUniqueViolation(created.error.cause, "virtual_servers_server_slug"))
-      return err(virtualServerSlugTaken());
-    return isUniqueViolation(created.error.cause, "virtual_servers_tool_exposed_name")
-      ? err(exposedNameTaken())
-      : created;
-  }
+  if (!created.isOk) return err(creationErrorOf(created.error));
   return ok(createResourceResult({ status: 201, resource: created.value }));
 }

@@ -2,6 +2,10 @@ import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { OCSF } from "../constants/OCSF.ts";
 import { auditExplanationOf } from "./auditExplanationOf.ts";
 import { auditRecordFieldsOf } from "./auditRecordFieldsOf.ts";
+import type { IAuditRecordFields } from "../interfaces/IAuditRecordFields.ts";
+import { ocsfActorOf } from "./ocsfActorOf.ts";
+import { ocsfApiOf } from "./ocsfApiOf.ts";
+import { withoutUnknownMembers } from "./withoutUnknownMembers.ts";
 
 /** OCSF activity of each method: reading a prompt or resource is `Read` (2), the others `Other` (99). */
 const ACTIVITIES: Readonly<Record<string, { readonly id: number; readonly name: string }>> = {
@@ -38,11 +42,62 @@ function statusOf(outcome: string | null): readonly [number, string] {
   return outcome === "unknown" || outcome === null ? [0, "Unknown"] : [2, "Failure"];
 }
 
-/** Drops the members whose value is `null` or `undefined`; OCSF leaves unknown attributes out. */
-function present(value: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, member]) => member !== null && member !== undefined),
-  );
+/**
+ * The `resources` of an OCSF event: the virtual server, the server and the item, each when known.
+ *
+ * @param row - The audit record.
+ * @returns The resources, the virtual server first.
+ */
+function resourcesOf(row: IAuditRecordRow): Record<string, unknown>[] {
+  return [
+    { uid: row.virtualServerId, type: "virtual_server" },
+    ...(row.serverId === null ? [] : [{ uid: row.serverId, type: "server" }]),
+    ...(row.itemId === null
+      ? []
+      : [withoutUnknownMembers({ uid: row.itemId, name: row.exposedName ?? undefined, type: row.itemType })]),
+  ];
+}
+
+/**
+ * The `unmapped` of an OCSF event: the fields of the audit record without an OCSF attribute, under their names there.
+ *
+ * @param fields - The fields of the audit record.
+ * @returns The unmapped object without its unknown members.
+ */
+function unmappedOf(fields: IAuditRecordFields): Record<string, unknown> {
+  return withoutUnknownMembers({
+    principalType: fields.principalType,
+    decision: fields.decision,
+    reason: fields.reason,
+    outcome: fields.outcome,
+    itemType: fields.itemType,
+    upstreamName: fields.upstreamName,
+    definitionHash: fields.definitionHash,
+    credentialKind: fields.credentialKind,
+    isUpstreamError: fields.isUpstreamError,
+    rounds: fields.rounds,
+    inputRequests: fields.inputRequests,
+    upstreamDurationMs: fields.upstreamDurationMs,
+    requestBytes: fields.requestBytes,
+    responseBytes: fields.responseBytes,
+  });
+}
+
+/**
+ * The `metadata` of an OCSF event: the schema version and profiles, the product, the record and its tenant.
+ *
+ * @param row - The audit record.
+ * @returns The metadata object.
+ */
+function metadataOf(row: IAuditRecordRow): Record<string, unknown> {
+  return {
+    version: OCSF.version,
+    profiles: [...OCSF.profiles],
+    product: { name: "Fundus MCP Gateway", vendor_name: "Fundus", uid: "mcp-gateway" },
+    uid: row.id,
+    tenant_uid: row.tenantId,
+    log_name: "audit",
+  };
 }
 
 /**
@@ -64,7 +119,7 @@ export function ocsfApiActivityOf(row: IAuditRecordRow): Record<string, unknown>
   const decision = DECISIONS[fields.decision];
   const [statusId, status] = statusOf(row.outcome);
   const startTime = row.startedAt.getTime();
-  return present({
+  return withoutUnknownMembers({
     activity_id: activity.id,
     activity_name: activity.name,
     category_uid: OCSF.categoryUid,
@@ -88,59 +143,11 @@ export function ocsfApiActivityOf(row: IAuditRecordRow): Record<string, unknown>
     disposition_id: decision.disposition[0],
     disposition: decision.disposition[1],
     message: auditExplanationOf(row).summary,
-    actor: present({
-      user:
-        row.principalType === "user"
-          ? { uid: row.principal, type_id: 1, type: "User" }
-          : { uid: row.principal, type_id: 4, type: "Service" },
-      authorizations:
-        row.permission === null
-          ? undefined
-          : [{ decision: row.decision, policy: { uid: row.permission, name: row.permission } }],
-    }),
-    api: present({
-      operation: row.method,
-      request: { uid: row.id },
-      service: row.serverId === null ? undefined : { uid: row.serverId },
-      response:
-        row.errorCode === null && row.decision !== "denied"
-          ? undefined
-          : present({
-              code: row.errorCode ?? undefined,
-              error: row.decision === "denied" ? row.reason : undefined,
-            }),
-    }),
+    actor: ocsfActorOf(row),
+    api: ocsfApiOf(row),
     src_endpoint: { name: fields.client ?? "none" },
-    resources: [
-      { uid: row.virtualServerId, type: "virtual_server" },
-      ...(row.serverId === null ? [] : [{ uid: row.serverId, type: "server" }]),
-      ...(row.itemId === null
-        ? []
-        : [present({ uid: row.itemId, name: row.exposedName ?? undefined, type: row.itemType })]),
-    ],
-    metadata: {
-      version: OCSF.version,
-      profiles: [...OCSF.profiles],
-      product: { name: "Fundus MCP Gateway", vendor_name: "Fundus", uid: "mcp-gateway" },
-      uid: row.id,
-      tenant_uid: row.tenantId,
-      log_name: "audit",
-    },
-    unmapped: present({
-      principalType: fields.principalType,
-      decision: fields.decision,
-      reason: fields.reason,
-      outcome: fields.outcome,
-      itemType: fields.itemType,
-      upstreamName: fields.upstreamName,
-      definitionHash: fields.definitionHash,
-      credentialKind: fields.credentialKind,
-      isUpstreamError: fields.isUpstreamError,
-      rounds: fields.rounds,
-      inputRequests: fields.inputRequests,
-      upstreamDurationMs: fields.upstreamDurationMs,
-      requestBytes: fields.requestBytes,
-      responseBytes: fields.responseBytes,
-    }),
+    resources: resourcesOf(row),
+    metadata: metadataOf(row),
+    unmapped: unmappedOf(fields),
   });
 }

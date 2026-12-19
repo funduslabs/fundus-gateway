@@ -19,6 +19,33 @@ import { toolAccessOf } from "./toolAccessOf.ts";
 const mcpBasePath = `/api/${SLUG}/v1/mcp`;
 
 /**
+ * The servers needing a personal connection, of the entries' tools, that the caller is connected to.
+ *
+ * @param context - The request's context with the caller.
+ * @param entries - Each virtual server's row with its catalog tools.
+ * @returns The IDs of the connected servers; none read without such a server.
+ */
+async function connectedServerIdsOf(
+  context: IRequestContext,
+  entries: readonly { readonly tools: readonly ICatalogToolRow[] }[],
+): Promise<IResult<ReadonlySet<string>, RequestError>> {
+  const personal = new Set(
+    entries.flatMap((entry) =>
+      entry.tools.filter((tool) => tool.credentialMode === "oauth_per_person").map((tool) => tool.serverId),
+    ),
+  );
+  if (personal.size === 0) return ok(new Set<string>());
+  return withTenantTransaction(context, async (transaction) =>
+    ok(
+      await findConnectedServerIds(transaction, {
+        principalId: context.caller.principal.id,
+        serverIds: [...personal],
+      }),
+    ),
+  );
+}
+
+/**
  * The catalog resources of virtual servers with the tools each shows,
  * asked of SpiceDB for the caller after the transaction ended, and whether
  * the caller is connected to the servers that need a personal connection. A
@@ -42,22 +69,7 @@ export async function catalogResourcesOf(
   );
   if (!checked.isOk) return checked;
   const access = checked.value;
-  const personal = new Set(
-    entries.flatMap((entry) =>
-      entry.tools.filter((tool) => tool.credentialMode === "oauth_per_person").map((tool) => tool.serverId),
-    ),
-  );
-  const connected =
-    personal.size === 0
-      ? ok(new Set<string>())
-      : await withTenantTransaction(context, async (transaction) =>
-          ok(
-            await findConnectedServerIds(transaction, {
-              principalId: context.caller.principal.id,
-              serverIds: [...personal],
-            }),
-          ),
-        );
+  const connected = await connectedServerIdsOf(context, entries);
   if (!connected.isOk) return connected;
   const connectedServerIds = connected.value;
   const resources = entries.flatMap(({ row, tools }) => {

@@ -11,9 +11,10 @@ import type { IErrorFields } from "../interfaces/IErrorFields.ts";
  */
 export function errorFieldsOf(error: unknown): IErrorFields {
   if (typeof error !== "object" || error === null) return { error: { name: typeof error } };
-  const name = "name" in error && typeof error.name === "string" ? error.name : "unknown";
-  const code = "code" in error && typeof error.code === "string" ? error.code : undefined;
-  const stack = "stack" in error && typeof error.stack === "string" ? framesOf(error.stack) : undefined;
+  const name = stringMemberOf(error, "name") ?? "unknown";
+  const code = stringMemberOf(error, "code");
+  const trace = stringMemberOf(error, "stack");
+  const stack = trace === undefined ? undefined : framesOf(trace);
   return {
     error: {
       name,
@@ -21,6 +22,18 @@ export function errorFieldsOf(error: unknown): IErrorFields {
       ...(stack === undefined || stack === "" ? {} : { stack }),
     },
   };
+}
+
+/**
+ * A member of a caught object when it is a string, its own or inherited.
+ *
+ * @param value - The caught object.
+ * @param key - The member's name.
+ * @returns The member, or `undefined` when it is missing or no string.
+ */
+function stringMemberOf(value: object, key: string): string | undefined {
+  const member: unknown = Reflect.get(value, key);
+  return typeof member === "string" ? member : undefined;
 }
 
 /** The frames of a V8 stack trace, without the leading `<name>: <message>` lines. */

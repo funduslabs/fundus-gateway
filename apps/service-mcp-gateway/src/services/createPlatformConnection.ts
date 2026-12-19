@@ -1,12 +1,57 @@
 import { rejectedValueOf } from "./rejectedValueOf.ts";
 import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
-import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
+import { createMtlsFetch, type IMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
 import type { FetchFunction } from "@fundusstack/platform-sdk";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
 
 /** How long one read of the JWKS may take. */
 const JWKS_TIMEOUT_MS = 5000;
+
+/**
+ * The `fetch` that sends every request to the internal origin over mutual
+ * TLS, keeping its path and query, never following a redirect.
+ *
+ * @param mtls - The client of the mutual TLS identity.
+ * @param internalOrigin - The origin of `platform.internalUrl`.
+ * @returns The fetch function.
+ */
+function internalFetchOf(mtls: IMtlsFetch, internalOrigin: string): FetchFunction {
+  return async (request) => {
+    const target = new URL(request.url);
+    const body = request.body === null ? undefined : new Uint8Array(await request.arrayBuffer());
+    return mtls.fetch(new URL(`${target.pathname}${target.search}`, internalOrigin), {
+      method: request.method,
+      headers: request.headers,
+      redirect: "manual",
+      signal: request.signal,
+      ...(body === undefined ? {} : { body }),
+    });
+  };
+}
+
+/**
+ * The `fetchJson` of the platform JWT verifier of `@fundusstack/server`,
+ * which rejects on a failure: one read of a JSON document within `JWKS_TIMEOUT_MS`.
+ *
+ * @param fetch - The fetch function to the platform.
+ * @returns The fetchJson function.
+ */
+function fetchJsonOf(fetch: FetchFunction): (url: URL) => Promise<unknown> {
+  return async (url) => {
+    const response = await fetch(new Request(url, { signal: AbortSignal.timeout(JWKS_TIMEOUT_MS) }));
+    if (!response.ok) {
+      return rejectedValueOf(
+        err({
+          code: "internal",
+          detail: "The request could not be completed.",
+          cause: new Error(`The platform answered ${response.status} for ${url.pathname}.`),
+        }),
+      );
+    }
+    return response.json();
+  };
+}
 
 /**
  * How the gateway reaches the platform. Without `platform.internalUrl` it
@@ -48,37 +93,13 @@ export function createPlatformConnection(
   if (mtls === undefined)
     return err({ code: "invalid_config", detail: "http.tls: the files hold no client identity." });
   const internalOrigin = new URL(internalUrl).origin;
-  const fetch: FetchFunction = async (request) => {
-    const target = new URL(request.url);
-    const body = request.body === null ? undefined : new Uint8Array(await request.arrayBuffer());
-    return mtls.fetch(new URL(`${target.pathname}${target.search}`, internalOrigin), {
-      method: request.method,
-      headers: request.headers,
-      redirect: "manual",
-      signal: request.signal,
-      ...(body === undefined ? {} : { body }),
-    });
-  };
-  const fetchJson = async (url: URL): Promise<unknown> => {
-    const response = await fetch(new Request(url, { signal: AbortSignal.timeout(JWKS_TIMEOUT_MS) }));
-    // The platform JWT verifier of `@fundusstack/server` takes a `fetchJson` that rejects on a failure.
-    if (!response.ok) {
-      return rejectedValueOf(
-        err({
-          code: "internal",
-          detail: "The request could not be completed.",
-          cause: new Error(`The platform answered ${response.status} for ${url.pathname}.`),
-        }),
-      );
-    }
-    return response.json();
-  };
+  const fetch = internalFetchOf(mtls, internalOrigin);
   return ok({
     platformUrl,
     internalUrl,
     fetch,
     jwksUrl: internalOrigin,
-    fetchJson,
+    fetchJson: fetchJsonOf(fetch),
     close: () => mtls.close(),
   });
 }

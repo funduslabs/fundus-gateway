@@ -4,9 +4,32 @@ import { sql } from "drizzle-orm";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import type { IReidentificationDeadline } from "../interfaces/IReidentificationDeadline.ts";
+import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { readReidentification } from "./readReidentification.ts";
 import { closeReidentification } from "./closeReidentification.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
+
+/**
+ * Why a due re-identification closes: `restored` when it was requested
+ * before a recorded restore, else `expired` while undecided and
+ * `not_revealed` once approved; none when it is not due or not open.
+ *
+ * @param context - The application's context, with the recorded restore time.
+ * @param view - The locked re-identification with its due time.
+ * @returns The close reason, or `undefined` to leave it alone.
+ */
+function closeReasonOf(
+  context: IApplicationContext,
+  view: IReidentificationView,
+): "restored" | "expired" | "not_revealed" | undefined {
+  if (view.dueAt === null) return undefined;
+  const restored = isBeforeRestore(context.config, view.reidentification);
+  if (!restored && view.dueAt.getTime() > Date.now()) return undefined;
+  const { status } = view.reidentification;
+  if (status !== "requested" && status !== "approved") return undefined;
+  if (restored) return "restored";
+  return status === "requested" ? "expired" : "not_revealed";
+}
 
 /**
  * Closes one re-identification whose deadline the sweeper found due, in a
@@ -36,15 +59,10 @@ export function closeDueReidentification(
       });
       if (!viewRead.isOk) return viewRead;
       const view = viewRead.value;
-      if (view === undefined || view.dueAt === null) return ok(undefined);
-      const restored = isBeforeRestore(context.config, view.reidentification);
-      if (!restored && view.dueAt.getTime() > Date.now()) return ok(undefined);
-      const { status } = view.reidentification;
-      if (status !== "requested" && status !== "approved") return ok(undefined);
-      const closed = await closeReidentification(transaction, {
-        view,
-        reason: restored ? "restored" : status === "requested" ? "expired" : "not_revealed",
-      });
+      if (view === undefined) return ok(undefined);
+      const reason = closeReasonOf(context, view);
+      if (reason === undefined) return ok(undefined);
+      const closed = await closeReidentification(transaction, { view, reason });
       return closed.isOk ? ok(undefined) : closed;
     },
   });

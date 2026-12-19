@@ -4,6 +4,34 @@ import { reidentificationCloseReasonSchema } from "../schemas/reidentificationCl
 import { reidentificationStatusSchema } from "../schemas/reidentificationStatusSchema.ts";
 
 /**
+ * A time as ISO 8601, `null` when there is none.
+ *
+ * @param time - The time, if any.
+ * @returns The ISO 8601 text, or `null`.
+ */
+function isoOrNull(time: Date | null | undefined): string | null {
+  return time?.toISOString() ?? null;
+}
+
+/**
+ * The decision attribute: the approver, the outcome and the comment of the first decision.
+ *
+ * @param decision - The first decision of the approval request, if any.
+ * @returns The decision, or `null` while undecided.
+ */
+function decisionOf(
+  decision: IReidentificationView["approval"]["decisions"][number] | undefined,
+): IReidentificationResource["attributes"]["decision"] {
+  if (decision === undefined) return null;
+  return {
+    approver: { type: "user", id: decision.approver.id },
+    outcome: decision.outcome,
+    comment: decision.reason ?? null,
+    decidedAt: decision.decidedAt,
+  };
+}
+
+/**
  * Turns a re-identification and its approval request into its
  * `reidentifications` resource: the reason and the decision with its
  * comment come from the approval request; the cited records are a
@@ -24,20 +52,12 @@ export function reidentificationResourceOf(view: IReidentificationView): IReiden
       pseudonym: row.pseudonym,
       reason: approval.reason,
       requester: { type: "user", id: row.requesterId },
-      decision:
-        decision === undefined
-          ? null
-          : {
-              approver: { type: "user", id: decision.approver.id },
-              outcome: decision.outcome,
-              comment: decision.reason ?? null,
-              decidedAt: decision.decidedAt,
-            },
+      decision: decisionOf(decision),
       createdAt: row.createdAt.toISOString(),
-      approvedAt: row.approvedAt?.toISOString() ?? null,
-      revealedAt: row.revealedAt?.toISOString() ?? null,
-      closedAt: row.closedAt?.toISOString() ?? null,
-      expiresAt: dueAt?.toISOString() ?? null,
+      approvedAt: isoOrNull(row.approvedAt),
+      revealedAt: isoOrNull(row.revealedAt),
+      closedAt: isoOrNull(row.closedAt),
+      expiresAt: isoOrNull(dueAt),
     },
     relationships: {
       auditRecords: {

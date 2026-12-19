@@ -1,4 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
+import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
@@ -22,6 +24,71 @@ function waitsFor(row: IServerRow, principalId: string): boolean {
     row.discoveryNextStep === "connect_account" &&
     row.registeredById === principalId
   );
+}
+
+/**
+ * Queues the relationships of the discovered tools of a server that exists in SpiceDB already.
+ *
+ * @param outbox - The transaction's outbox.
+ * @param input - The tenant, the server and the stored tools' IDs.
+ * @returns The IDs of the queued relationship messages.
+ */
+function queueToolRelationships(
+  outbox: OutboxTransaction,
+  input: { readonly tenantId: string; readonly serverId: string; readonly toolIds: readonly string[] },
+) {
+  const { tenantId, serverId } = input;
+  return queueRelationshipChanges(outbox, {
+    tenantId,
+    serverId,
+    writes: creationUpdatesOf({ tenantId, serverId, shouldCreateServer: false, toolIds: input.toolIds }),
+    removedToolIds: [],
+    isServerRemoved: false,
+    isApprovalWithdrawn: false,
+  });
+}
+
+/**
+ * If the server still waits for the caller at the same URL: stores the
+ * discovered tools, so the server becomes `pending_approval` with an
+ * approval request and its definition checks start, emits
+ * `mcp-gateway.server.updated` and queues the relationships of its tools.
+ * The list says nothing about a server that changed meanwhile.
+ *
+ * @param context - The request context of the person who connected their account.
+ * @param input - The server's ID, the URL it was discovered at, and the discovered tools.
+ * @returns The IDs of the queued relationship messages, none for a server that changed, or the error of a write.
+ */
+function storeDiscovery(
+  context: IRequestContext,
+  input: { readonly serverId: string; readonly url: string; readonly tools: readonly IUpstreamTool[] },
+) {
+  const { serverId } = input;
+  const { caller } = context;
+  const actor = { type: caller.principal.type, id: caller.principal.id };
+  return withTenantTransaction(context, async (transaction) => {
+    const locked = await findServer(transaction, { serverId, shouldLock: true });
+    if (locked === undefined || !waitsFor(locked, caller.principal.id) || locked.url !== input.url) {
+      return ok([]);
+    }
+    const stored = await storeDiscoveredTools(transaction, {
+      row: locked,
+      tools: input.tools,
+      requester: actor,
+      reason: ACCOUNT_CONNECTED,
+      intervalMs: context.config.definitionChecks.interval,
+    });
+    if (!stored.isOk) return stored;
+    const { toolIds } = stored.value;
+    const outbox = outboxTransactionOf(transaction);
+    const emitted = await gatewayOutbox.emitEvent(outbox, {
+      type: "mcp-gateway.server.updated",
+      actor,
+      data: { serverId, changedFields: ["status", "discoveredAt"] },
+    });
+    if (!emitted.isOk) return emitted;
+    return ok(await queueToolRelationships(outbox, { tenantId: caller.tenantId, serverId, toolIds }));
+  });
 }
 
 /**
@@ -66,46 +133,7 @@ export async function discoverConnectedServer(
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;
   if (discovery.kind !== "discovered") return ok(undefined);
-  const { caller } = context;
-  const actor = { type: caller.principal.type, id: principalId };
-  const queued = await withTenantTransaction(context, async (transaction) => {
-    const locked = await findServer(transaction, { serverId, shouldLock: true });
-    // The list says nothing about a server that changed meanwhile.
-    if (locked === undefined || !waitsFor(locked, principalId) || locked.url !== current.url) {
-      return ok([]);
-    }
-    const stored = await storeDiscoveredTools(transaction, {
-      row: locked,
-      tools: discovery.tools,
-      requester: actor,
-      reason: ACCOUNT_CONNECTED,
-      intervalMs: context.config.definitionChecks.interval,
-    });
-    if (!stored.isOk) return stored;
-    const { toolIds } = stored.value;
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.server.updated",
-      actor,
-      data: { serverId, changedFields: ["status", "discoveredAt"] },
-    });
-    if (!emitted.isOk) return emitted;
-    return ok(
-      await queueRelationshipChanges(outbox, {
-        tenantId: caller.tenantId,
-        serverId,
-        writes: creationUpdatesOf({
-          tenantId: caller.tenantId,
-          serverId,
-          shouldCreateServer: false,
-          toolIds,
-        }),
-        removedToolIds: [],
-        isServerRemoved: false,
-        isApprovalWithdrawn: false,
-      }),
-    );
-  });
+  const queued = await storeDiscovery(context, { serverId, url: current.url, tools: discovery.tools });
   if (!queued.isOk) return queued;
   await applyRelationships(context, queued.value);
   return ok(undefined);

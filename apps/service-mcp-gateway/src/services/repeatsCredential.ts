@@ -13,14 +13,11 @@ export function repeatsCredential(value: unknown, echoes: readonly string[]): bo
   const holdsEcho = (text: string): boolean => echoes.some((echo) => text.includes(echo));
   const pending: unknown[] = [value];
   for (let next = pending.pop(); pending.length > 0 || next !== undefined; next = pending.pop()) {
-    if (typeof next === "string") {
-      if (holdsEcho(next)) return true;
-    } else if (typeof next === "object" && next !== null) {
-      for (const [key, member] of Object.entries(next)) {
-        if (holdsEcho(key)) return true;
-        pending.push(member);
-      }
-    }
+    if (typeof next === "string" && holdsEcho(next)) return true;
+    if (typeof next !== "object" || next === null) continue;
+    const entries = Object.entries(next);
+    if (entries.some(([key]) => holdsEcho(key))) return true;
+    for (const [, member] of entries) pending.push(member);
   }
   return false;
 }
