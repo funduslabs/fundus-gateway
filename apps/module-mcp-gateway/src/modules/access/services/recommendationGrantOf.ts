@@ -17,7 +17,7 @@ export function recommendationGrantOf(
     recommendation: recommendation.recommendation,
     grantees: [
       subject.type === "team"
-        ? { type: "team", id: subject.id, includeSubteams: shouldIncludeSubteams }
+        ? { type: "team", id: subject.id, shouldIncludeSubteams }
         : { type: "user", id: subject.id },
     ],
   };

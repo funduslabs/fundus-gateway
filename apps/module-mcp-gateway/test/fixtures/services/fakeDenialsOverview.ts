@@ -41,7 +41,8 @@ export function fakeDenialsOverview(
         serverName: fakeServerName(state, records[0]!.serverId!),
         ...countOf(records),
       })),
-      truncated: { servers: byServer.truncated, tools: byTool.truncated },
+      hasMoreServers: byServer.truncated,
+      hasMoreTools: byTool.truncated,
     }),
   });
 }

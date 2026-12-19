@@ -46,7 +46,8 @@ export function fakeUsageOverview(
         virtualServerName: state.virtualServers.get(virtualServerId)?.name ?? null,
         ...usageOf(records),
       })),
-      truncated: { servers: byServer.truncated, virtualServers: byVirtualServer.truncated },
+      hasMoreServers: byServer.truncated,
+      hasMoreVirtualServers: byVirtualServer.truncated,
     }),
   });
 }

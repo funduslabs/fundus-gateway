@@ -76,7 +76,7 @@ function subjectColumn(i18n: IConsoleI18n): IDataTableColumn<IPermission> {
     cell: (row) => (
       <>
         <PrincipalName principal={row.subject} />
-        {row.subject.type === "team" && row.subject.includeSubteams === true ? (
+        {row.subject.type === "team" && row.subject.shouldIncludeSubteams === true ? (
           <Text tone="muted"> {i18n.t(`${GRANTS}.withSubteams`)}</Text>
         ) : null}
       </>

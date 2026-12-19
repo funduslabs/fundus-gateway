@@ -25,7 +25,7 @@ export function fakeAddGrant(
     ...wanted,
     subject: {
       ...wanted.subject,
-      includeSubteams: wanted.subject.includeSubteams ?? false,
+      shouldIncludeSubteams: wanted.subject.shouldIncludeSubteams ?? false,
     } as IPermission["subject"],
     id: fakeNextId(state, "pgr"),
     status: "active",

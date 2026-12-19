@@ -75,8 +75,8 @@ async function applyRecommendations(state: IFakeGatewayState, request: Request, 
 async function changeServer(state: IFakeGatewayState, request: Request, server: IServer) {
   const id = server.id;
   const attributes = await fakeAttributesOf(request);
-  if (typeof attributes["observed"] === "boolean") {
-    fakeSetServer(state, { ...server, observed: attributes["observed"] });
+  if (typeof attributes["isObserved"] === "boolean") {
+    fakeSetServer(state, { ...server, isObserved: attributes["isObserved"] });
     return fakeVersioned(state, "servers", state.servers.get(id)!);
   }
   const status = attributes["status"] as "approved" | "blocked" | undefined;

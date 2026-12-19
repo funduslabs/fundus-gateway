@@ -11,7 +11,7 @@ export const fixtureWouldBeDenials: GatewayFixtures["wouldBeDenials"] = {
   people: 5,
   tools: 2,
   servers: 1,
-  truncated: false,
+  hasMoreGroups: false,
   groups: [
     {
       id: tools[3].id,

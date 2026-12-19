@@ -20,12 +20,12 @@ function grant(
 export const fixturePermissions: IPermission[] = [
   grant(
     1,
-    { type: "team", id: fixtureId("tea", 1), includeSubteams: false },
+    { type: "team", id: fixtureId("tea", 1), shouldIncludeSubteams: false },
     { serverId: jira.id, toolId: null },
   ),
   grant(
     2,
-    { type: "user", id: fixtureId("usr", 2), includeSubteams: false },
+    { type: "user", id: fixtureId("usr", 2), shouldIncludeSubteams: false },
     {
       serverId: confluence.id,
       toolId: tools[4].id,

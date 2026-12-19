@@ -75,7 +75,7 @@ function auditRecord(
     credentialKind: decision === "denied" ? null : "personal",
     outcome,
     errorCode: decision === "denied" ? -31001 : null,
-    upstreamError: false,
+    isUpstreamError: false,
     rounds: 1,
     inputRequests: [],
     durationMs: decision === "denied" ? 3 : 240,

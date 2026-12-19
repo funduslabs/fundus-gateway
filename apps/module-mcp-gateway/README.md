@@ -149,7 +149,7 @@ shows the way to the catalog.
 `src/modules/catalog/` is where business users start,
 with `mcp-gateway.use` only. `/catalog` lists the virtual servers by name
 with a search over their names, descriptions and tools, showing only the
-tools the person can use now (`filter[usable]=true`); a switch shows the
+tools the person can use now (`filter[isUsable]=true`); a switch shows the
 others too, each with why not (no access, stopped, awaiting approval,
 server unreachable) and the next step. `/catalog/<id>` shows one virtual
 server: "Connect your account" for every server whose tools need the

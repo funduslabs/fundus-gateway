@@ -13,7 +13,7 @@ export function fakeCredentialsOf(state: IFakeGatewayState, server: IServer): IS
       id: server.id,
       mode: server.credentialMode,
       reference: null,
-      secretStored: false,
+      isSecretStored: false,
       injection: null,
       headerName: null,
       oauth: null,

@@ -65,7 +65,7 @@ export function fakeDecide(
         outcome,
         reason: reason ?? null,
         decidedAt: now(),
-        byRequester: approval.requester.id === me.id,
+        isByRequester: approval.requester.id === me.id,
       },
     ],
     closedAt: now(),

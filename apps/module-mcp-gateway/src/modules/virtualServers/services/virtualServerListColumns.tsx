@@ -49,7 +49,7 @@ function toolsColumn(i18n: IConsoleI18n): IDataTableColumn<IVirtualServer> {
     id: "tools",
     header: i18n.t(`${LIST}.columnTools`),
     cell: (row) => {
-      const unavailable = row.tools.filter((tool) => !tool.available).length;
+      const unavailable = row.tools.filter((tool) => !tool.isAvailable).length;
       return (
         <>
           {i18n.t(`${LIST}.toolCount`, { count: row.tools.length })}

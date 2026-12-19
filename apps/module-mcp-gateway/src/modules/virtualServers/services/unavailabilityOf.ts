@@ -17,7 +17,7 @@ export function unavailabilityOf(
   i18n: IConsoleI18n,
   toolStatus?: ITool["status"],
 ): string | undefined {
-  if (tool.available) {
+  if (tool.isAvailable) {
     return toolStatus === undefined || toolStatus === "approved"
       ? undefined
       : i18n.t(`pages.virtualServers.status.tool_${toolStatus}`);

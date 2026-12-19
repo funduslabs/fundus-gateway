@@ -32,7 +32,7 @@ function catalogEntry(
 /** `GET /v1/catalog/virtual-servers`: searched, filtered by usability, a page of `catalogPageSize`. */
 function listCatalog(state: IFakeGatewayState, query: URLSearchParams): Response {
   const search = query.get("filter[search]")?.toLowerCase();
-  const usable = query.get("filter[usable]");
+  const usable = query.get("filter[isUsable]");
   const matches = (...texts: readonly string[]) =>
     search === undefined || texts.some((text) => text.toLowerCase().includes(search));
   const sorted = state.fixtures.catalog.toSorted((left, right) => left.name.localeCompare(right.name));
@@ -45,7 +45,7 @@ function listCatalog(state: IFakeGatewayState, query: URLSearchParams): Response
       .filter(
         (tool) => whole || matches(tool.exposedName, tool.name, tool.description.en, tool.description.de),
       )
-      .filter((tool) => usable === null || String(tool.usable) === usable);
+      .filter((tool) => usable === null || String(tool.isUsable) === usable);
     return shown.length === 0 ? [] : [{ ...entry, tools: shown }];
   });
   return fakeDocument({

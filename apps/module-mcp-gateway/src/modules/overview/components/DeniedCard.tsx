@@ -80,7 +80,7 @@ function DeniedCardAnswer({
         })}
       </Text>
       <DeniedCardTables data={data} isNamed={isNamed} />
-      {data.truncated.servers || data.truncated.tools ? (
+      {data.hasMoreServers || data.hasMoreTools ? (
         <Text tone="muted">{i18n.t(`${DENIED}.truncated`)}</Text>
       ) : null}
     </>

@@ -27,7 +27,7 @@ function changedCredentialsOf(
   return {
     ...current,
     reference,
-    secretStored: stored && configured,
+    isSecretStored: stored && configured,
     injection: configured ? (attributes["injection"] as IServerCredentials["injection"]) : null,
     headerName: configured ? ((attributes["headerName"] as string | undefined) ?? null) : null,
     updatedAt: now(),
@@ -63,7 +63,7 @@ export async function answerFakeServerCredentials(
   state.credentials.set(id, changed);
   fakeBump(state, credentialsKey);
   // Configured: a reference is set, or a secret is stored.
-  const configured = changed.reference !== null || changed.secretStored;
+  const configured = changed.reference !== null || changed.isSecretStored;
   if (configured && server.status === "discovery_pending") {
     const discovered: IServer = {
       ...server,

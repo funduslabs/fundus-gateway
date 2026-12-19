@@ -183,8 +183,8 @@ function serverColumns(
       id: "observed",
       header: i18n.t(`${ACCESS}.columnMode`),
       cell: (row) => (
-        <StatusIndicator tone={row.observed ? "warning" : "success"}>
-          {i18n.t(row.observed ? `${ACCESS}.observe.on` : `${ACCESS}.observe.enforced`)}
+        <StatusIndicator tone={row.isObserved ? "warning" : "success"}>
+          {i18n.t(row.isObserved ? `${ACCESS}.observe.on` : `${ACCESS}.observe.enforced`)}
         </StatusIndicator>
       ),
     },

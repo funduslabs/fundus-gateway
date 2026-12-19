@@ -11,8 +11,8 @@ import type { ICatalogPages } from "../interfaces/ICatalogPages.ts";
 function filterOf(
   query: string,
   isShowingEverything: boolean,
-): { readonly search?: string; readonly usable?: "true" } {
-  return { ...(query === "" ? {} : { search: query }), ...(isShowingEverything ? {} : { usable: "true" }) };
+): { readonly search?: string; readonly isUsable?: "true" } {
+  return { ...(query === "" ? {} : { search: query }), ...(isShowingEverything ? {} : { isUsable: "true" }) };
 }
 
 /**

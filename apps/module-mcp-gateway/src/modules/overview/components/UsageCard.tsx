@@ -89,7 +89,7 @@ function UsageCardAnswer({
           caption={i18n.t(`${USAGE}.byServerCaption`)}
         />
       )}
-      {data.truncated.servers || data.truncated.virtualServers ? (
+      {data.hasMoreServers || data.hasMoreVirtualServers ? (
         <Text tone="muted">{i18n.t(`${USAGE}.truncated`)}</Text>
       ) : null}
     </>

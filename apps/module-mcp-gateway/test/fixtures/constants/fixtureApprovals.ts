@@ -95,7 +95,7 @@ export const fixtureApprovals: IApproval[] = [
         outcome: "approved",
         reason: null,
         decidedAt: createdAt,
-        byRequester: true,
+        isByRequester: true,
       },
     ],
     createdAt,

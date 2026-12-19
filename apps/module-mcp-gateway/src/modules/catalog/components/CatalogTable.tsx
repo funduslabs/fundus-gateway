@@ -77,7 +77,7 @@ function listColumns(
 /** The tools of a virtual server, with how many the person cannot use. */
 function Tools({ virtualServer }: { readonly virtualServer: ICatalogVirtualServer }) {
   const i18n = useI18n();
-  const usable = virtualServer.tools.filter((tool) => tool.usable).length;
+  const usable = virtualServer.tools.filter((tool) => tool.isUsable).length;
   return (
     <>
       {catalogToolsInOrder(virtualServer.tools)
