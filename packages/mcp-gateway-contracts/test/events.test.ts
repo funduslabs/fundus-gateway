@@ -73,13 +73,13 @@ const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] 
   "mcp-gateway.server.credentials_changed": [{ serverId, credentialKind: "shared" }],
   "mcp-gateway.server.removed": [{ serverId }],
   "mcp-gateway.server.approved": [
-    { serverId, approvalId, selfApproved: false },
-    { serverId, selfApproved: true },
+    { serverId, approvalId, isSelfApproved: false },
+    { serverId, isSelfApproved: true },
   ],
   "mcp-gateway.server.rejected": [{ serverId, approvalId }],
   "mcp-gateway.server.blocked": [{ serverId }],
   "mcp-gateway.server.unblocked": [{ serverId }],
-  "mcp-gateway.server.observe_mode_changed": [{ serverId, observed: true }],
+  "mcp-gateway.server.observe_mode_changed": [{ serverId, isObserved: true }],
   "mcp-gateway.tool.definition_changed": [
     { serverId, toolId, change: "added", definitionHash: hash },
     { serverId, toolId, change: "removed" },
@@ -101,7 +101,7 @@ const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] 
       access: "sampling",
       subjectType: "team",
       subjectId: resourceId(),
-      includeSubteams: true,
+      shouldIncludeSubteams: true,
     },
     {
       permissionId: resourceId(),
@@ -111,7 +111,7 @@ const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] 
       access: "tools",
       subjectType: "service_account",
       subjectId: resourceId(),
-      includeSubteams: false,
+      shouldIncludeSubteams: false,
     },
   ],
   "mcp-gateway.permission.revoked": [
@@ -123,7 +123,7 @@ const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] 
       access: "prompts",
       subjectType: "user",
       subjectId: resourceId(),
-      includeSubteams: false,
+      shouldIncludeSubteams: false,
     },
   ],
   "mcp-gateway.kill_switch.triggered": [
@@ -262,7 +262,7 @@ describe("event types", () => {
 
     expectTypeOf<IMcpGatewayEventData<"mcp-gateway.server.observe_mode_changed">>().toEqualTypeOf<{
       serverId: string;
-      observed: boolean;
+      isObserved: boolean;
     }>();
   });
 });
@@ -483,7 +483,9 @@ describe("eventSchema", () => {
     expect(acceptsData("mcp-gateway.permission.granted", { ...server, subjectId: createId("usr") })).toBe(
       false,
     );
-    expect(acceptsData("mcp-gateway.permission.granted", { ...tool, includeSubteams: true })).toBe(false);
+    expect(acceptsData("mcp-gateway.permission.granted", { ...tool, shouldIncludeSubteams: true })).toBe(
+      false,
+    );
   });
 
   it("requires a hash unless a definition was removed", () => {
