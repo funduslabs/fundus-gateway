@@ -16,6 +16,7 @@ import type { IReidentificationDecideDialogProps } from "../interfaces/IReidenti
 import type { IReidentificationDecision } from "../interfaces/IReidentificationDecision.ts";
 import { focusHeading } from "../services/focusHeading.ts";
 import { reidentificationRefusalKeyOf } from "../services/reidentificationRefusalKeyOf.ts";
+import { dialogFormClass } from "../../../constants/dialogFormClass.ts";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -49,7 +50,7 @@ export function ReidentificationDecideDialog({ decision }: IReidentificationDeci
           focusHeading();
         }}
       >
-        <form onSubmit={decision.submit} noValidate>
+        <form onSubmit={decision.submit} noValidate className={dialogFormClass}>
           <DialogHeader>
             <DialogTitle>{i18n.t(`${DETAIL}.${outcome ?? "approve"}Title`)}</DialogTitle>
             <DialogDescription>{i18n.t(`${DETAIL}.${outcome ?? "approve"}Description`)}</DialogDescription>

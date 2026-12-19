@@ -20,6 +20,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { useChangeServerStatus } from "../hooks/useChangeServerStatus.ts";
 import type { IServerStatusActionProps } from "../interfaces/IServerStatusActionProps.ts";
+import { dialogFormClass } from "../../../constants/dialogFormClass.ts";
 
 /** Texts of `pages.servers.statusChange`. */
 const CHANGE = "pages.servers.statusChange";
@@ -109,7 +110,7 @@ function ServerStatusActionForm(props: ServerStatusActionFormProps) {
     change.mutate(server);
   };
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate className={dialogFormClass}>
       <DialogHeader>
         <DialogTitle>{i18n.t(`${CHANGE}.${key}Title`, { name: server.name })}</DialogTitle>
         <DialogDescription>{i18n.t(`${CHANGE}.${key}Description`)}</DialogDescription>
