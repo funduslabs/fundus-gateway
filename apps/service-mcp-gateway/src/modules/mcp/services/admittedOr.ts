@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { admitCaller } from "./admitCaller.ts";

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { headerMismatch } from "../errors/headerMismatch.ts";
-import type { McpError } from "../interfaces/McpError.ts";
+import type { McpError } from "../../../interfaces/McpError.ts";
 import type { McpHeaders } from "../interfaces/McpHeaders.ts";
 import type { McpMessage } from "../interfaces/McpMessage.ts";
 import { namedMethods } from "../constants/namedMethods.ts";

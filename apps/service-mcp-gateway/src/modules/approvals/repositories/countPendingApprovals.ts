@@ -1,8 +1,8 @@
 import { and, count, eq, inArray, min } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { approvalSubjectTypes } from "../constants/approvalSubjectTypes.ts";
+import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
 import type { PendingApprovalCounts } from "../interfaces/PendingApprovalCounts.ts";
-import { approvalsRequest } from "../tables/approvalsRequest.ts";
+import { approvalsRequest } from "../../../tables/approvalsRequest.ts";
 
 /**
  * Counts the open approval requests of servers and tools of the

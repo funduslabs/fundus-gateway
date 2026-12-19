@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { virtualServersServer } from "../../virtualServers/tables/virtualServersServer.ts";
+import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /** The sort expressions of the catalog's virtual servers. */
 export const catalogSortColumns: Readonly<Record<string, SQL>> = {

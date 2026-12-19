@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversServer } from "../tables/serversServer.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 
 /** Whether a server of the transaction's tenant has the prefix. */
 export async function prefixInUse(transaction: TenantTransaction, prefix: string): Promise<boolean> {

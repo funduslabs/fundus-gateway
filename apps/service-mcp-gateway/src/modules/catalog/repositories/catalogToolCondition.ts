@@ -1,6 +1,6 @@
 import { and, eq, inArray, type SQL } from "drizzle-orm";
-import { serversServer } from "../../servers/tables/serversServer.ts";
-import { serversTool } from "../../servers/tables/serversTool.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 import { catalogToolStatuses } from "../constants/catalogToolStatuses.ts";
 
 /**

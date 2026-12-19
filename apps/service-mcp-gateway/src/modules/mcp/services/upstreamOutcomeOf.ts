@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import type { UpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import { toolResultSchema } from "../schemas/toolResultSchema.ts";

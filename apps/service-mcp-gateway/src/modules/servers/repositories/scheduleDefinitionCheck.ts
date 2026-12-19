@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
+import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
 /**
  * Schedules the next definition check of a server of the transaction's

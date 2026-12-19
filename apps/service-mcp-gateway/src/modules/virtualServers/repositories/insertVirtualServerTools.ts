@@ -1,6 +1,6 @@
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { SelectedTool } from "../interfaces/SelectedTool.ts";
-import { virtualServersTool } from "../tables/virtualServersTool.ts";
+import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
 
 /**
  * Selects tools for a virtual server of the transaction's tenant. Fails

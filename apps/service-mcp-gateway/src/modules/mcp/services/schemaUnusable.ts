@@ -1,5 +1,5 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 
 /**
  * `-32603`: the tool's approved input schema admits no call, since the

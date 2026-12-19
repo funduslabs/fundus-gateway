@@ -2,8 +2,8 @@ import { and, eq, inArray, isNotNull, isNull, or, type SQL } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { KillSwitchListFilters } from "../interfaces/KillSwitchListFilters.ts";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
-import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 import { killSwitchSortColumns } from "./killSwitchSortColumns.ts";
 
 /** The condition of each status on the release columns. */

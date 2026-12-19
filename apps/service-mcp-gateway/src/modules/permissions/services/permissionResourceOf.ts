@@ -1,4 +1,4 @@
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import type { PermissionResource } from "../interfaces/PermissionResource.ts";
 
 /** Turns a grant row into its `permissions` resource; who granted it stays in the gateway and its events. */

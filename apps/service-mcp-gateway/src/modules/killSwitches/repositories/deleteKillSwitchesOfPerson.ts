@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
-import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
+import { killSwitchesSwitch } from "../../../tables/killSwitchesSwitch.ts";
 
 /** Deletes every kill switch of the transaction's tenant that names the person, in effect or not, and returns them. */
 export function deleteKillSwitchesOfPerson(

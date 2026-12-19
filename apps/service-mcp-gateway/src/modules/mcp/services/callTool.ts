@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { openCallRecord } from "../../audit/services/openCallRecord.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpForward } from "../interfaces/McpForward.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";

@@ -12,7 +12,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { approvalStatuses } from "../constants/approvalStatuses.ts";
-import { approvalSubjectTypes } from "../constants/approvalSubjectTypes.ts";
+import { approvalSubjectTypes } from "../../../constants/approvalSubjectTypes.ts";
 import { approvalResourceOf } from "./approvalResourceOf.ts";
 import { approvalSortValueOf } from "./approvalSortValueOf.ts";
 import { listApprovalRows } from "../repositories/listApprovalRows.ts";

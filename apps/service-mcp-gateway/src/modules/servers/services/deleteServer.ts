@@ -10,7 +10,7 @@ import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.t
 import { withdrawOpenApproval } from "../../approvals/services/withdrawOpenApproval.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";
 import { deleteServerRow } from "../repositories/deleteServerRow.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";

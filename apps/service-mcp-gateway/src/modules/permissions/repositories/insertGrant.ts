@@ -2,9 +2,9 @@ import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 import type { NewGrant } from "../interfaces/NewGrant.ts";
-import { permissionsGrant } from "../tables/permissionsGrant.ts";
+import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 
 /**
  * Inserts a grant of the transaction's tenant. Fails with PostgreSQL's

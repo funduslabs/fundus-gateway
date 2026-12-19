@@ -1,8 +1,8 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
-import type { KillSwitchRow } from "../interfaces/KillSwitchRow.ts";
+import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 import { blockedFilterOf } from "./blockedFilterOf.ts";
-import { killSwitchRecordType } from "../constants/killSwitchRecordType.ts";
+import { killSwitchRecordType } from "../../../constants/killSwitchRecordType.ts";
 
 /**
  * Queues the deletion of a released kill switch's relationships by filter.

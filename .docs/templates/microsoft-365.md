@@ -127,7 +127,7 @@ registration are ready for it. Until then the template is opt-in, like
 the ServiceNow one (FUN-87): an installation that wants it now, to
 register the server and prepare its configuration, lists the file in
 `templates.files`. It moves into the shipped catalog
-(`src/modules/templates/constants/`) once a person has connected through the
+(`src/constants/`) once a person has connected through the
 gateway and called a tool (the manual check below).
 
 ## Manual check, 2026-12-02 and 2026-12-03

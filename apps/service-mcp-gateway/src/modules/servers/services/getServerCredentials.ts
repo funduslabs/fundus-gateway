@@ -7,7 +7,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
-import { findServer } from "../repositories/findServer.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 
 /**
  * `getServerCredentials`: the credential configuration of a server with its

@@ -4,8 +4,8 @@ import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import { serversServer } from "../tables/serversServer.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 
 /**
  * Writes the changes of a server of the transaction's tenant and returns

@@ -5,7 +5,7 @@ import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
-import { decideApproval } from "../../approvals/services/decideApproval.ts";
+import { decideApproval } from "../../../services/decideApproval.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
 import { readReidentification } from "./readReidentification.ts";

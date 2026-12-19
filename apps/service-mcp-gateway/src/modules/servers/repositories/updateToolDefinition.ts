@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { toolStatuses } from "../constants/toolStatuses.ts";
-import { serversTool } from "../tables/serversTool.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 
 /**
  * Stores a newly listed definition of a tool of the transaction's tenant,

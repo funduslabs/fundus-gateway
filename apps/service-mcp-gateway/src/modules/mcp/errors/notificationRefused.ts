@@ -1,7 +1,7 @@
 import { ERROR_CODES, isErrorCode } from "@fundusstack/core";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
-import type { McpError } from "../interfaces/McpError.ts";
-import { mcpError } from "./mcpError.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
+import type { McpError } from "../../../interfaces/McpError.ts";
+import { mcpError } from "../../../errors/mcpError.ts";
 
 /**
  * `403`: a notification of a caller `gateway#admitted` refuses, with the

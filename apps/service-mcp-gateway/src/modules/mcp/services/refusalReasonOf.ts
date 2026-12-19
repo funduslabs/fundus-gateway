@@ -1,4 +1,4 @@
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 
 /** The audit reasons of the gateway's refusals of a known tool, by their `data.reason`. */

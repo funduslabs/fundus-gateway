@@ -1,5 +1,5 @@
 import type { ApprovalResource } from "../interfaces/ApprovalResource.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
+import type { ApprovalRow } from "../../../interfaces/ApprovalRow.ts";
 
 type Attributes = ApprovalResource["attributes"];
 

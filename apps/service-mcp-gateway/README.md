@@ -383,15 +383,15 @@ requests answer `503` `tenant_purging` meanwhile. Whether a tenant has the
 gateway is the platform's data: the platform enables the product per
 tenant.
 
-Catalog templates ship in `src/modules/templates/constants/`; the files of
+Catalog templates ship in `src/constants/`; the files of
 `templates.files` add the installation's own. Every template is validated
 at start: the service does not start with an invalid one or with an id
 used twice. The features load the templates of
 `test/support/testTemplates.ts` this way, for the stub MCP server.
 
-| Template         | Server                                                   | Research                                                                                            |
-| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `atlassian-rovo` | Jira and Confluence, Atlassian Rovo MCP Server (FUN-108) | the comment of [atlassianRovoTemplate.ts](src/modules/templates/constants/atlassianRovoTemplate.ts) |
+| Template         | Server                                                   | Research                                                                          |
+| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `atlassian-rovo` | Jira and Confluence, Atlassian Rovo MCP Server (FUN-108) | the comment of [atlassianRovoTemplate.ts](src/constants/atlassianRovoTemplate.ts) |
 
 Opt-in templates are not shipped: an installation lists their file in
 `templates.files`. They wait for a check against the vendor's real server.
@@ -458,7 +458,8 @@ The data layer:
   `withTenantTransaction(context, work)`, which takes the tenant from the
   product JWT only; repositories are the only code that touches tables and
   filter by `tenant_id` themselves.
-- Tables live in `src/modules/<module>/tables/`, named `<module>_<entity>`.
+- Tables live in `src/modules/<module>/tables/`, or in `src/tables/` when several
+  modules read them, named `<module>_<entity>`.
   oxlint refuses imports of another module's `tables/` or `repositories/`.
   New table: add it there, run `pnpm db:generate`, add `FORCE ROW LEVEL
   SECURITY` to the generated migration by hand.

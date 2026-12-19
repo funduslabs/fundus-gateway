@@ -1,6 +1,6 @@
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
 import type { ServerOwner } from "../interfaces/ServerOwner.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 
 /**
  * The attributes of an update that differ from the server as it is, and

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { definitionChecksLockKey } from "../../../repositories/definitionChecksLockKey.ts";
-import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
+import { serversDefinitionCheck } from "../../../tables/serversDefinitionCheck.ts";
 
 /**
  * Schedules the first definition check of a new server of the

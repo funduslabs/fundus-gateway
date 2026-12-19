@@ -1,4 +1,4 @@
-import type { Template } from "../interfaces/Template.ts";
+import type { Template } from "../../../interfaces/Template.ts";
 import type { TemplateResource } from "../interfaces/TemplateResource.ts";
 
 /** Turns a template into its `templates` resource: the id, and everything else as attributes. */

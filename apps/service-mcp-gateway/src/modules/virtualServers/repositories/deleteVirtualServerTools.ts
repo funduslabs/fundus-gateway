@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { virtualServersTool } from "../tables/virtualServersTool.ts";
+import { virtualServersTool } from "../../../tables/virtualServersTool.ts";
 
 /** Takes tools out of a virtual server of the transaction's tenant. */
 export async function deleteVirtualServerTools(

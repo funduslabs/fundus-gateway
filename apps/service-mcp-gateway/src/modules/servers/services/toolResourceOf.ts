@@ -1,5 +1,5 @@
 import type { ToolResource } from "../interfaces/ToolResource.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 
 /** A string member of a definition, `null` when it is missing or no string. */
 function textOf(definition: Readonly<Record<string, unknown>>, member: string): string | null {

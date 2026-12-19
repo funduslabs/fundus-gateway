@@ -6,7 +6,7 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
-import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import { serverOAuthConfigurationOf } from "../../servers/services/serverOAuthConfigurationOf.ts";
 import { clientName } from "../constants/clientName.ts";
 import { connectionsUnavailable } from "../errors/connectionsUnavailable.ts";

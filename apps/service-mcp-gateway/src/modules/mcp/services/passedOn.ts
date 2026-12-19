@@ -3,7 +3,7 @@ import type { RequestError } from "@fundusstack/server";
 import type { OpenCallRecord } from "../../audit/interfaces/OpenCallRecord.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
-import type { McpStream } from "../interfaces/McpStream.ts";
+import type { McpStream } from "../../../interfaces/McpStream.ts";
 import type { ToolCallDecision } from "../interfaces/ToolCallDecision.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 import { callEndingOf } from "./callEndingOf.ts";

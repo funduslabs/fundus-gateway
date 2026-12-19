@@ -10,7 +10,7 @@ import { killSwitchReleased } from "../errors/killSwitchReleased.ts";
 import { killSwitchEventDataOf } from "./killSwitchEventDataOf.ts";
 import { killSwitchResourceOf } from "./killSwitchResourceOf.ts";
 import { killSwitchStatusOf } from "./killSwitchStatusOf.ts";
-import { findKillSwitch } from "../repositories/findKillSwitch.ts";
+import { findKillSwitch } from "../../../repositories/findKillSwitch.ts";
 import { markKillSwitchReleasing } from "../repositories/markKillSwitchReleasing.ts";
 import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchDeletion } from "./queueKillSwitchDeletion.ts";

@@ -1,10 +1,10 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import {
   type UpstreamError,
   type UpstreamErrorCode,
   upstreamErrorCodes,
 } from "@fundusstack/mcp-gateway-upstream";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 
 /**
  * The JSON-RPC error of a call whose upstream request failed, with the upstream client's code as `data.reason`: an answer above

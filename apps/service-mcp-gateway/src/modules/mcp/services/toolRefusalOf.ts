@@ -1,6 +1,6 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import { toolUnavailable } from "./toolUnavailable.ts";
 import { toolStopped } from "./toolStopped.ts";
 import { isToolStopped } from "./isToolStopped.ts";

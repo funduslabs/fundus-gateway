@@ -2,8 +2,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { GrantListFilters } from "../interfaces/GrantListFilters.ts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
-import { permissionsGrant } from "../tables/permissionsGrant.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
+import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 import { grantSortColumns } from "./grantSortColumns.ts";
 
 /** A condition that the column is one of the values; none filters nothing. */

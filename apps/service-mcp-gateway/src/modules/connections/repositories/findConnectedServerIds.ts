@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
 import { currentTargetCondition } from "./currentTargetCondition.ts";

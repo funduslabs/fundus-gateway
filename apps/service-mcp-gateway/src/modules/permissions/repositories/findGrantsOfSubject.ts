@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { GrantRow } from "../interfaces/GrantRow.ts";
-import { permissionsGrant } from "../tables/permissionsGrant.ts";
+import type { GrantRow } from "../../../interfaces/GrantRow.ts";
+import { permissionsGrant } from "../../../tables/permissionsGrant.ts";
 
 /** Every grant of the transaction's tenant to one subject, also revoking ones, locked until the transaction ends. */
 export async function findGrantsOfSubject(

@@ -12,7 +12,7 @@ import {
 } from "@fundusstack/server";
 import packageJson from "../../package.json" with { type: "json" };
 import { loadGatewayConfig } from "../config/loadGatewayConfig.ts";
-import { loadTemplateCatalog } from "../modules/templates/services/loadTemplateCatalog.ts";
+import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";
 import { createValkeyConnection } from "./createValkeyConnection.ts";
 import { createDatabase } from "../repositories/createDatabase.ts";
 import type { ApplicationContext } from "../interfaces/ApplicationContext.ts";

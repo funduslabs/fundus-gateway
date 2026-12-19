@@ -3,10 +3,10 @@ import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
-import { approvalRequestOf } from "./approvalRequestOf.ts";
+import type { ApprovalRow } from "../../../interfaces/ApprovalRow.ts";
+import { approvalRequestOf } from "../../../services/approvalRequestOf.ts";
 import { findOpenApproval } from "../repositories/findOpenApproval.ts";
-import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
+import { updateApprovalRow } from "../../../repositories/updateApprovalRow.ts";
 
 /**
  * Withdraws the open request of a subject, if it has one, in the caller's

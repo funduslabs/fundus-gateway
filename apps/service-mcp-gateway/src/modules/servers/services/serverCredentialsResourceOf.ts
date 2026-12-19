@@ -1,5 +1,5 @@
 import type { ServerCredentialsResource } from "../interfaces/ServerCredentialsResource.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
 import { serverOAuthConfigurationOf } from "./serverOAuthConfigurationOf.ts";
 
 /**

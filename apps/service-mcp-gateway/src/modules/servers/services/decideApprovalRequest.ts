@@ -3,7 +3,7 @@ import type { OperationResult, RequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import type { ApprovalDecisionInput } from "../../approvals/interfaces/ApprovalDecisionInput.ts";
-import { findApproval } from "../../approvals/repositories/findApproval.ts";
+import { findApproval } from "../../../repositories/findApproval.ts";
 import { decideServerApproval } from "./decideServerApproval.ts";
 import { decideToolApproval } from "./decideToolApproval.ts";
 

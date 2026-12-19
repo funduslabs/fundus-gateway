@@ -4,8 +4,8 @@ import { withTenantTransaction } from "../../../repositories/withTenantTransacti
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import { findServer } from "../repositories/findServer.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import { findServer } from "../../../repositories/findServer.ts";
 import type { credentialModes } from "../constants/credentialModes.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";

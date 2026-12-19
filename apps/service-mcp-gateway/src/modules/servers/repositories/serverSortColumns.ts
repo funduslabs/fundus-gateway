@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { serversServer } from "../tables/serversServer.ts";
+import { serversServer } from "../../../tables/serversServer.ts";
 
 /** The sort expressions of servers; timestamps in milliseconds, the precision of cursors. */
 export const serverSortColumns: Readonly<Record<string, SQL>> = {

@@ -1,4 +1,4 @@
-import type { JsonRpcId } from "./JsonRpcId.ts";
+import type { JsonRpcId } from "../../../interfaces/JsonRpcId.ts";
 
 /** The one JSON-RPC message of an MCP request body: a request (with `id`) or a notification. */
 export interface McpMessage {

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
-import { virtualServersServer } from "../tables/virtualServersServer.ts";
+import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 
 /** Whether a virtual server of the transaction's tenant has the slug. */
 export async function slugInUse(transaction: TenantTransaction, slug: string): Promise<boolean> {

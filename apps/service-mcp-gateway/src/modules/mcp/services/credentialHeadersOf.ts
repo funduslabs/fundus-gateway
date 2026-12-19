@@ -1,4 +1,4 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { RequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
@@ -7,7 +7,7 @@ import type { PersonalCredential } from "../../connections/interfaces/PersonalCr
 import { personalCredentialOf } from "../../connections/services/personalCredentialOf.ts";
 import { credentialHeadersOf as serverCredentialHeadersOf } from "../../servers/services/credentialHeadersOf.ts";
 import type { ToolCredential } from "../interfaces/ToolCredential.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";
 import { connectionMissing } from "./connectionMissing.ts";

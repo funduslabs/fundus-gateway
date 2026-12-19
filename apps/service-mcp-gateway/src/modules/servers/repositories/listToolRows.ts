@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { ServerToolsPage } from "../interfaces/ServerToolsPage.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
-import { serversTool } from "../tables/serversTool.ts";
+import type { ToolRow } from "../../../interfaces/ToolRow.ts";
+import { serversTool } from "../../../tables/serversTool.ts";
 import { toolSortColumns } from "./toolSortColumns.ts";
 
 /** Reads a page of the tools of a server of the transaction's tenant (keyset pagination). */

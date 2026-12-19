@@ -1,8 +1,8 @@
 import { recommendedPermissionsOf } from "../../templates/services/recommendedPermissionsOf.ts";
-import type { TemplateCatalog } from "../../templates/interfaces/TemplateCatalog.ts";
+import type { TemplateCatalog } from "../../../interfaces/TemplateCatalog.ts";
 import type { RecommendedPermissionResource } from "../interfaces/RecommendedPermissionResource.ts";
-import type { ServerRow } from "../interfaces/ServerRow.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { ServerRow } from "../../../interfaces/ServerRow.ts";
+import type { ToolRow } from "../../../interfaces/ToolRow.ts";
 
 /**
  * The recommended permissions of a server's template, resolved against its

@@ -1,5 +1,5 @@
-import { mcpErrorCodes } from "../constants/mcpErrorCodes.ts";
-import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
+import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
+import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
 
 /** `-32603`: the gateway failed the call before forwarding it; nothing ran. */
 export function internalFailure(): JsonRpcErrorObject {
