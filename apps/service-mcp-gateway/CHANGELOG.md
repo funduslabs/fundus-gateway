@@ -1,5 +1,13 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.16.1
+
+### Patch Changes
+
+- Updated dependencies [1fcf911]
+  - @fundusstack/mcp-gateway-contracts@0.9.0
+  - @fundusstack/mcp-gateway-authz@0.0.0
+
 ## 0.16.0
 
 ### Minor Changes
