@@ -16,27 +16,12 @@
     {
       "files": ["apps/module-mcp-gateway/src/**/*.{ts,tsx}"],
       "rules": {
-        "max-lines": [
-          "error",
-          {
-            "max": 200
-          }
-        ],
         "max-lines-per-function": [
           "error",
           {
             "max": 40
           }
-        ],
-        "import/no-default-export": "error",
-        "react/jsx-no-literals": "error"
-      }
-    },
-    {
-      "files": ["apps/module-mcp-gateway/src/module.ts", "apps/module-mcp-gateway/src/**/*.stories.tsx"],
-      "rules": {
-        "import/no-default-export": "off",
-        "react/jsx-no-literals": "off"
+        ]
       }
     },
     {
@@ -45,19 +30,7 @@
         "fundus/file-layout": "error",
         "fundus/one-export": "error",
         "fundus/no-module-import": "error",
-        "fundus/no-foreign-table": "error",
-        "max-lines": [
-          "error",
-          {
-            "max": 200
-          }
-        ]
-      }
-    },
-    {
-      "files": [],
-      "rules": {
-        "fundus/no-module-import": "off"
+        "fundus/no-foreign-table": "error"
       }
     },
     {
@@ -73,7 +46,74 @@
           }
         ],
         "typescript/no-non-null-assertion": "error",
-        "typescript/explicit-module-boundary-types": "error"
+        "typescript/explicit-module-boundary-types": "error",
+        "import/no-default-export": "error",
+        "oxc/no-barrel-file": "error",
+        "typescript/consistent-type-definitions": ["error", "interface"],
+        "typescript/no-namespace": "error",
+        "typescript/no-explicit-any": "error",
+        "typescript/ban-ts-comment": [
+          "error",
+          {
+            "ts-expect-error": true,
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-check": true
+          }
+        ],
+        "unicorn/prefer-node-protocol": "error",
+        "no-else-return": [
+          "error",
+          {
+            "allowElseIf": false
+          }
+        ],
+        "typescript/no-extraneous-class": "error",
+        "no-var": "error",
+        "typescript/no-floating-promises": "error",
+        "no-console": "error",
+        "react/jsx-no-literals": "error",
+        "max-lines": [
+          "error",
+          {
+            "max": 200
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/*/src/**", "tooling/*/src/**"],
+      "rules": {
+        "max-params": [
+          "error",
+          {
+            "max": 3
+          }
+        ],
+        "max-depth": [
+          "error",
+          {
+            "max": 2
+          }
+        ],
+        "max-lines-per-function": [
+          "error",
+          {
+            "max": 40
+          }
+        ],
+        "complexity": [
+          "error",
+          {
+            "max": 10
+          }
+        ],
+        "no-param-reassign": [
+          "error",
+          {
+            "props": true
+          }
+        ]
       }
     },
     {
@@ -93,6 +133,31 @@
         "fundus/names": "off",
         "fundus/types": "off",
         "fundus/jsdoc": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/module-mcp-gateway/src/module.ts",
+        "**/*.stories.tsx",
+        "apps/service-mcp-gateway/src/errorHandler.ts",
+        "apps/service-mcp-gateway/src/routes/**",
+        "apps/service-mcp-gateway/src/middleware/*.ts",
+        "apps/service-mcp-gateway/src/plugins/*.ts"
+      ],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": ["**/*.stories.tsx"],
+      "rules": {
+        "react/jsx-no-literals": "off"
+      }
+    },
+    {
+      "files": ["packages/*/src/generated/**"],
+      "rules": {
+        "max-lines": "off"
       }
     }
   ]
