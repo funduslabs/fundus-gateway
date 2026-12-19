@@ -23,7 +23,7 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
         <Choice
           options={auditFilterOptionsOf(names.virtualServers, search.virtualServer)}
           value={search.virtualServer ?? null}
-          onValueChange={(value) => setSearch(auditSearchWith(search, "virtualServer", value))}
+          onValueChange={(value) => setSearch(auditSearchWith(search, { key: "virtualServer", value }))}
         />
       </Field>
       <Field label={i18n.t(`${FILTERS}.server`)}>
@@ -31,7 +31,9 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
           options={auditFilterOptionsOf(names.servers, search.server)}
           value={search.server ?? null}
           // Another server's tool would match nothing.
-          onValueChange={(value) => setSearch(auditSearchWith(search, "server", value, "tool"))}
+          onValueChange={(value) =>
+            setSearch(auditSearchWith(search, { key: "server", value, cleared: ["tool"] }))
+          }
         />
       </Field>
       <Field
@@ -44,7 +46,7 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
             search.tool,
           )}
           value={search.tool ?? null}
-          onValueChange={(value) => setSearch(auditSearchWith(search, "tool", value))}
+          onValueChange={(value) => setSearch(auditSearchWith(search, { key: "tool", value }))}
           isDisabled={search.server === undefined && search.tool === undefined}
         />
       </Field>

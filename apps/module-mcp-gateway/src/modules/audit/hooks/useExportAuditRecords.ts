@@ -13,6 +13,17 @@ const EXPORT = "pages.audit.export";
 /** The byte that ends each line of an export. */
 const NEWLINE = 0x0a;
 
+/**
+ * Counts the lines a chunk of an export ends.
+ * @param chunk The chunk as the stream yielded it.
+ * @returns How many newlines it holds.
+ */
+function newlinesIn(chunk: Uint8Array): number {
+  let count = 0;
+  for (const byte of chunk) if (byte === NEWLINE) count += 1;
+  return count;
+}
+
 /** The name of an export's file: the format and the start of its range. */
 function exportFileName(format: IExportFormat, from: string): string {
   const start = from.replaceAll(":", "-").replace(/\.\d+Z$/u, "Z");
@@ -38,7 +49,7 @@ export function useExportAuditRecords(): UseMutationResult<number, Error, IExpor
       const reader = stream.getReader();
       for (let read = await reader.read(); !read.done; read = await reader.read()) {
         chunks.push(blobPartOf(read.value));
-        for (const byte of read.value) if (byte === NEWLINE) lines += 1;
+        lines += newlinesIn(read.value);
       }
       saveFile(new Blob(chunks, { type: "application/x-ndjson" }), exportFileName(format, range.from));
       return lines;

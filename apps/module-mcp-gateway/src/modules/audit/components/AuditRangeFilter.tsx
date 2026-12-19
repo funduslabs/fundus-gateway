@@ -52,7 +52,7 @@ function CustomRange(props: {
   const i18n = useI18n();
   const problem = rangeProblemOf(search);
   const set = (key: "from" | "to", value: string) =>
-    setSearch(auditSearchWith(search, key, timeOfLocalInput(value) ?? null));
+    setSearch(auditSearchWith(search, { key, value: timeOfLocalInput(value) ?? null }));
   return (
     <>
       <Field

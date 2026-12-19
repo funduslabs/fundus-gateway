@@ -11,6 +11,8 @@ import { type Dispatch, type ReactElement, type SetStateAction, useState } from 
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { hasSeveralPages } from "../../../services/hasSeveralPages.ts";
+import { isFirstPageEmpty } from "../../../services/isFirstPageEmpty.ts";
 import { APPROVAL_STATUS_FILTERS } from "../constants/APPROVAL_STATUS_FILTERS.ts";
 import type { IApprovalStatusFilter } from "../interfaces/IApprovalStatusFilter.ts";
 import { isApprovalStatusFilter } from "../services/isApprovalStatusFilter.ts";
@@ -36,7 +38,6 @@ export function ApprovalsPage(): ReactElement {
  * who asked and why, and when. Pending ones by default.
  */
 function ApprovalList() {
-  const i18n = useI18n();
   const [status, setStatus] = useState<IApprovalStatusFilter>("pending");
   // The cursors of the pages read so far; `undefined` for the first page.
   const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
@@ -55,22 +56,36 @@ function ApprovalList() {
   return (
     <>
       <StatusControl status={status} onChange={filter} />
-      {approvals.isError ? (
-        <LoadFailed onRetry={() => void approvals.refetch()} />
-      ) : page !== undefined && page.items.length === 0 && status === "pending" && after === undefined ? (
-        <EmptyState
-          icon={<NavigationIcon name="circle-check" />}
-          title={i18n.t(`${INBOX}.emptyTitle`)}
-          description={i18n.t(`${INBOX}.emptyDescription`)}
-        />
-      ) : (
-        <ApprovalsTable rows={page?.items ?? []} isLoading={approvals.isPending} />
-      )}
-      {cursors.length === 1 && page?.after === undefined ? null : (
+      <ApprovalResults
+        approvals={approvals}
+        isEmpty={isFirstPageEmpty(page, after) && status === "pending"}
+      />
+      {hasSeveralPages(cursors, page?.after) ? (
         <Pager cursors={cursors} next={page?.after} setCursors={setCursors} />
-      )}
+      ) : null}
     </>
   );
+}
+
+/** The table of the current page, that nothing waits for a decision, or why the inbox cannot be read. */
+function ApprovalResults({
+  approvals,
+  isEmpty,
+}: {
+  readonly approvals: ReturnType<typeof useApprovals>;
+  readonly isEmpty: boolean;
+}) {
+  const i18n = useI18n();
+  if (approvals.isError) return <LoadFailed onRetry={() => void approvals.refetch()} />;
+  if (isEmpty)
+    return (
+      <EmptyState
+        icon={<NavigationIcon name="circle-check" />}
+        title={i18n.t(`${INBOX}.emptyTitle`)}
+        description={i18n.t(`${INBOX}.emptyDescription`)}
+      />
+    );
+  return <ApprovalsTable rows={approvals.data?.items ?? []} isLoading={approvals.isPending} />;
 }
 
 /** The status filter of the inbox. */

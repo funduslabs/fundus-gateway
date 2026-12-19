@@ -29,7 +29,7 @@ export function useVirtualServerForm(props: IVirtualServerFormProps): IVirtualSe
     description: fields.description,
     toolIds: tools.toolIds,
   };
-  const errors = virtualServerFormErrorsOf(values, isCreating, tools.gone.length, i18n);
+  const errors = virtualServerFormErrorsOf({ values, isCreating, goneCount: tools.gone.length }, i18n);
   const isValid =
     Object.values(errors).every((message) => message === undefined) && tools.colliding.size === 0;
   return {

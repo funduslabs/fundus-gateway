@@ -24,7 +24,10 @@ export function useVirtualServerToolRows(virtualServer: IVirtualServer): IVirtua
   const rows: IToolRow[] = virtualServer.tools.map((tool) => ({
     tool,
     serverName: servers.data?.find((server) => server.id === tool.serverId)?.name ?? "",
-    unavailable: unavailabilityOf(tool, servers.data ?? [], i18n, toolStatus.get(tool.toolId)),
+    unavailable: unavailabilityOf(
+      { tool, servers: servers.data ?? [], toolStatus: toolStatus.get(tool.toolId) },
+      i18n,
+    ),
     // "Available" only once the definition's approval is confirmed too.
     isUnknown: tool.isAvailable && !toolStatus.has(tool.toolId),
   }));

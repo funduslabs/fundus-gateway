@@ -1,11 +1,14 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
+import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { useAuditRecords } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus.ts";
+import { hasSeveralPages } from "../../../services/hasSeveralPages.ts";
 import { isFiltered } from "../../../services/isFiltered.ts";
+import { isFirstPageEmpty } from "../../../services/isFirstPageEmpty.ts";
 import type { ICursors } from "../interfaces/ICursors.ts";
 import type { IAuditListProps } from "../interfaces/IAuditListProps.ts";
 import { AuditTable } from "./AuditTable.tsx";
@@ -26,8 +29,6 @@ const PAGE_SIZE = 50;
  * @returns The list.
  */
 export function AuditList({ search, filter, names, onRefresh }: IAuditListProps): ReactElement {
-  const i18n = useI18n();
-  const { permissions: granted } = usePlatform();
   const [cursors, setCursors] = useState<ICursors>([undefined]);
   useRefreshOnFocus(() => {
     if (cursors.length === 1) onRefresh?.();
@@ -35,29 +36,48 @@ export function AuditList({ search, filter, names, onRefresh }: IAuditListProps)
   const after = cursors.at(-1);
   const records = useAuditRecords({ filter, pageSize: PAGE_SIZE, ...(after === undefined ? {} : { after }) });
   const page = records.data;
-  // Asking who is behind a pseudonym from the list cites the calls of it shown on this page.
-  const pseudonym = search.principal?.startsWith("psn_") === true ? search.principal : undefined;
-  const cited = (page?.items ?? []).filter((item) => item.principal === pseudonym).map((item) => item.id);
+  const rows = page?.items ?? [];
   if (records.isError) return <LoadFailed retry={() => void records.refetch()} />;
-  if (page !== undefined && page.items.length === 0 && after === undefined && !isFiltered(search))
-    return (
-      <EmptyState
-        icon={<NavigationIcon name="scroll-text" />}
-        title={i18n.t(`${AUDIT}.emptyTitle`)}
-        description={i18n.t(`${AUDIT}.emptyDescription`)}
-      />
-    );
+  if (isFirstPageEmpty(page, after) && !isFiltered(search)) return <AuditListEmpty />;
   return (
     <>
-      {pseudonym !== undefined && cited.length > 0 && granted.has(PERMISSIONS.reidentifyAudit) ? (
-        <RequestReidentificationDialog pseudonym={pseudonym} auditRecordIds={cited} />
-      ) : null}
-      <AuditTable rows={page?.items ?? []} isLoading={records.isPending} search={search} names={names} />
-      {cursors.length === 1 && page?.after === undefined ? null : (
+      <AuditListReidentification search={search} rows={rows} />
+      <AuditTable rows={rows} isLoading={records.isPending} search={search} names={names} />
+      {hasSeveralPages(cursors, page?.after) ? (
         <Pager cursors={cursors} next={page?.after} setCursors={setCursors} />
-      )}
+      ) : null}
     </>
   );
+}
+
+/** That the audit log holds no call yet. */
+function AuditListEmpty() {
+  const i18n = useI18n();
+  return (
+    <EmptyState
+      icon={<NavigationIcon name="scroll-text" />}
+      title={i18n.t(`${AUDIT}.emptyTitle`)}
+      description={i18n.t(`${AUDIT}.emptyDescription`)}
+    />
+  );
+}
+
+/**
+ * The request to learn who is behind the pseudonym the list is filtered by, for people who may ask:
+ * it cites the calls of the pseudonym shown on this page.
+ */
+function AuditListReidentification({
+  search,
+  rows,
+}: {
+  readonly search: IAuditListProps["search"];
+  readonly rows: readonly IAuditRecord[];
+}) {
+  const { permissions: granted } = usePlatform();
+  const pseudonym = search.principal?.startsWith("psn_") === true ? search.principal : undefined;
+  const cited = rows.filter((item) => item.principal === pseudonym).map((item) => item.id);
+  if (pseudonym === undefined || cited.length === 0 || !granted.has(PERMISSIONS.reidentifyAudit)) return null;
+  return <RequestReidentificationDialog pseudonym={pseudonym} auditRecordIds={cited} />;
 }
 
 /** The audit log could not be read; "Try again". */

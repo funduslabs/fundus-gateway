@@ -9,8 +9,8 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { stopPermission } from "../../../constants/stopPermission.ts";
-import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IDenialColumnsArgs } from "../interfaces/IDenialColumnsArgs.ts";
 import type { IDenialRange } from "../interfaces/IDenialRange.ts";
 import type { IWouldBeDenialsSectionProps } from "../interfaces/IWouldBeDenialsSectionProps.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
@@ -59,7 +59,12 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
       )}
       {data === undefined || data.calls === 0 ? null : (
         <DataTable
-          columns={denialColumns(i18n, serverName, { from: data.from, to: data.to }, canLinkServers)}
+          columns={denialColumns({
+            i18n,
+            serverName,
+            range: { from: data.from, to: data.to },
+            canLinkServers,
+          })}
           rows={[...data.groups]}
           getRowId={(row) => row.id}
           caption={i18n.t(`${DENIALS}.caption`)}
@@ -134,13 +139,17 @@ function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly
   );
 }
 
-/** The columns of the would-be denials: tool, calls, people, last call, records. */
-function denialColumns(
-  i18n: IConsoleI18n,
-  serverName: (id: string) => string,
-  range: IDenialRange,
-  canLinkServers: boolean,
-): IDataTableColumn<IWouldBeDenials>[] {
+/**
+ * The columns of the would-be denials: tool, calls, people, last call, records.
+ * @param args The console's texts, the servers' names, the range counted and whether servers are linked.
+ * @returns The columns.
+ */
+function denialColumns({
+  i18n,
+  serverName,
+  range,
+  canLinkServers,
+}: IDenialColumnsArgs): IDataTableColumn<IWouldBeDenials>[] {
   return [
     {
       id: "tool",

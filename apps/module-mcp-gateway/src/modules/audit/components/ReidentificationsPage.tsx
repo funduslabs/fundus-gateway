@@ -12,6 +12,8 @@ import { type ReactElement, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { hasSeveralPages } from "../../../services/hasSeveralPages.ts";
+import { isFirstPageEmpty } from "../../../services/isFirstPageEmpty.ts";
 import { isKeyOf } from "../../../services/isKeyOf.ts";
 import { REIDENTIFICATION_STATUS_FILTERS } from "../constants/REIDENTIFICATION_STATUS_FILTERS.ts";
 import type { ICursors } from "../interfaces/ICursors.ts";
@@ -46,7 +48,6 @@ export function ReidentificationsPage(): ReactElement {
 
 /** The requests, newest first, open ones by default. */
 function ReidentificationList() {
-  const i18n = useI18n();
   const [status, setStatus] = useState<IReidentificationStatusFilter>("open");
   const [cursors, setCursors] = useState<ICursors>([undefined]);
   const after = cursors.at(-1);
@@ -63,22 +64,36 @@ function ReidentificationList() {
   return (
     <>
       <StatusControl status={status} onChange={filter} />
-      {requests.isError ? (
-        <LoadFailed retry={() => void requests.refetch()} />
-      ) : page !== undefined && page.items.length === 0 && status === "open" && after === undefined ? (
-        <EmptyState
-          icon={<NavigationIcon name="circle-check" />}
-          title={i18n.t(`${INBOX}.emptyTitle`)}
-          description={i18n.t(`${INBOX}.emptyDescription`)}
-        />
-      ) : (
-        <ReidentificationsTable rows={page?.items ?? []} isLoading={requests.isPending} />
-      )}
-      {cursors.length === 1 && page?.after === undefined ? null : (
+      <ReidentificationResults
+        requests={requests}
+        isEmpty={isFirstPageEmpty(page, after) && status === "open"}
+      />
+      {hasSeveralPages(cursors, page?.after) ? (
         <Pager cursors={cursors} next={page?.after} setCursors={setCursors} />
-      )}
+      ) : null}
     </>
   );
+}
+
+/** The table of the current page, that no request is open, or why the inbox cannot be read. */
+function ReidentificationResults({
+  requests,
+  isEmpty,
+}: {
+  readonly requests: ReturnType<typeof useReidentifications>;
+  readonly isEmpty: boolean;
+}) {
+  const i18n = useI18n();
+  if (requests.isError) return <LoadFailed retry={() => void requests.refetch()} />;
+  if (isEmpty)
+    return (
+      <EmptyState
+        icon={<NavigationIcon name="circle-check" />}
+        title={i18n.t(`${INBOX}.emptyTitle`)}
+        description={i18n.t(`${INBOX}.emptyDescription`)}
+      />
+    );
+  return <ReidentificationsTable rows={requests.data?.items ?? []} isLoading={requests.isPending} />;
 }
 
 /** The status filter of the inbox. */

@@ -25,7 +25,13 @@ export function useGrantDialog(server: IServer, toolId: string | undefined): IGr
     choice.setIsSubmitted(true);
     if (choice.subject === undefined) return;
     grant.mutate(
-      grantRequestOf(server.id, choice.subject, choice.shouldIncludeSubteams, choice.on, choice.access),
+      grantRequestOf({
+        serverId: server.id,
+        subject: choice.subject,
+        shouldIncludeSubteams: choice.shouldIncludeSubteams,
+        on: choice.on,
+        access: choice.access,
+      }),
     );
   };
   const onOpenChange = (shouldOpen: boolean) => {

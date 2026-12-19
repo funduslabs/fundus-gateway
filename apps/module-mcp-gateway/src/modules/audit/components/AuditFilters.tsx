@@ -44,11 +44,11 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps): 
       <AuditScopeFilters search={search} setSearch={setSearch} names={names} />
       <AuditCallerFilter
         principal={search.principal}
-        onChange={(value) => setSearch(auditSearchWith(search, "principal", value))}
+        onChange={(value) => setSearch(auditSearchWith(search, { key: "principal", value }))}
       />
       <AuditClientFilter
         client={search.client}
-        onChange={(value) => setSearch(auditSearchWith(search, "client", value))}
+        onChange={(value) => setSearch(auditSearchWith(search, { key: "client", value }))}
       />
       <ClearFilters search={search} setSearch={setSearch} />
     </>

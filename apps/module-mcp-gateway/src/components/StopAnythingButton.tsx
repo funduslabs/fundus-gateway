@@ -33,7 +33,7 @@ export function StopAnythingButton(): ReactElement | null {
   const choice = useStopChoice();
   const trigger = useTriggerKillSwitch(() => dialog.setIsOpen(false));
   if (!granted.has(stopPermission)) return null;
-  const target = stopTriggerOf(choice.scope, choice.chosen, choice.person, dialog.reason);
+  const target = stopTriggerOf(choice, dialog.reason);
   return (
     <KillSwitchDialog
       dialog={dialog}

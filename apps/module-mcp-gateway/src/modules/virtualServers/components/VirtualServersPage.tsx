@@ -18,6 +18,8 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { hasSeveralPages } from "../../../services/hasSeveralPages.ts";
+import { isFirstPageEmpty } from "../../../services/isFirstPageEmpty.ts";
 import { virtualServerListColumns } from "../services/virtualServerListColumns.tsx";
 
 /** Texts of `pages.virtualServers`. */
@@ -67,7 +69,7 @@ function VirtualServerList() {
   const serverName = (id: string) => servers.data?.find((server) => server.id === id)?.name;
   const columns = virtualServerListColumns(i18n, path, serverName);
   const page = virtualServers.data;
-  if (page !== undefined && page.items.length === 0 && query === "" && after === undefined) {
+  if (isFirstPageEmpty(page, after) && query === "") {
     return <VirtualServerListEmpty />;
   }
   return (
@@ -80,9 +82,9 @@ function VirtualServerList() {
         }}
       />
       <VirtualServerListTable virtualServers={virtualServers} columns={columns} />
-      {cursors.length === 1 && page?.after === undefined ? null : (
+      {hasSeveralPages(cursors, page?.after) ? (
         <VirtualServerListPages cursors={cursors} next={page?.after} setCursors={setCursors} />
-      )}
+      ) : null}
     </>
   );
 }
