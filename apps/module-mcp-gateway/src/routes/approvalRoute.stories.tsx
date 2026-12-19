@@ -1,4 +1,6 @@
+import type { Approval as ApprovalRequest } from "@fundusstack/mcp-gateway-sdk";
 import type { Meta } from "@storybook/react-vite";
+import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
 import { approver, at, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fakeFailure } from "../../test/fixtures/services/fakeFailure.ts";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
@@ -34,3 +36,64 @@ export const ClosedMeanwhile: typeof Approval = {
     },
   },
 };
+
+/** The tool's request `apv_1` with another change of the definition. */
+type ToolChange = Pick<
+  Extract<ApprovalRequest["snapshot"], { change: string }>,
+  "change" | "previous" | "current" | "changedFields"
+>;
+
+/**
+ * The story of the tool's request `apv_1`, its definition changed by `change`.
+ * @param change The previous and current definition and the members the gateway names as changed.
+ * @returns The story.
+ */
+function toolChange(change: ToolChange): typeof Approval {
+  const [request, ...others] = gatewayFixtures.approvals;
+  const snapshot = {
+    ...(request!.snapshot as Extract<ApprovalRequest["snapshot"], { change: string }>),
+    ...change,
+  };
+  return at(
+    { path: `/approvals/${fixtureId("apv", 1)}`, permissions: approver },
+    { ...gatewayFixtures, approvals: [{ ...request!, snapshot }, ...others] },
+  );
+}
+
+/** A new tool: every member of its definition is added. */
+export const NewTool = toolChange({
+  change: "added",
+  previous: null,
+  current: { definition: { name: "search", description: "Finds issues." }, definitionHash: "a".repeat(64) },
+  changedFields: [],
+});
+
+/** Changes only a careful reader would see: a member's type, members new or gone, and invisible characters. */
+export const InvisibleChange = toolChange({
+  change: "changed",
+  previous: {
+    definition: { description: "Find it.", annotations: "true", name: "find" },
+    definitionHash: "b".repeat(64),
+  },
+  current: {
+    definition: {
+      description: "Find it.\u200b",
+      title: "a\tb  ",
+      annotations: true,
+      outputSchema: "no\u00a0break",
+    },
+    definitionHash: "c".repeat(64),
+  },
+  changedFields: ["annotations", "name", "title", "description", "outputSchema"],
+});
+
+/** A description longer than the diff compares line by line: 2001 lines, one more added. */
+export const LongDescription = toolChange({
+  change: "changed",
+  previous: { definition: { description: Array(2001).fill("a").join("\n") }, definitionHash: "d".repeat(64) },
+  current: {
+    definition: { description: [...Array(2001).fill("a"), "b"].join("\n") },
+    definitionHash: "e".repeat(64),
+  },
+  changedFields: ["description"],
+});
