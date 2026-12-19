@@ -65,7 +65,7 @@ export async function getToolPermissionCheck(
   // PostgreSQL first, as on the call path: a tool whose pinned definition is not the listed one is withheld.
   const isPinned = tool.status === "approved";
   // Observe mode admits without `tool#call` only while PostgreSQL says so too, as on the call path.
-  const isObserved = server?.observed === true;
+  const isObserved = server?.isObserved === true;
   return ok({
     status: 200,
     document: {

@@ -79,7 +79,7 @@ export const serversServer = mcpGatewaySchema.table(
      * recorded, not enforced. Mirrors `server#observed` in SpiceDB; the call
      * path admits a call without `tool#call` only while both say so.
      */
-    observed: boolean("observed").notNull().default(false),
+    isObserved: boolean("observed").notNull().default(false),
     /** What lets a pending discovery run, while the status is `discovery_pending`. */
     discoveryNextStep: text("discovery_next_step"),
     /** When the tools were last discovered. */

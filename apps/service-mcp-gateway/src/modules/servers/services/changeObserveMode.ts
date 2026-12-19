@@ -48,7 +48,7 @@ export async function changeObserveMode(
       currentEtag: computeEtag(serverResourceOf(current)),
     });
     if (!matches.isOk) return matches;
-    const isUnchanged = current.observed === isObserved;
+    const isUnchanged = current.isObserved === isObserved;
     const updated = isUnchanged
       ? ok(current)
       : await updateServerRow(transaction, { serverId, changes: { isObserved } });
