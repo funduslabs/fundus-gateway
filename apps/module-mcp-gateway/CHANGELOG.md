@@ -1,5 +1,18 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.9.0
+
+### Minor Changes
+
+- 4bc8e66: Reads and writes the renamed boolean attributes of the gateway's API (`isObserved`, `isSecretStored`, `shouldIncludeSubteams`, `filter[isUsable]`, …); it needs a gateway with the renamed API.
+
+### Patch Changes
+
+- Updated dependencies [c6e4a1f]
+- Updated dependencies [8053d0e]
+  - @fundusstack/mcp-gateway-contracts@0.11.0
+  - @fundusstack/mcp-gateway-sdk@0.12.0
+
 ## 0.8.7
 
 ### Patch Changes
