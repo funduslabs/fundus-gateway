@@ -215,7 +215,7 @@ test.describe("observe mode in the console", () => {
     const patch = (await gatewayRequests(page)).find((request) => request.method === "PATCH");
     expect(patch?.headers["if-match"]).toBe(`"${fixtureId("srv", 2)}-1"`);
     expect(patch?.body).toEqual({
-      data: { type: "servers", id: fixtureId("srv", 2), attributes: { observed: false } },
+      data: { type: "servers", id: fixtureId("srv", 2), attributes: { isObserved: false } },
     });
     expect((await toastsOf(page)).map((toast) => toast.title)).toEqual([
       "Confluence enforces its permissions",
