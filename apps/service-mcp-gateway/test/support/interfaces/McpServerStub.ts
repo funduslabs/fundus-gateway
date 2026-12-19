@@ -1,4 +1,5 @@
-import type { StubRequest, StubTool } from "@fundusstack/mcp-gateway-upstream/testing";
+import type { StubRequest } from "../stubs/servers/interfaces/StubRequest.ts";
+import type { StubTool } from "../stubs/servers/interfaces/StubTool.ts";
 
 /** A stub MCP server in the stub container (`StubContainer.startMcpServer`). */
 export interface McpServerStub {

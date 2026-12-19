@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { UpstreamError } from "./interfaces/UpstreamError.ts";
+import type { UpstreamError } from "../interfaces/UpstreamError.ts";
 import { upstreamError } from "./upstreamError.ts";
 
 /**

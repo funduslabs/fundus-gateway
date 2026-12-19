@@ -1,6 +1,5 @@
-import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { GenericContainer, Wait } from "testcontainers";
-import { appDirectory } from "../appDirectory.ts";
 import type { AuthorizationServerStub } from "../interfaces/AuthorizationServerStub.ts";
 import type { McpServerStub } from "../interfaces/McpServerStub.ts";
 import type { StubContainer } from "../interfaces/StubContainer.ts";
@@ -8,8 +7,8 @@ import { exposeContainerPort } from "../service/hostPorts.ts";
 import { nodeImage } from "../service/nodeImage.ts";
 import { wayOutPort } from "./wayOutPort.ts";
 
-/** The sources of `@fundusstack/mcp-gateway-upstream`, whose stub servers the container runs. */
-const UPSTREAM_SOURCES = join(appDirectory, "..", "..", "packages", "mcp-gateway-upstream", "src");
+/** The stub servers the container runs: plain Node, no dependencies. */
+const STUB_SOURCES = fileURLToPath(new URL("servers", import.meta.url));
 
 /** The control port of the container's `serveStubs.ts`. */
 const CONTROL_PORT = 9900;
@@ -23,8 +22,7 @@ const STUB_PORTS = { first: 20_000, last: 20_031 };
 
 /**
  * Starts the container of the stub MCP servers and stub OAuth authorization
- * servers of this Cucumber process: plain Node running `serveStubs.ts` of
- * `@fundusstack/mcp-gateway-upstream` (06 Testing § 6.3 (8)). Every stub port
+ * servers of this Cucumber process: plain Node running `servers/serveStubs.ts` (06 Testing § 6.3 (8)). Every stub port
  * is forwarded to every gateway container as `127.0.0.1:<port>`, the address
  * the stub servers name in their URLs, so the gateway reaches them as the
  * configuration and the scenarios say; the test machine reaches only the
@@ -37,14 +35,14 @@ export async function startStubContainer(): Promise<StubContainer> {
     (_, index) => STUB_PORTS.first + index,
   );
   const container = await new GenericContainer(nodeImage)
-    .withCopyDirectoriesToContainer([{ source: UPSTREAM_SOURCES, target: "/stubs/src" }])
+    .withCopyDirectoriesToContainer([{ source: STUB_SOURCES, target: "/stubs" }])
     .withEnvironment({
       CONTROL_PORT: String(CONTROL_PORT),
       STUB_PORTS: `${STUB_PORTS.first}-${STUB_PORTS.last}`,
       WAY_OUT_PORT: String(wayOutPort),
     })
     .withExposedPorts(CONTROL_PORT)
-    .withCommand(["node", "/stubs/src/testing/serveStubs.ts"])
+    .withCommand(["node", "/stubs/serveStubs.ts"])
     .withWaitStrategy(Wait.forHttp("/", CONTROL_PORT).forStatusCode(404))
     .start();
   const network = container.getNetworkNames()[0] ?? "bridge";

@@ -34,8 +34,8 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
   echo "The seed needs Node.js 22.18 or later (TypeScript without a build); this is $(node --version)." >&2
   exit 1
 }
-# The seed and the stubs import the repository's packages by name.
-[ -e ../node_modules/@fundusstack/mcp-gateway-upstream ] && [ -e ../node_modules/@fundusstack/mcp-gateway-installation ] || {
+# The seed imports the repository's packages by name.
+[ -e ../node_modules/@fundusstack/mcp-gateway-installation ] || {
   echo "The demo needs the repository's packages: run pnpm install first." >&2
   exit 1
 }

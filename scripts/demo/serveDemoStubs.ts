@@ -1,7 +1,7 @@
 /**
  * @file The upstream MCP servers of the local demo (`deploy/demo`): stubs of
- * `@fundusstack/mcp-gateway-upstream/testing` (its container mounts the
- * checkout with its `node_modules`), one port per server, each reached by the gateway
+ * the service's features (`apps/service-mcp-gateway/test/support/stubs/servers/`;
+ * its container mounts the checkout), one port per server, each reached by the gateway
  * under its own host name (`deploy/demo/compose.yaml`). The seed changes a tool's
  * definition through `PUT /servers/{name}/tools` on port 4101, as a vendor
  * would change its server; changed tools are kept in `STATE_FILE` (a
@@ -10,11 +10,9 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import {
-  startStubMcpServer,
-  type StubMcpServer,
-  type StubTool,
-} from "@fundusstack/mcp-gateway-upstream/testing";
+import { startStubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/startStubMcpServer.ts";
+import type { StubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubMcpServer.ts";
+import type { StubTool } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubTool.ts";
 import { demoServers } from "./demoServers.ts";
 
 /** Where changed tools are kept between restarts. */

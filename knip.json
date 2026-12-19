@@ -21,12 +21,10 @@
         "src/http/middlewares/index.ts",
         "test/steps/**/*.ts",
         "test/support/service/forwardLoopback.ts",
+        "test/support/stubs/servers/serveStubs.ts",
         "scripts/*.ts",
         "bench/**/*.ts"
       ]
-    },
-    "packages/mcp-gateway-upstream": {
-      "entry": ["src/testing/serveStubs.ts"]
     },
     "packages/mcp-gateway-sdk": {
       "ignore": ["src/generated/v1.ts"]

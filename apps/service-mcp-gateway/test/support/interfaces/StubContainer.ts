@@ -1,8 +1,6 @@
-import type {
-  StubAuthorizationServerInput,
-  StubMcpServerInput,
-  StubWayOutCall,
-} from "@fundusstack/mcp-gateway-upstream/testing";
+import type { StubAuthorizationServerInput } from "../stubs/servers/interfaces/StubAuthorizationServerInput.ts";
+import type { StubMcpServerInput } from "../stubs/servers/interfaces/StubMcpServerInput.ts";
+import type { StubWayOutCall } from "../stubs/servers/interfaces/StubWayOutCall.ts";
 import type { AuthorizationServerStub } from "./AuthorizationServerStub.ts";
 import type { McpServerStub } from "./McpServerStub.ts";
 

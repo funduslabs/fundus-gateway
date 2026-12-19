@@ -2,13 +2,15 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
-import { decodeHeaderValue } from "../decodeHeaderValue.ts";
-import { protocolVersion } from "../protocolVersion.ts";
+import { decodeHeaderValue } from "./decodeHeaderValue.ts";
 import type { StubAnswer } from "./interfaces/StubAnswer.ts";
 import type { StubMcpServer } from "./interfaces/StubMcpServer.ts";
 import type { StubMcpServerInput } from "./interfaces/StubMcpServerInput.ts";
 import type { StubRequest } from "./interfaces/StubRequest.ts";
 import type { StubTool } from "./interfaces/StubTool.ts";
+
+/** The one MCP protocol version the stub speaks, as the gateway does. */
+const protocolVersion = "2026-07-28";
 
 /** Path of the MCP endpoint. */
 const MCP_PATH = "/mcp";

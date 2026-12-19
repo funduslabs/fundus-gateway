@@ -1,6 +1,6 @@
 import { notStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { Then, When } from "@cucumber/cucumber";
-import type { StubRequest } from "@fundusstack/mcp-gateway-upstream/testing";
+import type { StubRequest } from "../../support/stubs/servers/interfaces/StubRequest.ts";
 import { interpolate, readJsonPointer, requireLastExchange, waitUntil } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";

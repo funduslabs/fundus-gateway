@@ -508,9 +508,9 @@ scenarios name. The platform is the fake platform of
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
 `src/`. Scenarios that reach an upstream MCP server start a stub MCP
-server of `@fundusstack/mcp-gateway-upstream/testing`, a real MCP server in
-the stub container of the Cucumber process (`test/support/stubs/`, `serveStubs.ts`
-of that package), and so do those of OAuth authorization servers (`Given an
+server, a real MCP server in the stub container of the Cucumber process
+(`test/support/stubs/`, which runs `servers/serveStubs.ts`; see "The stub
+servers" below), and so do those of OAuth authorization servers (`Given an
 MCP server "jira" with the tools "search"`, its URL as `{jira}`); requests
 with headers of their own (`If-Match`, `Idempotency-Key`) go through the
 fake platform's proxy with `… with the header "If-Match" "{serverEtag}"`.
@@ -521,6 +521,40 @@ a reset fake platform and empty gateway tables, so the servers of earlier
 scenarios do not keep the service's background workers busy.
 `npx cucumber-js features/mcp/callTool.feature` runs one file against the
 image `test/buildImage.sh` built last.
+
+### The stub servers
+
+`test/support/stubs/servers/` holds the stub servers of the features, the
+local demo (`scripts/demo/`) and the Compose smoke test
+(`scripts/smoke-test/`). They import nothing but Node, so each runs on a
+plain Node image with only that folder copied or mounted in.
+
+- `startStubMcpServer({ tools, pageSize, requiredToken, authorizationServer, listError, listDelayMs })`
+  serves `tools/list` (paged) and `tools/call` at `/mcp`. Each tool's answer
+  is configurable (`StubAnswer`): a result or JSON-RPC error, JSON or an
+  event stream with progress, raw stream `frames`, a delay, padding, gzip, or
+  an HTTP error status. It records every request (`requests`), counts
+  connections closed before the answer (`closedEarly`), changes its tools at
+  runtime (`setTools`), redirects (`setRedirect`), and with `requiredToken`
+  or `authorizationServer` answers `401` with
+  `WWW-Authenticate: Bearer resource_metadata="…"` and serves that Protected
+  Resource Metadata. Like a strict server it answers `400` when
+  `MCP-Protocol-Version`, `Mcp-Method` or `Mcp-Name` (decoded) do not match
+  the body.
+- `startStubAuthorizationServer()` is the OAuth authorization server of
+  servers people connect to. Both listen on `127.0.0.1` and name it in their
+  URLs unless `host`, `port` and `origin` say otherwise.
+- `startStubWayOut()` stands in for the way out of `service-gateway`: it
+  passes each call on to the URL of `X-Fundus-Url`, streamed both ways and
+  without following redirects, accepts only a JWT for `gateway` with a
+  `tenantId` (unverified), refuses the metadata addresses of cloud providers
+  and records every call with its tenant. Unlike the real one it reaches
+  loopback, where the stub servers are.
+- `serveStubs.ts` runs them in the stub container of a Cucumber process
+  (`test/support/stubs/startStubContainer.ts`): it starts the stub way out on
+  `WAY_OUT_PORT` and the stub servers on request on a range of ports, names
+  `http://127.0.0.1:<port>` in their URLs and lets the steps read and change
+  them over an HTTP control port.
 
 Every scenario names what it covers by tags (policy § 6.3 (5)):
 `@operation:<operationId>:<status>` for each documented status of an operation

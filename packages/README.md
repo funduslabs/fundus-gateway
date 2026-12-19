@@ -11,7 +11,7 @@ Libraries of the MCP Gateway: `packages/mcp-gateway-<part>` →
 - `mcp-gateway-authz` (internal, not published): the SpiceDB schema fragment,
   its object types and per-object permissions.
 - `mcp-gateway-upstream` (internal, not published): the client for upstream
-  MCP servers and the stub MCP server for tests.
+  MCP servers.
 
 Same package layout as in `fundusstack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends

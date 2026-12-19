@@ -14,8 +14,9 @@ const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
  * plain value of that shape, so one whose payload is not Base64 of UTF-8 is
  * malformed, and so is a plain value that is not printable ASCII:
  * `undefined`, which matches no body value. A leading U+FEFF is part of
- * the value. It imports nothing, so the stub servers of `testing/` run on
- * plain Node without the package's dependencies.
+ * the value. The stub MCP server decodes with a copy of its own
+ * (`apps/service-mcp-gateway/test/support/stubs/servers/`), so it runs on
+ * plain Node without this package.
  */
 export function decodeHeaderValue(value: string): string | undefined {
   const payload = SENTINEL.exec(value)?.[1];

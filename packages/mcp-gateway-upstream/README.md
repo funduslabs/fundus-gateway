@@ -2,9 +2,9 @@
 
 Internal package (not published) of the MCP Gateway: the client for
 upstream MCP servers, MCP 2026-07-28 over Streamable HTTP to remote
-servers, and the stub servers every test that reaches an upstream server
-runs against.
-The service creates both at start (`application.upstream`).
+servers. The service creates it at start (`application.upstream`).
+`src/` holds `services/`, `constants/`, `interfaces/` and `schemas/`;
+`pnpm build` bundles it with tsdown into `dist/`.
 
 | Export                 | Purpose                                                                                                                |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -64,39 +64,11 @@ headers the client must not send are `internal`.
   repeated cursor or a tool listed twice is `upstream_protocol_error`, and a
   JSON-RPC error is `upstream_rpc_error` with its code only.
 
-## The stub MCP server
-
-`startStubMcpServer({ tools, pageSize, requiredToken, listError, listDelayMs })` from
-`@fundusstack/mcp-gateway-upstream/testing` serves `tools/list` (paged) and
-`tools/call` on `http://127.0.0.1:<port>/mcp`. Each tool's answer is
-configurable (`StubAnswer`): a result or JSON-RPC error, JSON or an event
-stream with progress, raw stream `frames`, a delay, padding, gzip, or an
-HTTP error status. It
-records every request (`requests`), counts connections closed before the
-answer (`closedEarly`), changes its tools at runtime (`setTools`), redirects
-(`setRedirect`), and with `requiredToken` answers `401` with
-`WWW-Authenticate: Bearer resource_metadata="…"` and serves that Protected
-Resource Metadata. Like a strict server it answers `400` when
-`MCP-Protocol-Version`, `Mcp-Method` or `Mcp-Name` (decoded) do not match
-the body.
-
-`startStubAuthorizationServer()` is the OAuth authorization server of
-servers people connect to. Both listen on `127.0.0.1` and name it in their
-URLs unless `host`, `port` and `origin` say otherwise.
-
-`startStubWayOut()` stands in for the way out of `service-gateway` in the
-service's features: it passes each call on to the URL of `X-Fundus-Url`,
-streamed both ways and without following redirects, accepts only a JWT for
-`gateway` with a `tenantId` (unverified), refuses the metadata addresses of
-cloud providers and records every call with its tenant. Unlike the real
-one it reaches loopback, where the stub servers are.
-
-`src/testing/serveStubs.ts` runs them in a container: plain Node with `src/`
-copied in, which starts the stub way out on `WAY_OUT_PORT` and the stub
-servers on request on a range of ports, names `http://127.0.0.1:<port>` in
-their URLs and lets the tests read and change them over an HTTP control
-port. The features of the service run their stub servers this way.
-
 ## Tests
 
-`pnpm test` runs Vitest against the stub over real connections.
+`pnpm test` runs Vitest from `test/` against the package by its name. The
+upstream MCP server is a stub on a network mocked with MSW
+(`test/support/startStubMcpServer.ts`): the client sends with `fetch`, which
+MSW intercepts, so the tests reach no real address. The stub servers of the
+service's features, which run in a container of their own, are in
+`apps/service-mcp-gateway/test/support/stubs/servers/`.
