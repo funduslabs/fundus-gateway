@@ -26,7 +26,7 @@ function pinnedOf(fixtures: GatewayFixtures): IFakeGatewayState["pinned"] {
 }
 
 /**
- * The state of a fake gateway that starts with `fixtures`, answering as the test user.
+ * The state of a fake gateway that starts with `fixtures`, answering as the test user unless `options.caller` names another.
  * @param fixtures What the gateway holds at the start.
  * @param options The options of `fakeGateway`.
  * @returns The state.
@@ -48,7 +48,7 @@ export function createFakeGatewayState(
     auditRecords: fixtures.auditRecords,
     reidentifications: byId(fixtures.reidentifications),
     exports: [],
-    caller: testPrincipalId,
+    caller: options.caller ?? testPrincipalId,
     credentials: new Map(),
     pinned: pinnedOf(fixtures),
     versions: new Map(),

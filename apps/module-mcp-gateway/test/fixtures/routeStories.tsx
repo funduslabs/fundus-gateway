@@ -3,13 +3,17 @@ import type { Language } from "@fundusstack/module-sdk";
 import {
   createModulePagesRouter,
   createTestPlatform,
-  ModuleRouteStory,
+  TestPlatformProvider,
   uncoveredRoutes,
 } from "@fundusstack/module-sdk/testing";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider } from "@tanstack/react-router";
+import { Suspense, use, useState } from "react";
 import module from "../../src/module.ts";
 import { viewDirectory } from "../../src/constants/viewDirectory.ts";
+import type { GatewayFixtures } from "./interfaces/GatewayFixtures.ts";
+import type { IFakeGatewayOptions } from "./interfaces/IFakeGatewayOptions.ts";
 import { gatewayHandlers } from "./services/gatewayHandlers.ts";
 
 /** `parameters.route`: where a story opens the console, and as whom. */
@@ -20,6 +24,8 @@ export interface RouteParameter {
   readonly permissions: readonly string[];
   /** The user's language; English by default. */
   readonly language?: Language;
+  /** The user's id; the test user's by default. The fake gateway answers as them. */
+  readonly principal?: string;
 }
 
 /** A person with `mcp-gateway.use` only: the catalog and their connections. */
@@ -42,13 +48,29 @@ export const analyst = [
   viewDirectory,
 ];
 
+/** The second person of a re-identification: reads the log and decides, nothing else. */
+export const dataProtection = [permissions.readAudit, permissions.reidentifyAudit, viewDirectory];
+
+/** The pages router of `RouteStory`, once it is created. */
+function LoadedRouter({ created }: { readonly created: ReturnType<typeof createModulePagesRouter> }) {
+  const { router, queryClient, test } = use(created);
+  return (
+    <TestPlatformProvider platform={test}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </TestPlatformProvider>
+  );
+}
+
 /**
  * The console at `route`: the module configuration registered in a test
  * platform with the host's checks and mounted below `/mcp-gateway` as the
  * host mounts it (loaders, lazy pages, search parameters). The module tests
  * reach the test platform as `window.storyPlatform` (its toasts, requests
- * and permissions), and ask `window.uncoveredConsoleRoutes` which of the
- * console's routes no story opens.
+ * and permissions), read where the console is from `window.consoleLocation`,
+ * and ask `window.uncoveredConsoleRoutes` which of the console's routes no
+ * story opens.
  */
 function RouteStory({ route }: { readonly route: RouteParameter }) {
   const [platform] = useState(() => {
@@ -56,6 +78,7 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
       module: { slug, name: "MCP Gateway", version: module.version },
       permissions: [permissions.use, ...route.permissions],
       ...(route.language === undefined ? {} : { language: route.language }),
+      ...(route.principal === undefined ? {} : { principal: { id: route.principal } }),
     });
     Reflect.set(window, "storyPlatform", test);
     Reflect.set(window, "uncoveredConsoleRoutes", async (paths: readonly string[]) => {
@@ -64,7 +87,19 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
     });
     return test;
   });
-  return <ModuleRouteStory module={module} name="MCP Gateway" path={route.path} platform={platform} />;
+  const [created] = useState(() => {
+    const pages = createModulePagesRouter({ module, name: "MCP Gateway", path: route.path, platform });
+    Reflect.set(window, "consoleLocation", async () => {
+      const { location } = (await pages).router.state;
+      return { pathname: location.pathname, search: location.search };
+    });
+    return pages;
+  });
+  return (
+    <Suspense fallback={null}>
+      <LoadedRouter created={created} />
+    </Suspense>
+  );
 }
 
 /**
@@ -80,7 +115,20 @@ export const routeMeta = {
 
 export type RouteStoryObj = StoryObj<typeof routeMeta>;
 
-/** The story of `route`, with a fake gateway of its own (`gatewayHandlers`). */
-export function at(route: RouteParameter): RouteStoryObj {
-  return { parameters: { route, mockApi: { handlers: { gateway: gatewayHandlers() } } } };
+/**
+ * The story of `route`, with a fake gateway of its own (`gatewayHandlers`)
+ * that answers as the route's user.
+ * @param route Where the story opens the console, and as whom.
+ * @param fixtures What the fake gateway holds at the start; `gatewayFixtures` by default.
+ * @param options The fake gateway's other options.
+ * @returns The story.
+ */
+export function at(
+  route: RouteParameter,
+  fixtures?: GatewayFixtures,
+  options: IFakeGatewayOptions = {},
+): RouteStoryObj {
+  const caller = route.principal === undefined ? {} : { caller: route.principal };
+  const gateway = gatewayHandlers(fixtures, { ...options, ...caller });
+  return { parameters: { route, mockApi: { handlers: { gateway } } } };
 }
