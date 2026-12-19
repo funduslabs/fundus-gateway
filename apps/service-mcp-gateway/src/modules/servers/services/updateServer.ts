@@ -17,7 +17,8 @@ import { withTenantTransaction } from "../../../shared/database/withTenantTransa
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { openApproval, withdrawOpenApproval } from "../../approvals/index.ts";
+import { openApproval } from "../../approvals/services/openApproval.ts";
+import { withdrawOpenApproval } from "../../approvals/services/withdrawOpenApproval.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerChanges } from "../interfaces/ServerChanges.ts";
 import { serverCredentialOf } from "../mappers/serverCredentialOf.ts";

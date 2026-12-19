@@ -1,7 +1,7 @@
 import { describeOperation, readRequestFields, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { readLimitedBody } from "../../../../../http/readLimitedBody.ts";
-import { receivePlatformEvent } from "../../../../../modules/lifecycle/index.ts";
+import { receivePlatformEvent } from "../../../../../modules/lifecycle/services/receivePlatformEvent.ts";
 import { readApplicationContext } from "../../../../../readApplicationContext.ts";
 
 /** The largest platform event the gateway reads: events carry ids and a short summary. */

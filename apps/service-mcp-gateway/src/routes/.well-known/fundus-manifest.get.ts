@@ -1,6 +1,6 @@
 import { describeOperation } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { operationResponses } from "../../http/middlewares/index.ts";
+import { operationResponses } from "../../http/middlewares/operationResponses.ts";
 import { manifest } from "../../shared/manifest/manifest.ts";
 import { manifestSchema } from "@fundusstack/manifest";
 

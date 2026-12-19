@@ -8,8 +8,10 @@ import { permissionMissingError } from "../../../shared/access/permissionMissing
 import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
 import { withTenantSnapshot } from "../../../shared/database/withTenantSnapshot.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { countPendingApprovals, type PendingApprovalCount } from "../../approvals/index.ts";
-import { canReidentify, countDecidableReidentifications } from "../../reidentifications/index.ts";
+import { countPendingApprovals } from "../../approvals/repositories/countPendingApprovals.ts";
+import type { PendingApprovalCount } from "../../approvals/interfaces/PendingApprovalCounts.ts";
+import { canReidentify } from "../../reidentifications/services/canReidentify.ts";
+import { countDecidableReidentifications } from "../../reidentifications/repositories/countDecidableReidentifications.ts";
 import type { pendingOverviewsDocumentSchema } from "../schemas/pendingOverviewsDocumentSchema.ts";
 
 /** A count of open requests as the API shows it. */

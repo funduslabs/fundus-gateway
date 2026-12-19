@@ -1,4 +1,4 @@
-import type { VirtualServerResource } from "../../virtual_servers/index.ts";
+import type { VirtualServerResource } from "../../virtualServers/interfaces/VirtualServerResource.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { JsonRpcId } from "./JsonRpcId.ts";
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { serverIdSchema } from "../../servers/index.ts";
+import { serverIdSchema } from "../../servers/schemas/serverIdSchema.ts";
 
 /** zod twin of `ConnectionAuthorizationsCreateDocument`: the request body of `createConnectionAuthorization`. */
 export const connectionAuthorizationsCreateDocumentSchema = z.strictObject({

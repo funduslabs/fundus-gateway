@@ -1,12 +1,11 @@
 import { readValidatedHeaders, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import { ifMatchHeadersSchema } from "../../../../../modules/servers/index.ts";
-import {
-  deleteVirtualServer,
-  virtualServerPathSchema,
-} from "../../../../../modules/virtual_servers/index.ts";
+import { ifMatchHeadersSchema } from "../../../../../modules/servers/schemas/ifMatchHeadersSchema.ts";
+import { deleteVirtualServer } from "../../../../../modules/virtualServers/services/deleteVirtualServer.ts";
+import { virtualServerPathSchema } from "../../../../../modules/virtualServers/schemas/virtualServerPathSchema.ts";
 
 defineRouteMeta({
   openAPI: {

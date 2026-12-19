@@ -4,12 +4,10 @@ import type { RequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
 import { tenantOriginOf } from "../../../shared/http/tenantOriginOf.ts";
-import {
-  connectionsPagePath,
-  type PersonalCredential,
-  personalCredentialOf,
-} from "../../connections/index.ts";
-import { serverCredentialHeadersOf } from "../../servers/index.ts";
+import { connectionsPagePath } from "../../connections/connectionConstants.ts";
+import type { PersonalCredential } from "../../connections/interfaces/PersonalCredential.ts";
+import { personalCredentialOf } from "../../connections/services/personalCredentialOf.ts";
+import { credentialHeadersOf as serverCredentialHeadersOf } from "../../servers/services/credentialHeadersOf.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import type { ToolCallRequest } from "../interfaces/ToolCallRequest.ts";

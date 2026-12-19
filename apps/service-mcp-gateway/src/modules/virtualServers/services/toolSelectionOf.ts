@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { findToolReferences } from "../../servers/index.ts";
+import { findToolReferences } from "../../servers/repositories/findToolReferences.ts";
 import { exposedNameTaken } from "../exposedNameTaken.ts";
 import type { SelectedTool } from "../interfaces/SelectedTool.ts";
 import type { VirtualServerToolRow } from "../interfaces/VirtualServerToolRow.ts";

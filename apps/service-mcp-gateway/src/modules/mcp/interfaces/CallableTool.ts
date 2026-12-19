@@ -1,4 +1,4 @@
-import type { ServerCredential } from "../../servers/index.ts";
+import type { ServerCredential } from "../../servers/interfaces/ServerCredential.ts";
 
 /** A stored tool with what a `tools/call` needs of it and of its server. */
 export interface CallableTool {

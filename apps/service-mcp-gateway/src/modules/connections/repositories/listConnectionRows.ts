@@ -2,7 +2,7 @@ import type { ListRowsRequest } from "@fundusstack/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
 import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
-import { serversServer } from "../../servers/index.ts";
+import { serversServer } from "../../servers/tables/serversServer.ts";
 import { refreshAheadMs } from "../connectionConstants.ts";
 import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";

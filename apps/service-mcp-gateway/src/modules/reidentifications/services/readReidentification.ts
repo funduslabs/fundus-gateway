@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { findApproval } from "../../approvals/index.ts";
+import { findApproval } from "../../approvals/repositories/findApproval.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { findReidentification } from "../repositories/findReidentification.ts";
 

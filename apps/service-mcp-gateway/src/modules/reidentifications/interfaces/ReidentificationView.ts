@@ -1,4 +1,4 @@
-import type { ApprovalRow } from "../../approvals/index.ts";
+import type { ApprovalRow } from "../../approvals/interfaces/ApprovalRow.ts";
 import type { ReidentificationRow } from "./ReidentificationRow.ts";
 
 /** A re-identification with its approval request and, while open, its deadline. */

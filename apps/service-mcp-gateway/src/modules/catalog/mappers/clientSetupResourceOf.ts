@@ -1,4 +1,4 @@
-import type { VirtualServerRow } from "../../virtual_servers/index.ts";
+import type { VirtualServerRow } from "../../virtualServers/interfaces/VirtualServerRow.ts";
 import type { ClientSetupResource } from "../interfaces/ClientSetupResource.ts";
 
 /**

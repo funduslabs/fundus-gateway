@@ -1,4 +1,4 @@
-import type { VirtualServerRow } from "../../virtual_servers/index.ts";
+import type { VirtualServerRow } from "../../virtualServers/interfaces/VirtualServerRow.ts";
 
 /** A virtual server with at least one tool in the catalog. */
 export interface CatalogVirtualServerRow extends VirtualServerRow {

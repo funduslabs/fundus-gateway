@@ -5,14 +5,13 @@ import {
   toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import {
-  approvalPathSchema,
-  approvalsDocumentSchema,
-  approveApprovalDocumentSchema,
-} from "../../../../../../modules/approvals/index.ts";
-import { decideApprovalRequest } from "../../../../../../modules/servers/index.ts";
+import { approvalPathSchema } from "../../../../../../modules/approvals/schemas/approvalPathSchema.ts";
+import { approvalsDocumentSchema } from "../../../../../../modules/approvals/schemas/approvalsDocumentSchema.ts";
+import { approveApprovalDocumentSchema } from "../../../../../../modules/approvals/schemas/approveApprovalDocumentSchema.ts";
+import { decideApprovalRequest } from "../../../../../../modules/servers/services/decideApprovalRequest.ts";
 
 defineRouteMeta({
   openAPI: {

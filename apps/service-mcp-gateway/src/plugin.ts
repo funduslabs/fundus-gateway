@@ -3,11 +3,12 @@ import { definePlugin, type H3Event } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "./applicationContextKey.ts";
 import { restoreApiPrefix } from "./http/restoreApiPrefix.ts";
 import { createApplicationContext } from "./shared/createApplicationContext.ts";
-import { moveConnectionsToDataKeys, personalCredentialHeadersOf } from "./modules/connections/index.ts";
-import { stopArgumentValidators } from "./modules/mcp/index.ts";
-import { startAuditSweeper } from "./modules/audit/index.ts";
-import { startReidentificationSweeper } from "./modules/reidentifications/index.ts";
-import { startDefinitionChecks } from "./modules/servers/index.ts";
+import { moveConnectionsToDataKeys } from "./modules/connections/services/moveConnectionsToDataKeys.ts";
+import { personalCredentialHeadersOf } from "./modules/connections/services/personalCredentialHeadersOf.ts";
+import { stopArgumentValidators } from "./modules/mcp/services/argumentErrorsOf.ts";
+import { startAuditSweeper } from "./modules/audit/services/startAuditSweeper.ts";
+import { startReidentificationSweeper } from "./modules/reidentifications/services/startReidentificationSweeper.ts";
+import { startDefinitionChecks } from "./modules/servers/services/startDefinitionChecks.ts";
 import { startApplication } from "./shared/startup/startApplication.ts";
 import { zedTokenStores } from "./zedTokenStores.ts";
 

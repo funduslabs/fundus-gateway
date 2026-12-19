@@ -1,12 +1,11 @@
 import { jsonApiMediaType, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import {
-  catalogVirtualServerPathSchema,
-  catalogVirtualServersDocumentSchema,
-  getCatalogVirtualServer,
-} from "../../../../../../modules/catalog/index.ts";
+import { catalogVirtualServerPathSchema } from "../../../../../../modules/catalog/schemas/catalogVirtualServerPathSchema.ts";
+import { catalogVirtualServersDocumentSchema } from "../../../../../../modules/catalog/schemas/catalogVirtualServersDocumentSchema.ts";
+import { getCatalogVirtualServer } from "../../../../../../modules/catalog/services/getCatalogVirtualServer.ts";
 
 defineRouteMeta({
   openAPI: {

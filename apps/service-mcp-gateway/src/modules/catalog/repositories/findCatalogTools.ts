@@ -1,8 +1,10 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { stoppedCondition } from "../../kill_switches/index.ts";
-import { serversDefinitionCheck, serversServer, serversTool } from "../../servers/index.ts";
-import { virtualServersTool } from "../../virtual_servers/index.ts";
+import { stoppedCondition } from "../../killSwitches/repositories/stoppedCondition.ts";
+import { serversDefinitionCheck } from "../../servers/tables/serversDefinitionCheck.ts";
+import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversTool } from "../../servers/tables/serversTool.ts";
+import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
 import {

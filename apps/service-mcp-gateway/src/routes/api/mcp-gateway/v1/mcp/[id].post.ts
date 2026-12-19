@@ -1,19 +1,18 @@
 import { readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { z } from "zod";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { jsonRpcErrors, rememberJsonRpcId } from "../../../../../http/middlewares/jsonRpcErrors.ts";
 import { tenantOrigin } from "../../../../../http/middlewares/tenantOrigin.ts";
 import { readLimitedBody } from "../../../../../http/readLimitedBody.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
 import { writeMcpReply } from "../../../../../http/writeMcpReply.ts";
-import {
-  answerMcpMessage,
-  mcpResponseSchema,
-  negotiateMcpResponse,
-  parseMcpMessage,
-  readMcpHeaders,
-} from "../../../../../modules/mcp/index.ts";
+import { answerMcpMessage } from "../../../../../modules/mcp/services/answerMcpMessage.ts";
+import { mcpResponseSchema } from "../../../../../modules/mcp/schemas/mcpResponseSchema.ts";
+import { negotiateMcpResponse } from "../../../../../modules/mcp/services/negotiateMcpResponse.ts";
+import { parseMcpMessage } from "../../../../../modules/mcp/services/parseMcpMessage.ts";
+import { readMcpHeaders } from "../../../../../modules/mcp/services/readMcpHeaders.ts";
 
 defineRouteMeta({
   openAPI: {

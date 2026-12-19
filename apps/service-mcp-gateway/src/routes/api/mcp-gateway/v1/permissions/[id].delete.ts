@@ -1,9 +1,11 @@
 import { readValidatedHeaders, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import { permissionPathSchema, deletePermission } from "../../../../../modules/permissions/index.ts";
-import { ifMatchHeadersSchema } from "../../../../../modules/servers/index.ts";
+import { permissionPathSchema } from "../../../../../modules/permissions/schemas/permissionPathSchema.ts";
+import { deletePermission } from "../../../../../modules/permissions/services/deletePermission.ts";
+import { ifMatchHeadersSchema } from "../../../../../modules/servers/schemas/ifMatchHeadersSchema.ts";
 
 defineRouteMeta({
   openAPI: {

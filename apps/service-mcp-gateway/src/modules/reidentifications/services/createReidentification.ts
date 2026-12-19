@@ -8,8 +8,8 @@ import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
-import { openApproval } from "../../approvals/index.ts";
-import { findCitedAuditRecords } from "../../audit/index.ts";
+import { openApproval } from "../../approvals/services/openApproval.ts";
+import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRecords.ts";
 import { invalidCitation } from "../invalidCitation.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
 import { reidentificationApprovalPolicy } from "../reidentificationApprovalPolicy.ts";

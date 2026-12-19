@@ -1,8 +1,8 @@
 import { defineHandler, defineRouteMeta } from "nitro";
 import { answerNotFound } from "../../http/answerNotFound.ts";
 
-// The OpenAPI components only the operations of the module `kill_switches`
-// use (see `components.get.ts`); zod twins in `src/modules/kill_switches/schemas/`.
+// The OpenAPI components only the operations of the module `killSwitches`
+// use (see `components.get.ts`); zod twins in `src/modules/killSwitches/schemas/`.
 defineRouteMeta({
   openAPI: {
     tags: ["internal"],

@@ -1,7 +1,9 @@
 import { and, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { serversServer, serversTool } from "../../servers/index.ts";
-import { virtualServersServer, virtualServersTool } from "../../virtual_servers/index.ts";
+import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversTool } from "../../servers/tables/serversTool.ts";
+import { virtualServersServer } from "../../virtualServers/tables/virtualServersServer.ts";
+import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
 import { catalogToolStatuses } from "../catalogConstants.ts";
 import type { CatalogSearch } from "../interfaces/CatalogSearch.ts";
 

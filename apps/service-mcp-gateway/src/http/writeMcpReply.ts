@@ -1,6 +1,7 @@
 import { attempt, attemptSync, type Logger } from "@fundusstack/core";
 import type { OperationResult } from "@fundusstack/server";
-import { jsonRpcErrorOf, type McpReply } from "../modules/mcp/index.ts";
+import { jsonRpcErrorOf } from "../modules/mcp/mappers/jsonRpcErrorOf.ts";
+import type { McpReply } from "../modules/mcp/interfaces/McpReply.ts";
 import { errorFieldsOf } from "../shared/telemetry/errorFieldsOf.ts";
 
 /** Headers of an event stream: never stored, never buffered by a proxy on the way. */

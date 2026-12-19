@@ -18,7 +18,6 @@
         "src/errorHandler.ts",
         "src/middleware/*.ts",
         "src/routes/**/*.ts",
-        "src/http/middlewares/index.ts",
         "test/steps/**/*.ts",
         "test/support/service/forwardLoopback.ts",
         "test/support/stubs/servers/serveStubs.ts",

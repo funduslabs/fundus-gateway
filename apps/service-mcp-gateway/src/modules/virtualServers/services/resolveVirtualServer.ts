@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { isGatewayProvisioned } from "../../gateway/index.ts";
+import { isGatewayProvisioned } from "../../gateway/services/isGatewayProvisioned.ts";
 import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
 import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
 import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";

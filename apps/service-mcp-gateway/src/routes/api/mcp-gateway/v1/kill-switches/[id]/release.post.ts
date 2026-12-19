@@ -5,14 +5,13 @@ import {
   toHttpError,
 } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import {
-  killSwitchesDocumentSchema,
-  killSwitchPathSchema,
-  releaseKillSwitch,
-  releaseKillSwitchDocumentSchema,
-} from "../../../../../../modules/kill_switches/index.ts";
+import { killSwitchesDocumentSchema } from "../../../../../../modules/killSwitches/schemas/killSwitchesDocumentSchema.ts";
+import { killSwitchPathSchema } from "../../../../../../modules/killSwitches/schemas/killSwitchPathSchema.ts";
+import { releaseKillSwitch } from "../../../../../../modules/killSwitches/services/releaseKillSwitch.ts";
+import { releaseKillSwitchDocumentSchema } from "../../../../../../modules/killSwitches/schemas/releaseKillSwitchDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {

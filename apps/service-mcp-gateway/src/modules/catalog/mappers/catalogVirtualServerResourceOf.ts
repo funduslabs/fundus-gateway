@@ -1,5 +1,5 @@
-import type { TemplateCatalog } from "../../templates/index.ts";
-import type { VirtualServerRow } from "../../virtual_servers/index.ts";
+import type { TemplateCatalog } from "../../templates/interfaces/TemplateCatalog.ts";
+import type { VirtualServerRow } from "../../virtualServers/interfaces/VirtualServerRow.ts";
 import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";
 import type { CatalogVirtualServerResource } from "../interfaces/CatalogVirtualServerResource.ts";
 import type { ToolAccess } from "../interfaces/ToolAccess.ts";

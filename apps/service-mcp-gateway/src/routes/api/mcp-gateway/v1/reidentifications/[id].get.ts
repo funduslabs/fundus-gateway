@@ -1,12 +1,11 @@
 import { jsonApiMediaType, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../http/readRequestContext.ts";
-import {
-  getReidentification,
-  reidentificationPathSchema,
-  reidentificationsDocumentSchema,
-} from "../../../../../modules/reidentifications/index.ts";
+import { getReidentification } from "../../../../../modules/reidentifications/services/getReidentification.ts";
+import { reidentificationPathSchema } from "../../../../../modules/reidentifications/schemas/reidentificationPathSchema.ts";
+import { reidentificationsDocumentSchema } from "../../../../../modules/reidentifications/schemas/reidentificationsDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {

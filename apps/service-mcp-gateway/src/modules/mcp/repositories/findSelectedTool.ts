@@ -1,13 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { stoppedCondition } from "../../kill_switches/index.ts";
-import {
-  serverCredentialOf,
-  serversDefinitionCheck,
-  serversServer,
-  serversTool,
-} from "../../servers/index.ts";
-import { virtualServersTool } from "../../virtual_servers/index.ts";
+import { stoppedCondition } from "../../killSwitches/repositories/stoppedCondition.ts";
+import { serverCredentialOf } from "../../servers/mappers/serverCredentialOf.ts";
+import { serversDefinitionCheck } from "../../servers/tables/serversDefinitionCheck.ts";
+import { serversServer } from "../../servers/tables/serversServer.ts";
+import { serversTool } from "../../servers/tables/serversTool.ts";
+import { virtualServersTool } from "../../virtualServers/tables/virtualServersTool.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 
 /**

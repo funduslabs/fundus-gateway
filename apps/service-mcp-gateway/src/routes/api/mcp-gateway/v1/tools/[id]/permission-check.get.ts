@@ -1,13 +1,12 @@
 import { jsonApiMediaType, readValidatedPath, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation, operationResponses } from "../../../../../../http/middlewares/index.ts";
+import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
+import { operationResponses } from "../../../../../../http/middlewares/operationResponses.ts";
 import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
-import {
-  getToolPermissionCheck,
-  getToolPermissionCheckQuerySchema,
-  toolPathSchema,
-  toolPermissionChecksDocumentSchema,
-} from "../../../../../../modules/permissions/index.ts";
+import { getToolPermissionCheck } from "../../../../../../modules/permissions/services/getToolPermissionCheck.ts";
+import { getToolPermissionCheckQuerySchema } from "../../../../../../modules/permissions/schemas/getToolPermissionCheckQuerySchema.ts";
+import { toolPathSchema } from "../../../../../../modules/permissions/schemas/toolPathSchema.ts";
+import { toolPermissionChecksDocumentSchema } from "../../../../../../modules/permissions/schemas/toolPermissionChecksDocumentSchema.ts";
 
 defineRouteMeta({
   openAPI: {
