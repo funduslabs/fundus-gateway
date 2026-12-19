@@ -35,9 +35,9 @@ function isCatalogTool(tool: unknown): boolean {
     (tool.descriptionSource === "template" || tool.descriptionSource === "server") &&
     typeof tool.serverId === "string" &&
     typeof tool.serverName === "string" &&
-    typeof tool.usable === "boolean" &&
+    typeof tool.isUsable === "boolean" &&
     REASONS.includes(tool.reason) &&
-    tool.usable === (tool.reason === null) &&
+    tool.isUsable === (tool.reason === null) &&
     CONNECTIONS.includes(tool.connection)
   );
 }

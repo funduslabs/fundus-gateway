@@ -25,7 +25,7 @@ function isDecision(value: unknown): boolean {
     (value.outcome === "approved" || value.outcome === "rejected") &&
     (value.reason === null || typeof value.reason === "string") &&
     isTime(value.decidedAt) &&
-    typeof value.byRequester === "boolean"
+    typeof value.isByRequester === "boolean"
   );
 }
 

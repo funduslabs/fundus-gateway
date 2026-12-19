@@ -17,13 +17,13 @@ type IAttributeChanges = Extract<IServerUpdateAttributes, { name?: string }>;
 type IStatusChange = Extract<IServerUpdateAttributes, { status: string }>;
 
 /** The shape that switches observe mode. */
-type IObserveModeChange = Extract<IServerUpdateAttributes, { observed: boolean }>; // oxlint-disable-line fundus/names -- API attribute, renamed with the API (FUN-262)
+type IObserveModeChange = Extract<IServerUpdateAttributes, { isObserved: boolean }>;
 
 /**
  * What `servers.update` changes: name, description, owner or URL (a new
  * URL needs approval again), or the status on its own (`blocked`,
  * `approved`) with an optional `reason`, or observe mode on its own
- * (`observed`), never two of them.
+ * (`isObserved`), never two of them.
  */
 export type IServerChanges = Readonly<
   | IExclusive<IAttributeChanges, IStatusChange & IObserveModeChange>

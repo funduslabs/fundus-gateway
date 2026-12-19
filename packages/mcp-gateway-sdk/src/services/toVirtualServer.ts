@@ -18,7 +18,7 @@ function isSelectedTool(tool: unknown): boolean {
     typeof tool.serverId === "string" &&
     typeof tool.name === "string" &&
     typeof tool.exposedName === "string" &&
-    typeof tool.available === "boolean"
+    typeof tool.isAvailable === "boolean"
   );
 }
 

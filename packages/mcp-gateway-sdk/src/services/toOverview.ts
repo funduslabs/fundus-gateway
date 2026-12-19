@@ -17,7 +17,7 @@ function isCountedList(value: unknown): boolean {
 /**
  * Whether the attributes of an overview document are the overview that
  * `args` describes: its counts are counts, its lists lists of objects with
- * a count of `calls`, and its parts objects or `null`.
+ * a count of `calls`, its parts objects or `null`, and its flags booleans.
  */
 function isOverview<TOverview>(
   attributes: Readonly<Record<string, unknown>>,
@@ -26,14 +26,15 @@ function isOverview<TOverview>(
   return (
     (args.counts ?? []).every((member) => isCount(attributes[member])) &&
     (args.lists ?? []).every((member) => isCountedList(attributes[member])) &&
-    (args.parts ?? []).every((member) => attributes[member] === null || isRecord(attributes[member]))
+    (args.parts ?? []).every((member) => attributes[member] === null || isRecord(attributes[member])) &&
+    (args.flags ?? []).every((member) => typeof attributes[member] === "boolean")
   );
 }
 
 /**
  * The attributes of an overview document of `type` and the tenant's id
  * whose `counts` are counts, whose `lists` are lists of objects with a
- * count of `calls`, and whose `parts` are objects or `null`; anything
+ * count of `calls`, whose `parts` are objects or `null`, and whose `flags` are booleans; anything
  * else is a malformed answer of `operation`.
  *
  * @param body - The document as the gateway answered it.

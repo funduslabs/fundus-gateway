@@ -637,7 +637,7 @@ describe("servers", () => {
       owner: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
       credentialMode: "none",
       status: "pending_approval",
-      observed: false,
+      isObserved: false,
       discoveryNextStep: null,
       statusReason: null,
       discoveredAt: "2026-12-02T08:00:00.000Z",
@@ -778,29 +778,29 @@ describe("servers", () => {
   it("switches observe mode with observed alone", async () => {
     gateway.answer(SERVER, () => ({
       status: 200,
-      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, observed: true } } },
+      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, isObserved: true } } },
       headers: { etag: '"v2"' },
     }));
 
-    const server = await serversClient().servers.update(SERVER_ID, { observed: true }, { ifMatch: '"v1"' });
+    const server = await serversClient().servers.update(SERVER_ID, { isObserved: true }, { ifMatch: '"v1"' });
 
-    expect(server.observed).toBe(true);
+    expect(server.isObserved).toBe(true);
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
-      data: { type: "servers", id: SERVER_ID, attributes: { observed: true } },
+      data: { type: "servers", id: SERVER_ID, attributes: { isObserved: true } },
     });
   });
 
   it("does not type an observe-mode change together with other attributes or the status", () => {
     // @ts-expect-error Observe mode is changed on its own.
-    const withName: IServerChanges = { observed: true, name: "Jira" };
+    const withName: IServerChanges = { isObserved: true, name: "Jira" };
     // @ts-expect-error Observe mode is changed on its own.
-    const withStatus: IServerChanges = { observed: true, status: "blocked" };
-    const alone: IServerChanges = { observed: false };
+    const withStatus: IServerChanges = { isObserved: true, status: "blocked" };
+    const alone: IServerChanges = { isObserved: false };
     expect([withName, withStatus, alone]).toHaveLength(3);
   });
 
   it("reads a server of a gateway before observe mode as one that enforces", async () => {
-    const { observed: _observed, ...attributes } = SERVER_RESOURCE.attributes;
+    const { isObserved: _isObserved, ...attributes } = SERVER_RESOURCE.attributes;
     gateway.answer(SERVER, () => ({
       status: 200,
       body: { data: { ...SERVER_RESOURCE, attributes } },
@@ -809,13 +809,15 @@ describe("servers", () => {
 
     const server = await serversClient().servers.get(SERVER_ID);
 
-    expect(server.observed).toBe(false);
+    expect(server.isObserved).toBe(false);
   });
 
   it("refuses a server whose observe mode is not a boolean", async () => {
     gateway.answer(SERVER, () => ({
       status: 200,
-      body: { data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, observed: "yes" } } },
+      body: {
+        data: { ...SERVER_RESOURCE, attributes: { ...SERVER_RESOURCE.attributes, isObserved: "yes" } },
+      },
       headers: { etag: '"v1"' },
     }));
 
@@ -1010,7 +1012,7 @@ describe("servers", () => {
     attributes: {
       mode: "secret_reference",
       reference: "vault://secret/mcp/jira#token",
-      secretStored: false,
+      isSecretStored: false,
       injection: "header",
       headerName: "X-API-Key",
       oauth: null,
@@ -1070,7 +1072,7 @@ describe("servers", () => {
             ...CREDENTIALS_RESOURCE.attributes,
             mode: "stored_secret",
             reference: null,
-            secretStored: true,
+            isSecretStored: true,
             injection: "authorization_bearer",
             headerName: null,
           },
@@ -1085,7 +1087,7 @@ describe("servers", () => {
       { ifMatch: '"c1"' },
     );
 
-    expect(credentials).toMatchObject({ mode: "stored_secret", reference: null, secretStored: true });
+    expect(credentials).toMatchObject({ mode: "stored_secret", reference: null, isSecretStored: true });
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
       data: {
         type: "server-credentials",
@@ -1095,8 +1097,8 @@ describe("servers", () => {
     });
   });
 
-  it("takes a credential configuration without secretStored, from a gateway before stored secrets, as none stored", async () => {
-    const { secretStored: _secretStored, ...attributes } = CREDENTIALS_RESOURCE.attributes;
+  it("takes a credential configuration without isSecretStored, from a gateway before stored secrets, as none stored", async () => {
+    const { isSecretStored: _isSecretStored, ...attributes } = CREDENTIALS_RESOURCE.attributes;
     gateway.answer(`${SERVER}/credentials`, () => ({
       status: 200,
       body: { data: { ...CREDENTIALS_RESOURCE, attributes } },
@@ -1105,7 +1107,7 @@ describe("servers", () => {
 
     const credentials = await serversClient().servers.credentials(SERVER_ID);
 
-    expect(credentials.secretStored).toBe(false);
+    expect(credentials.isSecretStored).toBe(false);
   });
 
   it("removes the credential configuration of a server with reference null", async () => {
@@ -1173,7 +1175,7 @@ describe("servers", () => {
     );
 
     expect(credentials.oauth?.redirectUri).toBe(oauth.redirectUri);
-    expect(credentials.oauth?.clientSecretStored).toBe(false);
+    expect(credentials.oauth?.isClientSecretStored).toBe(false);
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
       data: {
         type: "server-credentials",
@@ -1200,7 +1202,7 @@ describe("servers", () => {
               issuer: "https://auth.vendor.example",
               clientId: "fundus",
               clientSecretReference: null,
-              clientSecretStored: true,
+              isClientSecretStored: true,
               tokenEndpointAuthMethod: "client_secret_basic",
               scopes: null,
               redirectUri: null,
@@ -1223,7 +1225,7 @@ describe("servers", () => {
       { ifMatch: '"c4"' },
     );
 
-    expect(credentials.oauth?.clientSecretStored).toBe(true);
+    expect(credentials.oauth?.isClientSecretStored).toBe(true);
     expect(JSON.stringify(credentials)).not.toContain("secret-of-vendor");
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
       data: { type: "server-credentials", id: SERVER_ID, attributes: { oauth: changes } },
@@ -1708,7 +1710,7 @@ describe("approvals", () => {
           outcome: "approved",
           reason: null,
           decidedAt: "2026-12-02T09:00:00.000Z",
-          byRequester: false,
+          isByRequester: false,
         },
       ],
       createdAt: "2026-12-02T08:00:00.000Z",
@@ -2113,7 +2115,7 @@ describe("permissions", () => {
     id: PERMISSION_ID,
     attributes: {
       access: "tools",
-      subject: { type: "user", id: USER_ID, includeSubteams: false },
+      subject: { type: "user", id: USER_ID, shouldIncludeSubteams: false },
       status: "active",
       createdAt: "2026-12-02T08:00:00.000Z",
     },
@@ -2153,7 +2155,7 @@ describe("permissions", () => {
     expect(body).toEqual({
       data: {
         type: "permissions",
-        attributes: { access: "tools", subject: { type: "user", id: USER_ID, includeSubteams: false } },
+        attributes: { access: "tools", subject: { type: "user", id: USER_ID, shouldIncludeSubteams: false } },
         relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
       },
     });
@@ -2168,7 +2170,7 @@ describe("permissions", () => {
           ...PERMISSION_RESOURCE,
           attributes: {
             ...PERMISSION_RESOURCE.attributes,
-            subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
+            subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", shouldIncludeSubteams: true },
           },
           relationships: { ...PERMISSION_RESOURCE.relationships, tool: { data: null } },
         },
@@ -2178,12 +2180,12 @@ describe("permissions", () => {
 
     const permission = await serversClient().permissions.create({
       access: "tools",
-      subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", includeSubteams: true },
+      subject: { type: "team", id: "tea_01kbx2b7a0q9m4ngr5y8h3c6zu", shouldIncludeSubteams: true },
       serverId: SERVER_ID,
     });
 
     expect(permission).toMatchObject({ serverId: SERVER_ID, toolId: null });
-    expect(permission.subject.includeSubteams).toBe(true);
+    expect(permission.subject.shouldIncludeSubteams).toBe(true);
   });
 
   it("fails with the gateway's error when the grant is stored but not applied", async () => {
@@ -2297,11 +2299,11 @@ describe("permissions", () => {
           id: `${TOOL_ID}:${USER_ID}`,
           attributes: {
             subject: { type: "user", id: USER_ID },
-            allowed: false,
-            call: false,
-            granted: true,
-            available: false,
-            admitted: true,
+            isAllowed: false,
+            canCall: false,
+            isGranted: true,
+            isAvailable: false,
+            isAdmitted: true,
           },
           relationships: { tool: { data: { type: "tools", id: TOOL_ID } } },
         },
@@ -2313,11 +2315,11 @@ describe("permissions", () => {
     expect(check).toEqual({
       toolId: TOOL_ID,
       subject: { type: "user", id: USER_ID },
-      allowed: false,
-      call: false,
-      granted: true,
-      available: false,
-      admitted: true,
+      isAllowed: false,
+      canCall: false,
+      isGranted: true,
+      isAvailable: false,
+      isAdmitted: true,
     });
     const query = gateway.requests[0]?.url.searchParams;
     expect([query?.get("subjectType"), query?.get("subjectId")]).toEqual(["user", USER_ID]);
@@ -2330,7 +2332,7 @@ describe("permissions", () => {
         data: {
           type: "tool-permission-checks",
           id: "x",
-          attributes: { subject: { type: "user", id: USER_ID }, allowed: true },
+          attributes: { subject: { type: "user", id: USER_ID }, isAllowed: true },
         },
       },
     }));
@@ -2627,7 +2629,7 @@ describe("virtualServers", () => {
           serverId: "0193a000-0000-7001-8000-000000000001",
           name: "search",
           exposedName: "jira__search",
-          available: true,
+          isAvailable: true,
         },
       ],
       createdAt: "2026-12-02T08:00:00.000Z",
@@ -2689,7 +2691,7 @@ describe("virtualServers", () => {
     const virtualServer = await serversClient().virtualServers.get(VIRTUAL_SERVER_ID);
 
     expect(virtualServer.etag).toBe('"v1"');
-    expect(virtualServer.tools[0]?.available).toBe(true);
+    expect(virtualServer.tools[0]?.isAvailable).toBe(true);
   });
 
   it("updates the tools with If-Match", async () => {
@@ -2785,7 +2787,7 @@ describe("catalog", () => {
     descriptionSource: "template",
     serverId: "0193a000-0000-7001-8000-000000000002",
     serverName: "Jira",
-    usable: true,
+    isUsable: true,
     reason: null,
     connection: "not_required",
   };
@@ -2810,7 +2812,7 @@ describe("catalog", () => {
     }));
 
     const page = await serversClient().catalog.page({
-      filter: { search: "issue", usable: "true" },
+      filter: { search: "issue", isUsable: "true" },
       sort: "slug",
     });
 
@@ -2818,7 +2820,7 @@ describe("catalog", () => {
     expect(page.items[0]?.tools[0]?.description.de).toBe("Findet Vorgänge.");
     const query = gateway.requests[0]?.url.searchParams;
     expect(query?.get("filter[search]")).toBe("issue");
-    expect(query?.get("filter[usable]")).toBe("true");
+    expect(query?.get("filter[isUsable]")).toBe("true");
     expect(query?.get("sort")).toBe("slug");
   });
 
@@ -2832,7 +2834,7 @@ describe("catalog", () => {
     const virtualServer = await serversClient().catalog.get(VIRTUAL_SERVER_ID);
 
     expect(virtualServer.mcpUrl).toBe(`${new URL(gateway.url).origin}/api/mcp-gateway/v1/mcp/support`);
-    expect(virtualServer.tools[0]?.usable).toBe(true);
+    expect(virtualServer.tools[0]?.isUsable).toBe(true);
   });
 
   /** A `client-setups` resource object as the gateway answers it, for the MCP URL at `origin`. */
@@ -2967,7 +2969,7 @@ describe("catalog", () => {
       body: {
         data: {
           ...CATALOG_RESOURCE,
-          attributes: { ...CATALOG_RESOURCE.attributes, tools: [{ ...CATALOG_TOOL, usable: false }] },
+          attributes: { ...CATALOG_RESOURCE.attributes, tools: [{ ...CATALOG_TOOL, isUsable: false }] },
         },
       },
     }));
@@ -3061,7 +3063,7 @@ describe("audit", () => {
       people: 5,
       tools: 1,
       servers: 1,
-      truncated: false,
+      hasMoreGroups: false,
     },
   };
 
@@ -3075,7 +3077,7 @@ describe("audit", () => {
       groupBy: "tool",
     });
 
-    expect(summary).toMatchObject({ calls: 37, people: 5, tools: 1, servers: 1, truncated: false });
+    expect(summary).toMatchObject({ calls: 37, people: 5, tools: 1, servers: 1, hasMoreGroups: false });
     expect(summary.groups).toEqual([
       {
         id: TOOL_ID,
@@ -3179,7 +3181,8 @@ describe("overview", () => {
             people: 2,
           },
         ],
-        truncated: { servers: false, tools: false },
+        hasMoreServers: false,
+        hasMoreTools: false,
       },
     },
   };
@@ -3206,7 +3209,8 @@ describe("overview", () => {
       virtualServers: 0,
       byServer: [{ serverId: SERVER_ID, serverName: null, calls: 9, people: 3, denied: 1, observed: 2 }],
       byVirtualServer: [],
-      truncated: { servers: false, virtualServers: false },
+      hasMoreServers: false,
+      hasMoreVirtualServers: false,
     };
     gateway.answer(`${BASE}/usage`, () => ({
       status: 200,
@@ -3315,7 +3319,7 @@ describe("auditRecords", () => {
       credentialKind: null,
       outcome: "denied",
       errorCode: -31001,
-      upstreamError: false,
+      isUpstreamError: false,
       rounds: 1,
       inputRequests: [],
       durationMs: 12,

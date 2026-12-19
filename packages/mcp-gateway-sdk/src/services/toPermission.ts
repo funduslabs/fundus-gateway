@@ -22,7 +22,7 @@ function isSubject(value: unknown): boolean {
     isRecord(value) &&
     SUBJECT_TYPES.includes(value["type"]) &&
     typeof value["id"] === "string" &&
-    typeof value["includeSubteams"] === "boolean"
+    typeof value["shouldIncludeSubteams"] === "boolean"
   );
 }
 

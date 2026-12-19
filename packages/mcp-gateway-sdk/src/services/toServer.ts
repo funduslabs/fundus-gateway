@@ -51,7 +51,7 @@ function isOwner(value: unknown): boolean {
 /** Whether the attributes of a server hold everything a caller decides on but its template and observe mode. */
 function isServer(
   server: IResourceAttributes,
-): server is IResourceAttributes & Omit<IServer, "template" | "observed"> {
+): server is IResourceAttributes & Omit<IServer, "template" | "isObserved"> {
   return (
     typeof server.name === "string" &&
     typeof server.description === "string" &&
@@ -81,11 +81,11 @@ export function toServer(value: unknown, operation: string): IResult<IServer, Ap
   if (!serverResource.isOk) return serverResource;
   const server = serverResource.value;
   // A gateway before catalog templates does not send `template`; one before observe mode does not send
-  // `observed`: it enforces every server.
+  // `isObserved`: it enforces every server.
   const template = server.template === undefined ? null : server.template;
-  const isObserved = server.observed === undefined ? false : server.observed;
+  const isObserved = server.isObserved === undefined ? false : server.isObserved;
   if (!isServer(server) || !isTemplateReference(template) || typeof isObserved !== "boolean") {
     return err(jsonApi.malformedAnswer(operation));
   }
-  return ok({ ...server, template, observed: isObserved });
+  return ok({ ...server, template, isObserved });
 }
