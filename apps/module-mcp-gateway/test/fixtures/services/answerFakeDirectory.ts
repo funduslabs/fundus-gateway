@@ -23,11 +23,10 @@ export function answerFakeDirectory(
       data: entries.filter(
         (entry) =>
           search === undefined ||
-          ["displayName", "email", "name"].some((key) =>
-            String(entry.attributes[key] ?? "")
-              .toLowerCase()
-              .includes(search),
-          ),
+          ["displayName", "email", "name"].some((key) => {
+            const value = entry.attributes[key];
+            return (typeof value === "string" ? value : "").toLowerCase().includes(search);
+          }),
       ),
       links: { next: null },
     });

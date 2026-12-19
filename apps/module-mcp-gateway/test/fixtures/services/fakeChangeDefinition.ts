@@ -11,7 +11,7 @@ function changedToolOf(tool: FixtureTool, description: string): FixtureTool {
     ...tool,
     description,
     status: "changed",
-    definitionHash: [...description]
+    definitionHash: Array.from(description)
       .reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 1e15, 7)
       .toString(16)
       .padStart(64, "b"),
