@@ -12,10 +12,13 @@ export function useServerTools(serverId: string | undefined): readonly ITool[] {
   const { client, ...scope } = useMcpGatewayClient();
   const tools = useQuery({
     queryKey: mcpGatewayQueryKey(scope, "servers", "tools", serverId ?? "", "all"),
+    // Never runs without a server (`enabled`); the check only tells the compiler.
     queryFn: async () =>
-      valueOrThrow(
-        await collect(client.servers.tools(serverId!).list({ sort: "name", pageSize: PAGE_SIZE })),
-      ),
+      serverId === undefined
+        ? []
+        : valueOrThrow(
+            await collect(client.servers.tools(serverId).list({ sort: "name", pageSize: PAGE_SIZE })),
+          ),
     enabled: serverId !== undefined,
   });
   return serverId === undefined ? [] : (tools.data ?? []);

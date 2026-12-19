@@ -12,6 +12,7 @@ import type { IServerPageProps } from "../interfaces/IServerPageProps.ts";
 import { ServerDetail } from "./ServerDetail.tsx";
 import { ServersBreadcrumb } from "./ServersBreadcrumb.tsx";
 import { ServerStatusAction } from "./ServerStatusAction.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
@@ -26,7 +27,7 @@ const DETAIL = "pages.servers.detail";
  * @param props The server the page shows.
  * @returns The page.
  */
-export function ServerPage({ serverId }: IServerPageProps) {
+export function ServerPage({ serverId }: IServerPageProps): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage

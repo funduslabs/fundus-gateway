@@ -11,13 +11,17 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditBreadcrumbProps } from "../interfaces/IAuditBreadcrumbProps.ts";
+import type { ReactElement } from "react";
 
 /**
  * "Audit › <current>", or "Audit › Re-identifications › <current>" below the inbox.
  * @param props The page below the audit log, and whether it is below the inbox of re-identifications.
  * @returns The breadcrumb.
  */
-export function AuditBreadcrumb({ current, inReidentifications = false }: IAuditBreadcrumbProps) {
+export function AuditBreadcrumb({
+  current,
+  isInReidentifications = false,
+}: IAuditBreadcrumbProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
@@ -31,7 +35,7 @@ export function AuditBreadcrumb({ current, inReidentifications = false }: IAudit
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
-        {inReidentifications ? (
+        {isInReidentifications ? (
           <>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>

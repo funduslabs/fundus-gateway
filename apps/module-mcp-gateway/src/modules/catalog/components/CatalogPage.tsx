@@ -1,4 +1,5 @@
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -14,7 +15,7 @@ const LIST = "pages.catalog";
  * `/mcp-gateway/catalog`: the virtual servers and tools a person may use, and how to connect a client.
  * @returns The page.
  */
-export function CatalogPage() {
+export function CatalogPage(): ReactElement {
   return (
     <ConsolePage area={consoleAreas.catalog} textKey="catalog">
       <CatalogList />
@@ -31,9 +32,9 @@ export function CatalogPage() {
 function CatalogList() {
   const i18n = useI18n();
   const pages = useCatalogPages();
-  const { catalog, cursors, nothing, query } = pages;
+  const { catalog, cursors, isEmpty, query } = pages;
   const page = catalog.data;
-  if (nothing && query === "" && pages.everything) {
+  if (isEmpty && query === "" && pages.isShowingEverything) {
     return (
       <EmptyState
         icon={<NavigationIcon name="book-open" />}
@@ -47,7 +48,7 @@ function CatalogList() {
       <CatalogFilters pages={pages} />
       {catalog.isError ? (
         <LoadFailed retry={() => void catalog.refetch()} />
-      ) : nothing && query === "" ? (
+      ) : isEmpty && query === "" ? (
         <NothingUsable showEverything={() => pages.showEverything(true)} />
       ) : (
         <CatalogTable rows={page?.items ?? []} isLoading={catalog.isPending || pages.skipTo !== undefined} />

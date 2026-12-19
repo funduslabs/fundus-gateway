@@ -7,13 +7,13 @@ export interface IGranteeChoice {
   /** Changes who receives the access. */
   readonly setSubject: (subject: ISubject | undefined) => void;
   /** Whether a team grant reaches the members of its subteams too. */
-  readonly includeSubteams: boolean;
+  readonly shouldIncludeSubteams: boolean;
   /** Changes whether a team grant reaches the members of its subteams. */
-  readonly setIncludeSubteams: (includeSubteams: boolean) => void;
+  readonly setShouldIncludeSubteams: (shouldIncludeSubteams: boolean) => void;
   /** Whether the form was submitted; only then is a missing subject an error. */
-  readonly submitted: boolean;
+  readonly isSubmitted: boolean;
   /** Marks the form as submitted, or not. */
-  readonly setSubmitted: (submitted: boolean) => void;
+  readonly setIsSubmitted: (isSubmitted: boolean) => void;
   /** Chooses nobody again. */
   readonly clear: () => void;
 }

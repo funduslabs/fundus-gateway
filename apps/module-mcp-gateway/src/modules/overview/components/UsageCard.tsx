@@ -8,15 +8,17 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IUsageCardProps } from "../interfaces/IUsageCardProps.ts";
-import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
-import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import type { IOverviewPeriod } from "../interfaces/IOverviewPeriod.ts";
+import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";
 import { auditLinkOf } from "../services/auditLinkOf.ts";
 import { overviewNamesOf } from "../services/overviewNamesOf.ts";
+import type { IOverviewNames } from "../interfaces/IOverviewNames.ts";
 import { usageColumns } from "../services/usageColumns.ts";
 import { AuditLink } from "./AuditLink.tsx";
 import { NameOrId } from "./NameOrId.tsx";
 import { OpenButton } from "./OpenButton.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.overview.usage`. */
 const USAGE = `${OVERVIEW}.usage`;
@@ -29,7 +31,7 @@ const USAGE = `${OVERVIEW}.usage`;
  * @param props The period the card counts, and its range.
  * @returns The card.
  */
-export function UsageCard({ period, range }: IUsageCardProps) {
+export function UsageCard({ period, range }: IUsageCardProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
@@ -64,8 +66,8 @@ function UsageCardAnswer({
   names,
 }: {
   readonly data: IUsageOverview;
-  readonly period: OverviewPeriod;
-  readonly names: ReturnType<typeof overviewNamesOf>;
+  readonly period: IOverviewPeriod;
+  readonly names: IOverviewNames;
 }) {
   const i18n = useI18n();
   return (
@@ -73,7 +75,7 @@ function UsageCardAnswer({
       <Text weight="medium">{summaryOf(i18n, data, period)}</Text>
       {data.byVirtualServer.length === 0 ? null : (
         <DataTable
-          columns={virtualServerColumns(i18n, data, names.virtualServers)}
+          columns={virtualServerColumns(i18n, data, names.canNameVirtualServers)}
           rows={[...data.byVirtualServer]}
           getRowId={(row) => row.virtualServerId}
           caption={i18n.t(`${USAGE}.byVirtualServerCaption`)}
@@ -81,7 +83,7 @@ function UsageCardAnswer({
       )}
       {data.byServer.length === 0 ? null : (
         <DataTable
-          columns={serverColumns(i18n, data, names.servers)}
+          columns={serverColumns(i18n, data, names.canNameServers)}
           rows={[...data.byServer]}
           getRowId={(row) => row.serverId}
           caption={i18n.t(`${USAGE}.byServerCaption`)}
@@ -95,7 +97,7 @@ function UsageCardAnswer({
 }
 
 /** The calls of the period counted in a sentence. */
-function summaryOf(i18n: IConsoleI18n, data: IUsageOverview, period: OverviewPeriod): string {
+function summaryOf(i18n: IConsoleI18n, data: IUsageOverview, period: IOverviewPeriod): string {
   return i18n.t(`${USAGE}.summary`, {
     calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
     people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
@@ -107,8 +109,8 @@ function summaryOf(i18n: IConsoleI18n, data: IUsageOverview, period: OverviewPer
 
 function virtualServerColumns(
   i18n: IConsoleI18n,
-  range: OverviewRange,
-  named: boolean,
+  range: IOverviewRange,
+  isNamed: boolean,
 ): IDataTableColumn<IUsageOverview["byVirtualServer"][number]>[] {
   return [
     {
@@ -116,7 +118,7 @@ function virtualServerColumns(
       header: i18n.t(`${USAGE}.columnVirtualServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ virtualServer: row.virtualServerId }}>
-          <NameOrId name={named ? row.virtualServerName : null} id={row.virtualServerId} />
+          <NameOrId name={isNamed ? row.virtualServerName : null} id={row.virtualServerId} />
         </AuditLink>
       ),
     },
@@ -126,8 +128,8 @@ function virtualServerColumns(
 
 function serverColumns(
   i18n: IConsoleI18n,
-  range: OverviewRange,
-  named: boolean,
+  range: IOverviewRange,
+  isNamed: boolean,
 ): IDataTableColumn<IUsageOverview["byServer"][number]>[] {
   return [
     {
@@ -135,7 +137,7 @@ function serverColumns(
       header: i18n.t(`${OVERVIEW}.columnServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ server: row.serverId }}>
-          <NameOrId name={named ? row.serverName : null} id={row.serverId} />
+          <NameOrId name={isNamed ? row.serverName : null} id={row.serverId} />
         </AuditLink>
       ),
     },

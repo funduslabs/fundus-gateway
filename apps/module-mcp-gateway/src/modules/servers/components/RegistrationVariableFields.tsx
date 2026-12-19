@@ -1,6 +1,7 @@
 import { Field, Input } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRegistrationVariableFieldsProps } from "../interfaces/IRegistrationVariableFieldsProps.ts";
+import type { ReactNode } from "react";
 
 /** Texts of `pages.servers.registration`. */
 const REGISTER = "pages.servers.registration";
@@ -10,9 +11,13 @@ const REGISTER = "pages.servers.registration";
  * @param props The values of the form, the template and a refusal.
  * @returns The fields, or nothing without a template.
  */
-export function RegistrationVariableFields({ form, template, refusal }: IRegistrationVariableFieldsProps) {
+export function RegistrationVariableFields({
+  form,
+  template,
+  refusal,
+}: IRegistrationVariableFieldsProps): ReactNode {
   const i18n = useI18n();
-  const { variables, setVariables, submitted } = form;
+  const { variables, setVariables, isSubmitted } = form;
   return (
     template?.url.variables.map((variable) => (
       <Field
@@ -20,7 +25,7 @@ export function RegistrationVariableFields({ form, template, refusal }: IRegistr
         label={variable.label[i18n.language === "de" ? "de" : "en"]}
         description={i18n.t(`${REGISTER}.variableExample`, { example: variable.example })}
         error={
-          (submitted && (variables[variable.name] ?? "").trim() === ""
+          (isSubmitted && (variables[variable.name] ?? "").trim() === ""
             ? i18n.t(`${REGISTER}.variableRequired`)
             : undefined) ?? (refusal?.field === `variable:${variable.name}` ? i18n.t(refusal.key) : undefined)
         }

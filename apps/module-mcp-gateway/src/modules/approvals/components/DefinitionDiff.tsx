@@ -10,10 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { DiffLine } from "../interfaces/DiffLine.ts";
+import type { IDiffLine } from "../interfaces/IDiffLine.ts";
 import type { IDefinitionDiffProps } from "../interfaces/IDefinitionDiffProps.ts";
-import type { MemberChange } from "../interfaces/MemberChange.ts";
+import type { IMemberChange } from "../interfaces/IMemberChange.ts";
 import { visibleText } from "../services/visibleText.ts";
 
 /** Texts of `pages.approvals.diff`. */
@@ -27,7 +28,7 @@ const DIFF = "pages.approvals.diff";
  * @param props The changes of a tool definition.
  * @returns One section per changed member.
  */
-export function DefinitionDiff({ changes }: IDefinitionDiffProps) {
+export function DefinitionDiff({ changes }: IDefinitionDiffProps): ReactElement {
   const i18n = useI18n();
   const memberName = (member: string) =>
     ["description", "title", "inputSchema", "outputSchema", "annotations", "name"].includes(member)
@@ -43,7 +44,7 @@ export function DefinitionDiff({ changes }: IDefinitionDiffProps) {
 }
 
 /** The table of one changed member. */
-function MemberDiff({ change, name }: { readonly change: MemberChange; readonly name: string }) {
+function MemberDiff({ change, name }: { readonly change: IMemberChange; readonly name: string }) {
   const i18n = useI18n();
   return (
     <section aria-label={name}>
@@ -71,7 +72,7 @@ function MemberDiff({ change, name }: { readonly change: MemberChange; readonly 
 }
 
 /** One line of the diff, its change named in words. */
-function LineRow({ line }: { readonly line: DiffLine }) {
+function LineRow({ line }: { readonly line: IDiffLine }) {
   const i18n = useI18n();
   return (
     <TableRow>

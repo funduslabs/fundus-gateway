@@ -1,6 +1,6 @@
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
-import type { AuditLinkFilter } from "../interfaces/AuditLinkFilter.ts";
-import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import type { IAuditLinkFilter } from "../interfaces/IAuditLinkFilter.ts";
+import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";
 
 /**
  * The search parameters of the audit explorer for the records an answer
@@ -10,6 +10,6 @@ import type { OverviewRange } from "../interfaces/OverviewRange.ts";
  * @param filter What the records are narrowed to.
  * @returns The search parameters of the audit explorer.
  */
-export function auditLinkOf(range: OverviewRange, filter: AuditLinkFilter = {}): Record<string, string> {
+export function auditLinkOf(range: IOverviewRange, filter: IAuditLinkFilter = {}): Record<string, string> {
   return searchParamsOf({ range: "custom", from: range.from, to: range.to, decision: "all", ...filter });
 }

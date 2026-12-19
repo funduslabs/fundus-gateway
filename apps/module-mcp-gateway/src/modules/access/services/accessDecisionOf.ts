@@ -1,6 +1,6 @@
 import type { IKillSwitch, IToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk";
-import type { AccessDecision } from "../interfaces/AccessDecision.ts";
-import type { AccessDecisionContext } from "../interfaces/AccessDecisionContext.ts";
+import type { IAccessDecision } from "../interfaces/IAccessDecision.ts";
+import type { IAccessDecisionContext } from "../interfaces/IAccessDecisionContext.ts";
 
 /**
  * Explains in one sentence what the gateway decides for a `tools/call` of
@@ -16,8 +16,8 @@ import type { AccessDecisionContext } from "../interfaces/AccessDecisionContext.
  */
 export function accessDecisionOf(
   check: IToolPermissionCheck,
-  context: AccessDecisionContext = {},
-): AccessDecision {
+  context: IAccessDecisionContext = {},
+): IAccessDecision {
   const stop = (scope: IKillSwitch["scope"]) =>
     context.killSwitches?.find(
       (killSwitch) => killSwitch.scope === scope && killSwitch.status !== "released",

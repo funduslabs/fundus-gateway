@@ -1,10 +1,11 @@
+import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IUseUpdateVirtualServerArgs } from "../interfaces/IUseUpdateVirtualServerArgs.ts";
-import type { VirtualServerFormValues } from "../interfaces/VirtualServerFormValues.ts";
+import type { IVirtualServerFormValues } from "../interfaces/IVirtualServerFormValues.ts";
 
 /**
  * Saves a change of a virtual server at the version the form started from,
@@ -13,14 +14,17 @@ import type { VirtualServerFormValues } from "../interfaces/VirtualServerFormVal
  * @param args The virtual server and the path opened after saving.
  * @returns The mutation that saves the form's values.
  */
-export function useUpdateVirtualServer({ virtualServer, detailPath }: IUseUpdateVirtualServerArgs) {
+export function useUpdateVirtualServer({
+  virtualServer,
+  detailPath,
+}: IUseUpdateVirtualServerArgs): UseMutationResult<IVersionedVirtualServer, Error, IVirtualServerFormValues> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return useMutation({
-    mutationFn: async (values: VirtualServerFormValues) =>
+    mutationFn: async (values: IVirtualServerFormValues) =>
       valueOrThrow(
         await client.virtualServers.update(
           virtualServer.id,

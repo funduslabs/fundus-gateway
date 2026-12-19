@@ -5,5 +5,5 @@ export interface IAuditBreadcrumbProps {
   /** The name of the current page. */
   readonly current: ReactNode;
   /** Whether the page is below the inbox of re-identifications. */
-  readonly inReidentifications?: boolean;
+  readonly isInReidentifications?: boolean;
 }

@@ -1,7 +1,7 @@
 import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { Spinner } from "@fundusstack/ui";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -16,7 +16,11 @@ import { useI18n } from "../../../hooks/useI18n.ts";
  * @param props The id of the virtual server.
  * @returns The page.
  */
-export function EditVirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
+export function EditVirtualServerPage({
+  virtualServerId,
+}: {
+  readonly virtualServerId: string;
+}): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage
@@ -55,7 +59,7 @@ function ChangeVirtualServer(props: { readonly virtualServer: IVersionedVirtualS
   return (
     <VirtualServerForm
       initial={virtualServer}
-      pending={update.isPending}
+      isPending={update.isPending}
       error={update.error}
       onSubmit={(values) => update.mutate(values)}
       cancelPath={detailPath}

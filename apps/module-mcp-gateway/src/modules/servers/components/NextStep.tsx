@@ -9,8 +9,9 @@ import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { INextStepProps } from "../interfaces/INextStepProps.ts";
-import type { ServerTab } from "../interfaces/ServerTab.ts";
+import type { IServerTab } from "../interfaces/IServerTab.ts";
 import { NextStepTools } from "./NextStepTools.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.detail.next`. */
 const NEXT = "pages.servers.detail.next";
@@ -22,34 +23,34 @@ const NEXT = "pages.servers.detail.next";
  * @param props The server and how a step opens a tab.
  * @returns The next step.
  */
-export function NextStep({ server, onOpenTab }: INextStepProps) {
+export function NextStep({ server, onOpenTab }: INextStepProps): ReactElement {
   const { permissions: granted } = usePlatform();
-  const mayApprove = granted.has(PERMISSIONS.approveServers);
-  const mayManage = granted.has(PERMISSIONS.manageServers);
+  const canApprove = granted.has(PERMISSIONS.approveServers);
+  const canManage = granted.has(PERMISSIONS.manageServers);
   const pending = useApprovals({ filter: { subject: [server.id], status: ["pending"] } });
   const tools = useAllServerTools(server.id);
   if (server.status === "discovery_pending")
-    return <NextStepDiscovery server={server} mayManage={mayManage} onOpenTab={onOpenTab} />;
+    return <NextStepDiscovery server={server} canManage={canManage} onOpenTab={onOpenTab} />;
   if (server.status === "pending_approval") {
     const approval = pending.data?.items[0];
     return (
-      <NextStepApproval toolCount={tools.data?.length ?? 0} mayApprove={mayApprove} approval={approval} />
+      <NextStepApproval toolCount={tools.data?.length ?? 0} canApprove={canApprove} approval={approval} />
     );
   }
-  if (server.status === "blocked") return <NextStepBlocked server={server} mayApprove={mayApprove} />;
+  if (server.status === "blocked") return <NextStepBlocked server={server} canApprove={canApprove} />;
   if (server.status === "rejected") return <NextStepRejected onOpenTab={onOpenTab} />;
-  return <NextStepTools tools={tools} mayApprove={mayApprove} mayManage={mayManage} />;
+  return <NextStepTools tools={tools} canApprove={canApprove} canManage={canManage} />;
 }
 
 /** The credential to configure, or the account the registering person connects. */
 function NextStepDiscovery({
   server,
-  mayManage,
+  canManage,
   onOpenTab,
 }: {
   readonly server: IServer;
-  readonly mayManage: boolean;
-  readonly onOpenTab: (tab: ServerTab) => void;
+  readonly canManage: boolean;
+  readonly onOpenTab: (tab: IServerTab) => void;
 }) {
   const i18n = useI18n();
   const path = useConsolePath();
@@ -58,7 +59,7 @@ function NextStepDiscovery({
       tone="warning"
       title={i18n.t(`${NEXT}.configureCredentialsTitle`)}
       actions={
-        mayManage ? (
+        canManage ? (
           <Button variant="secondary" onClick={() => onOpenTab("credentials")}>
             {i18n.t(`${NEXT}.configureCredentialsAction`)}
           </Button>
@@ -85,11 +86,11 @@ function NextStepDiscovery({
 /** The approval the server waits for, with the way to it for approvers. */
 function NextStepApproval({
   toolCount,
-  mayApprove,
+  canApprove,
   approval,
 }: {
   readonly toolCount: number;
-  readonly mayApprove: boolean;
+  readonly canApprove: boolean;
   readonly approval: IApproval | undefined;
 }) {
   const i18n = useI18n();
@@ -99,26 +100,26 @@ function NextStepApproval({
       tone="warning"
       title={i18n.t(`${NEXT}.pendingApprovalTitle`, { count: toolCount })}
       actions={
-        mayApprove && approval !== undefined ? (
+        canApprove && approval !== undefined ? (
           <Button asChild variant="primary">
             <Link to={path(consoleAreas.approvals, approval.id)}>{i18n.t(`${NEXT}.reviewAction`)}</Link>
           </Button>
         ) : undefined
       }
     >
-      {i18n.t(`${NEXT}.${mayApprove ? "pendingApprovalApprover" : "pendingApprovalDescription"}`)}
+      {i18n.t(`${NEXT}.${canApprove ? "pendingApprovalApprover" : "pendingApprovalDescription"}`)}
     </Alert>
   );
 }
 
 /** Why the server is blocked, and who unblocks it. */
-function NextStepBlocked({ server, mayApprove }: { readonly server: IServer; readonly mayApprove: boolean }) {
+function NextStepBlocked({ server, canApprove }: { readonly server: IServer; readonly canApprove: boolean }) {
   const i18n = useI18n();
   return (
     <Alert tone="danger" title={i18n.t(`${NEXT}.blockedTitle`)}>
       {server.statusReason === null
-        ? i18n.t(`${NEXT}.${mayApprove ? "blockedApprover" : "blockedDescription"}`)
-        : i18n.t(`${NEXT}.${mayApprove ? "blockedApproverReason" : "blockedReason"}`, {
+        ? i18n.t(`${NEXT}.${canApprove ? "blockedApprover" : "blockedDescription"}`)
+        : i18n.t(`${NEXT}.${canApprove ? "blockedApproverReason" : "blockedReason"}`, {
             reason: server.statusReason,
           })}
     </Alert>
@@ -126,7 +127,7 @@ function NextStepBlocked({ server, mayApprove }: { readonly server: IServer; rea
 }
 
 /** That the server was rejected, with the way to why. */
-function NextStepRejected({ onOpenTab }: { readonly onOpenTab: (tab: ServerTab) => void }) {
+function NextStepRejected({ onOpenTab }: { readonly onOpenTab: (tab: IServerTab) => void }) {
   const i18n = useI18n();
   return (
     <Alert

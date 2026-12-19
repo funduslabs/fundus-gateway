@@ -8,6 +8,7 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IServerActivityTabProps } from "../interfaces/IServerActivityTabProps.ts";
 import { activityEntriesOf } from "../services/activityEntriesOf.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.activity`. */
 const ACTIVITY = "pages.servers.activity";
@@ -20,7 +21,7 @@ const ACTIVITY = "pages.servers.activity";
  * @param props The server the tab shows.
  * @returns The tab.
  */
-export function ServerActivityTab({ server }: IServerActivityTabProps) {
+export function ServerActivityTab({ server }: IServerActivityTabProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   const tools = useAllServerTools(server.id);

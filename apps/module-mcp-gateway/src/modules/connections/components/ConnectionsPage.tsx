@@ -6,6 +6,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IConnectionsPageProps } from "../interfaces/IConnectionsPageProps.ts";
 import { ConnectionList } from "./ConnectionList.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.connections`. */
 const TEXTS = "pages.connections";
@@ -25,7 +26,7 @@ const KNOWN_ERRORS = new Set([
  * @param props What the query says: a server to connect to, or the outcome of a callback.
  * @returns The page.
  */
-export function ConnectionsPage({ serverId, connectedServerId, error }: IConnectionsPageProps) {
+export function ConnectionsPage({ serverId, connectedServerId, error }: IConnectionsPageProps): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage area={consoleAreas.connections} textKey="connections">

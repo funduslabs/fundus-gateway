@@ -1,7 +1,8 @@
 import { Field, Input, PageSection, Textarea } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormDetailsProps } from "../interfaces/IVirtualServerFormDetailsProps.ts";
-import { virtualServerRules } from "../services/virtualServerRules.ts";
+import { VIRTUAL_SERVER_RULES } from "../services/VIRTUAL_SERVER_RULES.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -11,7 +12,7 @@ const FORM = "pages.virtualServers.form";
  * @param props The form.
  * @returns The section with the fields.
  */
-export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProps) {
+export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProps): ReactElement {
   const i18n = useI18n();
   const { fields, errors, shown } = form;
   return (
@@ -25,7 +26,7 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
         <Input
           value={fields.name}
           onChange={(event) => fields.changeName(event.target.value)}
-          maxLength={virtualServerRules.maxNameLength}
+          maxLength={VIRTUAL_SERVER_RULES.maxNameLength}
           autoComplete="off"
         />
       </Field>
@@ -34,7 +35,7 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
         <Textarea
           value={fields.description}
           onChange={(event) => fields.changeDescription(event.target.value)}
-          maxLength={virtualServerRules.maxDescriptionLength}
+          maxLength={VIRTUAL_SERVER_RULES.maxDescriptionLength}
           rows={3}
         />
       </Field>
@@ -46,7 +47,7 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
 function VirtualServerFormDetailsSlug({ form }: IVirtualServerFormDetailsProps) {
   const i18n = useI18n();
   const { fields, errors, saveError, shown } = form;
-  if (!form.creating) {
+  if (!form.isCreating) {
     return (
       <Field label={i18n.t(`${FORM}.slug`)} description={i18n.t(`${FORM}.slugFixed`)}>
         <Input value={fields.slug} readOnly spellCheck={false} />
@@ -57,7 +58,7 @@ function VirtualServerFormDetailsSlug({ form }: IVirtualServerFormDetailsProps) 
     <Field
       label={i18n.t(`${FORM}.slug`)}
       description={i18n.t(`${FORM}.slugDescription`)}
-      error={saveError?.slug ? i18n.t(saveError.key) : shown(errors.slug)}
+      error={saveError?.isAboutSlug ? i18n.t(saveError.key) : shown(errors.slug)}
       required
     >
       <Input

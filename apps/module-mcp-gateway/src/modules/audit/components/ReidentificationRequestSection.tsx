@@ -7,8 +7,9 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
-import { reidentificationTone } from "../constants/reidentificationTone.ts";
+import { REIDENTIFICATION_TONE } from "../constants/REIDENTIFICATION_TONE.ts";
 import type { IReidentificationRequestSectionProps } from "../interfaces/IReidentificationRequestSectionProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -18,7 +19,9 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The re-identification request whose requester, reason and calls are shown.
  * @returns The section.
  */
-export function ReidentificationRequestSection({ request }: IReidentificationRequestSectionProps) {
+export function ReidentificationRequestSection({
+  request,
+}: IReidentificationRequestSectionProps): ReactElement {
   const i18n = useI18n();
   return (
     <PageSection title={i18n.t(`${DETAIL}.requestTitle`)}>
@@ -61,7 +64,7 @@ export function ReidentificationRequestSection({ request }: IReidentificationReq
 function Status({ request }: { readonly request: IReidentification }) {
   const i18n = useI18n();
   return (
-    <Badge tone={reidentificationTone[request.status]}>
+    <Badge tone={REIDENTIFICATION_TONE[request.status]}>
       {i18n.t(`pages.reidentifications.status.${request.status}`)}
     </Badge>
   );

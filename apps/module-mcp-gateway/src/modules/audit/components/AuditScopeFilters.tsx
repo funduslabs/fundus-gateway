@@ -4,6 +4,7 @@ import { useServerTools } from "../hooks/useServerTools.ts";
 import type { IAuditScopeFiltersProps } from "../interfaces/IAuditScopeFiltersProps.ts";
 import { auditFilterOptionsOf } from "../services/auditFilterOptionsOf.ts";
 import { auditSearchWith } from "../services/auditSearchWith.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.filters`. */
 const FILTERS = "pages.audit.filters";
@@ -13,7 +14,7 @@ const FILTERS = "pages.audit.filters";
  * @param props The explorer's state and the names of the servers to filter by.
  * @returns The three filters.
  */
-export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFiltersProps) {
+export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFiltersProps): ReactElement {
   const i18n = useI18n();
   const serverTools = useServerTools(search.server);
   return (
@@ -44,7 +45,7 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
           )}
           value={search.tool ?? null}
           onValueChange={(value) => setSearch(auditSearchWith(search, "tool", value))}
-          disabled={search.server === undefined && search.tool === undefined}
+          isDisabled={search.server === undefined && search.tool === undefined}
         />
       </Field>
     </>
@@ -53,10 +54,10 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
 
 /** A clearable combobox with the filters' texts. */
 function Choice(props: {
-  readonly options: IComboboxOption[];
+  readonly options: readonly IComboboxOption[];
   readonly value: string | null;
   readonly onValueChange: (value: string | null) => void;
-  readonly disabled?: boolean;
+  readonly isDisabled?: boolean;
 }) {
   const i18n = useI18n();
   return (
@@ -67,7 +68,7 @@ function Choice(props: {
       placeholder={i18n.t(`${FILTERS}.any`)}
       searchPlaceholder={i18n.t(`${FILTERS}.search`)}
       emptyText={i18n.t(`${FILTERS}.noMatches`)}
-      {...(props.disabled === undefined ? {} : { disabled: props.disabled })}
+      {...(props.isDisabled === undefined ? {} : { disabled: props.isDisabled })}
       isClearable
     />
   );

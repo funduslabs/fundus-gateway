@@ -2,13 +2,14 @@ import { Alert, Button, PageSection, Spinner } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IQuestionCardProps } from "../interfaces/IQuestionCardProps.ts";
+import type { ReactElement } from "react";
 
 /**
  * One question of the overview with its answer, or why the answer is missing.
  * @param props The question's texts, the query of its answer, its actions and the answer.
  * @returns The card.
  */
-export function QuestionCard({ textKey, answer, actions, children }: IQuestionCardProps) {
+export function QuestionCard({ textKey, answer, actions, children }: IQuestionCardProps): ReactElement {
   const i18n = useI18n();
   return (
     <PageSection

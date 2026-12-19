@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ReactElement } from "react";
 
 /**
  * Shown when a virtual server cannot be read: missing (or not readable,
@@ -11,7 +12,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
  * @param props The error of the read.
  * @returns What happened, with a way back to the list.
  */
-export function VirtualServerMissing({ error }: { readonly error: unknown }) {
+export function VirtualServerMissing({ error }: { readonly error: unknown }): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   const back = (

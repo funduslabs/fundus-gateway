@@ -1,20 +1,13 @@
-import type { IServerCredentialsChanges } from "@fundusstack/mcp-gateway-sdk";
+import type { IServerCredentialsChanges, IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import type { IUseSaveServerCredentialsArgs } from "../interfaces/IUseSaveServerCredentialsArgs.ts";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
-
-/** The server whose credentials are saved, at the version they were read. */
-interface IUseSaveServerCredentialsArgs {
-  /** The server. */
-  readonly serverId: string;
-  /** The `ETag` of the credentials the form was filled from. */
-  readonly etag: string;
-}
 
 /**
  * Saves the credentials of a server at the version they were read with;
@@ -22,7 +15,14 @@ interface IUseSaveServerCredentialsArgs {
  * @param args The server and the version of its credentials.
  * @returns The mutation that saves the credentials.
  */
-export function useSaveServerCredentials({ serverId, etag }: IUseSaveServerCredentialsArgs) {
+export function useSaveServerCredentials({
+  serverId,
+  etag,
+}: IUseSaveServerCredentialsArgs): UseMutationResult<
+  IVersionedServerCredentials,
+  Error,
+  IServerCredentialsChanges
+> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

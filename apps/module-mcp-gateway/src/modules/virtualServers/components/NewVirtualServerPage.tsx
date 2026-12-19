@@ -5,12 +5,13 @@ import { useCreateVirtualServer } from "../hooks/useCreateVirtualServer.ts";
 import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ReactElement } from "react";
 
 /**
  * `/mcp-gateway/virtual-servers/new`: creates a virtual server from tools of approved servers.
  * @returns The page.
  */
-export function NewVirtualServerPage() {
+export function NewVirtualServerPage(): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage
@@ -35,7 +36,7 @@ function CreateVirtualServer() {
   const create = useCreateVirtualServer();
   return (
     <VirtualServerForm
-      pending={create.isPending}
+      isPending={create.isPending}
       error={create.error}
       onSubmit={(values) => create.mutate(values)}
       cancelPath={path(consoleAreas.virtualServers)}

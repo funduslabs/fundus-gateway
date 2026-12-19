@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRequestReidentificationDialogProps } from "../interfaces/IRequestReidentificationDialogProps.ts";
@@ -26,16 +26,16 @@ const MAX_CITED = 100;
 export function RequestReidentificationDialog({
   pseudonym,
   auditRecordIds,
-}: IRequestReidentificationDialogProps) {
+}: IRequestReidentificationDialogProps): ReactElement {
   const i18n = useI18n();
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const cited = auditRecordIds.slice(0, MAX_CITED);
   return (
     <Alert
       tone="info"
       title={i18n.t("pages.audit.request.pseudonymTitle")}
       actions={
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button variant="secondary">{i18n.t("pages.audit.request.open")}</Button>
           </DialogTrigger>
@@ -48,7 +48,7 @@ export function RequestReidentificationDialog({
               <RequestReidentificationForm
                 pseudonym={pseudonym}
                 auditRecordIds={cited}
-                onCancel={() => setOpen(false)}
+                onCancel={() => setIsOpen(false)}
               />
             </DialogBody>
           </DialogContent>

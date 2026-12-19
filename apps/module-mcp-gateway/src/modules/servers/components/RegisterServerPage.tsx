@@ -1,6 +1,6 @@
 import { useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
 import { Alert, Button, Fieldset, PageSection, RadioGroup, RadioGroupItem, Spinner } from "@fundusstack/ui";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -19,7 +19,7 @@ const MANUAL = "manual";
  * `/mcp-gateway/servers/new`: registers a server from a catalog template or given directly.
  * @returns The page.
  */
-export function RegisterServerPage() {
+export function RegisterServerPage(): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage
@@ -60,7 +60,7 @@ function RegisterServer() {
         <RegistrationForm
           key={how}
           template={template}
-          pending={register.isPending}
+          isPending={register.isPending}
           error={register.error}
           onSubmit={(registration) => register.mutate(registration)}
           cancelPath={path(consoleAreas.servers)}

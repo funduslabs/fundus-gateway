@@ -1,5 +1,5 @@
 import { Field, Input, NavigationIcon } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { CLIENT_LABEL } from "../../../constants/CLIENT_LABEL.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditClientFilterProps } from "../interfaces/IAuditClientFilterProps.ts";
@@ -13,7 +13,7 @@ const FILTERS = "pages.audit.filters";
  * @param props The client filtered by, and what to do when it changes.
  * @returns The field.
  */
-export function AuditClientFilter({ client, onChange }: IAuditClientFilterProps) {
+export function AuditClientFilter({ client, onChange }: IAuditClientFilterProps): ReactElement {
   const i18n = useI18n();
   const [text, setText] = useState(client ?? "");
   // A client set from elsewhere (a record's details, clearing the filters) replaces what was typed.

@@ -6,6 +6,7 @@ import type { IAuditExplorerProps } from "../interfaces/IAuditExplorerProps.ts";
 import { AuditFilters } from "./AuditFilters.tsx";
 import { AuditList } from "./AuditList.tsx";
 import { AuditRecordPanel } from "./AuditRecordPanel.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit`. */
 const AUDIT = "pages.audit";
@@ -16,7 +17,13 @@ const AUDIT = "pages.audit";
  * @param props The explorer's state in the URL, the filter it makes and where a preset range ends.
  * @returns The explorer.
  */
-export function AuditExplorer({ search, setSearch, filter, now, onRefresh }: IAuditExplorerProps) {
+export function AuditExplorer({
+  search,
+  setSearch,
+  filter,
+  now,
+  onRefresh,
+}: IAuditExplorerProps): ReactElement {
   const i18n = useI18n();
   const names = useAuditNames();
   const problem = rangeProblemOf(search);

@@ -14,29 +14,29 @@ import { useRecommendationConfirmation } from "./useRecommendationConfirmation.t
  */
 export function useRecommendationDialog(props: IRecommendationProps): IRecommendationDialog {
   const grantee = useGranteeChoice();
-  const { confirming, shown, description, apply, setOpen } = useRecommendationConfirmation(props);
+  const { confirming, shown, description, apply, setIsOpen } = useRecommendationConfirmation(props);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    grantee.setSubmitted(true);
+    grantee.setIsSubmitted(true);
     const { subject } = grantee;
     if (subject === undefined || subject.type === "service_account" || confirming === undefined) return;
     apply.mutate({
-      grant: recommendationGrantOf(confirming.recommendation, subject, grantee.includeSubteams),
+      grant: recommendationGrantOf(confirming.recommendation, subject, grantee.shouldIncludeSubteams),
       etag: confirming.etag,
     });
   };
-  const onOpenChange = (next: boolean) => {
+  const onOpenChange = (shouldOpen: boolean) => {
     if (apply.isPending) return;
     grantee.clear();
-    setOpen(next);
+    setIsOpen(shouldOpen);
   };
   return {
     ...grantee,
     shown,
     description,
-    open: confirming !== undefined,
+    isOpen: confirming !== undefined,
     onOpenChange,
-    cancel: () => setOpen(false),
+    cancel: () => setIsOpen(false),
     apply,
     submit,
   };

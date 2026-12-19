@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button, PageSection } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditRecordCallerActionsProps } from "../interfaces/IAuditRecordCallerActionsProps.ts";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
@@ -15,7 +15,11 @@ const DETAIL = "pages.audit.detail";
  * @param props The record whose caller the actions concern, and the explorer's state.
  * @returns The section.
  */
-export function AuditRecordCallerActions({ record, search, setSearch }: IAuditRecordCallerActionsProps) {
+export function AuditRecordCallerActions({
+  record,
+  search,
+  setSearch,
+}: IAuditRecordCallerActionsProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const [requesting, setRequesting] = useState(false);

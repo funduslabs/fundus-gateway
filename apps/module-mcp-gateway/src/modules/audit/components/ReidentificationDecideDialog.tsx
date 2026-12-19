@@ -17,6 +17,7 @@ import type { IReidentificationDecision } from "../interfaces/IReidentificationD
 import { focusHeading } from "../services/focusHeading.ts";
 import { reidentificationRefusalKeyOf } from "../services/reidentificationRefusalKeyOf.ts";
 import { DIALOG_FORM_CLASS } from "../../../constants/DIALOG_FORM_CLASS.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -30,7 +31,7 @@ const COMMENT_MAX = 1000;
  * @param props The state of the decision whose dialog is shown.
  * @returns The dialog, open while an outcome is chosen.
  */
-export function ReidentificationDecideDialog({ decision }: IReidentificationDecideDialogProps) {
+export function ReidentificationDecideDialog({ decision }: IReidentificationDecideDialogProps): ReactElement {
   const i18n = useI18n();
   const { decide, outcome, setOutcome } = decision;
   return (

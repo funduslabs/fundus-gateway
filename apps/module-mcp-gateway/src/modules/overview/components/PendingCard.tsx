@@ -3,6 +3,7 @@ import type { IPendingOverview } from "@fundusstack/mcp-gateway-sdk";
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -14,12 +15,6 @@ import { QuestionCard } from "./QuestionCard.tsx";
 /** Texts of `pages.overview.pending`. */
 const PENDING = `${OVERVIEW}.pending`;
 
-/** The approval requests that wait, or `null` where the viewer may not decide them. */
-type Approvals = IPendingOverview["approvals"];
-
-/** The re-identifications that wait, or `null` where the viewer may not decide them. */
-type Reidentifications = IPendingOverview["reidentifications"];
-
 /**
  * "What is waiting for me?": the approval requests and the
  * re-identifications of others the viewer may decide
@@ -29,7 +24,7 @@ type Reidentifications = IPendingOverview["reidentifications"];
  * is left out; who asked is shown only in the inboxes.
  * @returns The card.
  */
-export function PendingCard() {
+export function PendingCard(): ReactElement {
   const { permissions: granted } = usePlatform();
   const pending = usePendingOverview();
   const approvals = granted.has(PERMISSIONS.approveServers) ? (pending.data?.approvals ?? null) : null;
@@ -54,8 +49,8 @@ function PendingCardActions({
   approvals,
   reidentifications,
 }: {
-  readonly approvals: Approvals;
-  readonly reidentifications: Reidentifications;
+  readonly approvals: IPendingOverview["approvals"];
+  readonly reidentifications: IPendingOverview["reidentifications"];
 }) {
   const i18n = useI18n();
   const path = useConsolePath();
@@ -82,7 +77,7 @@ function askedOf(i18n: IConsoleI18n, createdAt: string | null): string {
 }
 
 /** The approval requests that wait, or nothing where the viewer may not decide them. */
-function PendingCardApprovals({ approvals }: { readonly approvals: Approvals }) {
+function PendingCardApprovals({ approvals }: { readonly approvals: IPendingOverview["approvals"] }) {
   const i18n = useI18n();
   if (approvals === null) return null;
   if (approvals.servers.count + approvals.tools.count === 0)
@@ -107,7 +102,7 @@ function PendingCardApprovals({ approvals }: { readonly approvals: Approvals }) 
 function PendingCardReidentifications({
   reidentifications,
 }: {
-  readonly reidentifications: Reidentifications;
+  readonly reidentifications: IPendingOverview["reidentifications"];
 }) {
   const i18n = useI18n();
   if (reidentifications === null) return null;

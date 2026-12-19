@@ -1,5 +1,5 @@
 import { Field, Input, NavigationIcon } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { PRINCIPAL } from "../../../constants/PRINCIPAL.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditCallerFilterProps } from "../interfaces/IAuditCallerFilterProps.ts";
@@ -12,7 +12,7 @@ const FILTERS = "pages.audit.filters";
  * @param props The caller filtered by, and what to do when it changes.
  * @returns The field.
  */
-export function AuditCallerFilter({ principal, onChange }: IAuditCallerFilterProps) {
+export function AuditCallerFilter({ principal, onChange }: IAuditCallerFilterProps): ReactElement {
   const i18n = useI18n();
   const [text, setText] = useState(principal ?? "");
   // A caller set from elsewhere (a record's details, clearing the filters) replaces what was typed.

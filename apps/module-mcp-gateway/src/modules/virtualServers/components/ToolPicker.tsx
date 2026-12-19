@@ -3,6 +3,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IServerTools } from "../../../interfaces/IServerTools.ts";
 import { useToolSearch } from "../hooks/useToolSearch.ts";
 import type { IToolPickerProps } from "../interfaces/IToolPickerProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -15,7 +16,7 @@ const FORM = "pages.virtualServers.form";
  * @param props The tools to pick from, the selected ones and how to change the selection.
  * @returns The picker.
  */
-export function ToolPicker({ servers, unavailable, selected, onToggle }: IToolPickerProps) {
+export function ToolPicker({ servers, unavailable, selected, onToggle }: IToolPickerProps): ReactElement {
   const i18n = useI18n();
   const { search, setSearch, groups } = useToolSearch(servers);
   return (

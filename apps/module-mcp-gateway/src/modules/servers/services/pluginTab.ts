@@ -3,4 +3,4 @@
  * @param key The key of the plugin.
  * @returns The value of its tab.
  */
-export const pluginTab = (key: string) => `plugin:${key}`;
+export const pluginTab = (key: string): string => `plugin:${key}`;

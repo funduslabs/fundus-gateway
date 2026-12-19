@@ -1,4 +1,4 @@
-import type { MemberChange } from "../interfaces/MemberChange.ts";
+import type { IMemberChange } from "../interfaces/IMemberChange.ts";
 import { diffLines } from "./diffLines.ts";
 import { linesOf } from "./linesOf.ts";
 
@@ -16,7 +16,7 @@ export function definitionChanges(
   previous: Readonly<Record<string, unknown>> | null,
   current: Readonly<Record<string, unknown>>,
   changedFields: readonly string[],
-): MemberChange[] {
+): IMemberChange[] {
   const order = ["description", "title", "inputSchema", "outputSchema", "annotations"];
   const rank = (member: string) => (order.includes(member) ? order.indexOf(member) : order.length);
   const members = previous === null ? Object.keys(current) : changedFields;
@@ -26,7 +26,9 @@ export function definitionChanges(
       const before = previous?.[member];
       const after = current[member];
       // Text only while both sides are text; otherwise JSON on both sides, so the types show.
-      const asText = [before, after].every((value) => value === undefined || typeof value === "string");
-      return { member, lines: diffLines(linesOf(before, asText), linesOf(after, asText)) };
+      const shouldKeepText = [before, after].every(
+        (value) => value === undefined || typeof value === "string",
+      );
+      return { member, lines: diffLines(linesOf(before, shouldKeepText), linesOf(after, shouldKeepText)) };
     });
 }

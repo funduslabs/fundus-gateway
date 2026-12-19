@@ -1,4 +1,5 @@
 import { PageSection, Timeline } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalHistorySectionProps } from "../interfaces/IApprovalHistorySectionProps.ts";
@@ -11,7 +12,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The request whose decisions are shown.
  * @returns The section, or nothing while there is no decision and the request is open.
  */
-export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProps) {
+export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProps): ReactElement | null {
   const i18n = useI18n();
   if (approval.decisions.length === 0 && approval.closedAt === null) return null;
   return (

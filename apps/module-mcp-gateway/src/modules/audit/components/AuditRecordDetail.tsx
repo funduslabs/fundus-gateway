@@ -7,6 +7,7 @@ import { AuditRecordCallDetails } from "./AuditRecordCallDetails.tsx";
 import { AuditRecordCallerActions } from "./AuditRecordCallerActions.tsx";
 import { AuditRecordExplanation } from "./AuditRecordExplanation.tsx";
 import { AuditRecordSimilarCalls } from "./AuditRecordSimilarCalls.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -17,7 +18,12 @@ const DETAIL = "pages.audit.detail";
  * @param props The record whose details are shown and the explorer's state.
  * @returns The header and body of the panel.
  */
-export function AuditRecordDetail({ recordId, search, setSearch, names }: IAuditRecordDetailProps) {
+export function AuditRecordDetail({
+  recordId,
+  search,
+  setSearch,
+  names,
+}: IAuditRecordDetailProps): ReactElement {
   const i18n = useI18n();
   const record = useAuditRecord(recordId);
   if (record.data === undefined) return <Loading error={record.isError ? record.error : undefined} />;

@@ -1,9 +1,10 @@
-import type { IAuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IExportAuditRecordsArgs } from "../interfaces/IExportAuditRecordsArgs.ts";
 import type { IExportFormat } from "../interfaces/IExportFormat.ts";
+import { blobPartOf } from "../services/blobPartOf.ts";
 import { saveFile } from "../services/saveFile.ts";
 
 /** Texts of `pages.audit.export`. */
@@ -24,31 +25,22 @@ function exportFileName(format: IExportFormat, from: string): string {
  * event before it sends the first line.
  * @returns The mutation that exports a range.
  */
-export function useExportAuditRecords() {
+export function useExportAuditRecords(): UseMutationResult<number, Error, IExportAuditRecordsArgs> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client } = useMcpGatewayClient();
   return useMutation({
-    mutationFn: async ({
-      format,
-      range,
-    }: {
-      format: IExportFormat;
-      range: IAuditRecordFilter & { from: string };
-    }) => {
+    mutationFn: async ({ format, range }: IExportAuditRecordsArgs) => {
       const stream = valueOrThrow(await client.auditRecords.exportRecords({ format, filter: range }));
       // Kept as the bytes the gateway sent, never as one string: an export can be large.
-      const chunks: Uint8Array[] = [];
+      const chunks: BlobPart[] = [];
       let lines = 0;
       const reader = stream.getReader();
       for (let read = await reader.read(); !read.done; read = await reader.read()) {
-        chunks.push(read.value);
+        chunks.push(blobPartOf(read.value));
         for (const byte of read.value) if (byte === NEWLINE) lines += 1;
       }
-      saveFile(
-        new Blob(chunks as BlobPart[], { type: "application/x-ndjson" }),
-        exportFileName(format, range.from),
-      );
+      saveFile(new Blob(chunks, { type: "application/x-ndjson" }), exportFileName(format, range.from));
       return lines;
     },
     onSuccess: (count, { format }) =>

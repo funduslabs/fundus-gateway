@@ -1,5 +1,6 @@
 import { Alert, DescriptionList, Link, PageSection } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -14,7 +15,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The request whose requester and reason are shown.
  * @returns The section.
  */
-export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProps) {
+export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProps): ReactElement {
   const i18n = useI18n();
   const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
   return (

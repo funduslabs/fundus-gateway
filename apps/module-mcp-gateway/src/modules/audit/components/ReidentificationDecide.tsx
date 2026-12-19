@@ -4,6 +4,7 @@ import { useReidentificationDecision } from "../hooks/useReidentificationDecisio
 import type { IReidentificationDecideProps } from "../interfaces/IReidentificationDecideProps.ts";
 import { reidentificationRefusalKeyOf } from "../services/reidentificationRefusalKeyOf.ts";
 import { ReidentificationDecideDialog } from "./ReidentificationDecideDialog.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -13,7 +14,7 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The re-identification request the second person decides.
  * @returns The notice with its buttons and the dialog.
  */
-export function ReidentificationDecide({ request }: IReidentificationDecideProps) {
+export function ReidentificationDecide({ request }: IReidentificationDecideProps): ReactElement {
   const i18n = useI18n();
   const decision = useReidentificationDecision(request);
   const { decide, open, outcome } = decision;

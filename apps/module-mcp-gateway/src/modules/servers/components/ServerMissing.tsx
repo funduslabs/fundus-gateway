@@ -5,6 +5,7 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IServerMissingProps } from "../interfaces/IServerMissingProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
@@ -15,7 +16,7 @@ const DETAIL = "pages.servers.detail";
  * @param props Why the server cannot be read.
  * @returns The empty state or the alert, with the way back to the servers.
  */
-export function ServerMissing({ error }: IServerMissingProps) {
+export function ServerMissing({ error }: IServerMissingProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   const back = (

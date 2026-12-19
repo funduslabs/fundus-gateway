@@ -3,6 +3,7 @@ import { Alert, Button, DataTable, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useVirtualServerToolRows } from "../hooks/useVirtualServerToolRows.ts";
 import { virtualServerToolColumns } from "../services/virtualServerToolColumns.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -13,7 +14,11 @@ const DETAIL = "pages.virtualServers.detail";
  * @param props The virtual server.
  * @returns The section with the tools table.
  */
-export function VirtualServerToolsSection({ virtualServer }: { readonly virtualServer: IVirtualServer }) {
+export function VirtualServerToolsSection({
+  virtualServer,
+}: {
+  readonly virtualServer: IVirtualServer;
+}): ReactElement {
   const i18n = useI18n();
   const tools = useVirtualServerToolRows(virtualServer);
   const columns = virtualServerToolColumns(i18n);
@@ -22,7 +27,7 @@ export function VirtualServerToolsSection({ virtualServer }: { readonly virtualS
       title={i18n.t(`${DETAIL}.toolsTitle`)}
       description={i18n.t("pages.virtualServers.toolCount", { count: virtualServer.tools.length })}
     >
-      {tools.failed ? <VirtualServerToolsSectionUnknown retry={tools.retry} /> : null}
+      {tools.isError ? <VirtualServerToolsSectionUnknown retry={tools.retry} /> : null}
       {tools.unavailableCount === 0 ? null : (
         <Alert tone="warning" title={i18n.t(`${DETAIL}.unavailableTitle`, { count: tools.unavailableCount })}>
           {i18n.t(`${DETAIL}.unavailableDescription`)}
@@ -33,7 +38,7 @@ export function VirtualServerToolsSection({ virtualServer }: { readonly virtualS
         rows={tools.rows}
         getRowId={(row) => row.tool.toolId}
         caption={i18n.t(`${DETAIL}.toolsCaption`)}
-        isLoading={tools.loading}
+        isLoading={tools.isLoading}
         emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
       />
     </PageSection>

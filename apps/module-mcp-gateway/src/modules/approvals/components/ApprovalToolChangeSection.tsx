@@ -1,4 +1,5 @@
 import { Code, DescriptionList, PageSection, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalToolChangeSectionProps } from "../interfaces/IApprovalToolChangeSectionProps.ts";
 import { definitionChanges } from "../services/definitionChanges.ts";
@@ -12,7 +13,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The tool's request whose change is shown.
  * @returns The section.
  */
-export function ApprovalToolChangeSection({ snapshot }: IApprovalToolChangeSectionProps) {
+export function ApprovalToolChangeSection({ snapshot }: IApprovalToolChangeSectionProps): ReactElement {
   const i18n = useI18n();
   const changes = definitionChanges(
     snapshot.previous?.definition ?? null,

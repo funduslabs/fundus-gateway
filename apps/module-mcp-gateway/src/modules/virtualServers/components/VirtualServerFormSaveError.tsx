@@ -1,6 +1,7 @@
 import { Alert } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormSaveErrorProps } from "../interfaces/IVirtualServerFormSaveErrorProps.ts";
+import type { ReactElement } from "react";
 
 /**
  * Why the last save failed, above the form; a taken URL name is shown at
@@ -8,10 +9,10 @@ import type { IVirtualServerFormSaveErrorProps } from "../interfaces/IVirtualSer
  * @param props The form.
  * @returns The message, or nothing.
  */
-export function VirtualServerFormSaveError({ form }: IVirtualServerFormSaveErrorProps) {
+export function VirtualServerFormSaveError({ form }: IVirtualServerFormSaveErrorProps): ReactElement | null {
   const i18n = useI18n();
   const { saveError } = form;
-  if (saveError === undefined || saveError.slug) return null;
+  if (saveError === undefined || saveError.isAboutSlug) return null;
   return (
     <Alert
       tone="danger"

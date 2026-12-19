@@ -7,7 +7,7 @@ import {
   BreadcrumbSeparator,
 } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -17,7 +17,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
  * @param props The current page's name.
  * @returns The breadcrumb.
  */
-export function VirtualServersBreadcrumb({ current }: { readonly current: ReactNode }) {
+export function VirtualServersBreadcrumb({ current }: { readonly current: ReactNode }): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   return (

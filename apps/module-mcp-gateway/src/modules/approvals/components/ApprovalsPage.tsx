@@ -7,25 +7,23 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@fundusstack/ui";
-import { type Dispatch, type SetStateAction, useState } from "react";
+import { type Dispatch, type ReactElement, type SetStateAction, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { approvalStatusFilters } from "../constants/approvalStatusFilters.ts";
-import type { ApprovalStatusFilter } from "../interfaces/ApprovalStatusFilter.ts";
+import { APPROVAL_STATUS_FILTERS } from "../constants/APPROVAL_STATUS_FILTERS.ts";
+import type { IApprovalStatusFilter } from "../interfaces/IApprovalStatusFilter.ts";
+import { isApprovalStatusFilter } from "../services/isApprovalStatusFilter.ts";
 import { ApprovalsTable } from "./ApprovalsTable.tsx";
 
 /** Texts of `pages.approvals`. */
 const INBOX = "pages.approvals";
 
-/** The cursors of the pages read so far; `undefined` for the first page. */
-type Cursors = readonly (string | undefined)[];
-
 /**
  * `/mcp-gateway/approvals`: the approval requests of servers and tool definitions, pending ones first.
  * @returns The page.
  */
-export function ApprovalsPage() {
+export function ApprovalsPage(): ReactElement {
   return (
     <ConsolePage area={consoleAreas.approvals} textKey="approvals">
       <ApprovalList />
@@ -39,17 +37,18 @@ export function ApprovalsPage() {
  */
 function ApprovalList() {
   const i18n = useI18n();
-  const [status, setStatus] = useState<ApprovalStatusFilter>("pending");
-  const [cursors, setCursors] = useState<Cursors>([undefined]);
+  const [status, setStatus] = useState<IApprovalStatusFilter>("pending");
+  // The cursors of the pages read so far; `undefined` for the first page.
+  const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
   const after = cursors.at(-1);
-  const statuses = approvalStatusFilters[status];
+  const statuses = APPROVAL_STATUS_FILTERS[status];
   const approvals = useApprovals({
     sort: "-createdAt",
     ...(statuses === undefined ? {} : { filter: { status: statuses } }),
     ...(after === undefined ? {} : { after }),
   });
   const page = approvals.data;
-  const filter = (value: ApprovalStatusFilter) => {
+  const filter = (value: IApprovalStatusFilter) => {
     setStatus(value);
     setCursors([undefined]);
   };
@@ -76,17 +75,19 @@ function ApprovalList() {
 
 /** The status filter of the inbox. */
 function StatusControl(props: {
-  readonly status: ApprovalStatusFilter;
-  readonly onChange: (status: ApprovalStatusFilter) => void;
+  readonly status: IApprovalStatusFilter;
+  readonly onChange: (status: IApprovalStatusFilter) => void;
 }) {
   const i18n = useI18n();
   return (
     <SegmentedControl
       aria-label={i18n.t(`${INBOX}.filterStatus`)}
       value={props.status}
-      onValueChange={(value) => props.onChange(value as ApprovalStatusFilter)}
+      onValueChange={(value) => {
+        if (isApprovalStatusFilter(value)) props.onChange(value);
+      }}
     >
-      {Object.keys(approvalStatusFilters).map((filter) => (
+      {Object.keys(APPROVAL_STATUS_FILTERS).map((filter) => (
         <SegmentedControlItem key={filter} value={filter}>
           {i18n.t(`${INBOX}.filter.${filter}`)}
         </SegmentedControlItem>
@@ -116,9 +117,9 @@ function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
 
 /** "Previous page" and "Next page". */
 function Pager(props: {
-  readonly cursors: Cursors;
+  readonly cursors: readonly (string | undefined)[];
   readonly next: string | undefined;
-  readonly setCursors: Dispatch<SetStateAction<Cursors>>;
+  readonly setCursors: Dispatch<SetStateAction<readonly (string | undefined)[]>>;
 }) {
   const i18n = useI18n();
   return (

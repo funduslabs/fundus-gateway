@@ -2,6 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, PageSection } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";
@@ -26,7 +27,7 @@ const SERVER = "pages.access.server";
  * @param props The server.
  * @returns The sections of the page.
  */
-export function ServerAccessDetail({ server }: IServerAccessDetailProps) {
+export function ServerAccessDetail({ server }: IServerAccessDetailProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const tools = useAllServerTools(server.id);

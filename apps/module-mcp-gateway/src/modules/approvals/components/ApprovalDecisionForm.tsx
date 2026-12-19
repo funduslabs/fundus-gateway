@@ -1,4 +1,5 @@
 import { Alert, Button } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalDecisionFormProps } from "../interfaces/IApprovalDecisionFormProps.ts";
 import { approvalKindOf } from "../services/approvalKindOf.ts";
@@ -14,7 +15,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The pending request to decide, and the state of its decision.
  * @returns The notice with its buttons and the dialog.
  */
-export function ApprovalDecisionForm({ approval, decision }: IApprovalDecisionFormProps) {
+export function ApprovalDecisionForm({ approval, decision }: IApprovalDecisionFormProps): ReactElement {
   const i18n = useI18n();
   const { decide, open, outcome } = decision;
   return (

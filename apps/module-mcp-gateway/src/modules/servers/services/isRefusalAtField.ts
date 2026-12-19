@@ -1,5 +1,5 @@
 import type { ITemplate } from "@fundusstack/mcp-gateway-sdk";
-import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
+import type { IRegistrationRefusal } from "../interfaces/IRegistrationRefusal.ts";
 
 /**
  * Whether a refusal stands at a field the form shows, there; any other stands above the buttons.
@@ -8,7 +8,7 @@ import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
  * @returns Whether the form shows the refusal at its field.
  */
 export function isRefusalAtField(
-  refusal: RegistrationRefusal | undefined,
+  refusal: IRegistrationRefusal | undefined,
   template: ITemplate | undefined,
 ): boolean {
   return (

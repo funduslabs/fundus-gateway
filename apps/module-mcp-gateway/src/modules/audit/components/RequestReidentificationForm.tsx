@@ -1,5 +1,5 @@
 import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/ui";
-import { type FormEvent, useState } from "react";
+import { type ReactElement, type FormEvent, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRequestReidentification } from "../hooks/useRequestReidentification.ts";
 import type { IRequestReidentificationFormProps } from "../interfaces/IRequestReidentificationFormProps.ts";
@@ -9,7 +9,7 @@ import { requestRefusalKeyOf } from "../services/requestRefusalKeyOf.ts";
 const REQUEST = "pages.audit.request";
 
 /** The length a reason must have. */
-const reasonLength = { min: 20, max: 2000 } as const;
+const REASON_LENGTH = { min: 20, max: 2000 } as const;
 
 /**
  * Asks who is behind a pseudonym, citing calls of it and saying why. A
@@ -23,16 +23,16 @@ export function RequestReidentificationForm({
   pseudonym,
   auditRecordIds,
   onCancel,
-}: IRequestReidentificationFormProps) {
+}: IRequestReidentificationFormProps): ReactElement {
   const i18n = useI18n();
   const [reason, setReason] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const request = useRequestReidentification(auditRecordIds);
   const trimmed = reason.trim();
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitted(true);
-    if (trimmed.length < reasonLength.min) return;
+    setIsSubmitted(true);
+    if (trimmed.length < REASON_LENGTH.min) return;
     request.mutate(trimmed);
   };
   return (
@@ -46,27 +46,27 @@ export function RequestReidentificationForm({
       <ReasonField
         reason={reason}
         setReason={setReason}
-        tooShort={submitted && trimmed.length < reasonLength.min}
+        isTooShort={isSubmitted && trimmed.length < REASON_LENGTH.min}
       />
       {request.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${REQUEST}.failedTitle`)}>
           {i18n.t(requestRefusalKeyOf(request.error))}
         </Alert>
       ) : null}
-      <Actions pending={request.isPending} onCancel={onCancel} />
+      <Actions isPending={request.isPending} onCancel={onCancel} />
     </form>
   );
 }
 
 /** "Cancel" and "Send the request". */
-function Actions({ pending, onCancel }: { readonly pending: boolean; readonly onCancel: () => void }) {
+function Actions({ isPending, onCancel }: { readonly isPending: boolean; readonly onCancel: () => void }) {
   const i18n = useI18n();
   return (
     <div>
-      <Button variant="secondary" disabled={pending} onClick={onCancel}>
+      <Button variant="secondary" disabled={isPending} onClick={onCancel}>
         {i18n.t(`${REQUEST}.cancel`)}
       </Button>{" "}
-      <Button type="submit" variant="primary" isLoading={pending}>
+      <Button type="submit" variant="primary" isLoading={isPending}>
         {i18n.t(`${REQUEST}.submit`)}
       </Button>
     </div>
@@ -77,19 +77,19 @@ function Actions({ pending, onCancel }: { readonly pending: boolean; readonly on
 function ReasonField(props: {
   readonly reason: string;
   readonly setReason: (reason: string) => void;
-  readonly tooShort: boolean;
+  readonly isTooShort: boolean;
 }) {
   const i18n = useI18n();
   return (
     <Field
       label={i18n.t(`${REQUEST}.reason`)}
-      description={i18n.t(`${REQUEST}.reasonDescription`, { min: reasonLength.min, max: reasonLength.max })}
-      error={props.tooShort ? i18n.t(`${REQUEST}.reasonTooShort`, { count: reasonLength.min }) : undefined}
+      description={i18n.t(`${REQUEST}.reasonDescription`, { min: REASON_LENGTH.min, max: REASON_LENGTH.max })}
+      error={props.isTooShort ? i18n.t(`${REQUEST}.reasonTooShort`, { count: REASON_LENGTH.min }) : undefined}
       required
     >
       <Textarea
         value={props.reason}
-        maxLength={reasonLength.max}
+        maxLength={REASON_LENGTH.max}
         onChange={(event) => props.setReason(event.target.value)}
       />
     </Field>

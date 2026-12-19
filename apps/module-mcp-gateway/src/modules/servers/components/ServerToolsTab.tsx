@@ -14,9 +14,10 @@ import {
 } from "@fundusstack/ui";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { toolTone } from "../constants/toolTone.ts";
+import { TOOL_TONE } from "../constants/TOOL_TONE.ts";
 import type { IServerToolsTabProps } from "../interfaces/IServerToolsTabProps.ts";
 import { ToolDefinition } from "./ToolDefinition.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.tools`. */
 const TOOLS = "pages.servers.tools";
@@ -29,7 +30,7 @@ const TOOLS = "pages.servers.tools";
  * @param props The server the tab shows.
  * @returns The tab.
  */
-export function ServerToolsTab({ server }: IServerToolsTabProps) {
+export function ServerToolsTab({ server }: IServerToolsTabProps): ReactElement {
   const i18n = useI18n();
   const tools = useAllServerTools(server.id);
   if (tools.data === undefined) {
@@ -67,7 +68,7 @@ function ServerToolsTabList({
         <AccordionItem key={tool.id} value={tool.id}>
           <AccordionTrigger>
             <Code>{tool.exposedName}</Code>{" "}
-            <StatusIndicator tone={toolTone[tool.status]}>
+            <StatusIndicator tone={TOOL_TONE[tool.status]}>
               {i18n.t(`${TOOLS}.status.${tool.status}`)}
             </StatusIndicator>
           </AccordionTrigger>

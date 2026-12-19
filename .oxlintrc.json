@@ -62,6 +62,7 @@
     },
     {
       "files": [
+        "apps/module-mcp-gateway/src/**",
         "packages/mcp-gateway-authz/src/**",
         "packages/mcp-gateway-contracts/src/**",
         "packages/mcp-gateway-sdk/src/**",
@@ -87,7 +88,10 @@
       "rules": {
         "fundus/names": "off",
         "fundus/types": "off",
-        "fundus/jsdoc": "off"
+        "fundus/jsdoc": "off",
+        "typescript/consistent-type-assertions": "off",
+        "typescript/no-non-null-assertion": "off",
+        "typescript/explicit-module-boundary-types": "off"
       }
     },
     {

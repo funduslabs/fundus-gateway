@@ -7,9 +7,10 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
-import { reidentificationTone } from "../constants/reidentificationTone.ts";
+import { REIDENTIFICATION_TONE } from "../constants/REIDENTIFICATION_TONE.ts";
 import type { IReidentificationsTableProps } from "../interfaces/IReidentificationsTableProps.ts";
 import { reidentificationNextActionOf } from "../services/reidentificationNextActionOf.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications`. */
 const INBOX = "pages.reidentifications";
@@ -19,7 +20,7 @@ const INBOX = "pages.reidentifications";
  * @param props The requests of a page of the inbox of re-identifications.
  * @returns The table.
  */
-export function ReidentificationsTable({ rows, isLoading }: IReidentificationsTableProps) {
+export function ReidentificationsTable({ rows, isLoading }: IReidentificationsTableProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
@@ -76,7 +77,9 @@ function Status({ request }: { readonly request: IReidentification }) {
   const action = reidentificationNextActionOf(request, principal.id);
   return (
     <>
-      <Badge tone={reidentificationTone[request.status]}>{i18n.t(`${INBOX}.status.${request.status}`)}</Badge>
+      <Badge tone={REIDENTIFICATION_TONE[request.status]}>
+        {i18n.t(`${INBOX}.status.${request.status}`)}
+      </Badge>
       {action === undefined ? null : (
         <>
           {" "}

@@ -1,20 +1,13 @@
 import type { IVersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import type { IUseChangeServerStatusArgs } from "../interfaces/IUseChangeServerStatusArgs.ts";
 
 /** Texts of `pages.servers.statusChange`. */
 const CHANGE = "pages.servers.statusChange";
-
-/** Why the status changes and what to do once it changed. */
-interface IUseChangeServerStatusArgs {
-  /** The reason as entered; it is trimmed. */
-  readonly reason: string;
-  /** Called once the gateway took the change. */
-  readonly onChanged: () => void;
-}
 
 /**
  * Blocks the approved server it is called with or unblocks a blocked one,
@@ -23,7 +16,10 @@ interface IUseChangeServerStatusArgs {
  * @param args The reason and what to do once the status changed.
  * @returns The mutation that changes the status.
  */
-export function useChangeServerStatus({ reason, onChanged }: IUseChangeServerStatusArgs) {
+export function useChangeServerStatus({
+  reason,
+  onChanged,
+}: IUseChangeServerStatusArgs): UseMutationResult<IVersionedServer, Error, IVersionedServer> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

@@ -2,7 +2,7 @@ import type { IRevealedReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { useReidentification } from "@fundusstack/mcp-gateway-sdk/react";
 import { Alert, Button, EmptyState, NavigationIcon, Spinner } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -22,7 +22,7 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The re-identification request whose details are shown.
  * @returns The sections of the request.
  */
-export function ReidentificationDetail({ reidentificationId }: IReidentificationDetailProps) {
+export function ReidentificationDetail({ reidentificationId }: IReidentificationDetailProps): ReactElement {
   const i18n = useI18n();
   const request = useReidentification(reidentificationId);
   const [revealed, setRevealed] = useState<IRevealedReidentification | undefined>(undefined);

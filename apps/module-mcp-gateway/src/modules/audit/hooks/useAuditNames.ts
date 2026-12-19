@@ -3,7 +3,7 @@ import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusst
 import { useQuery } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
-import type { AuditNames } from "../interfaces/AuditNames.ts";
+import type { IAuditNames } from "../interfaces/IAuditNames.ts";
 
 /**
  * Names the servers and virtual servers of audit records. Their lists need
@@ -11,7 +11,7 @@ import type { AuditNames } from "../interfaces/AuditNames.ts";
  * rule 4); then records show the ids.
  * @returns The names of servers and virtual servers by id.
  */
-export function useAuditNames(): AuditNames {
+export function useAuditNames(): IAuditNames {
   const { client, ...scope } = useMcpGatewayClient();
   const servers = useAllServers();
   const virtualServers = useQuery({

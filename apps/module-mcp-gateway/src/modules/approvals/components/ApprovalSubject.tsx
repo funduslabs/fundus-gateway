@@ -1,4 +1,5 @@
 import { Code } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalSubjectProps } from "../interfaces/IApprovalSubjectProps.ts";
@@ -8,7 +9,7 @@ import type { IApprovalSubjectProps } from "../interfaces/IApprovalSubjectProps.
  * @param props The request whose subject is named.
  * @returns The name of the subject.
  */
-export function ApprovalSubject({ approval }: IApprovalSubjectProps) {
+export function ApprovalSubject({ approval }: IApprovalSubjectProps): ReactElement {
   const i18n = useI18n();
   const servers = useAllServers();
   if ("tool" in approval.snapshot) return <Code>{approval.snapshot.tool.exposedName}</Code>;

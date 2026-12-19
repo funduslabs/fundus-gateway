@@ -7,6 +7,7 @@ import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IKillSwitchTargetProps } from "../interfaces/IKillSwitchTargetProps.ts";
+import type { ReactElement } from "react";
 
 /**
  * What a kill switch stops, named and linked to who has access to it: the
@@ -14,7 +15,7 @@ import type { IKillSwitchTargetProps } from "../interfaces/IKillSwitchTargetProp
  * @param props The kill switch.
  * @returns The kind of the target and its linked name.
  */
-export function KillSwitchTarget({ killSwitch }: IKillSwitchTargetProps) {
+export function KillSwitchTarget({ killSwitch }: IKillSwitchTargetProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   const servers = useAllServers();

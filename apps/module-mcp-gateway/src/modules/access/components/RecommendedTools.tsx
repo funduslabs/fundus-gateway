@@ -1,4 +1,5 @@
 import { Code, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRecommendedToolsProps } from "../interfaces/IRecommendedToolsProps.ts";
 
@@ -10,7 +11,7 @@ const RECOMMENDED = "pages.access.recommended";
  * @param props The recommendation.
  * @returns The sentences that name the tools.
  */
-export function RecommendedTools({ recommendation }: IRecommendedToolsProps) {
+export function RecommendedTools({ recommendation }: IRecommendedToolsProps): ReactElement {
   const i18n = useI18n();
   return (
     <>

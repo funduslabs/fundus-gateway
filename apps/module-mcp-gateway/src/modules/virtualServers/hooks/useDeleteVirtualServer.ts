@@ -1,7 +1,7 @@
 import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -16,7 +16,9 @@ const DETAIL = "pages.virtualServers.detail";
  * @param onDeleted Called once the gateway took the deletion.
  * @returns The mutation that deletes a virtual server.
  */
-export function useDeleteVirtualServer(onDeleted: () => void) {
+export function useDeleteVirtualServer(
+  onDeleted: () => void,
+): UseMutationResult<void, Error, IVersionedVirtualServer> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

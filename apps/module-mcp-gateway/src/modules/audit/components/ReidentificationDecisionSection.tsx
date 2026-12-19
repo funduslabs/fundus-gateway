@@ -2,6 +2,7 @@ import { DescriptionList, PageSection } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecisionSectionProps } from "../interfaces/IReidentificationDecisionSectionProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -11,7 +12,9 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The re-identification request whose decision is shown.
  * @returns The section, or nothing before the decision.
  */
-export function ReidentificationDecisionSection({ request }: IReidentificationDecisionSectionProps) {
+export function ReidentificationDecisionSection({
+  request,
+}: IReidentificationDecisionSectionProps): ReactElement | null {
   const i18n = useI18n();
   const decision = request.decision;
   if (decision === null) return null;

@@ -1,5 +1,5 @@
 import { Sheet, SheetContent } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditRecordPanelProps } from "../interfaces/IAuditRecordPanelProps.ts";
 import { focusAfterPanel } from "../services/focusAfterPanel.ts";
@@ -13,7 +13,13 @@ import { AuditRecordDetail } from "./AuditRecordDetail.tsx";
  * @param props The record whose details are open, the explorer's state and how to close the panel.
  * @returns The panel.
  */
-export function AuditRecordPanel({ recordId, search, setSearch, names, onClose }: IAuditRecordPanelProps) {
+export function AuditRecordPanel({
+  recordId,
+  search,
+  setSearch,
+  names,
+  onClose,
+}: IAuditRecordPanelProps): ReactElement {
   const i18n = useI18n();
   // The record last shown, whose link in the list gets the focus back when the panel closes.
   const [shown, setShown] = useState(recordId);

@@ -1,6 +1,6 @@
 import { Badge, Code, type IDataTableColumn } from "@fundusstack/ui";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
-import type { NamedSelection } from "../interfaces/NamedSelection.ts";
+import type { INamedSelection } from "../interfaces/INamedSelection.ts";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -14,7 +14,7 @@ const FORM = "pages.virtualServers.form";
 export function virtualServerNameColumns(
   i18n: IConsoleI18n,
   colliding: ReadonlySet<string>,
-): IDataTableColumn<NamedSelection>[] {
+): IDataTableColumn<INamedSelection>[] {
   return [
     {
       id: "exposedName",

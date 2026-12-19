@@ -4,20 +4,19 @@ import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Code, DataTable, type IDataTableColumn, Link, PageSection, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { stopPermission } from "../../../constants/stopPermission.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IDenialRange } from "../interfaces/IDenialRange.ts";
 import type { IWouldBeDenialsSectionProps } from "../interfaces/IWouldBeDenialsSectionProps.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
 
 /** Texts of `pages.access.wouldBeDenials`. */
 const DENIALS = "pages.access.wouldBeDenials";
-
-/** The range of the counted calls. */
-type Range = { readonly from: string; readonly to: string };
 
 /** The range counted: the gateway's default, the seven days before now. */
 const DAYS = 7;
@@ -30,7 +29,7 @@ const DAYS = 7;
  * @param props The server whose would-be denials are counted; the whole tenant when left out.
  * @returns The section, or nothing without the permission.
  */
-export function WouldBeDenialsSection({ serverId }: IWouldBeDenialsSectionProps) {
+export function WouldBeDenialsSection({ serverId }: IWouldBeDenialsSectionProps): ReactElement | null {
   const { permissions: granted } = usePlatform();
   if (!granted.has(PERMISSIONS.readAudit)) return null;
   return <WouldBeDenialsSummary serverId={serverId} />;
@@ -41,7 +40,7 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   // Only who may open a server's access gets a link to it.
-  const linkServers = [PERMISSIONS.manageServers, PERMISSIONS.approveServers, stopPermission].some(
+  const canLinkServers = [PERMISSIONS.manageServers, PERMISSIONS.approveServers, stopPermission].some(
     (permission) => granted.has(permission),
   );
   const summary = useWouldBeDenials(serverId === undefined ? undefined : { serverIds: [serverId] });
@@ -60,7 +59,7 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
       )}
       {data === undefined || data.calls === 0 ? null : (
         <DataTable
-          columns={denialColumns(i18n, serverName, { from: data.from, to: data.to }, linkServers)}
+          columns={denialColumns(i18n, serverName, { from: data.from, to: data.to }, canLinkServers)}
           rows={[...data.groups]}
           getRowId={(row) => row.id}
           caption={i18n.t(`${DENIALS}.caption`)}
@@ -89,21 +88,21 @@ function DenialTotals({ data }: { readonly data: Summary }) {
   );
 }
 
-/** The tool of a row with its server, linked to who has access to it where `linkServer`. */
+/** The tool of a row with its server, linked to who has access to it where `canLinkServer`. */
 function DeniedTool({
   row,
   serverName,
-  linkServer,
+  canLinkServer,
 }: {
   readonly row: IWouldBeDenials;
   readonly serverName: string;
-  readonly linkServer: boolean;
+  readonly canLinkServer: boolean;
 }) {
   const path = useConsolePath();
   return (
     <>
       <Code>{row.toolName ?? row.toolId ?? row.id}</Code>{" "}
-      {linkServer ? (
+      {canLinkServer ? (
         <Link asChild>
           <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>{serverName}</RouterLink>
         </Link>
@@ -115,7 +114,7 @@ function DeniedTool({
 }
 
 /** The link to a row's audit records in the counted range. */
-function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly range: Range }) {
+function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly range: IDenialRange }) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
@@ -139,14 +138,16 @@ function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly
 function denialColumns(
   i18n: IConsoleI18n,
   serverName: (id: string) => string,
-  range: Range,
-  linkServers: boolean,
+  range: IDenialRange,
+  canLinkServers: boolean,
 ): IDataTableColumn<IWouldBeDenials>[] {
   return [
     {
       id: "tool",
       header: i18n.t(`${DENIALS}.columnTool`),
-      cell: (row) => <DeniedTool row={row} serverName={serverName(row.serverId)} linkServer={linkServers} />,
+      cell: (row) => (
+        <DeniedTool row={row} serverName={serverName(row.serverId)} canLinkServer={canLinkServers} />
+      ),
     },
     { id: "calls", header: i18n.t(`${DENIALS}.columnCalls`), cell: (row) => i18n.formatNumber(row.calls) },
     { id: "people", header: i18n.t(`${DENIALS}.columnPeople`), cell: (row) => i18n.formatNumber(row.people) },

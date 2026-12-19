@@ -11,6 +11,7 @@ import {
   Field,
   Textarea,
 } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalDecision } from "../interfaces/IApprovalDecision.ts";
 import type { IApprovalDecisionDialogProps } from "../interfaces/IApprovalDecisionDialogProps.ts";
@@ -28,7 +29,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The pending request to decide, and the state of its decision.
  * @returns The dialog, open while an outcome is chosen.
  */
-export function ApprovalDecisionDialog({ approval, decision }: IApprovalDecisionDialogProps) {
+export function ApprovalDecisionDialog({ approval, decision }: IApprovalDecisionDialogProps): ReactElement {
   const i18n = useI18n();
   const { decide, outcome, setOutcome } = decision;
   return (
@@ -71,10 +72,10 @@ function ReasonBody({ decision }: { readonly decision: IApprovalDecision }) {
       <Field
         label={i18n.t(`${DETAIL}.decisionReason`)}
         description={i18n.t(
-          decision.reasonRequired ? `${DETAIL}.reasonRequiredHint` : `${DETAIL}.reasonOptionalHint`,
+          decision.isReasonRequired ? `${DETAIL}.reasonRequiredHint` : `${DETAIL}.reasonOptionalHint`,
         )}
         error={decision.reasonError}
-        required={decision.reasonRequired}
+        required={decision.isReasonRequired}
       >
         <Textarea
           value={decision.reason}

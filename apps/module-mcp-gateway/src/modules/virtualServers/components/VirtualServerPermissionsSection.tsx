@@ -4,6 +4,7 @@ import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -19,7 +20,7 @@ export function VirtualServerPermissionsSection({
   virtualServer,
 }: {
   readonly virtualServer: IVirtualServer;
-}) {
+}): ReactElement {
   const i18n = useI18n();
   return (
     <PageSection

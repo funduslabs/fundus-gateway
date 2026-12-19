@@ -12,6 +12,7 @@ import {
   Field,
   Switch,
 } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRecommendationDialogProps } from "../interfaces/IRecommendationDialogProps.ts";
@@ -28,11 +29,11 @@ const RECOMMENDED = "pages.access.recommended";
  * @param props The state of the dialog.
  * @returns The button and its dialog.
  */
-export function RecommendationDialog({ dialog }: IRecommendationDialogProps) {
+export function RecommendationDialog({ dialog }: IRecommendationDialogProps): ReactElement {
   const i18n = useI18n();
   const { apply } = dialog;
   return (
-    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
+    <Dialog open={dialog.isOpen} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="secondary">{i18n.t(`${RECOMMENDED}.apply`)}</Button>
       </DialogTrigger>
@@ -69,7 +70,7 @@ function RecommendationDialogBody({ dialog }: IRecommendationDialogProps) {
         value={dialog.subject}
         onChange={dialog.setSubject}
         error={
-          dialog.submitted && dialog.subject === undefined
+          dialog.isSubmitted && dialog.subject === undefined
             ? i18n.t("pages.access.grant.subjectRequired")
             : undefined
         }
@@ -81,7 +82,7 @@ function RecommendationDialogBody({ dialog }: IRecommendationDialogProps) {
           orientation="horizontal"
           controlPlacement="start"
         >
-          <Switch checked={dialog.includeSubteams} onCheckedChange={dialog.setIncludeSubteams} />
+          <Switch checked={dialog.shouldIncludeSubteams} onCheckedChange={dialog.setShouldIncludeSubteams} />
         </Field>
       ) : null}
       {dialog.apply.isError ? (

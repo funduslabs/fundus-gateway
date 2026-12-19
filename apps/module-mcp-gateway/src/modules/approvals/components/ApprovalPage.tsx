@@ -1,4 +1,5 @@
 import { useApproval } from "@fundusstack/mcp-gateway-sdk/react";
+import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -19,7 +20,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The request the page shows.
  * @returns The page.
  */
-export function ApprovalPage({ approvalId }: IApprovalPageProps) {
+export function ApprovalPage({ approvalId }: IApprovalPageProps): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage

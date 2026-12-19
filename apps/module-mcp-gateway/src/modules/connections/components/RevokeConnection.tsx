@@ -10,7 +10,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRevokeConnection } from "../hooks/useRevokeConnection.ts";
 import type { IRevokeConnectionProps } from "../interfaces/IRevokeConnectionProps.ts";
@@ -24,22 +24,22 @@ const TEXTS = "pages.connections";
  * @param props The connection.
  * @returns The button and its dialog.
  */
-export function RevokeConnection({ connection }: IRevokeConnectionProps) {
+export function RevokeConnection({ connection }: IRevokeConnectionProps): ReactElement {
   const i18n = useI18n();
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const revoke = useRevokeConnection({
     connectionId: connection.id,
     serverName: connection.serverName,
-    onRevoked: () => setOpen(false),
+    onRevoked: () => setIsOpen(false),
   });
   return (
     <AlertDialog
-      open={open}
+      open={isOpen}
       onOpenChange={(next) => {
         // While the request runs the dialog stays as it is.
         if (revoke.isPending) return;
         revoke.reset();
-        setOpen(next);
+        setIsOpen(next);
       }}
     >
       <AlertDialogTrigger asChild>

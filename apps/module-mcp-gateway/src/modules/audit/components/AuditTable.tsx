@@ -7,10 +7,11 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
-import { decisionTone } from "../constants/decisionTone.ts";
-import type { AuditNames } from "../interfaces/AuditNames.ts";
+import { DECISION_TONE } from "../constants/DECISION_TONE.ts";
+import type { IAuditNames } from "../interfaces/IAuditNames.ts";
 import type { IAuditTableProps } from "../interfaces/IAuditTableProps.ts";
 import { Caller } from "./Caller.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit`. */
 const AUDIT = "pages.audit";
@@ -20,7 +21,7 @@ const AUDIT = "pages.audit";
  * @param props The records of a page of the audit log.
  * @returns The table.
  */
-export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps) {
+export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps): ReactElement {
   const i18n = useI18n();
   return (
     <DataTable
@@ -42,7 +43,7 @@ export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps)
 function columns(
   i18n: IConsoleI18n,
   search: IAuditSearch,
-  names: AuditNames,
+  names: IAuditNames,
 ): IDataTableColumn<IAuditRecord>[] {
   return [
     {
@@ -80,7 +81,7 @@ function columns(
 }
 
 /** The virtual server of the call by its name, or by its id when the session cannot read the name. */
-function virtualServerColumn(i18n: IConsoleI18n, names: AuditNames): IDataTableColumn<IAuditRecord> {
+function virtualServerColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTableColumn<IAuditRecord> {
   return {
     id: "virtualServer",
     header: i18n.t(`${AUDIT}.columnVirtualServer`),
@@ -122,7 +123,7 @@ function Decision({ record }: { readonly record: IAuditRecord }) {
   const i18n = useI18n();
   return (
     <>
-      <Badge tone={decisionTone[record.decision]}>{i18n.t(`${AUDIT}.decision.${record.decision}`)}</Badge>{" "}
+      <Badge tone={DECISION_TONE[record.decision]}>{i18n.t(`${AUDIT}.decision.${record.decision}`)}</Badge>{" "}
       {i18n.t(`${AUDIT}.rule.${record.explanation.rule}.title`)}
     </>
   );

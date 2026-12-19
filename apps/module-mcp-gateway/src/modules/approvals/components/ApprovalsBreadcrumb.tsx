@@ -7,6 +7,7 @@ import {
   BreadcrumbSeparator,
 } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -17,7 +18,7 @@ import type { IApprovalsBreadcrumbProps } from "../interfaces/IApprovalsBreadcru
  * @param props The page below the inbox.
  * @returns The breadcrumb.
  */
-export function ApprovalsBreadcrumb({ current }: IApprovalsBreadcrumbProps) {
+export function ApprovalsBreadcrumb({ current }: IApprovalsBreadcrumbProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   return (

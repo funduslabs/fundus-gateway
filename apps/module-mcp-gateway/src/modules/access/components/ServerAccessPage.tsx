@@ -11,6 +11,7 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import type { ReactElement } from "react";
 import type { IServerAccessPageProps } from "../interfaces/IServerAccessPageProps.ts";
 import { AccessBreadcrumb } from "./AccessBreadcrumb.tsx";
 import { ServerAccessDetail } from "./ServerAccessDetail.tsx";
@@ -33,7 +34,7 @@ const serverAccessPermissions = [
  * @param props The server's id.
  * @returns The page.
  */
-export function ServerAccessPage({ serverId }: IServerAccessPageProps) {
+export function ServerAccessPage({ serverId }: IServerAccessPageProps): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage

@@ -1,6 +1,7 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Code, DescriptionList, PageSection } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -14,7 +15,7 @@ export function VirtualServerPropertiesSection({
   virtualServer,
 }: {
   readonly virtualServer: IVirtualServer;
-}) {
+}): ReactElement {
   const i18n = useI18n();
   const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
   return (

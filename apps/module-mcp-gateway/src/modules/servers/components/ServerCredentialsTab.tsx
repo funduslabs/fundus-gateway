@@ -13,6 +13,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerCredentialsTabProps } from "../interfaces/IServerCredentialsTabProps.ts";
 import { CredentialsForm } from "./CredentialsForm.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
@@ -27,7 +28,7 @@ const CREDENTIALS = "pages.servers.credentials";
  * @param props The server the tab shows.
  * @returns The tab.
  */
-export function ServerCredentialsTab({ server }: IServerCredentialsTabProps) {
+export function ServerCredentialsTab({ server }: IServerCredentialsTabProps): ReactElement {
   const i18n = useI18n();
   const credentials = useServerCredentials(server.id);
   if (credentials.data === undefined) {
@@ -35,12 +36,12 @@ export function ServerCredentialsTab({ server }: IServerCredentialsTabProps) {
     return <Spinner label={i18n.t(`${CREDENTIALS}.loading`)} />;
   }
   const current = credentials.data;
-  const stored = current.mode === "stored_secret";
-  const configurable = stored || current.mode === "secret_reference" || current.mode === "dynamic_secret";
+  const isStored = current.mode === "stored_secret";
+  const configurable = isStored || current.mode === "secret_reference" || current.mode === "dynamic_secret";
   return (
     <PageSection
       title={i18n.t(`${CREDENTIALS}.title`)}
-      description={i18n.t(`${CREDENTIALS}.${stored ? "storedDescription" : "description"}`)}
+      description={i18n.t(`${CREDENTIALS}.${isStored ? "storedDescription" : "description"}`)}
     >
       <DescriptionList
         items={[

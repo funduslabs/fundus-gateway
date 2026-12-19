@@ -3,8 +3,9 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import { PREFIX } from "../constants/PREFIX.ts";
 import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";
 import type { IRegistrationNameFieldsProps } from "../interfaces/IRegistrationNameFieldsProps.ts";
-import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
+import type { IRegistrationRefusal } from "../interfaces/IRegistrationRefusal.ts";
 import { prefixFromName } from "../services/prefixFromName.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.registration`. */
 const REGISTER = "pages.servers.registration";
@@ -15,14 +16,18 @@ const REGISTER = "pages.servers.registration";
  * @param props The values of the form, the template and a refusal.
  * @returns The fields.
  */
-export function RegistrationNameFields({ form, template, refusal }: IRegistrationNameFieldsProps) {
+export function RegistrationNameFields({
+  form,
+  template,
+  refusal,
+}: IRegistrationNameFieldsProps): ReactElement {
   const i18n = useI18n();
-  const { name, setName, prefixEdited, setPrefix, submitted } = form;
+  const { name, setName, isPrefixEdited, setPrefix, isSubmitted } = form;
   return (
     <>
       <Field
         label={i18n.t(`${REGISTER}.name`)}
-        error={submitted && name.trim() === "" ? i18n.t(`${REGISTER}.nameRequired`) : undefined}
+        error={isSubmitted && name.trim() === "" ? i18n.t(`${REGISTER}.nameRequired`) : undefined}
         required
       >
         <Input
@@ -30,7 +35,7 @@ export function RegistrationNameFields({ form, template, refusal }: IRegistratio
           maxLength={100}
           onChange={(event) => {
             setName(event.target.value);
-            if (!prefixEdited) setPrefix(prefixFromName(event.target.value));
+            if (!isPrefixEdited) setPrefix(prefixFromName(event.target.value));
           }}
         />
       </Field>
@@ -46,11 +51,11 @@ function RegistrationNameFieldsUrl({
   refusal,
 }: {
   readonly form: IRegistrationForm;
-  readonly refusal: RegistrationRefusal | undefined;
+  readonly refusal: IRegistrationRefusal | undefined;
 }) {
   const i18n = useI18n();
   const urlError =
-    form.submitted && !URL.canParse(form.url.trim()) ? i18n.t(`${REGISTER}.urlInvalid`) : undefined;
+    form.isSubmitted && !URL.canParse(form.url.trim()) ? i18n.t(`${REGISTER}.urlInvalid`) : undefined;
   return (
     <Field
       label={i18n.t(`${REGISTER}.url`)}
@@ -76,12 +81,12 @@ function RegistrationNameFieldsPrefix({
   refusal,
 }: {
   readonly form: IRegistrationForm;
-  readonly refusal: RegistrationRefusal | undefined;
+  readonly refusal: IRegistrationRefusal | undefined;
 }) {
   const i18n = useI18n();
   const { prefix } = form;
   const prefixError =
-    form.submitted && !PREFIX.test(prefix) ? i18n.t(`${REGISTER}.prefixInvalid`) : undefined;
+    form.isSubmitted && !PREFIX.test(prefix) ? i18n.t(`${REGISTER}.prefixInvalid`) : undefined;
   return (
     <Field
       label={i18n.t(`${REGISTER}.prefix`)}
@@ -95,7 +100,7 @@ function RegistrationNameFieldsPrefix({
         spellCheck={false}
         onChange={(event) => {
           form.setPrefix(event.target.value);
-          form.setPrefixEdited(true);
+          form.setIsPrefixEdited(true);
         }}
       />
     </Field>

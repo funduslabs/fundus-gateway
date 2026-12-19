@@ -1,4 +1,5 @@
 import { PageSection } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
@@ -16,7 +17,7 @@ const SUBJECT = "pages.access.subject";
  * @param props The person or team.
  * @returns The section.
  */
-export function DirectGrants({ subject }: IDirectGrantsProps) {
+export function DirectGrants({ subject }: IDirectGrantsProps): ReactElement {
   const i18n = useI18n();
   const grants = useAllPermissions({ subject: [subject.id] });
   const servers = useAllServers();

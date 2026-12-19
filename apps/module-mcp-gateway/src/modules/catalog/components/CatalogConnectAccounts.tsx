@@ -1,4 +1,5 @@
 import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ICatalogConnectAccountsProps } from "../interfaces/ICatalogConnectAccountsProps.ts";
@@ -13,7 +14,7 @@ const DETAIL = "pages.catalog.detail";
  * @param props The virtual server whose tools may need the person's own accounts.
  * @returns The section, or nothing when there is nothing to connect.
  */
-export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccountsProps) {
+export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccountsProps): ReactElement | null {
   const i18n = useI18n();
   const servers = serversToConnectOf(virtualServer);
   if (servers.length === 0) return null;

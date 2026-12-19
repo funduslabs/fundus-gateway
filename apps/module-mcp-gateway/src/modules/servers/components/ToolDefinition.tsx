@@ -18,30 +18,31 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IToolDefinitionProps } from "../interfaces/IToolDefinitionProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.tools`. */
 const TOOLS = "pages.servers.tools";
 
 /** How a pin's time is shown. */
-const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
+const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
 
 /**
  * One tool's definition as listed and its pin.
  * @param props The tool and its server.
  * @returns The definition.
  */
-export function ToolDefinition({ server, tool }: IToolDefinitionProps) {
+export function ToolDefinition({ server, tool }: IToolDefinitionProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
-  const mayApprove = granted.has(PERMISSIONS.approveServers);
+  const canApprove = granted.has(PERMISSIONS.approveServers);
   const approvals = useApprovals({ filter: { subject: [tool.id], status: ["pending"] } });
   const approval =
     tool.status === "changed" || tool.status === "pending_approval" ? approvals.data?.items[0] : undefined;
   return (
     <>
       {tool.status === "changed" ? (
-        <ToolDefinitionChanged mayApprove={mayApprove} approval={approval} />
+        <ToolDefinitionChanged canApprove={canApprove} approval={approval} />
       ) : null}
       <DescriptionList items={definitionItemsOf(i18n, tool)} />
       <Text weight="medium">{i18n.t(`${TOOLS}.inputSchema`)}</Text>
@@ -65,10 +66,10 @@ export function ToolDefinition({ server, tool }: IToolDefinitionProps) {
 
 /** Says that the definition changed, with the way to its re-approval for approvers. */
 function ToolDefinitionChanged({
-  mayApprove,
+  canApprove,
   approval,
 }: {
-  readonly mayApprove: boolean;
+  readonly canApprove: boolean;
   readonly approval: IApproval | undefined;
 }) {
   const i18n = useI18n();
@@ -78,7 +79,7 @@ function ToolDefinitionChanged({
       tone="warning"
       title={i18n.t(`${TOOLS}.changedTitle`)}
       actions={
-        mayApprove && approval !== undefined ? (
+        canApprove && approval !== undefined ? (
           <Button asChild variant="secondary">
             <RouterLink to={path(consoleAreas.approvals, approval.id)}>
               {i18n.t(`${TOOLS}.reviewChange`)}
@@ -87,7 +88,7 @@ function ToolDefinitionChanged({
         ) : undefined
       }
     >
-      {i18n.t(mayApprove ? `${TOOLS}.changedApprover` : `${TOOLS}.changedDescription`)}
+      {i18n.t(canApprove ? `${TOOLS}.changedApprover` : `${TOOLS}.changedDescription`)}
     </Alert>
   );
 }
@@ -115,7 +116,7 @@ function definitionItemsOf(i18n: IConsoleI18n, tool: ITool): IDescriptionListIte
             <Code>{tool.approvedDefinitionHash.slice(0, 12)}</Code>{" "}
             {tool.approvedAt === null
               ? null
-              : i18n.t(`${TOOLS}.pinnedAt`, { date: i18n.formatDate(tool.approvedAt, dateTime) })}
+              : i18n.t(`${TOOLS}.pinnedAt`, { date: i18n.formatDate(tool.approvedAt, DATE_TIME) })}
           </>
         ),
     },

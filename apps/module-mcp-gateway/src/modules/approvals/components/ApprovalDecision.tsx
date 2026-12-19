@@ -3,6 +3,7 @@ import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -20,7 +21,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The request to decide.
  * @returns The decision, or the notice that replaces it.
  */
-export function ApprovalDecision({ approval }: IApprovalDecisionProps) {
+export function ApprovalDecision({ approval }: IApprovalDecisionProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted, principal } = usePlatform();
   const decision = useApprovalDecision(approval);

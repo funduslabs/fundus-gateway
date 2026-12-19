@@ -1,6 +1,6 @@
-import type { NamedSelection } from "./NamedSelection.ts";
-import type { PickedTool } from "./PickedTool.ts";
-import type { UnavailableSelection } from "./UnavailableSelection.ts";
+import type { INamedSelection } from "./INamedSelection.ts";
+import type { IPickedTool } from "./IPickedTool.ts";
+import type { IUnavailableSelection } from "./IUnavailableSelection.ts";
 import type { IServerTools } from "../../../interfaces/IServerTools.ts";
 
 /** The tools the form selects, what can be selected and what clients will see. */
@@ -10,17 +10,17 @@ export interface IVirtualServerToolSelection {
   /** The approved servers with their selectable tools. */
   readonly servers: readonly IServerTools[];
   /** Whether the servers or their tools are still loading. */
-  readonly loading: boolean;
+  readonly isLoading: boolean;
   /** Whether the servers or their tools cannot be loaded. */
-  readonly failed: boolean;
+  readonly isError: boolean;
   /** Tools picked here that are no longer selectable. */
-  readonly gone: readonly PickedTool[];
+  readonly gone: readonly IPickedTool[];
   /** Selected tools that are not among the selectable ones. */
-  readonly unavailable: readonly UnavailableSelection[];
+  readonly unavailable: readonly IUnavailableSelection[];
   /** The selected tools with the names clients see. */
-  readonly named: readonly NamedSelection[];
+  readonly named: readonly INamedSelection[];
   /** The names that more than one selected tool uses. */
   readonly colliding: ReadonlySet<string>;
   /** Selects or deselects a tool. */
-  readonly toggle: (toolId: string, selected: boolean) => void;
+  readonly toggle: (toolId: string, isSelected: boolean) => void;
 }

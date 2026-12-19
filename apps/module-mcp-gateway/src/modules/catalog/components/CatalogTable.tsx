@@ -1,6 +1,7 @@
 import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Button, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -17,7 +18,7 @@ const LIST = "pages.catalog";
  * @param props The virtual servers of a page of the catalog.
  * @returns The table.
  */
-export function CatalogTable({ rows, isLoading }: ICatalogTableProps) {
+export function CatalogTable({ rows, isLoading }: ICatalogTableProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   return (

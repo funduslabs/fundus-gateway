@@ -8,17 +8,17 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
-import { overviewPeriods } from "../constants/overviewPeriods.ts";
-import type { OverviewCard } from "../interfaces/OverviewCard.ts";
-import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
-import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import { OVERVIEW_PERIODS } from "../constants/OVERVIEW_PERIODS.ts";
+import type { IOverviewCard } from "../interfaces/IOverviewCard.ts";
+import type { IOverviewPeriod } from "../interfaces/IOverviewPeriod.ts";
+import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";
 import { overviewPeriodOf } from "../services/overviewPeriodOf.ts";
 import { overviewRangeOf } from "../services/overviewRangeOf.ts";
 import { overviewSearchOf } from "../services/overviewSearchOf.ts";
@@ -39,7 +39,7 @@ import { WouldBeDeniedCard } from "./WouldBeDeniedCard.tsx";
  * permissions answer, and anyone else the way to the catalog.
  * @returns The page.
  */
-export function OverviewPage() {
+export function OverviewPage(): ReactElement {
   return (
     <ConsolePage area={consoleAreas.overview} textKey="overview">
       <OverviewPageQuestions />
@@ -61,7 +61,7 @@ function OverviewPageQuestions() {
   const cards = visibleOverviewCards(granted);
   if (cards.length === 0) return <OverviewPageEmpty />;
   const counted = cards.some((card) => card === "denied" || card === "usage" || card === "wouldBeDenied");
-  const setPeriod = (next: OverviewPeriod) => {
+  const setPeriod = (next: IOverviewPeriod) => {
     setNow(Date.now());
     void navigate({ to: path(consoleAreas.overview), search: overviewSearchOf(next), replace: true });
   };
@@ -103,9 +103,9 @@ function OverviewPagePeriod({
   onPeriod,
   onRefresh,
 }: {
-  readonly period: OverviewPeriod;
-  readonly range: OverviewRange;
-  readonly onPeriod: (period: OverviewPeriod) => void;
+  readonly period: IOverviewPeriod;
+  readonly range: IOverviewRange;
+  readonly onPeriod: (period: IOverviewPeriod) => void;
   readonly onRefresh: () => void;
 }) {
   const i18n = useI18n();
@@ -114,9 +114,12 @@ function OverviewPagePeriod({
       <SegmentedControl
         aria-label={i18n.t(`${OVERVIEW}.period`)}
         value={period}
-        onValueChange={(value) => onPeriod(value as OverviewPeriod)}
+        onValueChange={(value) => {
+          const next = OVERVIEW_PERIODS.find((option) => option === value);
+          if (next !== undefined) onPeriod(next);
+        }}
       >
-        {overviewPeriods.map((option) => (
+        {OVERVIEW_PERIODS.map((option) => (
           <SegmentedControlItem key={option} value={option}>
             {i18n.t(`pages.audit.filters.ranges.${option}`)}
           </SegmentedControlItem>
@@ -140,9 +143,9 @@ function OverviewPageCard({
   period,
   range,
 }: {
-  readonly card: OverviewCard;
-  readonly period: OverviewPeriod;
-  readonly range: OverviewRange;
+  readonly card: IOverviewCard;
+  readonly period: IOverviewPeriod;
+  readonly range: IOverviewRange;
 }) {
   if (card === "denied") return <DeniedCard period={period} range={range} />;
   if (card === "usage") return <UsageCard period={period} range={range} />;

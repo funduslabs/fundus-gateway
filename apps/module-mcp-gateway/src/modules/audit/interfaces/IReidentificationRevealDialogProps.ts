@@ -1,11 +1,11 @@
 /** The confirmation of a reveal: whether it is open, and the reveal it confirms. */
 export interface IReidentificationRevealDialogProps {
   /** Whether the dialog is open. */
-  readonly open: boolean;
+  readonly isOpen: boolean;
   /** Opens or closes the dialog. */
-  readonly setOpen: (open: boolean) => void;
+  readonly setIsOpen: (isOpen: boolean) => void;
   /** Whether the reveal runs; the dialog stays as it is meanwhile. */
-  readonly pending: boolean;
+  readonly isPending: boolean;
   /** Reveals the identity. */
   readonly reveal: () => Promise<void>;
 }

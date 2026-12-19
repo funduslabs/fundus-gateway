@@ -1,6 +1,6 @@
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
-import type { AuditNames } from "./AuditNames.ts";
+import type { IAuditNames } from "./IAuditNames.ts";
 
 /** The records of a page of the audit log. */
 export interface IAuditTableProps {
@@ -11,5 +11,5 @@ export interface IAuditTableProps {
   /** The explorer's state without the open record, for the links that open a record. */
   readonly search: IAuditSearch;
   /** The names of servers and virtual servers by id. */
-  readonly names: AuditNames;
+  readonly names: IAuditNames;
 }

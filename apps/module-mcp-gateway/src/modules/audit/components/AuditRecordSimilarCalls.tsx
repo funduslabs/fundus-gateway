@@ -2,6 +2,7 @@ import { Button, PageSection } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditRecordSimilarCallsProps } from "../interfaces/IAuditRecordSimilarCallsProps.ts";
 import { similarCallFiltersOf } from "../services/similarCallFiltersOf.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -13,7 +14,11 @@ const DETAIL = "pages.audit.detail";
  * @param props The record whose similar calls the list narrows to, and the explorer's state.
  * @returns The section.
  */
-export function AuditRecordSimilarCalls({ record, search, setSearch }: IAuditRecordSimilarCallsProps) {
+export function AuditRecordSimilarCalls({
+  record,
+  search,
+  setSearch,
+}: IAuditRecordSimilarCallsProps): ReactElement {
   const i18n = useI18n();
   const filters = similarCallFiltersOf(record, search);
   return (
