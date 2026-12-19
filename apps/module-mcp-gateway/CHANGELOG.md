@@ -1,5 +1,12 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.8.4
+
+### Patch Changes
+
+- Updated dependencies [f976958]
+  - @fundusstack/mcp-gateway-sdk@0.10.0
+
 ## 0.8.3
 
 ### Patch Changes
