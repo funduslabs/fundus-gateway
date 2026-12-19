@@ -1,3 +1,3 @@
-export { objectPermissions } from "./constants/objectPermissions.ts";
+export { OBJECT_PERMISSIONS } from "./constants/OBJECT_PERMISSIONS.ts";
 export { schemaFragment } from "./constants/schemaFragment.ts";
-export { schemaTypes } from "./constants/schemaTypes.ts";
+export { SCHEMA_TYPES } from "./constants/SCHEMA_TYPES.ts";

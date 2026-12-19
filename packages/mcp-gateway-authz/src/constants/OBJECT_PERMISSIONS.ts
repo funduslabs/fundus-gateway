@@ -3,7 +3,7 @@
  * are never given through roles; the gateway writes their relationships.
  * The audit record of a call names the one that was evaluated.
  */
-export const objectPermissions = {
+export const OBJECT_PERMISSIONS = {
   /** May use the gateway and is not stopped: checked on every MCP request. */
   gatewayAdmitted: "mcp_gateway/gateway#admitted",
   /** Stop a person and release them again. */
