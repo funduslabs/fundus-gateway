@@ -61,33 +61,11 @@
       }
     },
     {
-      "files": [
-        "apps/module-mcp-gateway/src/**",
-        "packages/mcp-gateway-authz/src/**",
-        "packages/mcp-gateway-contracts/src/**",
-        "packages/mcp-gateway-sdk/src/**",
-        "packages/mcp-gateway-upstream/src/**",
-        "tooling/mcp-gateway-installation/src/**"
-      ],
+      "files": ["apps/*/src/**", "packages/*/src/**", "tooling/*/src/**"],
       "rules": {
         "fundus/names": "error",
         "fundus/types": "error",
         "fundus/jsdoc": "error",
-        "typescript/consistent-type-assertions": [
-          "error",
-          {
-            "assertionStyle": "never"
-          }
-        ],
-        "typescript/no-non-null-assertion": "error",
-        "typescript/explicit-module-boundary-types": "error"
-      }
-    },
-    {
-      "files": ["apps/service-mcp-gateway/src/**"],
-      "rules": {
-        "fundus/names": "error",
-        "fundus/types": "error",
         "typescript/consistent-type-assertions": [
           "error",
           {
