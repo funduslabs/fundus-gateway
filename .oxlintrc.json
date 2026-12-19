@@ -59,6 +59,41 @@
       "rules": {
         "fundus/no-module-import": "off"
       }
+    },
+    {
+      "files": [
+        "packages/mcp-gateway-authz/src/**",
+        "packages/mcp-gateway-contracts/src/**",
+        "packages/mcp-gateway-upstream/src/**",
+        "tooling/mcp-gateway-installation/src/**"
+      ],
+      "rules": {
+        "fundus/names": "error",
+        "fundus/types": "error",
+        "fundus/jsdoc": "error",
+        "typescript/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "never"
+          }
+        ],
+        "typescript/no-non-null-assertion": "error",
+        "typescript/explicit-module-boundary-types": "error"
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.stories.tsx"],
+      "rules": {
+        "fundus/names": "off",
+        "fundus/types": "off",
+        "fundus/jsdoc": "off"
+      }
+    },
+    {
+      "files": ["packages/mcp-gateway-contracts/src/schemas/EVENT_DATA_SCHEMAS.ts"],
+      "rules": {
+        "fundus/names": "off"
+      }
     }
   ]
 }

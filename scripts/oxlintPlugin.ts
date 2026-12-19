@@ -7,10 +7,14 @@
 // fundus/no-foreign-table: no string in `src/modules/<a>/` names a table of the module `<b>`, a table that the
 // service's `migrations/*.sql` create and whose name starts with `<b>_`, `<b>` in snake_case (§ 7.8 (4)).
 // fundus/file-layout and fundus/one-export: the folders and files of § 7.2 to § 7.4, in oxlintLayout.ts.
+// fundus/names and fundus/types: the names of § 7.6 (1) and (3) and the types of § 7.7 (1) and (3), in oxlintNames.ts.
+// fundus/jsdoc: the documentation comments of § 7.13, in oxlintJsdoc.ts.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
+import { jsdoc } from "./oxlintJsdoc.ts";
 import { fileLayout, oneExport } from "./oxlintLayout.ts";
+import { names, types } from "./oxlintNames.ts";
 
 type Node = { type: string; parent?: Node; [key: string]: unknown };
 type Context = {
@@ -152,5 +156,8 @@ export default {
     "no-foreign-table": noForeignTable,
     "file-layout": fileLayout,
     "one-export": oneExport,
+    names,
+    types,
+    jsdoc,
   },
 };
