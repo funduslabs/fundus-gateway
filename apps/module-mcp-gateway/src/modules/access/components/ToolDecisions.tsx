@@ -12,8 +12,8 @@ import {
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
-import type { Subject } from "../../../interfaces/Subject.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
+import type { ISubject } from "../../../interfaces/ISubject.ts";
 import type { IToolDecisionsProps } from "../interfaces/IToolDecisionsProps.ts";
 import { accessDecisionOf } from "../services/accessDecisionOf.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
@@ -64,8 +64,8 @@ export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps) {
 
 /** The columns of the decisions: tool, server, decision. */
 function decisionColumns(
-  i18n: ConsoleI18n,
-  subject: Subject,
+  i18n: IConsoleI18n,
+  subject: ISubject,
   killSwitches: readonly IKillSwitch[] | undefined,
 ): IDataTableColumn<ToolRow>[] {
   return [
@@ -90,7 +90,7 @@ function ToolDecision({
   killSwitches,
 }: {
   readonly row: ToolRow;
-  readonly subject: Subject;
+  readonly subject: ISubject;
   readonly killSwitches: readonly IKillSwitch[] | undefined;
 }) {
   const i18n = useI18n();

@@ -5,7 +5,7 @@ import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IDeniedCardProps } from "../interfaces/IDeniedCardProps.ts";
 import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
@@ -119,7 +119,7 @@ function DeniedCardTables({ data, named }: { readonly data: IDenialsOverview; re
   );
 }
 
-function reasonColumns(i18n: ConsoleI18n): IDataTableColumn<IDenialsOverview["byReason"][number]>[] {
+function reasonColumns(i18n: IConsoleI18n): IDataTableColumn<IDenialsOverview["byReason"][number]>[] {
   return [
     {
       id: "reason",
@@ -131,7 +131,7 @@ function reasonColumns(i18n: ConsoleI18n): IDataTableColumn<IDenialsOverview["by
 }
 
 function serverColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   range: OverviewRange,
   named: boolean,
 ): IDataTableColumn<IDenialsOverview["byServer"][number]>[] {
@@ -150,7 +150,7 @@ function serverColumns(
 }
 
 function toolColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   range: OverviewRange,
   named: boolean,
 ): IDataTableColumn<IDenialsOverview["byTool"][number]>[] {

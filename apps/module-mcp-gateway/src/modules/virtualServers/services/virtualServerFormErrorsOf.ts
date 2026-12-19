@@ -1,4 +1,4 @@
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { VirtualServerFormErrors } from "../interfaces/VirtualServerFormErrors.ts";
 import type { VirtualServerFormValues } from "../interfaces/VirtualServerFormValues.ts";
 import { virtualServerRules } from "./virtualServerRules.ts";
@@ -18,7 +18,7 @@ export function virtualServerFormErrorsOf(
   values: VirtualServerFormValues,
   creating: boolean,
   goneCount: number,
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
 ): VirtualServerFormErrors {
   const { name, slug, description, toolIds } = values;
   const tooLong = (max: number) => i18n.t(`${FORM}.tooLong`, { max });

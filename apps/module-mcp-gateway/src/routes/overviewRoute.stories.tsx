@@ -3,7 +3,7 @@ import type { Meta } from "@storybook/react-vite";
 import { at, businessUser, routeMeta, securityLead } from "../../test/fixtures/routeStories.tsx";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
 import { fetchHandlers } from "../../test/fixtures/services/fetchHandlers.ts";
-import { viewDirectory } from "../constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../constants/VIEW_DIRECTORY.ts";
 
 /** `overviewRoute.tsx`, as the host mounts it below `/mcp-gateway`. */
 const meta = { ...routeMeta, title: "Routes/Overview" } satisfies Meta;
@@ -25,7 +25,7 @@ export const AuditReader = at({ path: "", permissions: [PERMISSIONS.readAudit] }
 /** Reads the audit log and decides re-identifications. */
 export const AuditReaderReidentifying = at({
   path: "",
-  permissions: [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, viewDirectory],
+  permissions: [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, VIEW_DIRECTORY],
 });
 
 /** Decides re-identifications but may not read the audit log: no card. */

@@ -1,7 +1,7 @@
 import { Button, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
-import { auditDecisionFilters } from "../../../constants/auditDecisionFilters.ts";
+import { AUDIT_DECISION_FILTERS } from "../../../constants/AUDIT_DECISION_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { AuditDecisionFilter } from "../../../interfaces/AuditDecisionFilter.ts";
+import type { IAuditDecisionFilter } from "../../../interfaces/IAuditDecisionFilter.ts";
 import { isFiltered } from "../../../services/isFiltered.ts";
 import type { IAuditFiltersProps } from "../interfaces/IAuditFiltersProps.ts";
 import { auditSearchWith } from "../services/auditSearchWith.ts";
@@ -30,9 +30,9 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps) {
       <SegmentedControl
         aria-label={i18n.t(`${FILTERS}.decision`)}
         value={search.decision}
-        onValueChange={(value) => setSearch({ ...search, decision: value as AuditDecisionFilter })}
+        onValueChange={(value) => setSearch({ ...search, decision: value as IAuditDecisionFilter })}
       >
-        {auditDecisionFilters.map((decision) => (
+        {AUDIT_DECISION_FILTERS.map((decision) => (
           <SegmentedControlItem key={decision} value={decision}>
             {i18n.t(`${FILTERS}.decisions.${decision}`)}
           </SegmentedControlItem>

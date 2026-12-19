@@ -1,6 +1,6 @@
 import { useLanguage } from "@fundusstack/module-sdk";
-import { type ReactNode, Suspense, use } from "react";
-import type { ConsoleTranslations } from "../interfaces/ConsoleTranslations.ts";
+import { type ReactElement, type ReactNode, Suspense, use } from "react";
+import type { IConsoleTranslations } from "../interfaces/IConsoleTranslations.ts";
 import type { IConsoleI18nProviderProps } from "../interfaces/IConsoleI18nProviderProps.ts";
 import { ConsoleI18nContext } from "./ConsoleI18nContext.ts";
 
@@ -12,7 +12,11 @@ import { ConsoleI18nContext } from "./ConsoleI18nContext.ts";
  * @param props The translations, what to show while a language loads, and the children.
  * @returns The children with the texts of the current language.
  */
-export function ConsoleI18nProvider({ translations, fallback, children }: IConsoleI18nProviderProps) {
+export function ConsoleI18nProvider({
+  translations,
+  fallback,
+  children,
+}: IConsoleI18nProviderProps): ReactElement {
   return (
     <Suspense fallback={<ConsoleI18nContext value={translations.english}>{fallback}</ConsoleI18nContext>}>
       <InLanguage translations={translations}>{children}</InLanguage>
@@ -25,7 +29,7 @@ function InLanguage({
   translations,
   children,
 }: {
-  readonly translations: ConsoleTranslations;
+  readonly translations: IConsoleTranslations;
   readonly children: ReactNode;
 }) {
   const current = translations.of(useLanguage());

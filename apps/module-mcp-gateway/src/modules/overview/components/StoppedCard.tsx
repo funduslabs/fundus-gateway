@@ -9,7 +9,7 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { stopPermission } from "../../../constants/stopPermission.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import { NameOrId } from "./NameOrId.tsx";
 import { OpenButton } from "./OpenButton.tsx";
@@ -144,7 +144,7 @@ function StoppedCardBlocked({
   );
 }
 
-function killSwitchColumns(i18n: ConsoleI18n): IDataTableColumn<LatestKillSwitch>[] {
+function killSwitchColumns(i18n: IConsoleI18n): IDataTableColumn<LatestKillSwitch>[] {
   return [
     {
       id: "target",
@@ -179,7 +179,7 @@ function killSwitchColumns(i18n: ConsoleI18n): IDataTableColumn<LatestKillSwitch
 
 /** The blocked servers, each linking to its page when `pathOf` is given. */
 function blockedColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   pathOf: ((serverId: string) => string) | undefined,
 ): IDataTableColumn<BlockedServer>[] {
   return [

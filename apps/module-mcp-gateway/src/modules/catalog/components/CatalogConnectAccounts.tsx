@@ -49,7 +49,7 @@ function ConnectAccount({
       ) : null}
       <Button
         isLoading={connect.isPending}
-        disabled={connect.busy && !connect.isPending}
+        disabled={connect.isBusy && !connect.isPending}
         onClick={connect.connect}
       >
         {i18n.t(`${DETAIL}.connect`, { name: serverName })}

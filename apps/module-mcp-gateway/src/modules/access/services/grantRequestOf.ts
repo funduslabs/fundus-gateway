@@ -1,5 +1,5 @@
 import type { IPermission, IPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
-import type { Subject } from "../../../interfaces/Subject.ts";
+import type { ISubject } from "../../../interfaces/ISubject.ts";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
 
 /**
@@ -14,7 +14,7 @@ import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
  */
 export function grantRequestOf(
   serverId: string,
-  subject: Subject,
+  subject: ISubject,
   includeSubteams: boolean,
   on: string,
   access: IPermission["access"],

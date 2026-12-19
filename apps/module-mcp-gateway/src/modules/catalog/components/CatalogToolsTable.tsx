@@ -1,6 +1,6 @@
 import { Code, DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { catalogToolTones } from "../constants/catalogToolTones.ts";
 import type { CatalogTool } from "../interfaces/CatalogTool.ts";
 import type { ICatalogToolsTableProps } from "../interfaces/ICatalogToolsTableProps.ts";
@@ -28,7 +28,7 @@ export function CatalogToolsTable({ tools }: ICatalogToolsTableProps) {
 }
 
 /** The columns of the tools: tool, description, server, whether the person can use it. */
-function toolColumns(i18n: ConsoleI18n): IDataTableColumn<CatalogTool>[] {
+function toolColumns(i18n: IConsoleI18n): IDataTableColumn<CatalogTool>[] {
   return [
     {
       id: "tool",

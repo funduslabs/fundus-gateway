@@ -1,9 +1,9 @@
 import { useServiceAccounts, useTeams, useUsers } from "@fundusstack/platform-sdk/react";
 import { Field, Input, NavigationIcon } from "@fundusstack/ui";
-import { useDeferredValue, useState } from "react";
+import { type ReactElement, useDeferredValue, useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
+import type { IDirectoryMatchesProps } from "../interfaces/IDirectoryMatchesProps.ts";
 import type { ISubjectChoiceProps } from "../interfaces/ISubjectChoiceProps.ts";
-import type { Subject } from "../interfaces/Subject.ts";
 import { MatchList } from "./MatchList.tsx";
 
 /** The directory search needs at least two characters (`filter[search]`). */
@@ -17,7 +17,7 @@ const MAX_MATCHES = 20;
  * @param props The kind of subject, the chosen subject, and what to call when it changes.
  * @returns The search field and its matches.
  */
-export function DirectorySearch({ type, value, onChange }: ISubjectChoiceProps) {
+export function DirectorySearch({ type, value, onChange }: ISubjectChoiceProps): ReactElement {
   const i18n = useI18n();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(search.trim());
@@ -48,7 +48,10 @@ export function DirectorySearch({ type, value, onChange }: ISubjectChoiceProps) 
 }
 
 /** The matches of a search of the directory, for the subject's kind. */
-function DirectorySearchMatches({ type, ...props }: MatchesProps & Pick<ISubjectChoiceProps, "type">) {
+function DirectorySearchMatches({
+  type,
+  ...props
+}: IDirectoryMatchesProps & Pick<ISubjectChoiceProps, "type">) {
   return type === "user" ? (
     <UserMatches {...props} />
   ) : type === "team" ? (
@@ -58,17 +61,8 @@ function DirectorySearchMatches({ type, ...props }: MatchesProps & Pick<ISubject
   );
 }
 
-/** The search, the chosen subject, and what to call when it changes. */
-interface MatchesProps {
-  /** The search, at least `MIN_SEARCH` characters. */
-  readonly query: string;
-  /** The chosen subject. */
-  readonly value: Subject | undefined;
-  /** Called with the chosen subject. */
-  readonly onChange: (subject: Subject | undefined) => void;
-}
-
-function UserMatches({ query, ...props }: MatchesProps) {
+/** The active users that match the search. */
+function UserMatches({ query, ...props }: IDirectoryMatchesProps) {
   const users = useUsers({ filter: { search: query, status: ["active"] }, pageSize: MAX_MATCHES });
   const items = users.data?.pages[0]?.items;
   return (
@@ -87,7 +81,8 @@ function UserMatches({ query, ...props }: MatchesProps) {
   );
 }
 
-function TeamMatches({ query, ...props }: MatchesProps) {
+/** The teams that match the search. */
+function TeamMatches({ query, ...props }: IDirectoryMatchesProps) {
   const teams = useTeams({ filter: { search: query }, pageSize: MAX_MATCHES });
   const items = teams.data?.pages[0]?.items;
   return (
@@ -106,7 +101,8 @@ function TeamMatches({ query, ...props }: MatchesProps) {
   );
 }
 
-function ServiceAccountMatches({ query, ...props }: MatchesProps) {
+/** The active service accounts that match the search. */
+function ServiceAccountMatches({ query, ...props }: IDirectoryMatchesProps) {
   const accounts = useServiceAccounts({
     filter: { search: query, status: ["active"] },
     pageSize: MAX_MATCHES,

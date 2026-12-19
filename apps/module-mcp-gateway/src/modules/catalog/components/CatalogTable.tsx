@@ -4,7 +4,7 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { ICatalogTableProps } from "../interfaces/ICatalogTableProps.ts";
 import { catalogToolsInOrder } from "../services/catalogToolsInOrder.ts";
 import { serversToConnectOf } from "../services/serversToConnectOf.ts";
@@ -34,7 +34,7 @@ export function CatalogTable({ rows, isLoading }: ICatalogTableProps) {
 
 /** The columns of the list: virtual server, tools, your account, connect a client. */
 function listColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
 ): IDataTableColumn<ICatalogVirtualServer>[] {
   return [

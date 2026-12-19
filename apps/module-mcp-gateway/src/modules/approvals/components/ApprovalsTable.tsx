@@ -5,7 +5,7 @@ import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { approvalStatusTone } from "../constants/approvalStatusTone.ts";
 import type { IApprovalsTableProps } from "../interfaces/IApprovalsTableProps.ts";
 import { approvalKindOf } from "../services/approvalKindOf.ts";
@@ -35,7 +35,7 @@ export function ApprovalsTable({ rows, isLoading }: IApprovalsTableProps) {
 }
 
 /** The columns of the inbox: what, who, why, when and the status. */
-function columns(i18n: ConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<IApproval>[] {
+function columns(i18n: IConsoleI18n, path: ReturnType<typeof useConsolePath>): IDataTableColumn<IApproval>[] {
   return [
     {
       id: "what",

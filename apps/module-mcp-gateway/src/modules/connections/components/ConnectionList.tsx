@@ -13,7 +13,7 @@ import {
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { RevokeConnection } from "./RevokeConnection.tsx";
 
 /** Texts of `pages.connections`. */
@@ -109,7 +109,7 @@ function ConnectionsLoadFailed({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 /** The columns of the list: server, status, connected, last used, actions. */
-function listColumns(i18n: ConsoleI18n): IDataTableColumn<IConnection>[] {
+function listColumns(i18n: IConsoleI18n): IDataTableColumn<IConnection>[] {
   return [
     { id: "server", header: i18n.t(`${TEXTS}.columnServer`), cell: (row) => row.serverName },
     {
@@ -157,7 +157,7 @@ function ConnectAgain({ serverId }: { readonly serverId: string }) {
     <Button
       variant="secondary"
       isLoading={authorize.isPending}
-      disabled={authorize.busy && !authorize.isPending}
+      disabled={authorize.isBusy && !authorize.isPending}
       onClick={authorize.connect}
     >
       {i18n.t(authorize.isError ? `${TEXTS}.connectAgainFailed` : `${TEXTS}.connectAgain`)}

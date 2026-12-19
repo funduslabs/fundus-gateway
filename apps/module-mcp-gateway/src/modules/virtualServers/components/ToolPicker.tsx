@@ -1,6 +1,6 @@
 import { Checkbox, Code, EmptyState, Field, Fieldset, Input, NavigationIcon, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ServerTools } from "../../../interfaces/ServerTools.ts";
+import type { IServerTools } from "../../../interfaces/IServerTools.ts";
 import { useToolSearch } from "../hooks/useToolSearch.ts";
 import type { IToolPickerProps } from "../interfaces/IToolPickerProps.ts";
 
@@ -43,8 +43,8 @@ export function ToolPicker({ servers, unavailable, selected, onToggle }: IToolPi
 
 /** That no approved server offers tools, or that no tool matches the search. */
 function ToolPickerEmpty(props: {
-  readonly servers: readonly ServerTools[];
-  readonly groups: readonly ServerTools[];
+  readonly servers: readonly IServerTools[];
+  readonly groups: readonly IServerTools[];
   readonly unavailableCount: number;
 }) {
   const i18n = useI18n();
@@ -75,7 +75,7 @@ function ToolPickerServer({
   group: { server, tools },
   selected,
   onToggle,
-}: Pick<IToolPickerProps, "selected" | "onToggle"> & { readonly group: ServerTools }) {
+}: Pick<IToolPickerProps, "selected" | "onToggle"> & { readonly group: IServerTools }) {
   const i18n = useI18n();
   return (
     <Fieldset

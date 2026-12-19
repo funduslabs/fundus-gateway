@@ -1,9 +1,9 @@
-import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 
 /** The explorer's state whose time range is filtered. */
 export interface IAuditRangeFilterProps {
   /** The explorer's state. */
-  readonly search: AuditSearch;
+  readonly search: IAuditSearch;
   /** Changes the explorer's state. */
-  readonly setSearch: (search: AuditSearch) => void;
+  readonly setSearch: (search: IAuditSearch) => void;
 }

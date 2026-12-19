@@ -10,7 +10,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useRevokeGrant } from "../hooks/useRevokeGrant.ts";
 import type { IRevokeGrantProps } from "../interfaces/IRevokeGrantProps.ts";
@@ -35,17 +35,17 @@ function refusalKeyOf(error: unknown): string {
  * @param props The grant, and the name of its tool, `null` for a whole server.
  * @returns The revoke button and its confirmation.
  */
-export function RevokeGrant({ grant, toolName }: IRevokeGrantProps) {
+export function RevokeGrant({ grant, toolName }: IRevokeGrantProps): ReactElement {
   const i18n = useI18n();
-  const [open, setOpen] = useState(false);
-  const revoke = useRevokeGrant({ grantId: grant.id, onRevoked: () => setOpen(false) });
+  const [isOpen, setIsOpen] = useState(false);
+  const revoke = useRevokeGrant({ grantId: grant.id, onRevoked: () => setIsOpen(false) });
   return (
     <AlertDialog
-      open={open}
+      open={isOpen}
       onOpenChange={(next) => {
         if (revoke.isPending) return;
         revoke.reset();
-        setOpen(next);
+        setIsOpen(next);
       }}
     >
       <AlertDialogTrigger asChild>

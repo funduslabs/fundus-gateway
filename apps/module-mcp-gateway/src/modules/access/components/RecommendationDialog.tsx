@@ -17,7 +17,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRecommendationDialogProps } from "../interfaces/IRecommendationDialogProps.ts";
 import { recommendationRefusalKeyOf } from "../services/recommendationRefusalKeyOf.ts";
 import { RecommendedTools } from "./RecommendedTools.tsx";
-import { dialogFormClass } from "../../../constants/dialogFormClass.ts";
+import { DIALOG_FORM_CLASS } from "../../../constants/DIALOG_FORM_CLASS.ts";
 
 /** Texts of `pages.access.recommended`. */
 const RECOMMENDED = "pages.access.recommended";
@@ -37,7 +37,7 @@ export function RecommendationDialog({ dialog }: IRecommendationDialogProps) {
         <Button variant="secondary">{i18n.t(`${RECOMMENDED}.apply`)}</Button>
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t("pages.access.grant.close")}>
-        <form onSubmit={dialog.submit} noValidate className={dialogFormClass}>
+        <form onSubmit={dialog.submit} noValidate className={DIALOG_FORM_CLASS}>
           <DialogHeader>
             <DialogTitle>{i18n.t(`${RECOMMENDED}.applyTitle`)}</DialogTitle>
             <DialogDescription>{dialog.description}</DialogDescription>

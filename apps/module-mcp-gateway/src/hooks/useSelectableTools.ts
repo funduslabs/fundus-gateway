@@ -2,7 +2,7 @@ import { collect, type IServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { useQueries } from "@tanstack/react-query";
 import { PAGE_SIZE } from "../constants/PAGE_SIZE.ts";
-import type { SelectableTools } from "../interfaces/SelectableTools.ts";
+import type { ISelectableTools } from "../interfaces/ISelectableTools.ts";
 
 /**
  * The tools a virtual server may newly select: those of the approved
@@ -10,7 +10,7 @@ import type { SelectableTools } from "../interfaces/SelectableTools.ts";
  * @param servers The servers whose approved ones offer their tools.
  * @returns Where the tools stand, and the tools read so far.
  */
-export function useSelectableTools(servers: readonly IServer[]): SelectableTools {
+export function useSelectableTools(servers: readonly IServer[]): ISelectableTools {
   const { client, ...scope } = useMcpGatewayClient();
   const approved = servers.filter((server) => server.status === "approved");
   const results = useQueries({

@@ -3,7 +3,7 @@ import { Badge, Code, type IDataTableColumn, Link, Text } from "@fundusstack/ui"
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import type { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 
 /** Texts of `pages.virtualServers`. */
 const LIST = "pages.virtualServers";
@@ -16,7 +16,7 @@ const LIST = "pages.virtualServers";
  * @returns The columns.
  */
 export function virtualServerListColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
   serverName: (id: string) => string | undefined,
 ): IDataTableColumn<IVirtualServer>[] {
@@ -44,7 +44,7 @@ export function virtualServerListColumns(
 }
 
 /** How many tools, and how many of them are unavailable. */
-function toolsColumn(i18n: ConsoleI18n): IDataTableColumn<IVirtualServer> {
+function toolsColumn(i18n: IConsoleI18n): IDataTableColumn<IVirtualServer> {
   return {
     id: "tools",
     header: i18n.t(`${LIST}.columnTools`),
@@ -67,7 +67,7 @@ function toolsColumn(i18n: ConsoleI18n): IDataTableColumn<IVirtualServer> {
 
 /** The servers of the tools, by name. */
 function serversColumn(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   serverName: (id: string) => string | undefined,
 ): IDataTableColumn<IVirtualServer> {
   return {

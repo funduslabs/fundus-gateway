@@ -12,10 +12,10 @@ import {
   Field,
   Textarea,
 } from "@fundusstack/ui";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactElement } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IKillSwitchDialogProps } from "../interfaces/IKillSwitchDialogProps.ts";
-import { dialogFormClass } from "../constants/dialogFormClass.ts";
+import { DIALOG_FORM_CLASS } from "../constants/DIALOG_FORM_CLASS.ts";
 
 /** Texts of `pages.killSwitches.stop`. */
 const STOP = "pages.killSwitches.stop";
@@ -30,30 +30,30 @@ const MAX_REASON = 1000;
  * @param props The dialog's state, request, texts and content.
  * @returns The button that opens the dialog, and the dialog.
  */
-export function KillSwitchDialog(props: IKillSwitchDialogProps) {
+export function KillSwitchDialog(props: IKillSwitchDialogProps): ReactElement {
   const { dialog, request } = props;
   const i18n = useI18n();
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    dialog.setSubmitted(true);
-    if (props.ready === false || dialog.reason.trim() === "") return;
+    dialog.setIsSubmitted(true);
+    if (props.isReady === false || dialog.reason.trim() === "") return;
     props.onConfirm();
   };
   return (
     <Dialog
-      open={dialog.open}
+      open={dialog.isOpen}
       onOpenChange={(next) => {
         if (request.isPending) return;
         request.reset();
         props.onReset?.();
         dialog.setReason("");
-        dialog.setSubmitted(false);
-        dialog.setOpen(next);
+        dialog.setIsSubmitted(false);
+        dialog.setIsOpen(next);
       }}
     >
       <DialogTrigger asChild>{props.trigger}</DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${STOP}.close`)}>
-        <form onSubmit={submit} noValidate className={dialogFormClass}>
+        <form onSubmit={submit} noValidate className={DIALOG_FORM_CLASS}>
           <DialogHeader>
             <DialogTitle>{props.title}</DialogTitle>
             <DialogDescription>{props.description}</DialogDescription>
@@ -79,7 +79,9 @@ function KillSwitchDialogBody({ dialog, request, texts, refusalKeyOf, children }
       <Field
         label={i18n.t(`${texts}.reason`)}
         description={i18n.t(`${texts}.reasonDescription`)}
-        error={dialog.submitted && dialog.reason.trim() === "" ? i18n.t(`${STOP}.reasonRequired`) : undefined}
+        error={
+          dialog.isSubmitted && dialog.reason.trim() === "" ? i18n.t(`${STOP}.reasonRequired`) : undefined
+        }
         required
       >
         <Textarea
@@ -106,7 +108,7 @@ function KillSwitchDialogFooter({ dialog, request, texts, confirmVariant }: IKil
   const i18n = useI18n();
   return (
     <DialogFooter>
-      <Button variant="secondary" disabled={request.isPending} onClick={() => dialog.setOpen(false)}>
+      <Button variant="secondary" disabled={request.isPending} onClick={() => dialog.setIsOpen(false)}>
         {i18n.t(`${STOP}.cancel`)}
       </Button>
       <Button type="submit" variant={confirmVariant} isLoading={request.isPending}>

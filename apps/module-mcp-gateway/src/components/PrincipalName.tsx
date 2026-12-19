@@ -1,7 +1,8 @@
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useServiceAccount, useTeam, useUser } from "@fundusstack/platform-sdk/react";
 import { Code } from "@fundusstack/ui";
-import { viewDirectory } from "../constants/viewDirectory.ts";
+import type { ReactElement } from "react";
+import { VIEW_DIRECTORY } from "../constants/VIEW_DIRECTORY.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IPrincipalNameProps } from "../interfaces/IPrincipalNameProps.ts";
 import { principalKindOf } from "../services/principalKindOf.ts";
@@ -14,12 +15,12 @@ import { principalKindOf } from "../services/principalKindOf.ts";
  * @param props The principal.
  * @returns Its name.
  */
-export function PrincipalName({ principal }: IPrincipalNameProps) {
+export function PrincipalName({ principal }: IPrincipalNameProps): ReactElement {
   const i18n = useI18n();
   const { principal: session, permissions } = usePlatform();
-  const directory =
-    permissions.has(viewDirectory) && principal.type !== "system" && principal.id !== session.id;
-  const idOf = (type: string) => (directory && principal.type === type ? principal.id : undefined);
+  const canReadDirectory =
+    permissions.has(VIEW_DIRECTORY) && principal.type !== "system" && principal.id !== session.id;
+  const idOf = (type: string) => (canReadDirectory && principal.type === type ? principal.id : undefined);
   const user = useUser(idOf("user"));
   const team = useTeam(idOf("team"));
   const serviceAccount = useServiceAccount(idOf("service_account"));

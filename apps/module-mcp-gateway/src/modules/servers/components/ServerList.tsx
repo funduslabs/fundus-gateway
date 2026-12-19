@@ -11,9 +11,9 @@ import {
   Switch,
 } from "@fundusstack/ui";
 import { useDeferredValue, useState } from "react";
-import { serverStatusFilters } from "../../../constants/serverStatusFilters.ts";
+import { SERVER_STATUS_FILTERS } from "../../../constants/SERVER_STATUS_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ServerStatusFilter } from "../../../interfaces/ServerStatusFilter.ts";
+import type { IServerStatusFilter } from "../../../interfaces/IServerStatusFilter.ts";
 import { useServerListFilters } from "../hooks/useServerListFilters.ts";
 import type { IServerListFilters } from "../interfaces/IServerListFilters.ts";
 import { RegisterButton } from "./RegisterButton.tsx";
@@ -38,7 +38,7 @@ export function ServerList() {
   // The cursors of the pages before the current one, and the current one's.
   const [cursors, setCursors] = useState<Cursors>([undefined]);
   const after = cursors.at(-1);
-  const statuses = serverStatusFilters[filters.status];
+  const statuses = SERVER_STATUS_FILTERS[filters.status];
   const filtered = query !== "" || statuses !== undefined || filters.mine;
   const servers = useServers({
     sort: "name",
@@ -91,11 +91,11 @@ function ServerListFilters({
         aria-label={i18n.t(`${LIST}.filterStatus`)}
         value={filters.status}
         onValueChange={(value) => {
-          filters.setStatus(value as ServerStatusFilter);
+          filters.setStatus(value as IServerStatusFilter);
           restart();
         }}
       >
-        {Object.keys(serverStatusFilters).map((filter) => (
+        {Object.keys(SERVER_STATUS_FILTERS).map((filter) => (
           <SegmentedControlItem key={filter} value={filter}>
             {i18n.t(`${LIST}.filter.${filter}`)}
           </SegmentedControlItem>

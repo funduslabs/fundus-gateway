@@ -1,5 +1,5 @@
 import type { IServer, ITool, IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 
 /**
  * Why clients do not see a selected tool, translated: its server is gone,
@@ -14,7 +14,7 @@ import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
 export function unavailabilityOf(
   tool: IVirtualServer["tools"][number],
   servers: readonly IServer[],
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   toolStatus?: ITool["status"],
 ): string | undefined {
   if (tool.available) {

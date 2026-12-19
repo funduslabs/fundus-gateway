@@ -1,5 +1,5 @@
 import type { IServer, IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { PickedTool } from "../interfaces/PickedTool.ts";
 import type { UnavailableSelection } from "../interfaces/UnavailableSelection.ts";
 import { unavailabilityOf } from "./unavailabilityOf.ts";
@@ -15,7 +15,7 @@ interface IUnavailableSelectionsArgs {
   /** The tenant's servers. */
   readonly servers: readonly IServer[];
   /** The console's texts. */
-  readonly i18n: ConsoleI18n;
+  readonly i18n: IConsoleI18n;
 }
 
 /**

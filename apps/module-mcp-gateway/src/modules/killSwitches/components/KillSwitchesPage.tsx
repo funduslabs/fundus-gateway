@@ -18,7 +18,7 @@ import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.
 import { ReleaseButton } from "../../../components/ReleaseButton.tsx";
 import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
 import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 
 /** Texts of `pages.killSwitches`. */
@@ -128,7 +128,7 @@ function ByAt({ by, at }: { readonly by: IKillSwitch["triggeredBy"] | null; read
 }
 
 /** The columns of what is stopped now: target, reason, stopped, status, actions. */
-function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<IKillSwitch>[] {
+function inEffectColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
   return [
     {
       id: "target",
@@ -159,7 +159,7 @@ function inEffectColumns(i18n: ConsoleI18n): IDataTableColumn<IKillSwitch>[] {
 }
 
 /** The columns of the history: target, reason, stopped, why lifted, lifted. */
-function historyColumns(i18n: ConsoleI18n): IDataTableColumn<IKillSwitch>[] {
+function historyColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
   return [
     {
       id: "target",

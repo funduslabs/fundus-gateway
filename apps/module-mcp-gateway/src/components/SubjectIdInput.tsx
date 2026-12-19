@@ -1,5 +1,5 @@
 import { Field, Input } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { ISubjectChoiceProps } from "../interfaces/ISubjectChoiceProps.ts";
 import { isSubjectId } from "../services/isSubjectId.ts";
@@ -9,16 +9,16 @@ import { isSubjectId } from "../services/isSubjectId.ts";
  * @param props The kind of subject, the chosen subject, and what to call when it changes.
  * @returns The id field.
  */
-export function SubjectIdInput({ type, value, onChange }: ISubjectChoiceProps) {
+export function SubjectIdInput({ type, value, onChange }: ISubjectChoiceProps): ReactElement {
   const i18n = useI18n();
   const [id, setId] = useState(value?.type === type ? value.id : "");
   const trimmed = id.trim();
-  const invalid = trimmed !== "" && !isSubjectId(trimmed);
+  const isInvalid = trimmed !== "" && !isSubjectId(trimmed);
   return (
     <Field
       label={i18n.t(`console.subjectPicker.id_${type}`)}
       description={i18n.t("console.subjectPicker.idDescription")}
-      error={invalid ? i18n.t("console.subjectPicker.idInvalid") : undefined}
+      error={isInvalid ? i18n.t("console.subjectPicker.idInvalid") : undefined}
     >
       <Input
         value={id}

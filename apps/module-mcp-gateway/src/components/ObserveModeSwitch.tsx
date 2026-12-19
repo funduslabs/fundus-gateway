@@ -15,9 +15,10 @@ import {
   StatusIndicator,
   Switch,
 } from "@fundusstack/ui";
-import { type RefObject, useRef, useState } from "react";
+import { type ReactElement, type RefObject, useRef, useState } from "react";
 import { useChangeObserveMode } from "../hooks/useChangeObserveMode.ts";
 import { useI18n } from "../hooks/useI18n.ts";
+import type { IObserveModeSwitchProps } from "../interfaces/IObserveModeSwitchProps.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 
 /** Texts of `pages.access.observe`. */
@@ -39,7 +40,7 @@ function refusalKeyOf(error: unknown): string {
  * @param props The server, at the version the switch shows.
  * @returns The switch, or whether observe mode is on.
  */
-export function ObserveModeSwitch({ server: current }: { readonly server: IVersionedServer }) {
+export function ObserveModeSwitch({ server: current }: IObserveModeSwitchProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
@@ -65,7 +66,7 @@ export function ObserveModeSwitch({ server: current }: { readonly server: IVersi
       </Field>
       <ObserveModeSwitchDialog
         target={confirming ?? current}
-        confirming={confirming !== undefined}
+        isConfirming={confirming !== undefined}
         onClose={() => setConfirming(undefined)}
         switchRef={switchRef}
       />
@@ -76,19 +77,19 @@ export function ObserveModeSwitch({ server: current }: { readonly server: IVersi
 /** The confirmation of a switch of observe mode, for the version of the server it was opened for. */
 function ObserveModeSwitchDialog({
   target,
-  confirming,
+  isConfirming,
   onClose,
   switchRef,
 }: {
   readonly target: IVersionedServer;
-  readonly confirming: boolean;
+  readonly isConfirming: boolean;
   readonly onClose: () => void;
   readonly switchRef: RefObject<HTMLButtonElement | null>;
 }) {
   const change = useChangeObserveMode(onClose);
   return (
     <AlertDialog
-      open={confirming}
+      open={isConfirming}
       onOpenChange={(next) => {
         if (change.isPending) return;
         change.reset();

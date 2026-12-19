@@ -1,5 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { ConsoleArea } from "../interfaces/ConsoleArea.ts";
+import type { IConsoleArea } from "../interfaces/IConsoleArea.ts";
 
 /**
  * The areas of the console, in sidebar order. The manifest's navigation
@@ -17,4 +17,4 @@ export const consoleAreas = {
   access: { id: "access", path: "/access", permission: PERMISSIONS.manageServers },
   killSwitches: { id: "kill-switches", path: "/kill-switches", permission: PERMISSIONS.useKillSwitch },
   audit: { id: "audit", path: "/audit", permission: PERMISSIONS.readAudit },
-} as const satisfies Record<string, ConsoleArea>;
+} as const satisfies Record<string, IConsoleArea>;

@@ -19,7 +19,7 @@ import type { IGrantDialog } from "../interfaces/IGrantDialog.ts";
 import type { IGrantDialogProps } from "../interfaces/IGrantDialogProps.ts";
 import { grantRefusalKeyOf } from "../services/grantRefusalKeyOf.ts";
 import { GrantDialogTarget } from "./GrantDialogTarget.tsx";
-import { dialogFormClass } from "../../../constants/dialogFormClass.ts";
+import { DIALOG_FORM_CLASS } from "../../../constants/DIALOG_FORM_CLASS.ts";
 
 /** Texts of `pages.access.grant`. */
 const GRANT = "pages.access.grant";
@@ -43,7 +43,7 @@ export function GrantDialog({ server, tools, toolId }: IGrantDialogProps) {
         <Button variant="primary">{i18n.t(`${GRANT}.open`)}</Button>
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${GRANT}.close`)}>
-        <form onSubmit={dialog.submit} noValidate className={dialogFormClass}>
+        <form onSubmit={dialog.submit} noValidate className={DIALOG_FORM_CLASS}>
           <DialogHeader>
             <DialogTitle>{i18n.t(`${GRANT}.title`, { name: server.name })}</DialogTitle>
             <DialogDescription>{i18n.t(`${GRANT}.description`)}</DialogDescription>

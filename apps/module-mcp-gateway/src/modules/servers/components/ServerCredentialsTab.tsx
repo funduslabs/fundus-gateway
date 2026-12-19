@@ -10,7 +10,7 @@ import {
   Spinner,
 } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerCredentialsTabProps } from "../interfaces/IServerCredentialsTabProps.ts";
 import { CredentialsForm } from "./CredentialsForm.tsx";
 
@@ -84,7 +84,7 @@ function ServerCredentialsTabFailed({ onRetry }: { readonly onRetry: () => void 
 
 /** Whether the secret is stored, or where the credential lies, and how it is sent. */
 function configurationItemsOf(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   current: IVersionedServerCredentials,
 ): IDescriptionListItem[] {
   return [

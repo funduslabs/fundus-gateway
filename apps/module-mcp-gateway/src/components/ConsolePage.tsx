@@ -1,5 +1,6 @@
 import { usePlatform } from "@fundusstack/module-sdk";
 import { EmptyState, NavigationIcon, Page, PageHeader } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IConsolePageProps } from "../interfaces/IConsolePageProps.ts";
 import { GatewayScope } from "./GatewayScope.tsx";
@@ -22,16 +23,16 @@ export function ConsolePage({
   children,
   anyPermission,
   allPermissions = [],
-}: IConsolePageProps) {
+}: IConsolePageProps): ReactElement {
   const i18n = useI18n();
   const { permissions } = usePlatform();
   const required = anyPermission ?? (area.permission === undefined ? [] : [area.permission]);
-  const allowed =
+  const isAllowed =
     (required.length === 0 || required.some((permission) => permissions.has(permission))) &&
     allPermissions.every((permission) => permissions.has(permission));
   const ownTitle = i18n.t(`pages.${textKey}.title`);
   const ownDescription = i18n.t(`pages.${textKey}.description`);
-  if (!allowed) return <ConsolePageForbidden title={ownTitle} description={ownDescription} />;
+  if (!isAllowed) return <ConsolePageForbidden title={ownTitle} description={ownDescription} />;
   return (
     <GatewayScope>
       <Page width="full">

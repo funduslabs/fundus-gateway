@@ -1,12 +1,12 @@
-import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 import type { AuditFilter } from "./AuditFilter.ts";
 
 /** The explorer's state in the URL, the filter it makes and where a preset range ends. */
 export interface IAuditExplorerProps {
   /** The explorer's state, from the URL's search parameters. */
-  readonly search: AuditSearch;
+  readonly search: IAuditSearch;
   /** Changes the explorer's state. */
-  readonly setSearch: (search: AuditSearch) => void;
+  readonly setSearch: (search: IAuditSearch) => void;
   /** The filter of the list, `undefined` while the range is incomplete. */
   readonly filter: AuditFilter;
   /** Where a preset range ends. */

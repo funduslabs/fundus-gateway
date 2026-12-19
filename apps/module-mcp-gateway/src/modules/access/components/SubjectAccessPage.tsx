@@ -10,8 +10,8 @@ import { stopPermission } from "../../../constants/stopPermission.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
-import type { Subject } from "../../../interfaces/Subject.ts";
-import type { SubjectType } from "../../../interfaces/SubjectType.ts";
+import type { ISubject } from "../../../interfaces/ISubject.ts";
+import type { ISubjectType } from "../../../interfaces/ISubjectType.ts";
 import { isSubjectId } from "../../../services/isSubjectId.ts";
 import type { ISubjectAccessPageProps } from "../interfaces/ISubjectAccessPageProps.ts";
 import { AccessBreadcrumb } from "./AccessBreadcrumb.tsx";
@@ -25,8 +25,8 @@ const SUBJECT = "pages.access.subject";
 const subjectAccessPermissions = [PERMISSIONS.manageServers, stopPermission] as const;
 
 /** The subject of the path, when its kind and id are valid. */
-function subjectOf(type: string, id: string): Subject | undefined {
-  const kinds: readonly SubjectType[] = ["user", "team", "service_account"];
+function subjectOf(type: string, id: string): ISubject | undefined {
+  const kinds: readonly ISubjectType[] = ["user", "team", "service_account"];
   const kind = kinds.find((candidate) => candidate === type);
   return kind !== undefined && isSubjectId(id) ? { type: kind, id } : undefined;
 }
@@ -59,7 +59,7 @@ export function SubjectAccessPage({ subjectType, subjectId }: ISubjectAccessPage
 }
 
 /** The kill switch of a person, for a user or service account. */
-function PersonStop({ subject }: { readonly subject: Subject }) {
+function PersonStop({ subject }: { readonly subject: ISubject }) {
   const inEffect = useKillSwitchesInEffect({ person: [subject.id] });
   if (subject.type === "team") return null;
   return (
@@ -71,7 +71,7 @@ function PersonStop({ subject }: { readonly subject: Subject }) {
 }
 
 /** Whether the person is stopped, their decisions and their direct grants. */
-function SubjectAccess({ subject }: { readonly subject: Subject }) {
+function SubjectAccess({ subject }: { readonly subject: ISubject }) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const inEffect = useKillSwitchesInEffect();

@@ -1,5 +1,5 @@
 import type { IDataTableColumn } from "@fundusstack/ui";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { Counted } from "../interfaces/Counted.ts";
 import { countColumns } from "./countColumns.ts";
@@ -10,7 +10,7 @@ import { countColumns } from "./countColumns.ts";
  * @returns The columns.
  */
 export function usageColumns<TRow extends Counted & { readonly denied: number; readonly observed: number }>(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
 ): IDataTableColumn<TRow>[] {
   return [
     ...countColumns<TRow>(i18n),

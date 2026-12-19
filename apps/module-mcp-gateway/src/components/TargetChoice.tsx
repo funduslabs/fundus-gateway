@@ -1,30 +1,21 @@
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Alert, Code, Fieldset, RadioGroup, RadioGroupItem, Spinner, Text } from "@fundusstack/ui";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import { useAllServers } from "../hooks/useAllServers.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useSelectableTools } from "../hooks/useSelectableTools.ts";
 import type { ITargetChoiceProps } from "../interfaces/ITargetChoiceProps.ts";
-import type { SelectableTools } from "../interfaces/SelectableTools.ts";
+import type { ITargetOption } from "../interfaces/ITargetOption.ts";
+import type { ISelectableTools } from "../interfaces/ISelectableTools.ts";
 
 /** Texts of `pages.killSwitches.stop`. */
 const STOP = "pages.killSwitches.stop";
-
-/** A server or tool to choose. */
-interface ITargetOption {
-  /** Its id. */
-  readonly id: string;
-  /** Its name. */
-  readonly label: ReactNode;
-  /** The prefix of a server, the server of a tool. */
-  readonly description: ReactNode;
-}
 
 /** The approved servers, or the approved tools of the approved servers. */
 function optionsOf(
   scope: "server" | "tool",
   servers: readonly IServer[],
-  selectable: SelectableTools,
+  selectable: ISelectableTools,
 ): ITargetOption[] {
   return scope === "server"
     ? servers
@@ -46,7 +37,7 @@ function optionsOf(
  * @param props The kind of target, the chosen id, what to call when it changes, and the error.
  * @returns The choice, or where reading the targets stands.
  */
-export function TargetChoice({ scope, value, onChange, error }: ITargetChoiceProps) {
+export function TargetChoice({ scope, value, onChange, error }: ITargetChoiceProps): ReactElement {
   const i18n = useI18n();
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);

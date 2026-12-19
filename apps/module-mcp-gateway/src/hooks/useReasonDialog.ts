@@ -6,8 +6,8 @@ import type { IReasonDialog } from "../interfaces/IReasonDialog.ts";
  * @returns Whether it is open, the reason, whether it was submitted, and their setters.
  */
 export function useReasonDialog(): IReasonDialog {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-  return { open, setOpen, reason, setReason, submitted, setSubmitted };
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  return { isOpen, setIsOpen, reason, setReason, isSubmitted, setIsSubmitted };
 }
