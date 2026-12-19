@@ -226,7 +226,7 @@ const m365 = await register(owner, "Microsoft 365", { template: { id: "microsoft
 const jira = await register(owner, "Jira and Confluence", { template: { id: "atlassian-rovo-demo" } });
 
 step("The owner puts ServiceNow in observe mode");
-await patch(owner, `${GATEWAY}/servers/${servicenow.id}`, "servers", { observed: true }, "Observe mode");
+await patch(owner, `${GATEWAY}/servers/${servicenow.id}`, "servers", { isObserved: true }, "Observe mode");
 
 // 4. Connections to the OAuth target: the owner's lets the gateway discover Jira's tools.
 const connect = async (jar: CookieJar, who: string, account: string): Promise<void> => {

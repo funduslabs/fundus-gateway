@@ -39,7 +39,7 @@ export const serversUpdateDocumentSchema = z.strictObject({
         { path: ["status"], message: "Must be changed on its own." },
       )
       .refine((attributes) => attributes.isObserved === undefined || Object.keys(attributes).length === 1, {
-        path: ["observed"],
+        path: ["isObserved"],
         message: "Must be changed on its own.",
       })
       .refine((attributes) => attributes.reason === undefined || attributes.status !== undefined, {
