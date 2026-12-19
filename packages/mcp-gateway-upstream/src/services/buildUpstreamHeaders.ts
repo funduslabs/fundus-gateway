@@ -2,9 +2,9 @@ import { randomBytes } from "node:crypto";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { formatTraceparent } from "@fundusstack/server";
 import { encodeHeaderValue } from "./encodeHeaderValue.ts";
-import type { UpstreamError } from "./interfaces/UpstreamError.ts";
-import type { UpstreamHeadersInput } from "./interfaces/UpstreamHeadersInput.ts";
-import { protocolVersion } from "./protocolVersion.ts";
+import type { UpstreamError } from "../interfaces/UpstreamError.ts";
+import type { UpstreamHeadersInput } from "../interfaces/UpstreamHeadersInput.ts";
+import { protocolVersion } from "../constants/protocolVersion.ts";
 import { upstreamError } from "./upstreamError.ts";
 
 /** Headers the gateway sets itself; a credential header may not replace them. */

@@ -17,7 +17,7 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 | `packages/mcp-gateway-contracts`     | Published: events, permissions, slug, extension points                      |
 | `packages/mcp-gateway-authz`         | Internal: SpiceDB schema fragment, object types and object permissions      |
 | `packages/mcp-gateway-sdk`           | Published: API client                                                       |
-| `packages/mcp-gateway-upstream`      | Internal: client for upstream MCP servers and the stub server for tests     |
+| `packages/mcp-gateway-upstream`      | Internal: client for upstream MCP servers                                   |
 | `tooling/mcp-gateway-installation`   | Internal: client of a running installation (benchmark, demo seed)           |
 | `deploy/`                            | Compose bundle, Helm chart and the local demo's Compose file and templates  |
 | `scripts/`                           | Scripts of the root `package.json` and the CI workflows: smoke tests, demo  |

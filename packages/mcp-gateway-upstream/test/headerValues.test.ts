@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeHeaderValue, encodeHeaderValue } from "./index.ts";
+import { decodeHeaderValue, encodeHeaderValue } from "@fundusstack/mcp-gateway-upstream";
 
 describe("header values", () => {
   it("keeps printable ASCII as it is", () => {

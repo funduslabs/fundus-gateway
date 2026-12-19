@@ -1,4 +1,4 @@
-import { resourceMetadata } from "./resourceMetadata.ts";
+import { resourceMetadata } from "../constants/resourceMetadata.ts";
 
 /**
  * The Protected Resource Metadata URL an upstream server named in its

@@ -1,4 +1,4 @@
-import type { StubTool } from "@fundusstack/mcp-gateway-upstream/testing";
+import type { StubTool } from "./stubs/servers/interfaces/StubTool.ts";
 
 /** Stub tools for a comma-separated list of names, each with a description and an object input schema. */
 export function stubToolsOf(names: string, description?: string): StubTool[] {

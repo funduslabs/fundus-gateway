@@ -15,7 +15,8 @@
  * - `https://targets:4443`: that OAuth authorization server, with discovery,
  *   registration and the code flow with PKCE, which consents at once.
  *
- * Each is a stub of `@fundusstack/mcp-gateway-upstream/testing` on loopback
+ * Each is a stub of the service's features
+ * (`apps/service-mcp-gateway/test/support/stubs/servers/`) on loopback
  * behind a TLS server of its own. The control port 4100, published on the
  * test machine, answers `GET /client-certificates` and `GET /browse?url=<url>`:
  * a `GET` from inside the container that does not follow a redirect, as the
@@ -27,9 +28,9 @@ import { readFileSync } from "node:fs";
 import { createServer as createHttpServer, request } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import type { TLSSocket } from "node:tls";
-import { startStubAuthorizationServer } from "../../packages/mcp-gateway-upstream/src/testing/startStubAuthorizationServer.ts";
-import { startStubMcpServer } from "../../packages/mcp-gateway-upstream/src/testing/startStubMcpServer.ts";
-import type { StubTool } from "../../packages/mcp-gateway-upstream/src/testing/interfaces/StubTool.ts";
+import { startStubAuthorizationServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/startStubAuthorizationServer.ts";
+import { startStubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/startStubMcpServer.ts";
+import type { StubTool } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubTool.ts";
 
 /** The name the gateway reaches the container at, which its certificate names. */
 const HOST = "targets";

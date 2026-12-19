@@ -1,6 +1,6 @@
 /**
  * @file The stub servers of the gateway's features as one container: run by
- * plain Node with this folder and its parent copied in, it starts stub MCP
+ * plain Node with this folder copied in, it starts stub MCP
  * servers and stub authorization servers on request and lets the tests read
  * and change them over HTTP on `CONTROL_PORT`. Each server takes a port of
  * `STUB_PORTS` (`<first>-<last>`) and names `http://127.0.0.1:<port>` in

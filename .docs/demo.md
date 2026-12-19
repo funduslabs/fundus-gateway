@@ -239,5 +239,7 @@ and claude.ai connect from Anthropic's side and cannot reach
 - [`scripts/demo/seed.ts`](../scripts/demo/seed.ts) is the seed. It uses the
   installation client of the benchmark, with its MCP sign-in
   ([`tooling/mcp-gateway-installation`](../tooling/mcp-gateway-installation/README.md)).
-  The stubs run from the checkout, mounted with its `node_modules`, and
-  import `@fundusstack/mcp-gateway-upstream/testing` by name.
+  The stubs run from the checkout, mounted into their containers: the stub
+  servers of the service's features
+  ([`apps/service-mcp-gateway/test/support/stubs/servers/`](../apps/service-mcp-gateway/test/support/stubs/servers)),
+  which need nothing but Node.

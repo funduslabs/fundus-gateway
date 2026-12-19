@@ -224,9 +224,6 @@ importers:
       '@fundusstack/mcp-gateway-installation':
         specifier: workspace:*
         version: link:tooling/mcp-gateway-installation
-      '@fundusstack/mcp-gateway-upstream':
-        specifier: workspace:*
-        version: link:packages/mcp-gateway-upstream
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
@@ -571,6 +568,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      msw:
+        specifier: 'catalog:'
+        version: 3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

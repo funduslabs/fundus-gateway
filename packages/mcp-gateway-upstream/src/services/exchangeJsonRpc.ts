@@ -1,10 +1,10 @@
 import { attempt, attemptSync, err, type IResult, ok } from "@fundusstack/core";
-import type { ExchangeInput } from "./interfaces/ExchangeInput.ts";
-import type { UpstreamError } from "./interfaces/UpstreamError.ts";
-import type { UpstreamOutcome } from "./interfaces/UpstreamOutcome.ts";
+import type { ExchangeInput } from "../interfaces/ExchangeInput.ts";
+import type { UpstreamError } from "../interfaces/UpstreamError.ts";
+import type { UpstreamOutcome } from "../interfaces/UpstreamOutcome.ts";
 import { readSseData } from "./readSseData.ts";
-import { resourceMetadata } from "./resourceMetadata.ts";
-import { jsonRpcResponseSchema } from "./schemas/jsonRpcResponseSchema.ts";
+import { resourceMetadata } from "../constants/resourceMetadata.ts";
+import { jsonRpcResponseSchema } from "../schemas/jsonRpcResponseSchema.ts";
 import { upstreamError } from "./upstreamError.ts";
 
 /** Most redirects followed for one request. */

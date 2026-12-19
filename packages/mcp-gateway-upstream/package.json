@@ -2,15 +2,18 @@
   "name": "@fundusstack/mcp-gateway-upstream",
   "version": "0.0.0",
   "private": true,
-  "description": "The gateway's client for upstream MCP servers: MCP 2026-07-28 over Streamable HTTP with address checks, limits and a stub MCP server for tests.",
+  "description": "The gateway's client for upstream MCP servers: MCP 2026-07-28 over Streamable HTTP with address checks and limits.",
   "license": "Apache-2.0",
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./src/testing/index.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -22,6 +25,8 @@
   "devDependencies": {
     "@fundusstack/tsconfig": "catalog:",
     "@types/node": "catalog:",
+    "msw": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -1,6 +1,6 @@
 import { strictEqual } from "node:assert/strict";
 import { Given } from "@cucumber/cucumber";
-import type { StubAnswer } from "@fundusstack/mcp-gateway-upstream/testing";
+import type { StubAnswer } from "../../support/stubs/servers/interfaces/StubAnswer.ts";
 import { requireLastExchange, useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";

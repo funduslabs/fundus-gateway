@@ -13,8 +13,23 @@ import {
   type UpstreamOutcome,
   type UpstreamServer,
   type UpstreamTool,
-} from "./index.ts";
-import { type StubAnswer, type StubMcpServer, type StubTool, startStubMcpServer } from "./testing/index.ts";
+} from "@fundusstack/mcp-gateway-upstream";
+import { setupServer } from "msw/node";
+import type { StubAnswer } from "./support/interfaces/StubAnswer.ts";
+import type { StubMcpServer } from "./support/interfaces/StubMcpServer.ts";
+import type { StubMcpServerInput } from "./support/interfaces/StubMcpServerInput.ts";
+import type { StubTool } from "./support/interfaces/StubTool.ts";
+import { startStubMcpServer } from "./support/startStubMcpServer.ts";
+
+/** The mocked network the stub MCP servers answer on; nothing else is reachable. */
+const network = setupServer();
+beforeAll(() => network.listen({ onUnhandledFrame: "error" }));
+afterAll(() => network.close());
+
+/** A stub MCP server on the mocked network. */
+function stubWith(input?: StubMcpServerInput): StubMcpServer {
+  return startStubMcpServer(network, input);
+}
 
 /** A tool definition named `name`. */
 function tool(name: string, answer?: StubAnswer): StubTool {
@@ -42,7 +57,7 @@ function never(request: UpstreamHttpRequest): Promise<IResult<Response, Upstream
 }
 
 /**
- * Sends straight to the server with `fetch`, following no redirect, as the
+ * Sends to the server with `fetch`, on the mocked network, following no redirect, as the
  * way out does; a request that fails is `upstream_unreachable`.
  */
 async function sendDirectly(request: UpstreamHttpRequest): Promise<IResult<Response, UpstreamError>> {
@@ -79,7 +94,7 @@ interface TestClient {
   readonly results: UpstreamClient;
 }
 
-/** Lets the stub see connections the client closed. */
+/** Lets the stub see requests the client gave up. */
 function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 50));
 }
@@ -98,7 +113,7 @@ async function valueOrReject<TValue>(request: Promise<IResult<TValue, UpstreamEr
     : Promise.reject(new Error(settled.error.detail, { cause: settled.error }));
 }
 
-/** A client that sends straight to loopback over `http`, with short limits. */
+/** A client that sends straight to the stub over `http`, with short limits. */
 function clientWith(overrides: Partial<UpstreamClientInput> = {}): TestClient {
   const client = valueOf(clientResultWith(overrides));
   return {
@@ -109,7 +124,7 @@ function clientWith(overrides: Partial<UpstreamClientInput> = {}): TestClient {
   };
 }
 
-/** `createUpstreamClient` that sends straight to loopback over `http`, with short limits. */
+/** `createUpstreamClient` that sends straight to the stub over `http`, with short limits. */
 function clientResultWith(
   overrides: Partial<UpstreamClientInput> = {},
 ): IResult<UpstreamClient, UpstreamError> {
@@ -138,13 +153,13 @@ describe("the upstream client", () => {
   let stub: StubMcpServer;
   const client = clientWith();
 
-  beforeAll(async () => {
-    stub = await startStubMcpServer({ pageSize: 2, tools: baseTools });
+  beforeAll(() => {
+    stub = stubWith({ pageSize: 2, tools: baseTools });
   });
   afterEach(() => stub.setTools(baseTools));
   afterAll(async () => {
     client.close();
-    await stub.close();
+    stub.close();
   });
 
   it("lists every page of tools/list with the protocol headers and _meta", async () => {
@@ -275,22 +290,22 @@ describe("the upstream client", () => {
   });
 
   it("keeps the upstream message out of a refused list", async () => {
-    const refusing = await startStubMcpServer({
+    const refusing = stubWith({
       listError: { code: -32603, message: "Bearer leaked-token rejected" },
     });
     expect(await failureOf(clientWith().results.listTools(at(refusing.url)))).toEqual({
       code: upstreamErrorCodes.rpcError,
       details: { code: -32603 },
     });
-    await refusing.close();
+    refusing.close();
   });
 });
 
 describe("event streams", () => {
   let stub: StubMcpServer;
   const client = clientWith();
-  beforeAll(async () => {
-    stub = await startStubMcpServer({
+  beforeAll(() => {
+    stub = stubWith({
       tools: [
         tool("multiline", {
           frames: [`: comment\nevent: message\ndata: {"jsonrpc":"2.0",\ndata: "id":{id},"result":{}}\n\n`],
@@ -333,7 +348,7 @@ describe("event streams", () => {
   });
   afterAll(async () => {
     client.close();
-    await stub.close();
+    stub.close();
   });
 
   it("joins data lines, skips comments and handles CRLF split across chunks", async () => {
@@ -389,8 +404,8 @@ describe("event streams", () => {
 describe("limits", () => {
   let stub: StubMcpServer;
 
-  beforeAll(async () => {
-    stub = await startStubMcpServer({
+  beforeAll(() => {
+    stub = stubWith({
       tools: [
         tool("slow", { delayMs: 1_000 }),
         tool("slow_stream", { stream: true, progress: 1, delayMs: 1_000 }),
@@ -418,11 +433,11 @@ describe("limits", () => {
   });
 
   it("times out a tool list that answers too late", async () => {
-    const slow = await startStubMcpServer({ tools: [tool("search")], listDelayMs: 1_000 });
+    const slow = stubWith({ tools: [tool("search")], listDelayMs: 1_000 });
     const client = clientWith({ defaults: { timeoutMs: 100, maxResponseBytes: 64_000 } });
     expect((await failureOf(client.results.listTools(at(slow.url)))).code).toBe(upstreamErrorCodes.timedOut);
     client.close();
-    await slow.close();
+    slow.close();
   });
 
   it("caps a server's own limits at the operator's maximum", async () => {
@@ -506,7 +521,7 @@ describe("tool lists", () => {
   afterEach(() => stub.close());
 
   it("stops after the most pages", async () => {
-    stub = await startStubMcpServer({ pageSize: 1, tools: [tool("a"), tool("b"), tool("c")] });
+    stub = stubWith({ pageSize: 1, tools: [tool("a"), tool("b"), tool("c")] });
     expect((await failureOf(clientWith({ maxPages: 2 }).results.listTools(at(stub.url)))).code).toBe(
       upstreamErrorCodes.protocolError,
     );
@@ -514,7 +529,7 @@ describe("tool lists", () => {
   });
 
   it("counts every page against one response size limit", async () => {
-    stub = await startStubMcpServer({ pageSize: 1, tools: [padded("a"), padded("b"), padded("c")] });
+    stub = stubWith({ pageSize: 1, tools: [padded("a"), padded("b"), padded("c")] });
     const small = clientWith({ defaults: { timeoutMs: 2_000, maxResponseBytes: 1_000 } });
     expect((await failureOf(small.results.listTools(at(stub.url)))).code).toBe(
       upstreamErrorCodes.responseTooLarge,
@@ -523,7 +538,7 @@ describe("tool lists", () => {
   });
 
   it("refuses a list that names a tool twice or lacks an input schema", async () => {
-    stub = await startStubMcpServer({ tools: [tool("a"), tool("a")] });
+    stub = stubWith({ tools: [tool("a"), tool("a")] });
     expect((await failureOf(clientWith().results.listTools(at(stub.url)))).code).toBe(
       upstreamErrorCodes.protocolError,
     );
@@ -536,8 +551,8 @@ describe("tool lists", () => {
 
 describe("credentials", () => {
   let stub: StubMcpServer;
-  beforeAll(async () => {
-    stub = await startStubMcpServer({ requiredToken: "secret", tools: [tool("search")] });
+  beforeAll(() => {
+    stub = stubWith({ requiredToken: "secret", tools: [tool("search")] });
   });
   afterAll(() => stub.close());
 
@@ -569,7 +584,7 @@ const refused: UpstreamSend = () =>
 
 describe("sending", () => {
   it("sends every request for the server's tenant", async () => {
-    const stub = await startStubMcpServer({ tools: [tool("search")] });
+    const stub = stubWith({ tools: [tool("search")] });
     const tenants: string[] = [];
     const client = clientWith({
       send: (request) => {
@@ -581,7 +596,7 @@ describe("sending", () => {
     await client.callTool(at(stub.url, { tenantId: "tenant-b" }), { name: "search" });
     expect(tenants).toEqual(["tenant-a", "tenant-b"]);
     client.close();
-    await stub.close();
+    stub.close();
   });
 
   it("passes the error of a request the way out refused", async () => {
@@ -603,21 +618,21 @@ describe("sending", () => {
 
 describe("closing", () => {
   it("cancels running requests on close and refuses later ones", async () => {
-    const stub = await startStubMcpServer({ tools: [tool("slow", { delayMs: 1_000 })] });
+    const stub = stubWith({ tools: [tool("slow", { delayMs: 1_000 })] });
     const client = clientWith();
     const running = client.results.callTool(at(stub.url), { name: "slow" });
     await settle();
     client.close();
     expect((await failureOf(running)).code).toBe(upstreamErrorCodes.cancelled);
     expect((await failureOf(client.results.listTools(at(stub.url)))).code).toBe(upstreamErrorCodes.cancelled);
-    await stub.close();
+    stub.close();
   });
 });
 
 describe("redirects", () => {
   let stub: StubMcpServer;
-  beforeAll(async () => {
-    stub = await startStubMcpServer({ tools: [tool("search")] });
+  beforeAll(() => {
+    stub = stubWith({ tools: [tool("search")] });
   });
   afterEach(() => stub.setRedirect());
   afterAll(() => stub.close());
@@ -657,8 +672,8 @@ describe("redirects", () => {
 
 describe("reachability", () => {
   let stub: StubMcpServer;
-  beforeAll(async () => {
-    stub = await startStubMcpServer({ tools: [tool("search")] });
+  beforeAll(() => {
+    stub = stubWith({ tools: [tool("search")] });
   });
   afterAll(() => stub.close());
 
@@ -675,8 +690,8 @@ describe("reachability", () => {
   });
 
   it("reports a server that does not answer as unreachable", async () => {
-    const closed = await startStubMcpServer();
-    await closed.close();
+    const closed = stubWith();
+    closed.close();
     expect((await failureOf(clientWith().results.listTools(at(closed.url)))).code).toBe(
       upstreamErrorCodes.unreachable,
     );

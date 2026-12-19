@@ -23,7 +23,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, request as httpRequest, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { startStubMcpServer, type StubAuthorizationServer } from "@fundusstack/mcp-gateway-upstream/testing";
+import { startStubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/startStubMcpServer.ts";
+import type { StubAuthorizationServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubAuthorizationServer.ts";
 import { atlassianTools } from "./demoServers.ts";
 
 /** The issuer, as the gateway reaches it through the way out. */

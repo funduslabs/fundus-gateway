@@ -1,4 +1,4 @@
-import type { UpstreamError } from "./interfaces/UpstreamError.ts";
+import type { UpstreamError } from "../interfaces/UpstreamError.ts";
 
 /** The status of each code: `502` for answers, `504` for silence, `499` for a cancelled request. */
 const STATUS: Record<UpstreamError["code"], number> = {

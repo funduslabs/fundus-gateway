@@ -22,7 +22,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     volumes:
       - ../scripts/smoke-test/serveTargets.ts:/smoke/scripts/smoke-test/serveTargets.ts:ro
-      - ../packages/mcp-gateway-upstream/src:/smoke/packages/mcp-gateway-upstream/src:ro
+      - ../apps/service-mcp-gateway/test/support/stubs/servers:/smoke/apps/service-mcp-gateway/test/support/stubs/servers:ro
       - ../scripts/smoke-test/.generated/targets:/run/targets:ro
     # The control port: the client certificates the server got, and the
     # person's browser at the authorization server.
