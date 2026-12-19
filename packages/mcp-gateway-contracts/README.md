@@ -86,11 +86,11 @@ rule 4).
 | `mcp-gateway.server.updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers     |
 | `mcp-gateway.server.credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers     |
 | `mcp-gateway.server.removed`              | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp-gateway.server.approved`             | `serverId`, `approvalId?`, `selfApproved`                                                                           | user, account               | approval readers   |
+| `mcp-gateway.server.approved`             | `serverId`, `approvalId?`, `isSelfApproved`                                                                         | user, account               | approval readers   |
 | `mcp-gateway.server.rejected`             | `serverId`, `approvalId?`                                                                                           | user, account               | approval readers   |
 | `mcp-gateway.server.blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | user, account               | server readers     |
 | `mcp-gateway.server.unblocked`            | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp-gateway.server.observe_mode_changed` | `serverId`, `observed`                                                                                              | user, account               | server readers     |
+| `mcp-gateway.server.observe_mode_changed` | `serverId`, `isObserved`                                                                                            | user, account               | server readers     |
 | `mcp-gateway.tool.definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | user, account, gateway      | server readers     |
 | `mcp-gateway.tool.approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
 | `mcp-gateway.tool.rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
@@ -100,7 +100,7 @@ rule 4).
 | `mcp-gateway.virtual_server.created`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
 | `mcp-gateway.virtual_server.updated`      | `virtualServerId`, `changedFields`                                                                                  | user, account               | `manage_servers`   |
 | `mcp-gateway.virtual_server.deleted`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
-| `mcp-gateway.permission.granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `includeSubteams`       | user, account               | `manage_servers`   |
+| `mcp-gateway.permission.granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `shouldIncludeSubteams` | user, account               | `manage_servers`   |
 | `mcp-gateway.permission.revoked`          | as `permission_granted`                                                                                             | user, account, gateway      | `manage_servers`   |
 | `mcp-gateway.kill_switch.triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | user, account               | `use_kill_switch`  |
 | `mcp-gateway.kill_switch.released`        | as `kill_switch_triggered`                                                                                          | user, account, gateway      | `use_kill_switch`  |
@@ -137,7 +137,7 @@ const event = eventSchema.parse({
   tenantId,
   occurredAt: new Date().toISOString(),
   actor: { type: "user", id: userId },
-  data: { serverId, observed: true },
+  data: { serverId, isObserved: true },
   audience: [
     { kind: "permission", resource: `tenant:${tenantId}`, permission: "mcp_gateway_manage_servers" },
     { kind: "permission", resource: `tenant:${tenantId}`, permission: "mcp_gateway_approve_servers" },

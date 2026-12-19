@@ -75,7 +75,7 @@ const serverApprovedData = z.strictObject({
   /** The approval request, absent when the registering principal approved on registration. */
   approvalId: approvalId.optional(),
   /** Requester and approver are the same principal (FUN-69). */
-  selfApproved: z.boolean(),
+  isSelfApproved: z.boolean(),
 });
 
 const serverRejectedData = z.strictObject({ serverId, approvalId: approvalId.optional() });
@@ -86,7 +86,7 @@ const serverCredentialsChangedData = z.strictObject({
   credentialKind: z.enum(["personal", "shared", "none"]),
 });
 
-const serverObserveModeChangedData = z.strictObject({ serverId, observed: z.boolean() });
+const serverObserveModeChangedData = z.strictObject({ serverId, isObserved: z.boolean() });
 
 /** What happened to a pinned definition; a removed one has no hash. */
 const definitionChange = {
@@ -155,7 +155,7 @@ const permissionData = z
     /** The platform's id of the user, service account or team, a UUIDv7. */
     subjectId: resourceId(),
     /** A team grant reaches the members of its subteams too (`team#all_members`). */
-    includeSubteams: z.boolean(),
+    shouldIncludeSubteams: z.boolean(),
   })
   .superRefine((data, context) => {
     if (data.objectType === "server" && data.objectId !== data.serverId) {
@@ -172,8 +172,12 @@ const permissionData = z
         message: `cannot be granted on a ${data.objectType}.`,
       });
     }
-    if (data.includeSubteams && data.subjectType !== "team") {
-      context.addIssue({ code: "custom", path: ["includeSubteams"], message: "applies to teams only." });
+    if (data.shouldIncludeSubteams && data.subjectType !== "team") {
+      context.addIssue({
+        code: "custom",
+        path: ["shouldIncludeSubteams"],
+        message: "applies to teams only.",
+      });
     }
   });
 

@@ -116,12 +116,6 @@
         "fundus/types": "off",
         "fundus/jsdoc": "off"
       }
-    },
-    {
-      "files": ["packages/mcp-gateway-contracts/src/schemas/EVENT_DATA_SCHEMAS.ts"],
-      "rules": {
-        "fundus/names": "off"
-      }
     }
   ]
 }
