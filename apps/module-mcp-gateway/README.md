@@ -359,7 +359,6 @@ or shared in another version.
 
 ```bash
 pnpm build             # dist/ with mf-manifest.json, the check of ./module, then bundle/serve.js of the image
-pnpm test              # Vitest: the flows not yet moved to module tests (FUN-258)
 pnpm test:modules      # Playwright against storybook-static/ (pnpm build-storybook first): every story with axe, the flows
 pnpm storybook         # http://localhost:6007, every page and route with its API mocked by MSW
 pnpm build-storybook   # storybook-static/ with MSW's worker, for the module tests and end-to-end tests
@@ -367,8 +366,8 @@ pnpm dev               # the module on http://localhost:3001 and the development
 ```
 
 Storybook needs neither the host, the service nor a sign-in: each story's
-handlers (`parameters.mockApi.handlers`) answer its requests, in the
-browser through MSW's service worker and in Vitest through MSW's server.
+handlers (`parameters.mockApi.handlers`) answer its requests through
+MSW's service worker.
 The module tests (`test/*.spec.ts`, `@fundusstack/module-sdk/playwright`)
 open a story of the built Storybook in Chromium,
 `iframe.html?id=routes-servers--servers`, drive the page with the fake
