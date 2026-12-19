@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import type { ConsoleArea } from "./ConsoleArea.ts";
+import type { IConsoleArea } from "./IConsoleArea.ts";
 
 /** The area of a console page, its texts, actions and content. */
 export interface IConsolePageProps {
   /** The area the page belongs to; its permission decides what is shown. */
-  readonly area: ConsoleArea;
+  readonly area: IConsoleArea;
   /** Key of the page's texts: `pages.<key>.title` and `pages.<key>.description`. */
   readonly textKey: string;
   /** Replaces the title of `textKey`, e.g. with the name of the object the page shows. */

@@ -1,6 +1,6 @@
-import type { IAuditRecord, IAuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
+import type { IAuditRecordFilter } from "@fundusstack/mcp-gateway-sdk";
 import { auditRanges } from "../constants/auditRanges.ts";
-import type { AuditSearch } from "../interfaces/AuditSearch.ts";
+import type { IAuditSearch } from "../interfaces/IAuditSearch.ts";
 import { rangeProblemOf } from "./rangeProblemOf.ts";
 
 /** A filter list of one value, or none. */
@@ -18,14 +18,12 @@ function listOf(value: string | undefined): string[] | undefined {
  * @returns The filter, or `undefined`.
  */
 export function auditFilterOf(
-  search: AuditSearch,
+  search: IAuditSearch,
   now: number,
 ): (IAuditRecordFilter & { readonly from: string }) | undefined {
-  if (rangeProblemOf(search) !== undefined) return undefined;
-  const from =
-    search.range === "custom"
-      ? new Date(search.from!).toISOString()
-      : new Date(now - auditRanges[search.range]).toISOString();
+  const start = search.range === "custom" ? search.from : now - auditRanges[search.range];
+  if (rangeProblemOf(search) !== undefined || start === undefined) return undefined;
+  const from = new Date(start).toISOString();
   const filter: IAuditRecordFilter & { from: string } = { from };
   const entries = {
     // A preset ends at `now` too, so the list and an export hold exactly the range its label names.
@@ -35,7 +33,7 @@ export function auditFilterOf(
         : search.to === undefined
           ? undefined
           : new Date(search.to).toISOString(),
-    decision: search.decision === "all" ? undefined : ([search.decision] as IAuditRecord["decision"][]),
+    decision: search.decision === "all" ? undefined : [search.decision],
     virtualServer: listOf(search.virtualServer),
     server: listOf(search.server),
     tool: listOf(search.tool),

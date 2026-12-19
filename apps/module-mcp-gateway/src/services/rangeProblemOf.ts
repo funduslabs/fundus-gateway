@@ -1,5 +1,5 @@
-import type { AuditRangeProblem } from "../interfaces/AuditRangeProblem.ts";
-import type { AuditSearch } from "../interfaces/AuditSearch.ts";
+import type { IAuditRangeProblem } from "../interfaces/IAuditRangeProblem.ts";
+import type { IAuditSearch } from "../interfaces/IAuditSearch.ts";
 import { isTime } from "./isTime.ts";
 
 /**
@@ -7,7 +7,7 @@ import { isTime } from "./isTime.ts";
  * @param search The explorer's state.
  * @returns The problem of its range, or `undefined`.
  */
-export function rangeProblemOf(search: AuditSearch): AuditRangeProblem | undefined {
+export function rangeProblemOf(search: IAuditSearch): IAuditRangeProblem | undefined {
   if (search.range !== "custom") return undefined;
   if (search.from === undefined) return "fromMissing";
   if (search.to === undefined) return undefined;

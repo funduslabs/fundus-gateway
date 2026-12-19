@@ -11,7 +11,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { Suspense, use, useState } from "react";
 import module from "../../src/module.ts";
-import { viewDirectory } from "../../src/constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../../src/constants/VIEW_DIRECTORY.ts";
 import type { GatewayFixtures } from "./interfaces/GatewayFixtures.ts";
 import type { IFakeGatewayOptions } from "./interfaces/IFakeGatewayOptions.ts";
 import { gatewayHandlers } from "./services/gatewayHandlers.ts";
@@ -34,24 +34,24 @@ export interface RouteParameter {
 export const businessUser: readonly string[] = [];
 
 /** A security lead: every console permission and the directory's names. */
-export const securityLead = [...Object.values(PERMISSIONS), viewDirectory];
+export const securityLead = [...Object.values(PERMISSIONS), VIEW_DIRECTORY];
 
 /** Manages servers and virtual servers. */
-export const manager = [PERMISSIONS.manageServers, viewDirectory];
+export const manager = [PERMISSIONS.manageServers, VIEW_DIRECTORY];
 
 /** Decides approvals and blocks servers. */
-export const approver = [PERMISSIONS.approveServers, viewDirectory];
+export const approver = [PERMISSIONS.approveServers, VIEW_DIRECTORY];
 
 /** Reads the audit log and asks for or decides re-identifications. */
 export const analyst = [
   PERMISSIONS.readAudit,
   PERMISSIONS.reidentifyAudit,
   PERMISSIONS.manageServers,
-  viewDirectory,
+  VIEW_DIRECTORY,
 ];
 
 /** The second person of a re-identification: reads the log and decides, nothing else. */
-export const dataProtection = [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, viewDirectory];
+export const dataProtection = [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, VIEW_DIRECTORY];
 
 /** The pages router of `RouteStory`, once it is created. */
 function LoadedRouter({ created }: { readonly created: ReturnType<typeof createModulePagesRouter> }) {

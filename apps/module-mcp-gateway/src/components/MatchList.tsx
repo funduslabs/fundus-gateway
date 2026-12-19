@@ -1,4 +1,5 @@
 import { RadioGroup, RadioGroupItem, Spinner, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IMatchListProps } from "../interfaces/IMatchListProps.ts";
 
@@ -7,7 +8,7 @@ import type { IMatchListProps } from "../interfaces/IMatchListProps.ts";
  * @param props What the search found, the chosen subject, and what to call when it changes.
  * @returns The matches, or where the search stands.
  */
-export function MatchList({ type, found, value, onChange }: IMatchListProps) {
+export function MatchList({ type, found, value, onChange }: IMatchListProps): ReactElement {
   const i18n = useI18n();
   if (found.isError)
     return (

@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../../../constants/VIEW_DIRECTORY.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
 import { AccessPage } from "./AccessPage.tsx";
@@ -11,7 +11,7 @@ const securityLead = [
   PERMISSIONS.approveServers,
   PERMISSIONS.readAudit,
   PERMISSIONS.useKillSwitch,
-  viewDirectory,
+  VIEW_DIRECTORY,
 ];
 
 const meta = {

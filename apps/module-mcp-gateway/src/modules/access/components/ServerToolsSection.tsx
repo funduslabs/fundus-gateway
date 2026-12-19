@@ -2,7 +2,7 @@ import type { IKillSwitch, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { Code, DataTable, type IDataTableColumn, PageSection, StatusIndicator, Text } from "@fundusstack/ui";
 import { StopButton } from "../../../components/StopButton.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerToolsSectionProps } from "../interfaces/IServerToolsSectionProps.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
 
@@ -49,7 +49,7 @@ export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionP
 }
 
 /** The columns of the tools: name, status or kill switch, actions. */
-function toolColumns(i18n: ConsoleI18n): IDataTableColumn<ToolRow>[] {
+function toolColumns(i18n: IConsoleI18n): IDataTableColumn<ToolRow>[] {
   return [
     {
       id: "name",

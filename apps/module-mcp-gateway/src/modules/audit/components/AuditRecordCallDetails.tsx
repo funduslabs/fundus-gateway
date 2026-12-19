@@ -1,7 +1,7 @@
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { decisionTone } from "../constants/decisionTone.ts";
 import type { AuditNames } from "../interfaces/AuditNames.ts";
 import type { IAuditRecordCallDetailsProps } from "../interfaces/IAuditRecordCallDetailsProps.ts";
@@ -27,14 +27,14 @@ export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetail
 }
 
 /** An item of a value that is shown as code, none when the record has no such value. */
-function optional(i18n: ConsoleI18n, key: string, term: string, value: string | number | null) {
+function optional(i18n: IConsoleI18n, key: string, term: string, value: string | number | null) {
   return value === null
     ? []
     : [{ key, term: i18n.t(`${DETAIL}.${term}`), details: <Code>{String(value)}</Code> }];
 }
 
 /** When, by whom, through which client and what was called. */
-function whatItems(i18n: ConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
+function whatItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
   return [
     {
       key: "startedAt",
@@ -61,7 +61,7 @@ function whatItems(i18n: ConsoleI18n, record: IAuditRecord): IDescriptionListIte
 }
 
 /** Through which virtual server and server, and the decision. */
-function whereItems(i18n: ConsoleI18n, record: IAuditRecord, names: AuditNames): IDescriptionListItem[] {
+function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: AuditNames): IDescriptionListItem[] {
   return [
     {
       key: "virtualServer",
@@ -90,7 +90,7 @@ function whereItems(i18n: ConsoleI18n, record: IAuditRecord, names: AuditNames):
 }
 
 /** The permission, how it ended, with which credential and how long it took. */
-function howItems(i18n: ConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
+function howItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListItem[] {
   return [
     ...optional(i18n, "permission", "permission", record.permission),
     {

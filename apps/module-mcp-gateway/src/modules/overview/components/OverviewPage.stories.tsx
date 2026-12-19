@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../../../constants/VIEW_DIRECTORY.ts";
 import { gatewayFetch } from "../../../../test/fixtures/services/gatewayFetch.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
 import { fetchHandlers } from "../../../../test/fixtures/services/fetchHandlers.ts";
@@ -15,7 +15,7 @@ const security = [
   PERMISSIONS.approveServers,
   PERMISSIONS.useKillSwitch,
   PERMISSIONS.manageServers,
-  viewDirectory,
+  VIEW_DIRECTORY,
 ];
 
 const meta = {

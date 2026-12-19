@@ -1,7 +1,7 @@
 import type { IVersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "./useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { refetchAccess } from "../services/refetchAccess.ts";
@@ -15,7 +15,9 @@ const OBSERVE = "pages.access.observe";
  * @param onChanged Called once the gateway took the change.
  * @returns The mutation that switches observe mode.
  */
-export function useChangeObserveMode(onChanged: () => void) {
+export function useChangeObserveMode(
+  onChanged: () => void,
+): UseMutationResult<IVersionedServer, Error, IVersionedServer> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

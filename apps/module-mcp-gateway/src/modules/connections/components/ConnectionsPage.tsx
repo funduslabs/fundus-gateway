@@ -63,7 +63,7 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
       ) : null}
       <Button
         isLoading={authorize.isPending}
-        disabled={authorize.busy && !authorize.isPending}
+        disabled={authorize.isBusy && !authorize.isPending}
         onClick={authorize.connect}
       >
         {i18n.t(`${TEXTS}.connect`)}

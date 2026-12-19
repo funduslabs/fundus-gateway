@@ -16,7 +16,7 @@ import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
-import type { Subject } from "../../../interfaces/Subject.ts";
+import type { ISubject } from "../../../interfaces/ISubject.ts";
 import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";
@@ -24,7 +24,7 @@ import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { stopPermission } from "../../../constants/stopPermission.ts";
 import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
 
@@ -86,7 +86,7 @@ function SubjectLookup() {
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const navigate = useNavigate();
-  const [subject, setSubject] = useState<Subject | undefined>(undefined);
+  const [subject, setSubject] = useState<ISubject | undefined>(undefined);
   const [submitted, setSubmitted] = useState(false);
   if (!granted.has(PERMISSIONS.manageServers) && !granted.has(stopPermission)) return null;
   const submit = (event: FormEvent) => {
@@ -160,7 +160,7 @@ function ServerName({ server }: { readonly server: IServer }) {
 
 /** The columns of the servers: name, status with the server's kill switch, mode. */
 function serverColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   killSwitches: readonly IKillSwitch[] | undefined,
 ): IDataTableColumn<IServer>[] {
   return [

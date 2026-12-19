@@ -29,7 +29,7 @@ export interface IKillSwitchDialogProps {
   /** The variant of the confirming button. */
   readonly confirmVariant: "danger" | "primary";
   /** Whether everything besides the reason is chosen; absent: yes. */
-  readonly ready?: boolean;
+  readonly isReady?: boolean;
   /** Sends the request, once the form is complete. */
   readonly onConfirm: () => void;
   /** Empties the dialog's other fields whenever it opens or closes. */

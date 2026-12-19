@@ -1,5 +1,5 @@
 /** What a kill switch stops: a server, a tool or a person, with how the console names it. */
-export type StopTarget =
+export type IStopTarget =
   | { readonly scope: "server"; readonly serverId: string; readonly name: string }
   | { readonly scope: "tool"; readonly toolId: string; readonly name: string }
   | {

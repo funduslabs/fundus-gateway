@@ -1,4 +1,4 @@
-import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 import { auditSearchWithout } from "./auditSearchWithout.ts";
 
 /**
@@ -10,11 +10,11 @@ import { auditSearchWithout } from "./auditSearchWithout.ts";
  * @returns The changed state.
  */
 export function auditSearchWith(
-  search: AuditSearch,
-  key: keyof AuditSearch,
+  search: IAuditSearch,
+  key: keyof IAuditSearch,
   value: string | null,
-  ...cleared: (keyof AuditSearch)[]
-): AuditSearch {
+  ...cleared: (keyof IAuditSearch)[]
+): IAuditSearch {
   return value === null
     ? auditSearchWithout(search, key, ...cleared)
     : { ...auditSearchWithout(search, ...cleared), [key]: value };

@@ -1,12 +1,12 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../../../constants/VIEW_DIRECTORY.ts";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
 import { SubjectAccessPage } from "./SubjectAccessPage.tsx";
 
 /** A security lead who may grant, stop and read the directory's names. */
-const securityLead = [PERMISSIONS.manageServers, PERMISSIONS.useKillSwitch, viewDirectory];
+const securityLead = [PERMISSIONS.manageServers, PERMISSIONS.useKillSwitch, VIEW_DIRECTORY];
 
 const meta = {
   title: "Pages/Access/Person or team",

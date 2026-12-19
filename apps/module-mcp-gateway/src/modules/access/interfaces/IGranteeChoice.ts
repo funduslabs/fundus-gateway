@@ -1,11 +1,11 @@
-import type { Subject } from "../../../interfaces/Subject.ts";
+import type { ISubject } from "../../../interfaces/ISubject.ts";
 
 /** Who a grant dialog has chosen, and whether it was submitted. */
 export interface IGranteeChoice {
   /** Who receives the access. */
-  readonly subject: Subject | undefined;
+  readonly subject: ISubject | undefined;
   /** Changes who receives the access. */
-  readonly setSubject: (subject: Subject | undefined) => void;
+  readonly setSubject: (subject: ISubject | undefined) => void;
   /** Whether a team grant reaches the members of its subteams too. */
   readonly includeSubteams: boolean;
   /** Changes whether a team grant reaches the members of its subteams. */

@@ -6,7 +6,7 @@ import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/
 import { isNavigationIconName } from "@fundusstack/ui";
 import type { Page } from "playwright/test";
 import { consoleAreas } from "../src/constants/consoleAreas.ts";
-import { eventRefetchDelayMs } from "../src/constants/eventRefetchDelayMs.ts";
+import { EVENT_REFETCH_DELAY_MS } from "../src/constants/EVENT_REFETCH_DELAY_MS.ts";
 import de from "../src/locales/de/translation.json" with { type: "json" };
 import en from "../src/locales/en/translation.json" with { type: "json" };
 import module from "../src/module.ts";
@@ -193,7 +193,7 @@ test.describe("the gateway's events", () => {
     });
 
     await expect.poll(reads).toBe(before + 1);
-    await page.waitForTimeout(eventRefetchDelayMs * 2);
+    await page.waitForTimeout(EVENT_REFETCH_DELAY_MS * 2);
     expect(await reads()).toBe(before + 1);
     // Every type of the contracts package is a server event type the bus takes.
     expect(

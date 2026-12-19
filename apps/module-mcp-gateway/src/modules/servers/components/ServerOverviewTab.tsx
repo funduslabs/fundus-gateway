@@ -2,7 +2,7 @@ import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Code, CopyButton, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerOverviewTabProps } from "../interfaces/IServerOverviewTabProps.ts";
 
 /** Texts of `pages.servers.detail`. */
@@ -26,7 +26,7 @@ export function ServerOverviewTab({ server }: IServerOverviewTabProps) {
 }
 
 /** Its endpoint, prefix, owner and credential mode. */
-function endpointItemsOf(i18n: ConsoleI18n, server: IServer): IDescriptionListItem[] {
+function endpointItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListItem[] {
   return [
     {
       key: "url",
@@ -62,7 +62,7 @@ function endpointItemsOf(i18n: ConsoleI18n, server: IServer): IDescriptionListIt
 }
 
 /** Its template, description and times. */
-function recordItemsOf(i18n: ConsoleI18n, server: IServer): IDescriptionListItem[] {
+function recordItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListItem[] {
   return [
     {
       key: "template",

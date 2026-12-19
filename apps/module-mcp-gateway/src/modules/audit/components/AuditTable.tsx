@@ -4,8 +4,8 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
 import { decisionTone } from "../constants/decisionTone.ts";
 import type { AuditNames } from "../interfaces/AuditNames.ts";
@@ -40,8 +40,8 @@ export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps)
  * the decision out of view.
  */
 function columns(
-  i18n: ConsoleI18n,
-  search: AuditSearch,
+  i18n: IConsoleI18n,
+  search: IAuditSearch,
   names: AuditNames,
 ): IDataTableColumn<IAuditRecord>[] {
   return [
@@ -80,7 +80,7 @@ function columns(
 }
 
 /** The virtual server of the call by its name, or by its id when the session cannot read the name. */
-function virtualServerColumn(i18n: ConsoleI18n, names: AuditNames): IDataTableColumn<IAuditRecord> {
+function virtualServerColumn(i18n: IConsoleI18n, names: AuditNames): IDataTableColumn<IAuditRecord> {
   return {
     id: "virtualServer",
     header: i18n.t(`${AUDIT}.columnVirtualServer`),
@@ -90,7 +90,7 @@ function virtualServerColumn(i18n: ConsoleI18n, names: AuditNames): IDataTableCo
 }
 
 /** The client of the call by its label, never by its id or name. */
-function clientColumn(i18n: ConsoleI18n): IDataTableColumn<IAuditRecord> {
+function clientColumn(i18n: IConsoleI18n): IDataTableColumn<IAuditRecord> {
   return {
     id: "client",
     header: i18n.t(`${AUDIT}.columnClient`),
@@ -99,7 +99,7 @@ function clientColumn(i18n: ConsoleI18n): IDataTableColumn<IAuditRecord> {
 }
 
 /** When the call started, as the link that opens its explanation. */
-function TimeLink({ record, search }: { readonly record: IAuditRecord; readonly search: AuditSearch }) {
+function TimeLink({ record, search }: { readonly record: IAuditRecord; readonly search: IAuditSearch }) {
   const i18n = useI18n();
   const path = useConsolePath();
   const time = i18n.formatDate(record.startedAt, { dateStyle: "medium", timeStyle: "medium" });

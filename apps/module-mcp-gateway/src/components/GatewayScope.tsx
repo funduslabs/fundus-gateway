@@ -3,7 +3,8 @@ import { McpGatewayClientProvider } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { createPlatformClient } from "@fundusstack/platform-sdk";
 import { PlatformClientProvider } from "@fundusstack/platform-sdk/react";
-import { type ReactNode, useMemo } from "react";
+import { type ReactElement, useMemo } from "react";
+import type { IGatewayScopeProps } from "../interfaces/IGatewayScopeProps.ts";
 import { GatewayEvents } from "./GatewayEvents.tsx";
 
 /**
@@ -16,7 +17,7 @@ import { GatewayEvents } from "./GatewayEvents.tsx";
  * @param props The page's content.
  * @returns The content inside both clients' providers.
  */
-export function GatewayScope({ children }: { readonly children?: ReactNode }) {
+export function GatewayScope({ children }: IGatewayScopeProps): ReactElement {
   const { fetch, tenant, principal } = usePlatform();
   const client = useMemo(
     () => createMcpGatewayClient({ tenantUrl: window.location.origin, transport: moduleFetch(fetch) }),

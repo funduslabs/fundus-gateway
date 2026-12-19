@@ -1,8 +1,8 @@
 import { Field, Input, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
 import { auditRanges } from "../../../constants/auditRanges.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { AuditRange } from "../../../interfaces/AuditRange.ts";
-import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import type { IAuditRange } from "../../../interfaces/IAuditRange.ts";
+import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 import { localInputOf } from "../../../services/localInputOf.ts";
 import { rangeProblemOf } from "../../../services/rangeProblemOf.ts";
 import { timeOfLocalInput } from "../../../services/timeOfLocalInput.ts";
@@ -26,7 +26,7 @@ export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps) 
         aria-label={i18n.t(`${FILTERS}.range`)}
         value={search.range}
         onValueChange={(value) => {
-          const range = value as AuditRange;
+          const range = value as IAuditRange;
           setSearch(
             range === "custom"
               ? { ...search, range }
@@ -47,8 +47,8 @@ export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps) 
 
 /** The start and end of a custom range, with what is wrong with them. */
 function CustomRange(props: {
-  readonly search: AuditSearch;
-  readonly setSearch: (search: AuditSearch) => void;
+  readonly search: IAuditSearch;
+  readonly setSearch: (search: IAuditSearch) => void;
 }) {
   const { search, setSearch } = props;
   const i18n = useI18n();

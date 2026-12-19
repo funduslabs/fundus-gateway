@@ -5,7 +5,7 @@ import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IUsageCardProps } from "../interfaces/IUsageCardProps.ts";
 import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
@@ -95,7 +95,7 @@ function UsageCardAnswer({
 }
 
 /** The calls of the period counted in a sentence. */
-function summaryOf(i18n: ConsoleI18n, data: IUsageOverview, period: OverviewPeriod): string {
+function summaryOf(i18n: IConsoleI18n, data: IUsageOverview, period: OverviewPeriod): string {
   return i18n.t(`${USAGE}.summary`, {
     calls: i18n.t(`${OVERVIEW}.calls`, { count: data.calls }),
     people: i18n.t(`${OVERVIEW}.people`, { count: data.people }),
@@ -106,7 +106,7 @@ function summaryOf(i18n: ConsoleI18n, data: IUsageOverview, period: OverviewPeri
 }
 
 function virtualServerColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   range: OverviewRange,
   named: boolean,
 ): IDataTableColumn<IUsageOverview["byVirtualServer"][number]>[] {
@@ -125,7 +125,7 @@ function virtualServerColumns(
 }
 
 function serverColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   range: OverviewRange,
   named: boolean,
 ): IDataTableColumn<IUsageOverview["byServer"][number]>[] {

@@ -5,7 +5,7 @@ import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
 import { reidentificationTone } from "../constants/reidentificationTone.ts";
 import type { IReidentificationRequestSectionProps } from "../interfaces/IReidentificationRequestSectionProps.ts";
@@ -68,7 +68,7 @@ function Status({ request }: { readonly request: IReidentification }) {
 }
 
 /** Until when the request may be decided or revealed, none when it does not expire. */
-function expiresAtItems(i18n: ConsoleI18n, request: IReidentification) {
+function expiresAtItems(i18n: IConsoleI18n, request: IReidentification) {
   if (request.expiresAt === null) return [];
   return [
     {

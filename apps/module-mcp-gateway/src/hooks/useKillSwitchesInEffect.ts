@@ -15,11 +15,11 @@ import { stopPermission } from "../constants/stopPermission.ts";
  */
 export function useKillSwitchesInEffect(
   filter: Omit<IKillSwitchFilter, "status"> = {},
-): UseQueryResult<readonly IKillSwitch[]> {
+): UseQueryResult<readonly IKillSwitch[] | undefined> {
   const { client, ...scope } = useMcpGatewayClient();
   const { permissions: granted } = usePlatform();
-  const mayRead = granted.has(stopPermission);
-  const query = useQuery({
+  const canRead = granted.has(stopPermission);
+  return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "killSwitches", "inEffect", filter),
     queryFn: async () =>
       valueOrThrow(
@@ -31,8 +31,8 @@ export function useKillSwitchesInEffect(
           }),
         ),
       ),
-    enabled: mayRead,
+    enabled: canRead,
+    // A disabled query still holds what it read before: a session that lost the permission sees none of it.
+    select: (killSwitches): readonly IKillSwitch[] | undefined => (canRead ? killSwitches : undefined),
   });
-  // A disabled query still holds what it read before: a session that lost the permission sees none of it.
-  return mayRead ? query : ({ ...query, data: undefined } as UseQueryResult<readonly IKillSwitch[]>);
 }

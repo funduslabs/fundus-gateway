@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from "react";
-import type { ServerTools } from "../../../interfaces/ServerTools.ts";
+import type { IServerTools } from "../../../interfaces/IServerTools.ts";
 import type { IToolSearch } from "../interfaces/IToolSearch.ts";
 
 /**
@@ -8,7 +8,7 @@ import type { IToolSearch } from "../interfaces/IToolSearch.ts";
  * @param servers The approved servers with their tools.
  * @returns The search and the servers with the tools it finds.
  */
-export function useToolSearch(servers: readonly ServerTools[]): IToolSearch {
+export function useToolSearch(servers: readonly IServerTools[]): IToolSearch {
   const [search, setSearch] = useState("");
   const query = useDeferredValue(search.trim().toLowerCase());
   const groups = servers.flatMap(({ server, tools }) => {

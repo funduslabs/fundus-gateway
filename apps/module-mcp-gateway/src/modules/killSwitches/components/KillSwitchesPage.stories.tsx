@@ -1,12 +1,12 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../../../constants/VIEW_DIRECTORY.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
 import { KillSwitchesPage } from "./KillSwitchesPage.tsx";
 
 /** Someone who may stop, with the directory's names. */
-const stopper = [PERMISSIONS.useKillSwitch, viewDirectory];
+const stopper = [PERMISSIONS.useKillSwitch, VIEW_DIRECTORY];
 
 const meta = {
   title: "Pages/Kill switches",

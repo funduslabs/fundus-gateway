@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { viewDirectory } from "../../../constants/viewDirectory.ts";
+import { VIEW_DIRECTORY } from "../../../constants/VIEW_DIRECTORY.ts";
 import { emptyGatewayFixtures } from "../../../../test/fixtures/constants/emptyGatewayFixtures.ts";
 import { fixtureId } from "../../../../test/fixtures/services/fixtureId.ts";
 import { gatewayHandlers } from "../../../../test/fixtures/services/gatewayHandlers.ts";
@@ -11,7 +11,7 @@ const analyst = [
   PERMISSIONS.readAudit,
   PERMISSIONS.reidentifyAudit,
   PERMISSIONS.manageServers,
-  viewDirectory,
+  VIEW_DIRECTORY,
 ];
 
 const meta = {

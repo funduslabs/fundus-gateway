@@ -5,5 +5,4 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
  * kill switches. A name of its own, since the React lint takes
  * `permissions.useKillSwitch` for a hook.
  */
-// oxlint-disable-next-line react/rules-of-hooks -- a permission's name, not a hook
-export const stopPermission: string = PERMISSIONS.useKillSwitch;
+export const stopPermission: string = PERMISSIONS.useKillSwitch; // oxlint-disable-line react/rules-of-hooks -- a permission's name, not a hook

@@ -3,10 +3,12 @@ import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Code, DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { consoleAreas } from "../constants/consoleAreas.ts";
 import { useConsolePath } from "../hooks/useConsolePath.ts";
 import { useI18n } from "../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../interfaces/IConsoleI18n.ts";
+import type { IGrantColumnsArgs } from "../interfaces/IGrantColumnsArgs.ts";
 import type { IGrantsTableProps } from "../interfaces/IGrantsTableProps.ts";
 import { PrincipalName } from "./PrincipalName.tsx";
 import { RevokeGrant } from "./RevokeGrant.tsx";
@@ -26,14 +28,14 @@ export function GrantsTable({
   servers,
   isLoading = false,
   empty,
-}: IGrantsTableProps) {
+}: IGrantsTableProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
-  const mayManage = granted.has(PERMISSIONS.manageServers);
+  const canManage = granted.has(PERMISSIONS.manageServers);
   return (
     <DataTable
-      columns={grantColumns({ i18n, path, tools, servers, mayManage })}
+      columns={grantColumns({ i18n, path, tools, servers, canManage })}
       rows={[...grants]}
       getRowId={(row) => row.id}
       caption={caption}
@@ -43,30 +45,16 @@ export function GrantsTable({
   );
 }
 
-/** What the columns of the table are built from. */
-interface IGrantColumnsArgs {
-  /** The texts. */
-  readonly i18n: ConsoleI18n;
-  /** Builds the console's paths. */
-  readonly path: ReturnType<typeof useConsolePath>;
-  /** The tools the grants may name. */
-  readonly tools: IGrantsTableProps["tools"];
-  /** The servers the grants are on, for a column of their own. */
-  readonly servers: IGrantsTableProps["servers"];
-  /** Whether the session may revoke grants. */
-  readonly mayManage: boolean;
-}
-
 /** The columns of the table, with the server and revoke columns only where they apply. */
 function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<IPermission>[] {
-  const { i18n, servers, mayManage } = args;
+  const { i18n, servers, canManage } = args;
   const toolName = (id: string) => args.tools.find((tool) => tool.id === id)?.exposedName ?? id;
   return [
     subjectColumn(i18n),
     ...(servers === undefined ? [] : [serverColumn(args, servers)]),
     onColumn(i18n, toolName),
     sinceColumn(i18n),
-    ...(mayManage
+    ...(canManage
       ? [
           {
             id: "actions",
@@ -81,7 +69,7 @@ function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<IPermission>[] 
 }
 
 /** Who holds the grant. */
-function subjectColumn(i18n: ConsoleI18n): IDataTableColumn<IPermission> {
+function subjectColumn(i18n: IConsoleI18n): IDataTableColumn<IPermission> {
   return {
     id: "subject",
     header: i18n.t(`${GRANTS}.columnSubject`),
@@ -115,7 +103,7 @@ function serverColumn(
 }
 
 /** What the grant is on: the whole server or one tool. */
-function onColumn(i18n: ConsoleI18n, toolName: (id: string) => string): IDataTableColumn<IPermission> {
+function onColumn(i18n: IConsoleI18n, toolName: (id: string) => string): IDataTableColumn<IPermission> {
   return {
     id: "on",
     header: i18n.t(`${GRANTS}.columnOn`),
@@ -129,7 +117,7 @@ function onColumn(i18n: ConsoleI18n, toolName: (id: string) => string): IDataTab
 }
 
 /** Since when the grant holds, or that it is being revoked. */
-function sinceColumn(i18n: ConsoleI18n): IDataTableColumn<IPermission> {
+function sinceColumn(i18n: IConsoleI18n): IDataTableColumn<IPermission> {
   return {
     id: "createdAt",
     header: i18n.t(`${GRANTS}.columnSince`),

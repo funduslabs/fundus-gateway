@@ -16,7 +16,7 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IToolDefinitionProps } from "../interfaces/IToolDefinitionProps.ts";
 
 /** Texts of `pages.servers.tools`. */
@@ -93,7 +93,7 @@ function ToolDefinitionChanged({
 }
 
 /** The tool's name, title, description, pin and listed hash. */
-function definitionItemsOf(i18n: ConsoleI18n, tool: ITool): IDescriptionListItem[] {
+function definitionItemsOf(i18n: IConsoleI18n, tool: ITool): IDescriptionListItem[] {
   return [
     { key: "name", term: i18n.t(`${TOOLS}.name`), details: <Code>{tool.name}</Code> },
     ...(tool.title === null

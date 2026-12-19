@@ -1,14 +1,14 @@
 import type { NamedSelection } from "./NamedSelection.ts";
 import type { PickedTool } from "./PickedTool.ts";
 import type { UnavailableSelection } from "./UnavailableSelection.ts";
-import type { ServerTools } from "../../../interfaces/ServerTools.ts";
+import type { IServerTools } from "../../../interfaces/IServerTools.ts";
 
 /** The tools the form selects, what can be selected and what clients will see. */
 export interface IVirtualServerToolSelection {
   /** The selected tools, in the order they were picked. */
   readonly toolIds: readonly string[];
   /** The approved servers with their selectable tools. */
-  readonly servers: readonly ServerTools[];
+  readonly servers: readonly IServerTools[];
   /** Whether the servers or their tools are still loading. */
   readonly loading: boolean;
   /** Whether the servers or their tools cannot be loaded. */

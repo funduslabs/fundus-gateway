@@ -1,10 +1,10 @@
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/ui";
-import { useState } from "react";
-import { viewDirectory } from "../constants/viewDirectory.ts";
+import { type ReactElement, useState } from "react";
+import { VIEW_DIRECTORY } from "../constants/VIEW_DIRECTORY.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { ISubjectPickerProps } from "../interfaces/ISubjectPickerProps.ts";
-import type { SubjectType } from "../interfaces/SubjectType.ts";
+import type { ISubjectType } from "../interfaces/ISubjectType.ts";
 import { principalKindOf } from "../services/principalKindOf.ts";
 import { DirectorySearch } from "./DirectorySearch.tsx";
 import { SubjectIdInput } from "./SubjectIdInput.tsx";
@@ -18,11 +18,11 @@ import { SubjectIdInput } from "./SubjectIdInput.tsx";
  * @param props The legend, the kinds offered, the chosen subject and its error.
  * @returns The picker.
  */
-export function SubjectPicker({ legend, types, value, onChange, error }: ISubjectPickerProps) {
+export function SubjectPicker({ legend, types, value, onChange, error }: ISubjectPickerProps): ReactElement {
   const i18n = useI18n();
   const { permissions } = usePlatform();
-  const [type, setType] = useState<SubjectType>(value?.type ?? types[0] ?? "user");
-  const directory = permissions.has(viewDirectory);
+  const [type, setType] = useState<ISubjectType>(value?.type ?? types[0] ?? "user");
+  const canReadDirectory = permissions.has(VIEW_DIRECTORY);
   const text = (key: string, values?: Readonly<Record<string, string | number>>) =>
     i18n.t(`console.subjectPicker.${key}`, values);
   return (
@@ -33,7 +33,8 @@ export function SubjectPicker({ legend, types, value, onChange, error }: ISubjec
           orientation="horizontal"
           value={type}
           onValueChange={(next) => {
-            setType(next as SubjectType);
+            const chosen = types.find((offered) => offered === next);
+            if (chosen !== undefined) setType(chosen);
             onChange(undefined);
           }}
         >
@@ -46,12 +47,12 @@ export function SubjectPicker({ legend, types, value, onChange, error }: ISubjec
           ))}
         </RadioGroup>
       ) : null}
-      {directory ? (
+      {canReadDirectory ? (
         <DirectorySearch key={type} type={type} value={value} onChange={onChange} />
       ) : (
         <SubjectIdInput key={type} type={type} value={value} onChange={onChange} />
       )}
-      {directory ? null : <Text tone="muted">{text("noDirectory")}</Text>}
+      {canReadDirectory ? null : <Text tone="muted">{text("noDirectory")}</Text>}
     </Fieldset>
   );
 }

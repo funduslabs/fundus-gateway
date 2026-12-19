@@ -6,7 +6,7 @@ import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { reidentificationTone } from "../constants/reidentificationTone.ts";
 import type { IReidentificationsTableProps } from "../interfaces/IReidentificationsTableProps.ts";
 import { reidentificationNextActionOf } from "../services/reidentificationNextActionOf.ts";
@@ -36,7 +36,7 @@ export function ReidentificationsTable({ rows, isLoading }: IReidentificationsTa
 
 /** The columns: the pseudonym, who asked and why, when, the status and what the session is to do. */
 function columns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   path: ReturnType<typeof useConsolePath>,
 ): IDataTableColumn<IReidentification>[] {
   return [

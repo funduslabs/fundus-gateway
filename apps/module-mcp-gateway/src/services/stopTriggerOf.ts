@@ -1,6 +1,6 @@
 import type { IKillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
-import type { StopTarget } from "../interfaces/StopTarget.ts";
-import type { Subject } from "../interfaces/Subject.ts";
+import type { IStopTarget } from "../interfaces/IStopTarget.ts";
+import type { ISubject } from "../interfaces/ISubject.ts";
 
 /**
  * The trigger of what the global "stop" entry has chosen, or `undefined`
@@ -12,9 +12,9 @@ import type { Subject } from "../interfaces/Subject.ts";
  * @returns The trigger, or `undefined`.
  */
 export function stopTriggerOf(
-  scope: StopTarget["scope"],
+  scope: IStopTarget["scope"],
   chosen: string,
-  person: Subject | undefined,
+  person: ISubject | undefined,
   reason: string,
 ): IKillSwitchTrigger | undefined {
   return scope === "person"

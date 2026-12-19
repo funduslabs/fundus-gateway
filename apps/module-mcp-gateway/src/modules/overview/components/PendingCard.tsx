@@ -6,7 +6,7 @@ import { Text } from "@fundusstack/ui";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import { OpenButton } from "./OpenButton.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
@@ -77,7 +77,7 @@ function PendingCardActions({
 }
 
 /** When a request was asked, relative to now; empty without one. */
-function askedOf(i18n: ConsoleI18n, createdAt: string | null): string {
+function askedOf(i18n: IConsoleI18n, createdAt: string | null): string {
   return createdAt === null ? "" : i18n.formatRelativeTime(createdAt);
 }
 

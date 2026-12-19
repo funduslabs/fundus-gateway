@@ -6,6 +6,7 @@ import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
  * @returns The pointer, or `""`.
  */
 export function errorPointerOf(error: unknown): string {
-  const source = apiErrorOf(error)?.errors[0]?.source as { pointer?: unknown } | undefined;
-  return typeof source?.pointer === "string" ? source.pointer : "";
+  const source: unknown = apiErrorOf(error)?.errors[0]?.source;
+  if (typeof source !== "object" || source === null || !("pointer" in source)) return "";
+  return typeof source.pointer === "string" ? source.pointer : "";
 }

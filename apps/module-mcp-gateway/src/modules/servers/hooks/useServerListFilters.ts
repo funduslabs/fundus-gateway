@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
-import type { ServerStatusFilter } from "../../../interfaces/ServerStatusFilter.ts";
+import type { IServerStatusFilter } from "../../../interfaces/IServerStatusFilter.ts";
 import { serverStatusFilterOf } from "../../../services/serverStatusFilterOf.ts";
 import type { IServerListFilters } from "../interfaces/IServerListFilters.ts";
 
@@ -16,7 +16,7 @@ export function useServerListFilters(): IServerListFilters {
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
   const status = serverStatusFilterOf(useSearch({ strict: false }));
-  const setStatus = (next: ServerStatusFilter) =>
+  const setStatus = (next: IServerStatusFilter) =>
     void navigate({
       to: path(consoleAreas.servers),
       search: next === "all" ? {} : { status: next },

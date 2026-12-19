@@ -7,7 +7,7 @@ import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { AuditSearch } from "../../../interfaces/AuditSearch.ts";
+import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 import { auditFilterOf } from "../../../services/auditFilterOf.ts";
 import { auditSearchOf } from "../../../services/auditSearchOf.ts";
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
@@ -29,7 +29,7 @@ export function AuditPage() {
   // A preset range ends now: fixed when it is chosen or refreshed, so the list's query stays the same while it is shown.
   const [now, setNow] = useState(() => Date.now());
   const filter = auditFilterOf(search, now);
-  const setSearch = (next: AuditSearch) => {
+  const setSearch = (next: IAuditSearch) => {
     if (next.range !== search.range) setNow(Date.now());
     void navigate({ to: path(consoleAreas.audit), search: searchParamsOf(next), replace: true });
   };

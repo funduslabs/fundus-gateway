@@ -1,11 +1,11 @@
-import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button, Text } from "@fundusstack/ui";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import { stopPermission } from "../constants/stopPermission.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useReasonDialog } from "../hooks/useReasonDialog.ts";
 import { useReleaseKillSwitch } from "../hooks/useReleaseKillSwitch.ts";
+import type { IReleaseButtonProps } from "../interfaces/IReleaseButtonProps.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { KillSwitchDialog } from "./KillSwitchDialog.tsx";
 
@@ -27,20 +27,14 @@ function releaseRefusalKeyOf(error: unknown): string {
  * @param props The kill switch, and the name of what it stops.
  * @returns The button and its dialog, or nothing without the permission or once released.
  */
-export function ReleaseButton({
-  killSwitch,
-  name,
-}: {
-  readonly killSwitch: IKillSwitch;
-  readonly name: ReactNode;
-}) {
+export function ReleaseButton({ killSwitch, name }: IReleaseButtonProps): ReactElement | null {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const dialog = useReasonDialog();
   const release = useReleaseKillSwitch({
     killSwitchId: killSwitch.id,
     reason: dialog.reason,
-    onReleased: () => dialog.setOpen(false),
+    onReleased: () => dialog.setIsOpen(false),
   });
   if (!granted.has(stopPermission) || killSwitch.status === "released") return null;
   return (

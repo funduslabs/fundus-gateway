@@ -1,12 +1,12 @@
 import type { Language } from "@fundusstack/module-sdk";
 import { createInstance } from "i18next";
-import type { ConsoleI18n } from "../interfaces/ConsoleI18n.ts";
-import type { DateInput } from "../interfaces/DateInput.ts";
-import type { Texts } from "../interfaces/Texts.ts";
-import type { TranslationValues } from "../interfaces/TranslationValues.ts";
+import type { IConsoleI18n } from "../interfaces/IConsoleI18n.ts";
+import type { IDateInput } from "../interfaces/IDateInput.ts";
+import type { ITexts } from "../interfaces/ITexts.ts";
+import type { ITranslationValues } from "../interfaces/ITranslationValues.ts";
 import { formatRelativeTime } from "./formatRelativeTime.ts";
 
-function toDate(value: DateInput): Date {
+function toDate(value: IDateInput): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
@@ -18,7 +18,7 @@ function toDate(value: DateInput): Date {
  * @param english The English resources, the fallback.
  * @returns The texts and formatters of `language`.
  */
-export function createConsoleI18n(language: Language, texts: Texts, english: Texts): ConsoleI18n {
+export function createConsoleI18n(language: Language, texts: ITexts, english: ITexts): IConsoleI18n {
   const instance = createInstance();
   void instance.init({
     lng: language,
@@ -34,7 +34,7 @@ export function createConsoleI18n(language: Language, texts: Texts, english: Tex
   return Object.freeze({
     // Values go under `replace`, so a placeholder named like an option (`lng`, `ns`)
     // cannot switch the language; `count` also selects the plural.
-    t: (key: string, values?: TranslationValues) =>
+    t: (key: string, values?: ITranslationValues) =>
       String(
         values === undefined
           ? translate(key)
@@ -44,11 +44,11 @@ export function createConsoleI18n(language: Language, texts: Texts, english: Tex
             }),
       ),
     language,
-    formatDate: (value: DateInput, options?: Intl.DateTimeFormatOptions) =>
+    formatDate: (value: IDateInput, options?: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(language, options).format(toDate(value)),
     formatNumber: (value: number, options?: Intl.NumberFormatOptions) =>
       new Intl.NumberFormat(language, options).format(value),
-    formatRelativeTime: (value: DateInput, now?: DateInput) =>
+    formatRelativeTime: (value: IDateInput, now?: IDateInput) =>
       formatRelativeTime(language, toDate(value), now === undefined ? new Date() : toDate(now)),
   });
 }

@@ -1,7 +1,7 @@
-import type { IKillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitchTrigger, IVersionedKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useI18n } from "./useI18n.ts";
 import { refetchAccess } from "../services/refetchAccess.ts";
@@ -16,7 +16,9 @@ const STOP = "pages.killSwitches.stop";
  * @param onDone Called once the kill switch stops its target.
  * @returns The mutation that triggers a kill switch.
  */
-export function useTriggerKillSwitch(onDone: () => void) {
+export function useTriggerKillSwitch(
+  onDone: () => void,
+): UseMutationResult<IVersionedKillSwitch, Error, IKillSwitchTrigger> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

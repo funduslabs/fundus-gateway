@@ -7,7 +7,7 @@ import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IWouldBeDeniedCardProps } from "../interfaces/IWouldBeDeniedCardProps.ts";
 import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
@@ -111,7 +111,7 @@ function ServerName({ id }: { readonly id: string }) {
 }
 
 function toolColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   range: OverviewRange,
   named: boolean,
 ): IDataTableColumn<IWouldBeDenials>[] {

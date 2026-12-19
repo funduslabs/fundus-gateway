@@ -8,7 +8,7 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { stopPermission } from "../../../constants/stopPermission.ts";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IWouldBeDenialsSectionProps } from "../interfaces/IWouldBeDenialsSectionProps.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
@@ -137,7 +137,7 @@ function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly
 
 /** The columns of the would-be denials: tool, calls, people, last call, records. */
 function denialColumns(
-  i18n: ConsoleI18n,
+  i18n: IConsoleI18n,
   serverName: (id: string) => string,
   range: Range,
   linkServers: boolean,

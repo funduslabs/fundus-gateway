@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Subject } from "../../../interfaces/Subject.ts";
+import type { ISubject } from "../../../interfaces/ISubject.ts";
 import type { IGranteeChoice } from "../interfaces/IGranteeChoice.ts";
 
 /**
@@ -7,7 +7,7 @@ import type { IGranteeChoice } from "../interfaces/IGranteeChoice.ts";
  * @returns The choice, its setters, and how to clear it.
  */
 export function useGranteeChoice(): IGranteeChoice {
-  const [subject, setSubject] = useState<Subject | undefined>(undefined);
+  const [subject, setSubject] = useState<ISubject | undefined>(undefined);
   const [includeSubteams, setIncludeSubteams] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const clear = () => {

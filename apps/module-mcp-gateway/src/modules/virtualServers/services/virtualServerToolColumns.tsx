@@ -1,5 +1,5 @@
 import { Code, type IDataTableColumn, StatusIndicator } from "@fundusstack/ui";
-import type { ConsoleI18n } from "../../../interfaces/ConsoleI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { ToolRow } from "../interfaces/ToolRow.ts";
 
 /** Texts of `pages.virtualServers.detail`. */
@@ -10,7 +10,7 @@ const DETAIL = "pages.virtualServers.detail";
  * @param i18n The console's texts.
  * @returns The columns.
  */
-export function virtualServerToolColumns(i18n: ConsoleI18n): IDataTableColumn<ToolRow>[] {
+export function virtualServerToolColumns(i18n: IConsoleI18n): IDataTableColumn<ToolRow>[] {
   return [
     {
       id: "exposedName",
