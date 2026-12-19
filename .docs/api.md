@@ -145,8 +145,8 @@ directly with the fake platform.
 paging, `ETag`, `Idempotency-Key`, errors and the `errorHandler`) comes from
 the stack's server package; the OpenAPI literals for them (`Error`,
 `ErrorDocument`, paging parameters, `ETag`, `IfMatch`, `IdempotencyKey`) are
-declared once under `$global.components` in a component carrier route,
-`src/routes/_openapi/components.get.ts`, as `service-platform` does. Gateway
+declared once in `apps/service-mcp-gateway/openapi/components.json`, which a
+middleware adds to `/_openapi.json`, as `service-platform` does. Gateway
 schemas follow the platform's names per resource type: `<Type>Attributes`,
 `<Type>`, `<Type>Document`, `<Type>ListDocument`, `<Type>CreateDocument`,
 `<Type>UpdateDocument` (`Servers`, `VirtualServersDocument`, …). A schema
