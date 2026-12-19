@@ -1003,7 +1003,7 @@ export interface paths {
     put?: never;
     /**
      * Receive a platform event
-     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
+     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
      */
     post: operations["receivePlatformEvent"];
     delete?: never;
@@ -1888,7 +1888,7 @@ export interface components {
       data: components["schemas"]["Permissions"][];
       links: components["schemas"]["ListLinks"];
     };
-    /** @description An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, and `data.productId` of `platform.product.purge_due`. */
+    /** @description An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, `data.status` of `platform.tenant.updated`, and `data.productId` of `platform.product.enabled`, `platform.product.disabled` and `platform.product.purge_due`. */
     PlatformEvent: {
       /** Format: uuid */
       id: string;

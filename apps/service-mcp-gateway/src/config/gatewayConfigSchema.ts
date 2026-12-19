@@ -71,8 +71,8 @@ const gatewayConfigFieldsSchema = z.object({
      * Signing secret of the platform's deliveries to `/api/mcp-gateway/v1/webhooks/platform`
      * (`whsec_<base64>`, the secret of the platform's `internalSubscribers` entry), a
      * reference such as `${env:NAME}`. Without it every delivery is refused
-     * and no platform event (`platform.user.*`, `platform.tenant.purge_due`,
-     * `platform.product.purge_due`) is handled.
+     * and no platform event (`platform.user.*`, `platform.tenant.updated`,
+     * `platform.tenant.purge_due`, `platform.product.*`) is handled.
      */
     webhookSecret: z
       .string()

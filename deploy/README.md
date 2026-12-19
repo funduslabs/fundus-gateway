@@ -137,12 +137,15 @@ read. The platform's own master key is `secrets/platform-master-key`
 (`platform.keyManagement`). To rotate the gateway's, see "Stored secrets" in
 `apps/service-mcp-gateway/README.md`.
 
-**Deleted people and deleted tenants.** The platform delivers
-`platform.user.*`, `platform.tenant.purge_due` and `platform.product.*` to
+**Deleted people, suspended and deleted tenants.** The platform delivers
+`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`
+and `platform.product.*` to
 the gateway (`platform.internalSubscribers`), signed with
 `MCP_GATEWAY_WEBHOOK_SECRET`, straight to its origin. A deleted person's
 grants, kill switches, connections and pseudonym are erased, a deactivated
-person's connections revoked; `platform.tenant.purge_due` and
+person's connections revoked; a suspended tenant's definition checks pause,
+as do those of a tenant the gateway is disabled for, until it is active
+again; `platform.tenant.purge_due` and
 `platform.product.purge_due` of the gateway delete the tenant's data in the
 gateway, which then confirms it to the platform.
 

@@ -73,12 +73,12 @@ platform:
       secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
   # The services that react to the events of every tenant. The MCP gateway
   # erases deleted people, revokes the connections of deactivated ones and
-  # deletes a tenant's data, and the data of a disabled gateway, when the
-  # platform asks. Signed deliveries straight to the gateway's origin.
+  # pauses a suspended tenant's background work, and deletes a tenant's data,
+  # and the data of a disabled gateway, when the platform asks. Signed deliveries straight to the gateway's origin.
   internalSubscribers:
     - name: mcp-gateway
       url: https://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-      eventTypes: [platform.user.*, platform.tenant.purge_due, platform.product.*]
+      eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
       secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
 
 # The MCP gateway's section (apps/service-mcp-gateway/README.md, "Configuration").

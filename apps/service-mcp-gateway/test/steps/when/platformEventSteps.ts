@@ -1,8 +1,10 @@
 import { When } from "@cucumber/cucumber";
+import { interpolate } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { deletionOf } from "../../support/deletionOf.ts";
 import { postPlatformDelivery } from "../../support/http/postPlatformDelivery.ts";
 import { platformEventOf } from "../../support/platformEventOf.ts";
+import { requireOrganization } from "../../support/requireOrganization.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 
 /** The value under which the last delivered event is remembered, for delivering it again. */
@@ -23,6 +25,26 @@ When(
       this,
       platformEventOf({ type, tenantId: principal.tenantId, data: { userId: principal.id } }),
     );
+  },
+);
+
+When(
+  /^the platform delivers "([^"]*)" of "([^"]*)"(?: that occurred (\d+) minutes ago)? with the data:$/,
+  async function (
+    this: GatewayWorld,
+    type: string,
+    organization: string,
+    minutesAgo: string | undefined,
+    data: string,
+  ) {
+    const { tenantId } = requireOrganization(this, organization);
+    const event = platformEventOf({
+      type,
+      tenantId,
+      data: JSON.parse(interpolate(data, this.values)) as Record<string, unknown>,
+    });
+    const occurredAt = new Date(Date.now() - Number(minutesAgo ?? 0) * 60_000).toISOString();
+    await deliver(this, { ...event, occurredAt });
   },
 );
 

@@ -59,7 +59,7 @@ defineRouteMeta({
           PlatformEvent: {
             type: "object",
             description:
-              "An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, and `data.productId` of `platform.product.purge_due`.",
+              "An event of the platform in the plain envelope of its webhooks, as it delivers it to a product's subscriber. The gateway reads `data.userId` of `platform.user.deleted` and `platform.user.deactivated`, `data.status` of `platform.tenant.updated`, and `data.productId` of `platform.product.enabled`, `platform.product.disabled` and `platform.product.purge_due`.",
             required: ["id", "type", "tenantId", "occurredAt", "actor", "data"],
             properties: {
               id: { type: "string", format: "uuid" },
