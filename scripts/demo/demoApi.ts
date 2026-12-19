@@ -12,7 +12,7 @@ import {
   CookieJar,
   environment,
   expectStatus,
-  type HttpResponse,
+  type IHttpResponse,
   sendRequest,
   totpOf,
 } from "./installation.ts";
@@ -165,7 +165,7 @@ export async function api(
   method: string,
   path: string,
   body?: unknown,
-): Promise<HttpResponse> {
+): Promise<IHttpResponse> {
   const deadline = Date.now() + 90_000;
   for (;;) {
     const response = await callApi({ method, path, jar, ...(body === undefined ? {} : { body }) });
@@ -220,7 +220,7 @@ export async function listAll(jar: CookieJar, path: string): Promise<Resource[]>
   const resources: Resource[] = [];
   let next: string | undefined = path;
   while (next !== undefined) {
-    const response: HttpResponse = await api(jar, "GET", next);
+    const response: IHttpResponse = await api(jar, "GET", next);
     const page: ListPage = expectStatus<ListPage>(response, 200, `GET ${next}`);
     resources.push(...page.data);
     const link: string | null | undefined = page.links?.next;

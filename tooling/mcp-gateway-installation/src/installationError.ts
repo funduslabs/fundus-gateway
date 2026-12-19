@@ -1,11 +1,11 @@
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 
 /**
- * An `InstallationError`.
+ * An `IInstallationError`.
  * @param detail - What happened.
  * @param cause - What caused it.
  * @returns The error.
  */
-export function installationError(detail: string, cause?: unknown): InstallationError {
+export function installationError(detail: string, cause?: unknown): IInstallationError {
   return cause === undefined ? { detail } : { detail, cause };
 }

@@ -1,13 +1,13 @@
 import { createHmac } from "node:crypto";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { installationError } from "./installationError.ts";
-import type { InstallationError } from "./interfaces/InstallationError.ts";
+import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 
 /** The Base32 alphabet of RFC 4648. */
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /** Decodes Base32 without padding. */
-function base32Decode(text: string): IResult<Buffer, InstallationError> {
+function base32Decode(text: string): IResult<Buffer, IInstallationError> {
   let bits = "";
   for (const character of text.replace(/=+$/u, "").toUpperCase()) {
     const index = BASE32.indexOf(character);
@@ -21,8 +21,12 @@ function base32Decode(text: string): IResult<Buffer, InstallationError> {
 /**
  * The current code of an authenticator app enrolled with an `otpauth://`
  * URI (RFC 6238; SHA-1, the digits and period the URI states).
+ *
+ * @param uri - The `otpauth://` URI of the enrolment, with its secret.
+ * @param now - The time in milliseconds since the epoch the code is for.
+ * @returns The code, or why the URI or its secret is malformed.
  */
-export function totpOf(uri: string, now = Date.now()): IResult<string, InstallationError> {
+export function totpOf(uri: string, now = Date.now()): IResult<string, IInstallationError> {
   const parameters = URL.parse(uri)?.searchParams;
   if (parameters === undefined) return err(installationError("The authenticator URI is not a URL."));
   const secret = base32Decode(parameters.get("secret") ?? "");

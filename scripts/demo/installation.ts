@@ -8,38 +8,38 @@ import {
   callApi as callApiResult,
   connectClient as connectClientResult,
   expectStatus as expectStatusResult,
-  type HttpResponse,
-  type InstallationError,
+  type IHttpResponse,
+  type IInstallationError,
   sendRequest as sendRequestResult,
   totpOf as totpOfResult,
 } from "@fundusstack/mcp-gateway-installation";
 
 export { CookieJar, environment } from "@fundusstack/mcp-gateway-installation";
-export type { HttpResponse } from "@fundusstack/mcp-gateway-installation";
+export type { IHttpResponse } from "@fundusstack/mcp-gateway-installation";
 
 /** The value of a result of the installation client, or its error thrown. */
 function valueOf<TValue>(
   result:
     | { readonly isOk: true; readonly value: TValue }
-    | { readonly isOk: false; readonly error: InstallationError },
+    | { readonly isOk: false; readonly error: IInstallationError },
 ): TValue {
   if (result.isOk) return result.value;
   throw new Error(result.error.detail, { cause: result.error.cause });
 }
 
 /** `callApi`, throwing its error. */
-export async function callApi(input: Parameters<typeof callApiResult>[0]): Promise<HttpResponse> {
+export async function callApi(input: Parameters<typeof callApiResult>[0]): Promise<IHttpResponse> {
   return valueOf(await callApiResult(input));
 }
 
 /** `sendRequest`, throwing its error. */
-export async function sendRequest(input: Parameters<typeof sendRequestResult>[0]): Promise<HttpResponse> {
+export async function sendRequest(input: Parameters<typeof sendRequestResult>[0]): Promise<IHttpResponse> {
   return valueOf(await sendRequestResult(input));
 }
 
 /** `expectStatus`, throwing its error. */
 export function expectStatus<Body = Record<string, unknown>>(
-  response: HttpResponse,
+  response: IHttpResponse,
   status: number,
   what: string,
 ): Body {
