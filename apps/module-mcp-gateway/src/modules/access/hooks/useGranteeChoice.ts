@@ -8,12 +8,20 @@ import type { IGranteeChoice } from "../interfaces/IGranteeChoice.ts";
  */
 export function useGranteeChoice(): IGranteeChoice {
   const [subject, setSubject] = useState<ISubject | undefined>(undefined);
-  const [includeSubteams, setIncludeSubteams] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [shouldIncludeSubteams, setShouldIncludeSubteams] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const clear = () => {
     setSubject(undefined);
-    setIncludeSubteams(false);
-    setSubmitted(false);
+    setShouldIncludeSubteams(false);
+    setIsSubmitted(false);
   };
-  return { subject, setSubject, includeSubteams, setIncludeSubteams, submitted, setSubmitted, clear };
+  return {
+    subject,
+    setSubject,
+    shouldIncludeSubteams,
+    setShouldIncludeSubteams,
+    isSubmitted,
+    setIsSubmitted,
+    clear,
+  };
 }

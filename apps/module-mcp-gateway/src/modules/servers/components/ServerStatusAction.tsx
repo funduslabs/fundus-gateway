@@ -15,11 +15,12 @@ import {
   Field,
   Textarea,
 } from "@fundusstack/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, type ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { useChangeServerStatus } from "../hooks/useChangeServerStatus.ts";
 import type { IServerStatusActionProps } from "../interfaces/IServerStatusActionProps.ts";
+import type { IServerStatusActionFormProps } from "../interfaces/IServerStatusActionFormProps.ts";
 import { DIALOG_FORM_CLASS } from "../../../constants/DIALOG_FORM_CLASS.ts";
 
 /** Texts of `pages.servers.statusChange`. */
@@ -41,12 +42,12 @@ function refusalKeyOf(error: unknown): string {
  * @param props The server whose status the action changes.
  * @returns The button and its dialog, or nothing without the permission or for another status.
  */
-export function ServerStatusAction({ server: current }: IServerStatusActionProps) {
+export function ServerStatusAction({ server: current }: IServerStatusActionProps): ReactElement | null {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const [confirming, setConfirming] = useState<IVersionedServer | undefined>(undefined);
   const [reason, setReason] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const server = confirming ?? current;
   const change = useChangeServerStatus({ reason, onChanged: () => setConfirming(undefined) });
   if (!granted.has(PERMISSIONS.approveServers)) return null;
@@ -59,7 +60,7 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
         if (change.isPending) return;
         change.reset();
         setReason("");
-        setSubmitted(false);
+        setIsSubmitted(false);
         setConfirming(next ? current : undefined);
       }}
     >
@@ -70,7 +71,7 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${CHANGE}.close`)}>
         <ServerStatusActionForm
-          {...{ server, reason, setReason, submitted, setSubmitted, change }}
+          {...{ server, reason, setReason, isSubmitted, setIsSubmitted, change }}
           onCancel={() => setConfirming(undefined)}
         />
       </DialogContent>
@@ -78,34 +79,16 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
   );
 }
 
-/** What the form of the dialog shows and changes. */
-interface ServerStatusActionFormProps {
-  /** The server at the version the dialog was opened for. */
-  readonly server: IVersionedServer;
-  /** The reason as entered. */
-  readonly reason: string;
-  /** Changes the reason. */
-  readonly setReason: (reason: string) => void;
-  /** Whether the form was submitted once. */
-  readonly submitted: boolean;
-  /** Marks the form as submitted. */
-  readonly setSubmitted: (submitted: boolean) => void;
-  /** The mutation that changes the status. */
-  readonly change: ReturnType<typeof useChangeServerStatus>;
-  /** Closes the dialog. */
-  readonly onCancel: () => void;
-}
-
 /** The form of the dialog: the reason, a refusal, and cancel or confirm. */
-function ServerStatusActionForm(props: ServerStatusActionFormProps) {
-  const { server, reason, setReason, submitted, setSubmitted, change, onCancel } = props;
+function ServerStatusActionForm(props: IServerStatusActionFormProps) {
+  const { server, reason, setReason, isSubmitted, setIsSubmitted, change, onCancel } = props;
   const i18n = useI18n();
-  const block = server.status === "approved";
-  const key = block ? "block" : "unblock";
-  const reasonError = submitted && reason.trim() === "" ? i18n.t(`${CHANGE}.reasonRequired`) : undefined;
+  const isBlocking = server.status === "approved";
+  const key = isBlocking ? "block" : "unblock";
+  const reasonError = isSubmitted && reason.trim() === "" ? i18n.t(`${CHANGE}.reasonRequired`) : undefined;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitted(true);
+    setIsSubmitted(true);
     if (reason.trim() === "") return;
     change.mutate(server);
   };
@@ -130,18 +113,18 @@ function ServerStatusActionForm(props: ServerStatusActionFormProps) {
           </Alert>
         ) : null}
       </DialogBody>
-      <ServerStatusActionButtons block={block} change={change} onCancel={onCancel} />
+      <ServerStatusActionButtons isBlocking={isBlocking} change={change} onCancel={onCancel} />
     </form>
   );
 }
 
 /** Cancel, and the confirmation of the block or unblock. */
 function ServerStatusActionButtons({
-  block,
+  isBlocking,
   change,
   onCancel,
 }: {
-  readonly block: boolean;
+  readonly isBlocking: boolean;
   readonly change: ReturnType<typeof useChangeServerStatus>;
   readonly onCancel: () => void;
 }) {
@@ -158,8 +141,8 @@ function ServerStatusActionButtons({
       >
         {i18n.t(`${CHANGE}.cancel`)}
       </Button>
-      <Button type="submit" variant={block ? "danger" : "primary"} isLoading={change.isPending}>
-        {i18n.t(`${CHANGE}.${block ? "block" : "unblock"}Confirm`)}
+      <Button type="submit" variant={isBlocking ? "danger" : "primary"} isLoading={change.isPending}>
+        {i18n.t(`${CHANGE}.${isBlocking ? "block" : "unblock"}Confirm`)}
       </Button>
     </DialogFooter>
   );

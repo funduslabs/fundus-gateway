@@ -2,7 +2,7 @@ import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { type FormEvent, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecision } from "../interfaces/IReidentificationDecision.ts";
-import type { ReidentificationOutcome } from "../interfaces/ReidentificationOutcome.ts";
+import type { IReidentificationOutcome } from "../interfaces/IReidentificationOutcome.ts";
 import { useDecideReidentification } from "./useDecideReidentification.ts";
 
 /**
@@ -14,25 +14,25 @@ import { useDecideReidentification } from "./useDecideReidentification.ts";
  */
 export function useReidentificationDecision(request: IReidentification): IReidentificationDecision {
   const i18n = useI18n();
-  const [outcome, setOutcome] = useState<ReidentificationOutcome | undefined>(undefined);
+  const [outcome, setOutcome] = useState<IReidentificationOutcome | undefined>(undefined);
   const [comment, setComment] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const decide = useDecideReidentification({
     reidentificationId: request.id,
     onDecided: () => setOutcome(undefined),
   });
   const trimmed = comment.trim();
   const commentError =
-    submitted && trimmed === "" ? i18n.t("pages.reidentifications.detail.commentRequired") : undefined;
-  const open = (kind: ReidentificationOutcome) => {
+    isSubmitted && trimmed === "" ? i18n.t("pages.reidentifications.detail.commentRequired") : undefined;
+  const open = (kind: IReidentificationOutcome) => {
     decide.reset();
     setComment("");
-    setSubmitted(false);
+    setIsSubmitted(false);
     setOutcome(kind);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitted(true);
+    setIsSubmitted(true);
     if (outcome === undefined || trimmed === "") return;
     decide.mutate({ kind: outcome, reason: trimmed });
   };

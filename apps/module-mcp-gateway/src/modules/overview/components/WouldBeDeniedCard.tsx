@@ -10,8 +10,8 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IWouldBeDeniedCardProps } from "../interfaces/IWouldBeDeniedCardProps.ts";
-import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
-import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import type { IOverviewPeriod } from "../interfaces/IOverviewPeriod.ts";
+import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";
 import { auditLinkOf } from "../services/auditLinkOf.ts";
 import { countColumns } from "../services/countColumns.ts";
 import { overviewNamesOf } from "../services/overviewNamesOf.ts";
@@ -19,6 +19,7 @@ import { AuditLink } from "./AuditLink.tsx";
 import { NameOrId } from "./NameOrId.tsx";
 import { OpenButton } from "./OpenButton.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.overview.wouldBeDenied`. */
 const WOULD = `${OVERVIEW}.wouldBeDenied`;
@@ -36,12 +37,12 @@ const TOP = 10;
  * @param props The period the card counts, and its range.
  * @returns The card.
  */
-export function WouldBeDeniedCard({ period, range }: IWouldBeDeniedCardProps) {
+export function WouldBeDeniedCard({ period, range }: IWouldBeDeniedCardProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   const summary = useWouldBeDenials(range);
-  const named = overviewNamesOf(granted).servers;
+  const isNamed = overviewNamesOf(granted).canNameServers;
   const data = summary.data;
   return (
     <QuestionCard
@@ -58,7 +59,7 @@ export function WouldBeDeniedCard({ period, range }: IWouldBeDeniedCardProps) {
       {data === undefined ? null : data.calls === 0 ? (
         <Text>{i18n.t(`${WOULD}.none`, { period: i18n.t(`${OVERVIEW}.periodText.${period}`) })}</Text>
       ) : (
-        <WouldBeDeniedCardAnswer data={data} period={period} named={named} />
+        <WouldBeDeniedCardAnswer data={data} period={period} isNamed={isNamed} />
       )}
     </QuestionCard>
   );
@@ -68,11 +69,11 @@ export function WouldBeDeniedCard({ period, range }: IWouldBeDeniedCardProps) {
 function WouldBeDeniedCardAnswer({
   data,
   period,
-  named,
+  isNamed,
 }: {
   readonly data: IWouldBeDenialsSummary;
-  readonly period: OverviewPeriod;
-  readonly named: boolean;
+  readonly period: IOverviewPeriod;
+  readonly isNamed: boolean;
 }) {
   const i18n = useI18n();
   return (
@@ -86,7 +87,7 @@ function WouldBeDeniedCardAnswer({
         })}
       </Text>
       <DataTable
-        columns={toolColumns(i18n, data, named)}
+        columns={toolColumns(i18n, data, isNamed)}
         rows={data.groups.slice(0, TOP)}
         getRowId={(row) => row.id}
         caption={i18n.t(`${WOULD}.caption`)}
@@ -112,8 +113,8 @@ function ServerName({ id }: { readonly id: string }) {
 
 function toolColumns(
   i18n: IConsoleI18n,
-  range: OverviewRange,
-  named: boolean,
+  range: IOverviewRange,
+  isNamed: boolean,
 ): IDataTableColumn<IWouldBeDenials>[] {
   return [
     {
@@ -127,7 +128,7 @@ function toolColumns(
             ...(row.toolId === null ? { server: row.serverId } : { tool: row.toolId }),
           }}
         >
-          {named && row.toolId !== null ? (
+          {isNamed && row.toolId !== null ? (
             <ToolName serverId={row.serverId} toolId={row.toolId} />
           ) : (
             <NameOrId name={null} id={row.toolId ?? row.serverId} />
@@ -138,7 +139,8 @@ function toolColumns(
     {
       id: "server",
       header: i18n.t(`${OVERVIEW}.columnServer`),
-      cell: (row) => (named ? <ServerName id={row.serverId} /> : <NameOrId name={null} id={row.serverId} />),
+      cell: (row) =>
+        isNamed ? <ServerName id={row.serverId} /> : <NameOrId name={null} id={row.serverId} />,
     },
     ...countColumns<IWouldBeDenials>(i18n),
   ];

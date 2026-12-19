@@ -1,4 +1,5 @@
 import { Alert, Button } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAccessLoadFailedProps } from "../interfaces/IAccessLoadFailedProps.ts";
 
@@ -8,7 +9,7 @@ import type { IAccessLoadFailedProps } from "../interfaces/IAccessLoadFailedProp
  * @param props The title, and how to read the list again.
  * @returns The alert.
  */
-export function AccessLoadFailed({ title, onRetry }: IAccessLoadFailedProps) {
+export function AccessLoadFailed({ title, onRetry }: IAccessLoadFailedProps): ReactElement {
   const i18n = useI18n();
   return (
     <Alert

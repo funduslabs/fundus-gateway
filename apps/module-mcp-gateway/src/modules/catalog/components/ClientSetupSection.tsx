@@ -1,5 +1,6 @@
 import type { IClientSetup } from "@fundusstack/mcp-gateway-sdk";
 import { useClientSetup } from "@fundusstack/mcp-gateway-sdk/react";
+import type { ReactElement } from "react";
 import {
   Alert,
   Button,
@@ -16,8 +17,8 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { catalogClients } from "../constants/catalogClients.ts";
-import type { CatalogClient } from "../interfaces/CatalogClient.ts";
+import { CATALOG_CLIENTS } from "../constants/CATALOG_CLIENTS.ts";
+import type { ICatalogClient } from "../interfaces/ICatalogClient.ts";
 import type { IClientSetupSectionProps } from "../interfaces/IClientSetupSectionProps.ts";
 
 /** Texts of `pages.catalog.setup`. */
@@ -31,7 +32,7 @@ const SETUP = "pages.catalog.setup";
  * @param props The virtual server whose client setup is shown.
  * @returns The section.
  */
-export function ClientSetupSection({ virtualServerId, mcpUrl }: IClientSetupSectionProps) {
+export function ClientSetupSection({ virtualServerId, mcpUrl }: IClientSetupSectionProps): ReactElement {
   const i18n = useI18n();
   const setup = useClientSetup(virtualServerId);
   return (
@@ -82,13 +83,13 @@ function ClientSetupTabs({ setup }: { readonly setup: IClientSetup }) {
     <>
       <Tabs defaultValue="claude">
         <TabsList aria-label={i18n.t(`${SETUP}.clients`)}>
-          {catalogClients.map((client) => (
+          {CATALOG_CLIENTS.map((client) => (
             <TabsTrigger key={client} value={client}>
               {i18n.t(`${SETUP}.client.${client}`)}
             </TabsTrigger>
           ))}
         </TabsList>
-        {catalogClients.map((client) => (
+        {CATALOG_CLIENTS.map((client) => (
           <TabsContent key={client} value={client}>
             <ClientInstructions client={client} configuration={setup.clients[client]} />
           </TabsContent>
@@ -103,8 +104,8 @@ function ClientInstructions({
   client,
   configuration,
 }: {
-  readonly client: CatalogClient;
-  readonly configuration: IClientSetup["clients"][CatalogClient];
+  readonly client: ICatalogClient;
+  readonly configuration: IClientSetup["clients"][ICatalogClient];
 }) {
   const i18n = useI18n();
   const config = JSON.stringify(configuration.config, null, 2);

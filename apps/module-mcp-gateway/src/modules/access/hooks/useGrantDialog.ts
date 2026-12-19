@@ -13,28 +13,30 @@ import { useGrantChoice } from "./useGrantChoice.ts";
  * @returns Whether it is open, what is chosen, the request, and how to change them.
  */
 export function useGrantDialog(server: IServer, toolId: string | undefined): IGrantDialog {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const choice = useGrantChoice(toolId);
-  const grant = useGrantAccess({ serverName: server.name, onGranted: () => setOpen(false) });
+  const grant = useGrantAccess({ serverName: server.name, onGranted: () => setIsOpen(false) });
   const reset = () => {
     grant.reset();
     choice.clear();
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    choice.setSubmitted(true);
+    choice.setIsSubmitted(true);
     if (choice.subject === undefined) return;
-    grant.mutate(grantRequestOf(server.id, choice.subject, choice.includeSubteams, choice.on, choice.access));
+    grant.mutate(
+      grantRequestOf(server.id, choice.subject, choice.shouldIncludeSubteams, choice.on, choice.access),
+    );
   };
-  const onOpenChange = (next: boolean) => {
+  const onOpenChange = (shouldOpen: boolean) => {
     // While the request runs the dialog stays as it is.
     if (grant.isPending) return;
     reset();
-    setOpen(next);
+    setIsOpen(shouldOpen);
   };
   const cancel = () => {
     reset();
-    setOpen(false);
+    setIsOpen(false);
   };
-  return { ...choice, open, onOpenChange, cancel, grant, submit };
+  return { ...choice, isOpen, onOpenChange, cancel, grant, submit };
 }

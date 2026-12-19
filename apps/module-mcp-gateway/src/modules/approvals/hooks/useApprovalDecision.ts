@@ -1,7 +1,7 @@
 import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { type FormEvent, useRef, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { ApprovalOutcome } from "../interfaces/ApprovalOutcome.ts";
+import type { IApprovalOutcome } from "../interfaces/IApprovalOutcome.ts";
 import type { IApprovalDecision } from "../interfaces/IApprovalDecision.ts";
 import { approvalReasonRequired } from "../services/approvalReasonRequired.ts";
 import { useDecideApproval } from "./useDecideApproval.ts";
@@ -15,28 +15,28 @@ import { useDecideApproval } from "./useDecideApproval.ts";
  */
 export function useApprovalDecision(approval: IApproval): IApprovalDecision {
   const i18n = useI18n();
-  const [outcome, setOutcome] = useState<ApprovalOutcome | undefined>(undefined);
+  const [outcome, setOutcome] = useState<IApprovalOutcome | undefined>(undefined);
   // The button that opened the dialog, which gets the focus back when it closes (Radix restores it only to a trigger).
   const opener = useRef<HTMLButtonElement | null>(null);
   const [reason, setReason] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const decide = useDecideApproval({ approvalId: approval.id, onDecided: () => setOutcome(undefined) });
-  const reasonRequired = approvalReasonRequired(approval, outcome);
+  const isReasonRequired = approvalReasonRequired(approval, outcome);
   const reasonError =
-    submitted && reasonRequired && reason.trim() === ""
+    isSubmitted && isReasonRequired && reason.trim() === ""
       ? i18n.t("pages.approvals.detail.reasonRequired")
       : undefined;
-  const open = (kind: ApprovalOutcome, button: HTMLButtonElement) => {
+  const open = (kind: IApprovalOutcome, button: HTMLButtonElement) => {
     opener.current = button;
     decide.reset();
     setReason("");
-    setSubmitted(false);
+    setIsSubmitted(false);
     setOutcome(kind);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitted(true);
-    if (outcome === undefined || (reasonRequired && reason.trim() === "")) return;
+    setIsSubmitted(true);
+    if (outcome === undefined || (isReasonRequired && reason.trim() === "")) return;
     decide.mutate({ kind: outcome, text: reason.trim() });
   };
   return {
@@ -45,7 +45,7 @@ export function useApprovalDecision(approval: IApproval): IApprovalDecision {
     opener,
     reason,
     setReason,
-    reasonRequired,
+    isReasonRequired,
     reasonError,
     decide,
     open,

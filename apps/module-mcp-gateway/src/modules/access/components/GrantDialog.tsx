@@ -12,6 +12,7 @@ import {
   Field,
   Switch,
 } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useGrantDialog } from "../hooks/useGrantDialog.ts";
@@ -33,12 +34,12 @@ const GRANT = "pages.access.grant";
  * @param props The server, its tools and the tool chosen at first.
  * @returns The button and its dialog.
  */
-export function GrantDialog({ server, tools, toolId }: IGrantDialogProps) {
+export function GrantDialog({ server, tools, toolId }: IGrantDialogProps): ReactElement {
   const i18n = useI18n();
   const dialog = useGrantDialog(server, toolId);
   const { grant } = dialog;
   return (
-    <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
+    <Dialog open={dialog.isOpen} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="primary">{i18n.t(`${GRANT}.open`)}</Button>
       </DialogTrigger>
@@ -85,7 +86,7 @@ function GrantDialogRecipient({ dialog }: { readonly dialog: IGrantDialog }) {
         value={dialog.subject}
         onChange={dialog.setSubject}
         error={
-          dialog.submitted && dialog.subject === undefined ? i18n.t(`${GRANT}.subjectRequired`) : undefined
+          dialog.isSubmitted && dialog.subject === undefined ? i18n.t(`${GRANT}.subjectRequired`) : undefined
         }
       />
       {dialog.subject?.type === "team" ? (
@@ -95,7 +96,7 @@ function GrantDialogRecipient({ dialog }: { readonly dialog: IGrantDialog }) {
           orientation="horizontal"
           controlPlacement="start"
         >
-          <Switch checked={dialog.includeSubteams} onCheckedChange={dialog.setIncludeSubteams} />
+          <Switch checked={dialog.shouldIncludeSubteams} onCheckedChange={dialog.setShouldIncludeSubteams} />
         </Field>
       ) : null}
     </>

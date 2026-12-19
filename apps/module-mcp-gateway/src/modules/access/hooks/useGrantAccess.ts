@@ -1,21 +1,14 @@
-import type { IPermissionGrant } from "@fundusstack/mcp-gateway-sdk";
+import type { IPermissionGrant, IVersionedPermission } from "@fundusstack/mcp-gateway-sdk";
 import { useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { refetchAccess } from "../../../services/refetchAccess.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IUseGrantAccessArgs } from "../interfaces/IUseGrantAccessArgs.ts";
 
 /** Texts of `pages.access.grant`. */
 const GRANT = "pages.access.grant";
-
-/** The server access is granted on and what to do once it is granted. */
-interface IUseGrantAccessArgs {
-  /** The name of the server, for the toast. */
-  readonly serverName: string;
-  /** Called once the gateway took the grant. */
-  readonly onGranted: () => void;
-}
 
 /**
  * Grants access to a server or one of its tools. The request names an
@@ -24,7 +17,10 @@ interface IUseGrantAccessArgs {
  * @param args The server's name and what to do once access is granted.
  * @returns The mutation that grants access.
  */
-export function useGrantAccess({ serverName, onGranted }: IUseGrantAccessArgs) {
+export function useGrantAccess({
+  serverName,
+  onGranted,
+}: IUseGrantAccessArgs): UseMutationResult<IVersionedPermission, Error, IPermissionGrant> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

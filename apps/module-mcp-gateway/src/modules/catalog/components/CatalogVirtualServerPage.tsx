@@ -1,5 +1,6 @@
 import { useCatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { PageSection, Spinner, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -22,7 +23,7 @@ const DETAIL = "pages.catalog.detail";
  * @param props The virtual server the page shows.
  * @returns The page.
  */
-export function CatalogVirtualServerPage({ virtualServerId }: ICatalogVirtualServerPageProps) {
+export function CatalogVirtualServerPage({ virtualServerId }: ICatalogVirtualServerPageProps): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage

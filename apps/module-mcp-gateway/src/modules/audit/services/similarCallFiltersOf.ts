@@ -1,6 +1,6 @@
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
-import type { SimilarCallFilter } from "../interfaces/SimilarCallFilter.ts";
+import type { ISimilarCallFilter } from "../interfaces/ISimilarCallFilter.ts";
 
 /**
  * The filters to calls like a record: through its virtual server, to its
@@ -10,7 +10,7 @@ import type { SimilarCallFilter } from "../interfaces/SimilarCallFilter.ts";
  * @param search The explorer's state.
  * @returns The filters.
  */
-export function similarCallFiltersOf(record: IAuditRecord, search: IAuditSearch): SimilarCallFilter[] {
+export function similarCallFiltersOf(record: IAuditRecord, search: IAuditSearch): ISimilarCallFilter[] {
   const { record: _open, tool: _tool, ...listed } = search;
   return [
     {

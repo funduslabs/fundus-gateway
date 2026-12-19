@@ -1,14 +1,15 @@
 import { Field, Input, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
 import { auditRanges } from "../../../constants/auditRanges.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { IAuditRange } from "../../../interfaces/IAuditRange.ts";
 import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
+import { isKeyOf } from "../../../services/isKeyOf.ts";
 import { localInputOf } from "../../../services/localInputOf.ts";
 import { rangeProblemOf } from "../../../services/rangeProblemOf.ts";
 import { timeOfLocalInput } from "../../../services/timeOfLocalInput.ts";
 import type { IAuditRangeFilterProps } from "../interfaces/IAuditRangeFilterProps.ts";
 import { auditSearchWith } from "../services/auditSearchWith.ts";
 import { auditSearchWithout } from "../services/auditSearchWithout.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.filters`. */
 const FILTERS = "pages.audit.filters";
@@ -18,7 +19,7 @@ const FILTERS = "pages.audit.filters";
  * @param props The explorer's state whose time range is filtered.
  * @returns The range control and, for a custom range, its fields.
  */
-export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps) {
+export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps): ReactElement {
   const i18n = useI18n();
   return (
     <>
@@ -26,12 +27,9 @@ export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps) 
         aria-label={i18n.t(`${FILTERS}.range`)}
         value={search.range}
         onValueChange={(value) => {
-          const range = value as IAuditRange;
-          setSearch(
-            range === "custom"
-              ? { ...search, range }
-              : { ...auditSearchWithout(search, "from", "to"), range },
-          );
+          if (value === "custom") setSearch({ ...search, range: value });
+          else if (isKeyOf(auditRanges, value))
+            setSearch({ ...auditSearchWithout(search, "from", "to"), range: value });
         }}
       >
         {[...Object.keys(auditRanges), "custom"].map((range) => (

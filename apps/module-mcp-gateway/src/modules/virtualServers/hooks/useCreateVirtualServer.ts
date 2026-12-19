@@ -1,19 +1,24 @@
+import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { VirtualServerFormValues } from "../interfaces/VirtualServerFormValues.ts";
+import type { IVirtualServerFormValues } from "../interfaces/IVirtualServerFormValues.ts";
 
 /**
  * Creates a virtual server with an `Idempotency-Key` per set of values, so
  * a retried request creates once, and opens it.
  * @returns The mutation that creates a virtual server from the form's values.
  */
-export function useCreateVirtualServer() {
+export function useCreateVirtualServer(): UseMutationResult<
+  IVersionedVirtualServer,
+  Error,
+  IVirtualServerFormValues
+> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
@@ -25,7 +30,7 @@ export function useCreateVirtualServer() {
   // `virtual_server_slug_taken`, also after other values were tried in between.
   const keys = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: async (values: VirtualServerFormValues) => {
+    mutationFn: async (values: IVirtualServerFormValues) => {
       const creation = {
         name: values.name,
         slug: values.slug,

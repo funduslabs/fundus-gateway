@@ -13,7 +13,7 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactElement, useState } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import type { ISubject } from "../../../interfaces/ISubject.ts";
@@ -46,7 +46,7 @@ const accessPermissions = [
  * would have blocked in the last seven days.
  * @returns The page.
  */
-export function AccessPage() {
+export function AccessPage(): ReactElement {
   return (
     <ConsolePage area={consoleAreas.access} anyPermission={accessPermissions} textKey="access">
       <KillSwitchesInEffect />
@@ -87,11 +87,11 @@ function SubjectLookup() {
   const path = useConsolePath();
   const navigate = useNavigate();
   const [subject, setSubject] = useState<ISubject | undefined>(undefined);
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   if (!granted.has(PERMISSIONS.manageServers) && !granted.has(stopPermission)) return null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitted(true);
+    setIsSubmitted(true);
     if (subject === undefined) return;
     void navigate({ to: path(consoleAreas.access, "subjects", subject.type, subject.id) });
   };
@@ -103,7 +103,7 @@ function SubjectLookup() {
           types={["user", "team", "service_account"]}
           value={subject}
           onChange={setSubject}
-          error={submitted && subject === undefined ? i18n.t(`${ACCESS}.lookupRequired`) : undefined}
+          error={isSubmitted && subject === undefined ? i18n.t(`${ACCESS}.lookupRequired`) : undefined}
         />
         <Button type="submit" variant="primary">
           {i18n.t(`${ACCESS}.lookupSubmit`)}

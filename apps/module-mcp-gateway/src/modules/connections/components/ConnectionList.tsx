@@ -10,26 +10,24 @@ import {
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
-import { type Dispatch, type SetStateAction, useState } from "react";
+import { type ReactElement, type Dispatch, type SetStateAction, useState } from "react";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
+import type { ICursors } from "../interfaces/ICursors.ts";
 import { RevokeConnection } from "./RevokeConnection.tsx";
 
 /** Texts of `pages.connections`. */
 const TEXTS = "pages.connections";
 
-/** The cursors of the pages before the current one, and the current one's. */
-type Cursors = readonly (string | undefined)[];
-
 /**
  * The person's connections, newest first, a page at a time.
  * @returns The list, or that there is none, or why it could not be read.
  */
-export function ConnectionList() {
+export function ConnectionList(): ReactElement {
   const i18n = useI18n();
   // The cursors of the pages before the current one, and the current one's.
-  const [cursors, setCursors] = useState<Cursors>([undefined]);
+  const [cursors, setCursors] = useState<ICursors>([undefined]);
   const after = cursors.at(-1);
   const connections = useConnections(after === undefined ? {} : { after });
   const page = connections.data;
@@ -63,8 +61,8 @@ function ConnectionPages({
   setCursors,
   next,
 }: {
-  readonly cursors: Cursors;
-  readonly setCursors: Dispatch<SetStateAction<Cursors>>;
+  readonly cursors: ICursors;
+  readonly setCursors: Dispatch<SetStateAction<ICursors>>;
   readonly next: string | undefined;
 }) {
   const i18n = useI18n();

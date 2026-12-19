@@ -1,8 +1,8 @@
-import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import { Code, Fieldset, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";
-import { serverAccesses } from "../constants/serverAccesses.ts";
+import { SERVER_ACCESSES } from "../constants/SERVER_ACCESSES.ts";
 import type { IGrantDialogTargetProps } from "../interfaces/IGrantDialogTargetProps.ts";
 
 /** Texts of `pages.access.grant`. */
@@ -14,7 +14,7 @@ const GRANT = "pages.access.grant";
  * @param props The state of the grant dialog and the tools it can grant.
  * @returns The fieldsets of the choice.
  */
-export function GrantDialogTarget({ dialog, approved }: IGrantDialogTargetProps) {
+export function GrantDialogTarget({ dialog, approved }: IGrantDialogTargetProps): ReactElement {
   const i18n = useI18n();
   return (
     <>
@@ -48,9 +48,12 @@ function GrantDialogTargetAccess({ dialog }: { readonly dialog: IGrantDialogTarg
       <RadioGroup
         aria-label={i18n.t(`${GRANT}.access`)}
         value={dialog.access}
-        onValueChange={(value) => dialog.setAccess(value as IPermission["access"])}
+        onValueChange={(value) => {
+          const access = SERVER_ACCESSES.find((candidate) => candidate === value);
+          if (access !== undefined) dialog.setAccess(access);
+        }}
       >
-        {serverAccesses.map((value) => (
+        {SERVER_ACCESSES.map((value) => (
           <RadioGroupItem
             key={value}
             value={value}

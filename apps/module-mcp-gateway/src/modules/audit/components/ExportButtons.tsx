@@ -3,6 +3,7 @@ import { useExportAuditRecords } from "../hooks/useExportAuditRecords.ts";
 import type { IExportButtonsProps } from "../interfaces/IExportButtonsProps.ts";
 import type { IExportFormat } from "../interfaces/IExportFormat.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.export`. */
 const EXPORT = "pages.audit.export";
@@ -15,7 +16,7 @@ const EXPORT = "pages.audit.export";
  * @param props The filtered range to export.
  * @returns The buttons of both formats.
  */
-export function ExportButtons({ filter }: IExportButtonsProps) {
+export function ExportButtons({ filter }: IExportButtonsProps): ReactElement {
   const i18n = useI18n();
   const exported = useExportAuditRecords();
   const run = (format: IExportFormat) => {

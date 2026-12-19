@@ -17,7 +17,7 @@ export interface ICredentialsForm {
   /** Changes the name of the header. */
   readonly setHeaderName: (headerName: string) => void;
   /** Whether the form was submitted once, after which its errors show. */
-  readonly submitted: boolean;
+  readonly isSubmitted: boolean;
   /** Marks the form as submitted. */
-  readonly setSubmitted: (submitted: boolean) => void;
+  readonly setIsSubmitted: (isSubmitted: boolean) => void;
 }

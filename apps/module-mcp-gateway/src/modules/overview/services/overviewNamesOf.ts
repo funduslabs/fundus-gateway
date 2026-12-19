@@ -1,4 +1,5 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
+import type { IOverviewNames } from "../interfaces/IOverviewNames.ts";
 
 /**
  * Whose names an answer may show the viewer, by their current permissions: servers and tools to who may read servers, virtual servers
@@ -7,14 +8,11 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
  * @param granted The viewer's permissions.
  * @returns Whether servers and tools, and whether virtual servers, are named.
  */
-export function overviewNamesOf(granted: Pick<ReadonlySet<string>, "has">): {
-  readonly servers: boolean;
-  readonly virtualServers: boolean;
-} {
+export function overviewNamesOf(granted: Pick<ReadonlySet<string>, "has">): IOverviewNames {
   return {
-    servers: [PERMISSIONS.manageServers, PERMISSIONS.approveServers, PERMISSIONS.useKillSwitch].some(
+    canNameServers: [PERMISSIONS.manageServers, PERMISSIONS.approveServers, PERMISSIONS.useKillSwitch].some(
       (permission) => granted.has(permission),
     ),
-    virtualServers: granted.has(PERMISSIONS.manageServers),
+    canNameVirtualServers: granted.has(PERMISSIONS.manageServers),
   };
 }

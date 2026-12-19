@@ -4,21 +4,22 @@ import { Link as RouterLink } from "@tanstack/react-router";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditRecordExplanationProps } from "../interfaces/IAuditRecordExplanationProps.ts";
-import type { NextStepLink } from "../interfaces/NextStepLink.ts";
+import type { INextStepLink } from "../interfaces/INextStepLink.ts";
 import { nextStepLinks } from "../services/nextStepLinks.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
 
 /** The tone of the explanation per decision. */
-const explanationTone = { allowed: "success", observed: "warning", denied: "danger" } as const;
+const EXPLANATION_TONE = { allowed: "success", observed: "warning", denied: "danger" } as const;
 
 /**
  * "Why was this blocked?": the rule that applied, in words, and what to do about it.
  * @param props The record whose decision is explained.
  * @returns The explanation and the next step.
  */
-export function AuditRecordExplanation({ record }: IAuditRecordExplanationProps) {
+export function AuditRecordExplanation({ record }: IAuditRecordExplanationProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const rule = record.explanation.rule;
@@ -27,7 +28,7 @@ export function AuditRecordExplanation({ record }: IAuditRecordExplanationProps)
   );
   return (
     <>
-      <Alert tone={explanationTone[record.decision]} title={i18n.t(`pages.audit.rule.${rule}.title`)}>
+      <Alert tone={EXPLANATION_TONE[record.decision]} title={i18n.t(`pages.audit.rule.${rule}.title`)}>
         {i18n.t(`pages.audit.rule.${rule}.summary`)}
       </Alert>
       {record.explanation.nextStep === null ? null : (
@@ -41,7 +42,7 @@ export function AuditRecordExplanation({ record }: IAuditRecordExplanationProps)
 }
 
 /** The links of the next step the session may open. */
-function NextStepButtons({ links }: { readonly links: readonly NextStepLink[] }) {
+function NextStepButtons({ links }: { readonly links: readonly INextStepLink[] }) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (

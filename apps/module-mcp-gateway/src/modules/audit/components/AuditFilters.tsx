@@ -1,7 +1,6 @@
 import { Button, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
 import { AUDIT_DECISION_FILTERS } from "../../../constants/AUDIT_DECISION_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { IAuditDecisionFilter } from "../../../interfaces/IAuditDecisionFilter.ts";
 import { isFiltered } from "../../../services/isFiltered.ts";
 import type { IAuditFiltersProps } from "../interfaces/IAuditFiltersProps.ts";
 import { auditSearchWith } from "../services/auditSearchWith.ts";
@@ -10,6 +9,7 @@ import { AuditCallerFilter } from "./AuditCallerFilter.tsx";
 import { AuditClientFilter } from "./AuditClientFilter.tsx";
 import { AuditRangeFilter } from "./AuditRangeFilter.tsx";
 import { AuditScopeFilters } from "./AuditScopeFilters.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.filters`. */
 const FILTERS = "pages.audit.filters";
@@ -22,7 +22,7 @@ const FILTERS = "pages.audit.filters";
  * @param props The explorer's state and the names of the servers to filter by.
  * @returns The filters.
  */
-export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps) {
+export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps): ReactElement {
   const i18n = useI18n();
   return (
     <>
@@ -30,7 +30,10 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps) {
       <SegmentedControl
         aria-label={i18n.t(`${FILTERS}.decision`)}
         value={search.decision}
-        onValueChange={(value) => setSearch({ ...search, decision: value as IAuditDecisionFilter })}
+        onValueChange={(value) => {
+          const decision = AUDIT_DECISION_FILTERS.find((filter) => filter === value);
+          if (decision !== undefined) setSearch({ ...search, decision });
+        }}
       >
         {AUDIT_DECISION_FILTERS.map((decision) => (
           <SegmentedControlItem key={decision} value={decision}>

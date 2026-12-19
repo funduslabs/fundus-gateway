@@ -1,6 +1,6 @@
 import { errorPointerOf } from "../../../services/errorPointerOf.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
-import type { RegistrationRefusal } from "../interfaces/RegistrationRefusal.ts";
+import type { IRegistrationRefusal } from "../interfaces/IRegistrationRefusal.ts";
 
 /** Texts of `pages.servers.registration`. */
 const REGISTER = "pages.servers.registration";
@@ -10,7 +10,7 @@ const REGISTER = "pages.servers.registration";
  * @param error The error of the registration.
  * @returns The message's key and the field.
  */
-export function registrationRefusalOf(error: unknown): RegistrationRefusal {
+export function registrationRefusalOf(error: unknown): IRegistrationRefusal {
   const refusal = apiErrorOf(error);
   if (refusal === undefined) return { key: `${REGISTER}.errorUnknown` };
   const pointer = errorPointerOf(error);

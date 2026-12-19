@@ -20,6 +20,7 @@ import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
 import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.killSwitches`. */
 const KILL = "pages.killSwitches";
@@ -34,7 +35,7 @@ const HISTORY_SIZE = 20;
  * latest released ones with who lifted them and why.
  * @returns The page.
  */
-export function KillSwitchesPage() {
+export function KillSwitchesPage(): ReactElement {
   return (
     <ConsolePage area={consoleAreas.killSwitches} textKey="killSwitches" actions={<StopAnythingButton />}>
       <InEffect />

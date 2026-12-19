@@ -1,18 +1,13 @@
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IApprovalVerdict } from "../interfaces/IApprovalVerdict.ts";
+import type { IUseDecideApprovalArgs } from "../interfaces/IUseDecideApprovalArgs.ts";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";
-
-/** The approval to decide and what to do once it is decided. */
-interface IUseDecideApprovalArgs {
-  /** The approval. */
-  readonly approvalId: string;
-  /** Called once the gateway took the decision. */
-  readonly onDecided: () => void;
-}
 
 /**
  * Approves or rejects an approval, with a reason that a rejection requires.
@@ -21,13 +16,16 @@ interface IUseDecideApprovalArgs {
  * @param args The approval and what to do once it is decided.
  * @returns The mutation that decides the approval.
  */
-export function useDecideApproval({ approvalId, onDecided }: IUseDecideApprovalArgs) {
+export function useDecideApproval({
+  approvalId,
+  onDecided,
+}: IUseDecideApprovalArgs): UseMutationResult<IApproval, Error, IApprovalVerdict> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ kind, text }: { kind: "approve" | "reject"; text: string }) =>
+    mutationFn: async ({ kind, text }: IApprovalVerdict) =>
       valueOrThrow(
         kind === "approve"
           ? await client.approvals.approve(approvalId, text === "" ? {} : { reason: text })

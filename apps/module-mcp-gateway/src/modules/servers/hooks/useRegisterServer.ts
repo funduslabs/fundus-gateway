@@ -1,7 +1,7 @@
-import type { IServerRegistration } from "@fundusstack/mcp-gateway-sdk";
+import type { IServerRegistration, IVersionedServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -16,7 +16,7 @@ const REGISTER = "pages.servers.registration";
  * the new server.
  * @returns The mutation that registers a server.
  */
-export function useRegisterServer() {
+export function useRegisterServer(): UseMutationResult<IVersionedServer, Error, IServerRegistration> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

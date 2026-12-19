@@ -11,6 +11,7 @@ import {
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationRevealDialogProps } from "../interfaces/IReidentificationRevealDialogProps.ts";
 import { focusAfterReveal } from "../services/focusAfterReveal.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -22,14 +23,14 @@ const DETAIL = "pages.reidentifications.detail";
  * @returns The dialog.
  */
 export function ReidentificationRevealDialog({
-  open,
-  setOpen,
-  pending,
+  isOpen,
+  setIsOpen,
+  isPending,
   reveal,
-}: IReidentificationRevealDialogProps) {
+}: IReidentificationRevealDialogProps): ReactElement {
   const i18n = useI18n();
   return (
-    <AlertDialog open={open} onOpenChange={(next) => (pending ? undefined : setOpen(next))}>
+    <AlertDialog open={isOpen} onOpenChange={(next) => (isPending ? undefined : setIsOpen(next))}>
       <AlertDialogContent
         onCloseAutoFocus={(event) => {
           // The dialog has no trigger Radix knows: back to the button, or to the identity once revealed.
@@ -42,14 +43,14 @@ export function ReidentificationRevealDialog({
           <AlertDialogDescription>{i18n.t(`${DETAIL}.revealConfirmDescription`)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{i18n.t(`${DETAIL}.cancel`)}</AlertDialogCancel>
+          <AlertDialogCancel disabled={isPending}>{i18n.t(`${DETAIL}.cancel`)}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {
               // The dialog stays open until the answer arrives.
               event.preventDefault();
               void reveal();
             }}
-            disabled={pending}
+            disabled={isPending}
           >
             {i18n.t(`${DETAIL}.revealConfirm`)}
           </AlertDialogAction>

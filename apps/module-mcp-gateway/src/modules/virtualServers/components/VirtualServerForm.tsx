@@ -7,6 +7,7 @@ import { VirtualServerFormDetails } from "./VirtualServerFormDetails.tsx";
 import { VirtualServerFormNames } from "./VirtualServerFormNames.tsx";
 import { VirtualServerFormSaveError } from "./VirtualServerFormSaveError.tsx";
 import { VirtualServerFormTools } from "./VirtualServerFormTools.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -19,18 +20,18 @@ const FORM = "pages.virtualServers.form";
  * @param props The virtual server to change, the save and its state, and where "Cancel" leads.
  * @returns The form.
  */
-export function VirtualServerForm(props: IVirtualServerFormProps) {
+export function VirtualServerForm(props: IVirtualServerFormProps): ReactElement {
   const i18n = useI18n();
   const form = useVirtualServerForm(props);
   return (
-    <form ref={form.ref} noValidate onSubmit={form.submit} aria-busy={props.pending}>
+    <form ref={form.ref} noValidate onSubmit={form.submit} aria-busy={props.isPending}>
       <VirtualServerFormSaveError form={form} />
       <VirtualServerFormDetails form={form} />
       <VirtualServerFormTools form={form} />
       <VirtualServerFormNames form={form} />
       <div>
-        <Button type="submit" variant="primary" isLoading={props.pending}>
-          {i18n.t(form.creating ? `${FORM}.create` : `${FORM}.save`)}
+        <Button type="submit" variant="primary" isLoading={props.isPending}>
+          {i18n.t(form.isCreating ? `${FORM}.create` : `${FORM}.save`)}
         </Button>{" "}
         <Button asChild variant="secondary">
           <Link to={props.cancelPath}>{i18n.t(`${FORM}.cancel`)}</Link>

@@ -2,11 +2,11 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { useAuditRecords } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus.ts";
 import { isFiltered } from "../../../services/isFiltered.ts";
-import type { Cursors } from "../interfaces/Cursors.ts";
+import type { ICursors } from "../interfaces/ICursors.ts";
 import type { IAuditListProps } from "../interfaces/IAuditListProps.ts";
 import { AuditTable } from "./AuditTable.tsx";
 import { Pager } from "./Pager.tsx";
@@ -25,10 +25,10 @@ const PAGE_SIZE = 50;
  * @param props The filtered range of the audit log and the names of its servers.
  * @returns The list.
  */
-export function AuditList({ search, filter, names, onRefresh }: IAuditListProps) {
+export function AuditList({ search, filter, names, onRefresh }: IAuditListProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const [cursors, setCursors] = useState<Cursors>([undefined]);
+  const [cursors, setCursors] = useState<ICursors>([undefined]);
   useRefreshOnFocus(() => {
     if (cursors.length === 1) onRefresh?.();
   });

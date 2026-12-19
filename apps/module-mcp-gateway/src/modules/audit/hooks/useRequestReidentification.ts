@@ -1,6 +1,7 @@
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -17,7 +18,9 @@ const REQUEST = "pages.audit.request";
  * @param auditRecordIds The cited calls.
  * @returns The mutation that sends the request.
  */
-export function useRequestReidentification(auditRecordIds: readonly string[]) {
+export function useRequestReidentification(
+  auditRecordIds: readonly string[],
+): UseMutationResult<IReidentification, Error, string> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();

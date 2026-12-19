@@ -5,5 +5,5 @@ export interface ICredentialsFormValueProps {
   /** The values of the form and their setters. */
   readonly form: ICredentialsForm;
   /** Whether the form stores a secret instead of setting a secret reference. */
-  readonly stored: boolean;
+  readonly isStored: boolean;
 }

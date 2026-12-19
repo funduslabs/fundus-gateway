@@ -16,9 +16,9 @@ export interface IRegistrationForm {
   /** Changes the prefix. */
   readonly setPrefix: (prefix: string) => void;
   /** Whether the prefix was entered or proposed by the template, so the name no longer proposes it. */
-  readonly prefixEdited: boolean;
+  readonly isPrefixEdited: boolean;
   /** Marks the prefix as entered. */
-  readonly setPrefixEdited: (prefixEdited: boolean) => void;
+  readonly setIsPrefixEdited: (isPrefixEdited: boolean) => void;
   /** The description, for a server given directly. */
   readonly description: string;
   /** Changes the description. */
@@ -40,7 +40,7 @@ export interface IRegistrationForm {
   /** Changes the values of the template's URL variables. */
   readonly setVariables: Dispatch<SetStateAction<Readonly<Record<string, string>>>>;
   /** Whether the form was submitted once, after which its errors show. */
-  readonly submitted: boolean;
+  readonly isSubmitted: boolean;
   /** Marks the form as submitted. */
-  readonly setSubmitted: (submitted: boolean) => void;
+  readonly setIsSubmitted: (isSubmitted: boolean) => void;
 }

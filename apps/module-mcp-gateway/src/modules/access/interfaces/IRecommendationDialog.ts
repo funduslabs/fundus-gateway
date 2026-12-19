@@ -10,9 +10,9 @@ export interface IRecommendationDialog extends IGranteeChoice {
   /** The description of the shown recommendation in the person's language. */
   readonly description: string;
   /** Whether the dialog is open. */
-  readonly open: boolean;
+  readonly isOpen: boolean;
   /** Opens or closes the dialog, emptying it; not while the request runs. */
-  readonly onOpenChange: (open: boolean) => void;
+  readonly onOpenChange: (isOpen: boolean) => void;
   /** Closes the dialog. */
   readonly cancel: () => void;
   /** The request that applies the recommendation. */

@@ -4,19 +4,20 @@ import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerOverviewTabProps } from "../interfaces/IServerOverviewTabProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
 
 /** How the overview shows a time. */
-const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
+const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
 
 /**
  * What the server is: its endpoint, prefix, owner, credential mode, template and times.
  * @param props The server the tab shows.
  * @returns The tab.
  */
-export function ServerOverviewTab({ server }: IServerOverviewTabProps) {
+export function ServerOverviewTab({ server }: IServerOverviewTabProps): ReactElement {
   const i18n = useI18n();
   return (
     <PageSection title={i18n.t(`${DETAIL}.overviewTitle`)}>
@@ -88,17 +89,17 @@ function recordItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListIte
       details:
         server.discoveredAt === null
           ? i18n.t("pages.servers.notDiscovered")
-          : i18n.formatDate(server.discoveredAt, dateTime),
+          : i18n.formatDate(server.discoveredAt, DATE_TIME),
     },
     {
       key: "createdAt",
       term: i18n.t(`${DETAIL}.createdAt`),
-      details: i18n.formatDate(server.createdAt, dateTime),
+      details: i18n.formatDate(server.createdAt, DATE_TIME),
     },
     {
       key: "updatedAt",
       term: i18n.t(`${DETAIL}.updatedAt`),
-      details: i18n.formatDate(server.updatedAt, dateTime),
+      details: i18n.formatDate(server.updatedAt, DATE_TIME),
     },
   ];
 }

@@ -1,6 +1,6 @@
 import { Code, type IDataTableColumn, StatusIndicator } from "@fundusstack/ui";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { IToolRow } from "../interfaces/IToolRow.ts";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -10,7 +10,7 @@ const DETAIL = "pages.virtualServers.detail";
  * @param i18n The console's texts.
  * @returns The columns.
  */
-export function virtualServerToolColumns(i18n: IConsoleI18n): IDataTableColumn<ToolRow>[] {
+export function virtualServerToolColumns(i18n: IConsoleI18n): IDataTableColumn<IToolRow>[] {
   return [
     {
       id: "exposedName",
@@ -25,7 +25,7 @@ export function virtualServerToolColumns(i18n: IConsoleI18n): IDataTableColumn<T
       cell: (row) =>
         row.unavailable !== undefined ? (
           <StatusIndicator tone="danger">{row.unavailable}</StatusIndicator>
-        ) : row.unknown ? (
+        ) : row.isUnknown ? (
           <StatusIndicator tone="warning">{i18n.t("pages.virtualServers.status.unknown")}</StatusIndicator>
         ) : (
           <StatusIndicator tone="success">{i18n.t("pages.virtualServers.status.available")}</StatusIndicator>

@@ -11,13 +11,13 @@ export function useRegistrationForm(template: ITemplate | undefined): IRegistrat
   const [name, setName] = useState(template?.name ?? "");
   const [url, setUrl] = useState("");
   const [prefix, setPrefix] = useState(template?.suggestedPrefix ?? "");
-  const [prefixEdited, setPrefixEdited] = useState(template !== undefined);
+  const [isPrefixEdited, setIsPrefixEdited] = useState(template !== undefined);
   const [description, setDescription] = useState("");
   const [credentialMode, setCredentialMode] = useState<IServer["credentialMode"]>("none");
   const [ownerType, setOwnerType] = useState<"me" | "team">("me");
   const [teamId, setTeamId] = useState("");
   const [variables, setVariables] = useState<Readonly<Record<string, string>>>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   return {
     name,
     setName,
@@ -25,8 +25,8 @@ export function useRegistrationForm(template: ITemplate | undefined): IRegistrat
     setUrl,
     prefix,
     setPrefix,
-    prefixEdited,
-    setPrefixEdited,
+    isPrefixEdited,
+    setIsPrefixEdited,
     description,
     setDescription,
     credentialMode,
@@ -37,7 +37,7 @@ export function useRegistrationForm(template: ITemplate | undefined): IRegistrat
     setTeamId,
     variables,
     setVariables,
-    submitted,
-    setSubmitted,
+    isSubmitted,
+    setIsSubmitted,
   };
 }

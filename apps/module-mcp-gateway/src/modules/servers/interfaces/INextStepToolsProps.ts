@@ -6,7 +6,7 @@ export interface INextStepToolsProps {
   /** The query of the server's tools. */
   readonly tools: UseQueryResult<readonly ITool[]>;
   /** Whether the session may approve servers. */
-  readonly mayApprove: boolean;
+  readonly canApprove: boolean;
   /** Whether the session may manage servers. */
-  readonly mayManage: boolean;
+  readonly canManage: boolean;
 }

@@ -9,9 +9,10 @@ import {
   PageSection,
   Text,
 } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalServerSnapshotSectionProps } from "../interfaces/IApprovalServerSnapshotSectionProps.ts";
-import type { ServerSnapshot } from "../interfaces/ServerSnapshot.ts";
+import type { IServerSnapshot } from "../interfaces/IServerSnapshot.ts";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";
@@ -21,7 +22,9 @@ const DETAIL = "pages.approvals.detail";
  * @param props The server's request whose snapshot is shown.
  * @returns The section.
  */
-export function ApprovalServerSnapshotSection({ snapshot }: IApprovalServerSnapshotSectionProps) {
+export function ApprovalServerSnapshotSection({
+  snapshot,
+}: IApprovalServerSnapshotSectionProps): ReactElement {
   const i18n = useI18n();
   return (
     <PageSection
@@ -52,7 +55,7 @@ export function ApprovalServerSnapshotSection({ snapshot }: IApprovalServerSnaps
 }
 
 /** One tool of the snapshot: its description and its definition. */
-function ToolItem({ tool }: { readonly tool: ServerSnapshot["tools"][number] }) {
+function ToolItem({ tool }: { readonly tool: IServerSnapshot["tools"][number] }) {
   const i18n = useI18n();
   const description = tool.definition?.["description"];
   return (

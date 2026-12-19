@@ -5,7 +5,7 @@ export interface IRegistrationFormProps {
   /** The template to register from; without it the server is given directly. */
   readonly template: ITemplate | undefined;
   /** Whether the registration is being sent. */
-  readonly pending: boolean;
+  readonly isPending: boolean;
   /** The error of the last registration, if it was refused. */
   readonly error: unknown;
   /** Sends the registration. */

@@ -1,5 +1,6 @@
 import { useSearch } from "@tanstack/react-router";
 import { ConnectionsPage } from "./ConnectionsPage.tsx";
+import type { ReactElement } from "react";
 
 /** A server id as the gateway writes it; anything else in the query is ignored. */
 const SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
@@ -13,7 +14,7 @@ function textOf(value: unknown): string | undefined {
  * `/mcp-gateway/connections`: the query the gateway links and returns to.
  * @returns The page with the valid values of the query.
  */
-export function ConnectionsRouteComponent() {
+export function ConnectionsRouteComponent(): ReactElement {
   const search: Record<string, unknown> = useSearch({ strict: false });
   const serverId = textOf(search["server"]);
   const connectedServerId = textOf(search["connected"]);

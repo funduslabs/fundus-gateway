@@ -3,7 +3,7 @@ import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
 import type { IVirtualServerToolRows } from "../interfaces/IVirtualServerToolRows.ts";
-import type { ToolRow } from "../interfaces/ToolRow.ts";
+import type { IToolRow } from "../interfaces/IToolRow.ts";
 import { unavailabilityOf } from "../services/unavailabilityOf.ts";
 
 /**
@@ -21,18 +21,18 @@ export function useVirtualServerToolRows(virtualServer: IVirtualServer): IVirtua
   const toolStatus = new Map(
     selectable.servers.flatMap(({ tools }) => tools.map((tool) => [tool.id, tool.status] as const)),
   );
-  const rows: ToolRow[] = virtualServer.tools.map((tool) => ({
+  const rows: IToolRow[] = virtualServer.tools.map((tool) => ({
     tool,
     serverName: servers.data?.find((server) => server.id === tool.serverId)?.name ?? "",
     unavailable: unavailabilityOf(tool, servers.data ?? [], i18n, toolStatus.get(tool.toolId)),
     // "Available" only once the definition's approval is confirmed too.
-    unknown: tool.available && !toolStatus.has(tool.toolId),
+    isUnknown: tool.available && !toolStatus.has(tool.toolId),
   }));
   return {
     rows,
     unavailableCount: rows.filter((row) => row.unavailable !== undefined).length,
-    failed: servers.isError || selectable.isError,
-    loading: servers.isPending || selectable.isPending,
+    isError: servers.isError || selectable.isError,
+    isLoading: servers.isPending || selectable.isPending,
     retry: () => {
       void servers.refetch();
       selectable.refetch();

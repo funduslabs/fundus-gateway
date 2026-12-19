@@ -8,8 +8,8 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IDeniedCardProps } from "../interfaces/IDeniedCardProps.ts";
-import type { OverviewPeriod } from "../interfaces/OverviewPeriod.ts";
-import type { OverviewRange } from "../interfaces/OverviewRange.ts";
+import type { IOverviewPeriod } from "../interfaces/IOverviewPeriod.ts";
+import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";
 import { auditLinkOf } from "../services/auditLinkOf.ts";
 import { countColumns } from "../services/countColumns.ts";
 import { overviewNamesOf } from "../services/overviewNamesOf.ts";
@@ -17,6 +17,7 @@ import { AuditLink } from "./AuditLink.tsx";
 import { NameOrId } from "./NameOrId.tsx";
 import { OpenButton } from "./OpenButton.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.overview.denied`. */
 const DENIED = `${OVERVIEW}.denied`;
@@ -28,11 +29,11 @@ const DENIED = `${OVERVIEW}.denied`;
  * @param props The period the card counts, and its range.
  * @returns The card.
  */
-export function DeniedCard({ period, range }: IDeniedCardProps) {
+export function DeniedCard({ period, range }: IDeniedCardProps): ReactElement {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
-  const named = overviewNamesOf(granted).servers;
+  const isNamed = overviewNamesOf(granted).canNameServers;
   const denials = useDenialsOverview(range);
   const data = denials.data;
   return (
@@ -50,7 +51,7 @@ export function DeniedCard({ period, range }: IDeniedCardProps) {
       {data === undefined ? null : data.calls === 0 ? (
         <Text>{i18n.t(`${DENIED}.none`, { period: i18n.t(`${OVERVIEW}.periodText.${period}`) })}</Text>
       ) : (
-        <DeniedCardAnswer data={data} period={period} named={named} />
+        <DeniedCardAnswer data={data} period={period} isNamed={isNamed} />
       )}
     </QuestionCard>
   );
@@ -60,11 +61,11 @@ export function DeniedCard({ period, range }: IDeniedCardProps) {
 function DeniedCardAnswer({
   data,
   period,
-  named,
+  isNamed,
 }: {
   readonly data: IDenialsOverview;
-  readonly period: OverviewPeriod;
-  readonly named: boolean;
+  readonly period: IOverviewPeriod;
+  readonly isNamed: boolean;
 }) {
   const i18n = useI18n();
   return (
@@ -78,7 +79,7 @@ function DeniedCardAnswer({
           period: i18n.t(`${OVERVIEW}.periodText.${period}`),
         })}
       </Text>
-      <DeniedCardTables data={data} named={named} />
+      <DeniedCardTables data={data} isNamed={isNamed} />
       {data.truncated.servers || data.truncated.tools ? (
         <Text tone="muted">{i18n.t(`${DENIED}.truncated`)}</Text>
       ) : null}
@@ -87,7 +88,7 @@ function DeniedCardAnswer({
 }
 
 /** The denied calls per reason, server and tool, each table only when it has rows. */
-function DeniedCardTables({ data, named }: { readonly data: IDenialsOverview; readonly named: boolean }) {
+function DeniedCardTables({ data, isNamed }: { readonly data: IDenialsOverview; readonly isNamed: boolean }) {
   const i18n = useI18n();
   return (
     <>
@@ -101,7 +102,7 @@ function DeniedCardTables({ data, named }: { readonly data: IDenialsOverview; re
       )}
       {data.byServer.length === 0 ? null : (
         <DataTable
-          columns={serverColumns(i18n, data, named)}
+          columns={serverColumns(i18n, data, isNamed)}
           rows={[...data.byServer]}
           getRowId={(row) => row.serverId}
           caption={i18n.t(`${DENIED}.byServerCaption`)}
@@ -109,7 +110,7 @@ function DeniedCardTables({ data, named }: { readonly data: IDenialsOverview; re
       )}
       {data.byTool.length === 0 ? null : (
         <DataTable
-          columns={toolColumns(i18n, data, named)}
+          columns={toolColumns(i18n, data, isNamed)}
           rows={[...data.byTool]}
           getRowId={(row) => row.toolId}
           caption={i18n.t(`${DENIED}.byToolCaption`)}
@@ -132,8 +133,8 @@ function reasonColumns(i18n: IConsoleI18n): IDataTableColumn<IDenialsOverview["b
 
 function serverColumns(
   i18n: IConsoleI18n,
-  range: OverviewRange,
-  named: boolean,
+  range: IOverviewRange,
+  isNamed: boolean,
 ): IDataTableColumn<IDenialsOverview["byServer"][number]>[] {
   return [
     {
@@ -141,7 +142,7 @@ function serverColumns(
       header: i18n.t(`${OVERVIEW}.columnServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ decision: "denied", server: row.serverId }}>
-          <NameOrId name={named ? row.serverName : null} id={row.serverId} />
+          <NameOrId name={isNamed ? row.serverName : null} id={row.serverId} />
         </AuditLink>
       ),
     },
@@ -151,8 +152,8 @@ function serverColumns(
 
 function toolColumns(
   i18n: IConsoleI18n,
-  range: OverviewRange,
-  named: boolean,
+  range: IOverviewRange,
+  isNamed: boolean,
 ): IDataTableColumn<IDenialsOverview["byTool"][number]>[] {
   return [
     {
@@ -160,14 +161,14 @@ function toolColumns(
       header: i18n.t(`${OVERVIEW}.columnTool`),
       cell: (row) => (
         <AuditLink range={range} filter={{ decision: "denied", tool: row.toolId }}>
-          <NameOrId name={named ? row.toolName : null} id={row.toolId} />
+          <NameOrId name={isNamed ? row.toolName : null} id={row.toolId} />
         </AuditLink>
       ),
     },
     {
       id: "server",
       header: i18n.t(`${OVERVIEW}.columnServer`),
-      cell: (row) => <NameOrId name={named ? row.serverName : null} id={row.serverId} />,
+      cell: (row) => <NameOrId name={isNamed ? row.serverName : null} id={row.serverId} />,
     },
     ...countColumns<IDenialsOverview["byTool"][number]>(i18n),
   ];

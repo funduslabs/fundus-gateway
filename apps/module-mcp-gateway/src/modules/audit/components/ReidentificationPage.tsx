@@ -8,6 +8,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationPageProps } from "../interfaces/IReidentificationPageProps.ts";
 import { AuditBreadcrumb } from "./AuditBreadcrumb.tsx";
 import { ReidentificationDetail } from "./ReidentificationDetail.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -19,7 +20,7 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The re-identification request the page shows.
  * @returns The page.
  */
-export function ReidentificationPage({ reidentificationId }: IReidentificationPageProps) {
+export function ReidentificationPage({ reidentificationId }: IReidentificationPageProps): ReactElement {
   const i18n = useI18n();
   const { tenant, principal } = usePlatform();
   return (
@@ -31,7 +32,7 @@ export function ReidentificationPage({ reidentificationId }: IReidentificationPa
       description={i18n.t(`${DETAIL}.description`)}
       breadcrumb={
         <AuditBreadcrumb
-          inReidentifications
+          isInReidentifications
           current={<ReidentificationTitle reidentificationId={reidentificationId} />}
         />
       }

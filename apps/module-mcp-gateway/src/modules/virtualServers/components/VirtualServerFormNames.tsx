@@ -2,6 +2,7 @@ import { Alert, DataTable, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormNamesProps } from "../interfaces/IVirtualServerFormNamesProps.ts";
 import { virtualServerNameColumns } from "../services/virtualServerNameColumns.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -11,7 +12,7 @@ const FORM = "pages.virtualServers.form";
  * @param props The form.
  * @returns The section with the names preview.
  */
-export function VirtualServerFormNames({ form }: IVirtualServerFormNamesProps) {
+export function VirtualServerFormNames({ form }: IVirtualServerFormNamesProps): ReactElement {
   const i18n = useI18n();
   const { named, colliding } = form.tools;
   const columns = virtualServerNameColumns(i18n, colliding);

@@ -1,4 +1,5 @@
 import { Field, Input, NavigationIcon, Switch } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ICatalogFiltersProps } from "../interfaces/ICatalogFiltersProps.ts";
 
@@ -10,7 +11,7 @@ const LIST = "pages.catalog";
  * @param props The pages of the catalog whose filters are shown.
  * @returns The search field and the switch.
  */
-export function CatalogFilters({ pages }: ICatalogFiltersProps) {
+export function CatalogFilters({ pages }: ICatalogFiltersProps): ReactElement {
   const i18n = useI18n();
   return (
     <>
@@ -29,7 +30,7 @@ export function CatalogFilters({ pages }: ICatalogFiltersProps) {
         orientation="horizontal"
         controlPlacement="start"
       >
-        <Switch checked={pages.everything} onCheckedChange={pages.showEverything} />
+        <Switch checked={pages.isShowingEverything} onCheckedChange={pages.showEverything} />
       </Field>
     </>
   );

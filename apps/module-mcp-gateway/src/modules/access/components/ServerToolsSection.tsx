@@ -1,19 +1,14 @@
-import type { IKillSwitch, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { Code, DataTable, type IDataTableColumn, PageSection, StatusIndicator, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { StopButton } from "../../../components/StopButton.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
+import type { IServerToolRow } from "../interfaces/IServerToolRow.ts";
 import type { IServerToolsSectionProps } from "../interfaces/IServerToolsSectionProps.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
 
 /** Texts of `pages.access.server`. */
 const SERVER = "pages.access.server";
-
-/** A tool of the server with the kill switch that stops it, if any. */
-interface ToolRow {
-  readonly tool: ITool;
-  readonly stop: IKillSwitch | undefined;
-}
 
 /**
  * The tools of a server, each with its status or the kill switch that
@@ -21,7 +16,7 @@ interface ToolRow {
  * @param props The query of the server's tools and the kill switches in effect.
  * @returns The section.
  */
-export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionProps) {
+export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionProps): ReactElement {
   const i18n = useI18n();
   const rows = (tools.data ?? []).map((tool) => ({
     tool,
@@ -49,7 +44,7 @@ export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionP
 }
 
 /** The columns of the tools: name, status or kill switch, actions. */
-function toolColumns(i18n: IConsoleI18n): IDataTableColumn<ToolRow>[] {
+function toolColumns(i18n: IConsoleI18n): IDataTableColumn<IServerToolRow>[] {
   return [
     {
       id: "name",

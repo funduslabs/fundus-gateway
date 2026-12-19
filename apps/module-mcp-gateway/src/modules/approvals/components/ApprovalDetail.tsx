@@ -5,6 +5,7 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import type { ReactElement } from "react";
 import type { IApprovalDetailProps } from "../interfaces/IApprovalDetailProps.ts";
 import { ApprovalDecision } from "./ApprovalDecision.tsx";
 import { ApprovalHistorySection } from "./ApprovalHistorySection.tsx";
@@ -21,7 +22,7 @@ const DETAIL = "pages.approvals.detail";
  * @param props The request whose details are shown.
  * @returns The sections of the request.
  */
-export function ApprovalDetail({ approvalId }: IApprovalDetailProps) {
+export function ApprovalDetail({ approvalId }: IApprovalDetailProps): ReactElement {
   const i18n = useI18n();
   const approval = useApproval(approvalId);
   if (approval.data === undefined) {

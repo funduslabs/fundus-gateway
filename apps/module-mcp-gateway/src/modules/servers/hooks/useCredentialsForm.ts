@@ -15,7 +15,7 @@ export function useCredentialsForm(current: IVersionedServerCredentials): ICrede
     current.injection ?? "authorization_bearer",
   );
   const [headerName, setHeaderName] = useState(current.headerName ?? "");
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   return {
     reference,
     setReference,
@@ -25,7 +25,7 @@ export function useCredentialsForm(current: IVersionedServerCredentials): ICrede
     setInjection,
     headerName,
     setHeaderName,
-    submitted,
-    setSubmitted,
+    isSubmitted,
+    setIsSubmitted,
   };
 }

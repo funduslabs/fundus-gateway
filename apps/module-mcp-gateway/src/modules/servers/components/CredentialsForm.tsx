@@ -2,7 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useCredentialsForm } from "../hooks/useCredentialsForm.ts";
 import { useSaveServerCredentials } from "../hooks/useSaveServerCredentials.ts";
@@ -27,29 +27,29 @@ const HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/u;
  * @param props The server and its credentials as read.
  * @returns The form, or nothing for people who may not manage servers.
  */
-export function CredentialsForm({ server, current }: ICredentialsFormProps) {
+export function CredentialsForm({ server, current }: ICredentialsFormProps): ReactElement | null {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const stored = current.mode === "stored_secret";
+  const isStored = current.mode === "stored_secret";
   const form = useCredentialsForm(current);
   const save = useSaveServerCredentials({ serverId: server.id, etag: current.etag });
   if (!granted.has(PERMISSIONS.manageServers)) return null;
   const { reference, secret, injection, headerName } = form;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    form.setSubmitted(true);
-    if (!(stored ? SECRET.test(secret) : REFERENCE.test(reference.trim()))) return;
+    form.setIsSubmitted(true);
+    if (!(isStored ? SECRET.test(secret) : REFERENCE.test(reference.trim()))) return;
     if (injection === "header" && !HEADER.test(headerName.trim())) return;
     const sent = injection === "header" ? { injection, headerName: headerName.trim() } : { injection };
-    save.mutate(stored ? { secret, ...sent } : { reference: reference.trim(), ...sent });
+    save.mutate(isStored ? { secret, ...sent } : { reference: reference.trim(), ...sent });
   };
   return (
     <form
       onSubmit={submit}
       noValidate
-      aria-label={i18n.t(`${CREDENTIALS}.${stored ? "secretFormLabel" : "formLabel"}`)}
+      aria-label={i18n.t(`${CREDENTIALS}.${isStored ? "secretFormLabel" : "formLabel"}`)}
     >
-      <CredentialsFormValue form={form} stored={stored} />
+      <CredentialsFormValue form={form} isStored={isStored} />
       <CredentialsFormInjection form={form} />
       <CredentialsFormButtons current={current} save={save} />
     </form>
@@ -60,7 +60,7 @@ export function CredentialsForm({ server, current }: ICredentialsFormProps) {
 function CredentialsFormInjection({ form }: { readonly form: ICredentialsForm }) {
   const i18n = useI18n();
   const headerError =
-    form.submitted && form.injection === "header" && !HEADER.test(form.headerName.trim())
+    form.isSubmitted && form.injection === "header" && !HEADER.test(form.headerName.trim())
       ? i18n.t(`${CREDENTIALS}.headerInvalid`)
       : undefined;
   return (
@@ -68,7 +68,9 @@ function CredentialsFormInjection({ form }: { readonly form: ICredentialsForm })
       <Fieldset legend={i18n.t(`${CREDENTIALS}.injection`)}>
         <RadioGroup
           value={form.injection}
-          onValueChange={(value) => form.setInjection(value as ICredentialsForm["injection"])}
+          onValueChange={(value) => {
+            if (value === "authorization_bearer" || value === "header") form.setInjection(value);
+          }}
         >
           <RadioGroupItem value="authorization_bearer" label={i18n.t(`${CREDENTIALS}.injectionBearer`)} />
           <RadioGroupItem value="header" label={i18n.t(`${CREDENTIALS}.injectionHeader`)} />
@@ -98,7 +100,7 @@ function CredentialsFormButtons({
   readonly save: ReturnType<typeof useSaveServerCredentials>;
 }) {
   const i18n = useI18n();
-  const stored = current.mode === "stored_secret";
+  const isStored = current.mode === "stored_secret";
   return (
     <>
       {save.isError ? (
@@ -112,15 +114,15 @@ function CredentialsFormButtons({
           variant="primary"
           isLoading={save.isPending && !removesCredential(save.variables)}
         >
-          {i18n.t(`${CREDENTIALS}.${stored ? "saveSecret" : "save"}`)}
+          {i18n.t(`${CREDENTIALS}.${isStored ? "saveSecret" : "save"}`)}
         </Button>{" "}
-        {(stored ? !current.secretStored : current.reference === null) ? null : (
+        {(isStored ? !current.secretStored : current.reference === null) ? null : (
           <Button
             variant="danger"
             isLoading={save.isPending && removesCredential(save.variables)}
-            onClick={() => save.mutate(stored ? { secret: null } : { reference: null })}
+            onClick={() => save.mutate(isStored ? { secret: null } : { reference: null })}
           >
-            {i18n.t(`${CREDENTIALS}.${stored ? "removeSecret" : "remove"}`)}
+            {i18n.t(`${CREDENTIALS}.${isStored ? "removeSecret" : "remove"}`)}
           </Button>
         )}
       </div>

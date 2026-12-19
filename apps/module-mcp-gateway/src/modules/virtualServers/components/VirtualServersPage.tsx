@@ -12,7 +12,7 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, type ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
@@ -27,7 +27,7 @@ const LIST = "pages.virtualServers";
  * `/mcp-gateway/virtual-servers`: the tenant's virtual servers, and where new ones are created.
  * @returns The page.
  */
-export function VirtualServersPage() {
+export function VirtualServersPage(): ReactElement {
   return (
     <ConsolePage area={consoleAreas.virtualServers} textKey="virtualServers" actions={<CreateButton />}>
       <VirtualServerList />
@@ -122,7 +122,7 @@ function VirtualServerListSearch(props: {
 /** The table of the current page, or why it cannot be read. */
 function VirtualServerListTable(props: {
   readonly virtualServers: ReturnType<typeof useVirtualServers>;
-  readonly columns: IDataTableColumn<IVirtualServer>[];
+  readonly columns: readonly IDataTableColumn<IVirtualServer>[];
 }) {
   const i18n = useI18n();
   const { virtualServers, columns } = props;

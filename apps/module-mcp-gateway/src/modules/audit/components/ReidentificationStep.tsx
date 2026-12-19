@@ -5,6 +5,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationStepProps } from "../interfaces/IReidentificationStepProps.ts";
 import { ReidentificationDecide } from "./ReidentificationDecide.tsx";
 import { ReidentificationReveal } from "./ReidentificationReveal.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -16,16 +17,16 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The request whose next step is shown, and where a revealed identity goes.
  * @returns The step, or how the request ended.
  */
-export function ReidentificationStep({ request, onRevealed }: IReidentificationStepProps) {
+export function ReidentificationStep({ request, onRevealed }: IReidentificationStepProps): ReactElement {
   const i18n = useI18n();
   const { principal } = usePlatform();
-  const mine = request.requester.id === principal.id;
+  const isMine = request.requester.id === principal.id;
   const expiresAt =
     request.expiresAt === null
       ? ""
       : i18n.formatDate(request.expiresAt, { dateStyle: "medium", timeStyle: "short" });
   if (request.status === "requested")
-    return mine ? (
+    return isMine ? (
       <Alert tone="info" title={i18n.t(`${DETAIL}.waitingTitle`)}>
         {i18n.t(`${DETAIL}.waitingDescription`, { time: expiresAt })}
       </Alert>
@@ -33,7 +34,7 @@ export function ReidentificationStep({ request, onRevealed }: IReidentificationS
       <ReidentificationDecide request={request} />
     );
   if (request.status === "approved")
-    return mine ? (
+    return isMine ? (
       <ReidentificationReveal request={request} onRevealed={onRevealed} />
     ) : (
       <Alert tone="info" title={i18n.t(`${DETAIL}.approvedTitle`)}>

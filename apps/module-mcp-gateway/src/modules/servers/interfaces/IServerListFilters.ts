@@ -11,7 +11,7 @@ export interface IServerListFilters {
   /** Changes the status filter in the URL. */
   readonly setStatus: (status: IServerStatusFilter) => void;
   /** Whether only the session's user's servers are listed. */
-  readonly mine: boolean;
+  readonly isMine: boolean;
   /** Changes whether only the session's user's servers are listed. */
-  readonly setMine: (mine: boolean) => void;
+  readonly setIsMine: (isMine: boolean) => void;
 }

@@ -12,6 +12,7 @@ import { VirtualServerPermissionsSection } from "./VirtualServerPermissionsSecti
 import { VirtualServerPropertiesSection } from "./VirtualServerPropertiesSection.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
 import { VirtualServerToolsSection } from "./VirtualServerToolsSection.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -23,7 +24,7 @@ const DETAIL = "pages.virtualServers.detail";
  * @param props The id of the virtual server.
  * @returns The page.
  */
-export function VirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }) {
+export function VirtualServerPage({ virtualServerId }: { readonly virtualServerId: string }): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage

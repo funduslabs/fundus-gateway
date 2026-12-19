@@ -10,8 +10,8 @@ export function reidentificationNextActionOf(
   request: IReidentification,
   sessionId: string,
 ): "decide" | "reveal" | undefined {
-  const mine = request.requester.id === sessionId;
-  if (request.status === "requested" && !mine) return "decide";
-  if (request.status === "approved" && mine) return "reveal";
+  const isMine = request.requester.id === sessionId;
+  if (request.status === "requested" && !isMine) return "decide";
+  if (request.status === "approved" && isMine) return "reveal";
   return undefined;
 }

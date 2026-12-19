@@ -1,12 +1,13 @@
 import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
-import { approvalStatusTone } from "../constants/approvalStatusTone.ts";
+import { APPROVAL_STATUS_TONE } from "../constants/APPROVAL_STATUS_TONE.ts";
 import type { IApprovalsTableProps } from "../interfaces/IApprovalsTableProps.ts";
 import { approvalKindOf } from "../services/approvalKindOf.ts";
 import { ApprovalSubject } from "./ApprovalSubject.tsx";
@@ -19,7 +20,7 @@ const INBOX = "pages.approvals";
  * @param props The requests of a page of the inbox.
  * @returns The table.
  */
-export function ApprovalsTable({ rows, isLoading }: IApprovalsTableProps) {
+export function ApprovalsTable({ rows, isLoading }: IApprovalsTableProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
@@ -66,7 +67,7 @@ function columns(i18n: IConsoleI18n, path: ReturnType<typeof useConsolePath>): I
       id: "status",
       header: i18n.t(`${INBOX}.columnStatus`),
       cell: (row) => (
-        <Badge tone={approvalStatusTone[row.status]}>{i18n.t(`${INBOX}.status.${row.status}`)}</Badge>
+        <Badge tone={APPROVAL_STATUS_TONE[row.status]}>{i18n.t(`${INBOX}.status.${row.status}`)}</Badge>
       ),
     },
   ];

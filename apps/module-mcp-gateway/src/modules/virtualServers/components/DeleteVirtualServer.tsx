@@ -11,7 +11,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from "@fundusstack/ui";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import { useDeleteVirtualServer } from "../hooks/useDeleteVirtualServer.ts";
@@ -31,7 +31,7 @@ export function DeleteVirtualServer({
   virtualServer: current,
 }: {
   readonly virtualServer: IVersionedVirtualServer;
-}) {
+}): ReactElement {
   const i18n = useI18n();
   // The version the dialog was opened for: a refetch while it is open must not change what is deleted.
   const [confirming, setConfirming] = useState<IVersionedVirtualServer | undefined>(undefined);

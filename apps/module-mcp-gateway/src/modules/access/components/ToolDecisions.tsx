@@ -1,4 +1,4 @@
-import type { IKillSwitch, IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
+import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk/react";
 import {
   Code,
@@ -9,11 +9,13 @@ import {
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { ISubject } from "../../../interfaces/ISubject.ts";
+import type { IToolDecisionRow } from "../interfaces/IToolDecisionRow.ts";
 import type { IToolDecisionsProps } from "../interfaces/IToolDecisionsProps.ts";
 import { accessDecisionOf } from "../services/accessDecisionOf.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
@@ -21,23 +23,17 @@ import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
 /** Texts of `pages.access.subject`. */
 const SUBJECT = "pages.access.subject";
 
-/** An approved tool of an approved server, with its server. */
-interface ToolRow {
-  readonly tool: ITool;
-  readonly server: IServer;
-}
-
 /**
  * Every approved tool with what the gateway decides for a call of the
  * person now, and why.
  * @param props The person and the kill switches in effect.
  * @returns The section.
  */
-export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps) {
+export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps): ReactElement {
   const i18n = useI18n();
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);
-  const rows: ToolRow[] = selectable.servers.flatMap(({ server, tools }) =>
+  const rows: IToolDecisionRow[] = selectable.servers.flatMap(({ server, tools }) =>
     tools.filter((tool) => tool.status === "approved").map((tool) => ({ tool, server })),
   );
   const retry = () => {
@@ -67,7 +63,7 @@ function decisionColumns(
   i18n: IConsoleI18n,
   subject: ISubject,
   killSwitches: readonly IKillSwitch[] | undefined,
-): IDataTableColumn<ToolRow>[] {
+): IDataTableColumn<IToolDecisionRow>[] {
   return [
     {
       id: "tool",
@@ -89,7 +85,7 @@ function ToolDecision({
   subject,
   killSwitches,
 }: {
-  readonly row: ToolRow;
+  readonly row: IToolDecisionRow;
   readonly subject: ISubject;
   readonly killSwitches: readonly IKillSwitch[] | undefined;
 }) {

@@ -3,6 +3,7 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IServerListResultsProps } from "../interfaces/IServerListResultsProps.ts";
 import { serverListColumns } from "../services/serverListColumns.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers`. */
 const LIST = "pages.servers";
@@ -12,7 +13,7 @@ const LIST = "pages.servers";
  * @param props The query of the page.
  * @returns The table, or the alert with the way to read it again.
  */
-export function ServerListResults({ servers }: IServerListResultsProps) {
+export function ServerListResults({ servers }: IServerListResultsProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   if (servers.isError) {

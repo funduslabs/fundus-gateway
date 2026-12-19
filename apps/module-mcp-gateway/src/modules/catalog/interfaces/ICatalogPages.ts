@@ -1,6 +1,5 @@
 import type { useCatalogVirtualServers } from "@fundusstack/mcp-gateway-sdk/react";
 import type { Dispatch, SetStateAction } from "react";
-import type { CatalogCursors } from "./CatalogCursors.ts";
 
 /** The pages of the catalog: the search, whether unusable tools are shown, and the current page. */
 export interface ICatalogPages {
@@ -11,17 +10,17 @@ export interface ICatalogPages {
   /** The search as it is asked for: trimmed and deferred. */
   readonly query: string;
   /** Whether the tools the person cannot use yet are shown too. */
-  readonly everything: boolean;
+  readonly isShowingEverything: boolean;
   /** Shows the tools the person cannot use yet, or hides them, and goes back to the first page. */
-  readonly showEverything: (everything: boolean) => void;
-  /** The cursors of the pages read so far. */
-  readonly cursors: CatalogCursors;
+  readonly showEverything: (isShowingEverything: boolean) => void;
+  /** The cursors of the pages before the current one, and the current one's; `undefined` for the first page. */
+  readonly cursors: readonly (string | undefined)[];
   /** Changes the cursors. */
-  readonly setCursors: Dispatch<SetStateAction<CatalogCursors>>;
+  readonly setCursors: Dispatch<SetStateAction<readonly (string | undefined)[]>>;
   /** The query of the current page. */
   readonly catalog: ReturnType<typeof useCatalogVirtualServers>;
   /** The cursor of the page that replaces an empty one with more to read. */
   readonly skipTo: string | undefined;
   /** Whether the catalog holds nothing for the filters at all. */
-  readonly nothing: boolean;
+  readonly isEmpty: boolean;
 }

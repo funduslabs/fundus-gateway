@@ -2,10 +2,11 @@ import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
-import { decisionTone } from "../constants/decisionTone.ts";
-import type { AuditNames } from "../interfaces/AuditNames.ts";
+import { DECISION_TONE } from "../constants/DECISION_TONE.ts";
+import type { IAuditNames } from "../interfaces/IAuditNames.ts";
 import type { IAuditRecordCallDetailsProps } from "../interfaces/IAuditRecordCallDetailsProps.ts";
 import { Caller } from "./Caller.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -15,7 +16,7 @@ const DETAIL = "pages.audit.detail";
  * @param props The record whose call is described, and the names of its servers.
  * @returns The section.
  */
-export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetailsProps) {
+export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetailsProps): ReactElement {
   const i18n = useI18n();
   return (
     <PageSection title={i18n.t(`${DETAIL}.callTitle`)}>
@@ -61,7 +62,7 @@ function whatItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListIt
 }
 
 /** Through which virtual server and server, and the decision. */
-function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: AuditNames): IDescriptionListItem[] {
+function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: IAuditNames): IDescriptionListItem[] {
   return [
     {
       key: "virtualServer",
@@ -81,7 +82,7 @@ function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: AuditNames)
       key: "decision",
       term: i18n.t(`${DETAIL}.decision`),
       details: (
-        <Badge tone={decisionTone[record.decision]}>
+        <Badge tone={DECISION_TONE[record.decision]}>
           {i18n.t(`pages.audit.decision.${record.decision}`)}
         </Badge>
       ),

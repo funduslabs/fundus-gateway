@@ -15,35 +15,36 @@ import { useVirtualServerToolSelection } from "./useVirtualServerToolSelection.t
  * @returns The form's state.
  */
 export function useVirtualServerForm(props: IVirtualServerFormProps): IVirtualServerForm {
-  const { initial, pending, error, onSubmit } = props;
+  const { initial, isPending, error, onSubmit } = props;
   const i18n = useI18n();
   const fields = useVirtualServerFormFields(initial);
   const tools = useVirtualServerToolSelection(initial);
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const ref = useFocusFirstProblem(attempt, error);
-  const creating = initial === undefined;
+  const isCreating = initial === undefined;
   const values = {
     name: fields.name.trim(),
     slug: fields.slug,
     description: fields.description,
     toolIds: tools.toolIds,
   };
-  const errors = virtualServerFormErrorsOf(values, creating, tools.gone.length, i18n);
-  const valid = Object.values(errors).every((message) => message === undefined) && tools.colliding.size === 0;
+  const errors = virtualServerFormErrorsOf(values, isCreating, tools.gone.length, i18n);
+  const isValid =
+    Object.values(errors).every((message) => message === undefined) && tools.colliding.size === 0;
   return {
     ref,
-    creating,
+    isCreating,
     fields,
     tools,
     errors,
     saveError: error === null || error === undefined ? undefined : saveErrorOf(error),
-    shown: (message) => (submitted ? message : undefined),
+    shown: (message) => (isSubmitted ? message : undefined),
     submit: (event) => {
       event.preventDefault();
-      setSubmitted(true);
+      setIsSubmitted(true);
       setAttempt((count) => count + 1);
-      if (!valid || pending) return;
+      if (!isValid || isPending) return;
       onSubmit(values);
     },
   };

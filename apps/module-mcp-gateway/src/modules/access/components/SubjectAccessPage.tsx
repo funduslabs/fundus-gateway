@@ -2,6 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { StopButton } from "../../../components/StopButton.tsx";
@@ -39,7 +40,7 @@ function subjectOf(type: string, id: string): ISubject | undefined {
  * @param props The kind and id of the person or team, from the path.
  * @returns The page.
  */
-export function SubjectAccessPage({ subjectType, subjectId }: ISubjectAccessPageProps) {
+export function SubjectAccessPage({ subjectType, subjectId }: ISubjectAccessPageProps): ReactElement {
   const i18n = useI18n();
   const subject = subjectOf(subjectType, subjectId);
   const title = subject === undefined ? i18n.t(`${SUBJECT}.title`) : <PrincipalName principal={subject} />;

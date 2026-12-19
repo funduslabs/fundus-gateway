@@ -22,6 +22,6 @@ export function useServerListFilters(): IServerListFilters {
       search: next === "all" ? {} : { status: next },
       replace: true,
     });
-  const [mine, setMine] = useState(false);
-  return { search, setSearch, status, setStatus, mine, setMine };
+  const [isMine, setIsMine] = useState(false);
+  return { search, setSearch, status, setStatus, isMine, setIsMine };
 }

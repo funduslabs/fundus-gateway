@@ -1,18 +1,13 @@
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
+import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IDecideReidentificationArgs } from "../interfaces/IDecideReidentificationArgs.ts";
+import type { IUseDecideReidentificationArgs } from "../interfaces/IUseDecideReidentificationArgs.ts";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
-
-/** The request to decide and what to do once it is decided. */
-interface IUseDecideReidentificationArgs {
-  /** The re-identification request. */
-  readonly reidentificationId: string;
-  /** Called once the gateway took the decision. */
-  readonly onDecided: () => void;
-}
 
 /**
  * Approves or rejects a re-identification request, as the second person,
@@ -20,13 +15,16 @@ interface IUseDecideReidentificationArgs {
  * @param args The request and what to do once it is decided.
  * @returns The mutation that decides the request.
  */
-export function useDecideReidentification({ reidentificationId, onDecided }: IUseDecideReidentificationArgs) {
+export function useDecideReidentification({
+  reidentificationId,
+  onDecided,
+}: IUseDecideReidentificationArgs): UseMutationResult<IReidentification, Error, IDecideReidentificationArgs> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useMcpGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ kind, reason }: { kind: "approve" | "reject"; reason: string }) =>
+    mutationFn: async ({ kind, reason }: IDecideReidentificationArgs) =>
       valueOrThrow(
         kind === "approve"
           ? await client.reidentifications.approve(reidentificationId, { reason })

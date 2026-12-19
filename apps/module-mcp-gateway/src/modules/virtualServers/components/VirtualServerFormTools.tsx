@@ -2,6 +2,7 @@ import { Alert, PageSection, Spinner, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormToolsProps } from "../interfaces/IVirtualServerFormToolsProps.ts";
 import { ToolPicker } from "./ToolPicker.tsx";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -12,7 +13,7 @@ const FORM = "pages.virtualServers.form";
  * @param props The form.
  * @returns The section with the picker.
  */
-export function VirtualServerFormTools({ form }: IVirtualServerFormToolsProps) {
+export function VirtualServerFormTools({ form }: IVirtualServerFormToolsProps): ReactElement {
   const i18n = useI18n();
   const { tools, errors, shown } = form;
   return (
@@ -41,14 +42,14 @@ export function VirtualServerFormTools({ form }: IVirtualServerFormToolsProps) {
 function VirtualServerFormToolsPicker({ form }: IVirtualServerFormToolsProps) {
   const i18n = useI18n();
   const { tools } = form;
-  if (tools.failed) {
+  if (tools.isError) {
     return (
       <Alert tone="danger" role="alert" title={i18n.t(`${FORM}.toolsLoadFailedTitle`)}>
         {i18n.t(`${FORM}.toolsLoadFailedDescription`)}
       </Alert>
     );
   }
-  if (tools.loading) return <Spinner label={i18n.t(`${FORM}.toolsLoading`)} />;
+  if (tools.isLoading) return <Spinner label={i18n.t(`${FORM}.toolsLoading`)} />;
   return (
     <ToolPicker
       servers={tools.servers}

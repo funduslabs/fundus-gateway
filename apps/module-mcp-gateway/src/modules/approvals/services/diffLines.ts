@@ -1,4 +1,30 @@
-import type { DiffLine } from "../interfaces/DiffLine.ts";
+import type { IDiffLine } from "../interfaces/IDiffLine.ts";
+
+/** A line only in the previous text. */
+const removed = (text: string): IDiffLine => ({ kind: "removed", text });
+
+/** A line only in the current text. */
+const added = (text: string): IDiffLine => ({ kind: "added", text });
+
+/**
+ * The lengths of the longest common subsequences of the suffixes of two texts.
+ * @param previous The lines of the previous text.
+ * @param current The lines of the current text.
+ * @returns The length for `previous[i..]` and `current[j..]`; 0 once either suffix is empty.
+ */
+function commonLengths(
+  previous: readonly string[],
+  current: readonly string[],
+): (i: number, j: number) => number {
+  const common = previous.map(() => current.map(() => 0));
+  const length = (i: number, j: number): number => common[i]?.[j] ?? 0;
+  for (const [i, row] of [...common.entries()].toReversed()) {
+    for (const [j, line] of [...current.entries()].toReversed()) {
+      row[j] = previous[i] === line ? length(i + 1, j + 1) + 1 : Math.max(length(i + 1, j), length(i, j + 1));
+    }
+  }
+  return length;
+}
 
 /**
  * The line diff of two texts by their longest common subsequence: the
@@ -11,42 +37,33 @@ import type { DiffLine } from "../interfaces/DiffLine.ts";
  * @param limit The most lines a side may have to be diffed line by line.
  * @returns The lines of the diff.
  */
-export function diffLines(previous: readonly string[], current: readonly string[], limit = 2000): DiffLine[] {
-  if (previous.length > limit || current.length > limit) {
-    return [
-      ...previous.map((text) => ({ kind: "removed" as const, text })),
-      ...current.map((text) => ({ kind: "added" as const, text })),
-    ];
-  }
-  // common[i][j]: the length of the longest common subsequence of previous[i..] and current[j..].
-  const common = Array.from({ length: previous.length + 1 }, () =>
-    Array.from({ length: current.length + 1 }, () => 0),
-  );
-  for (let i = previous.length - 1; i >= 0; i -= 1) {
-    for (let j = current.length - 1; j >= 0; j -= 1) {
-      common[i]![j] =
-        previous[i] === current[j]
-          ? common[i + 1]![j + 1]! + 1
-          : Math.max(common[i + 1]![j]!, common[i]![j + 1]!);
-    }
-  }
-  const lines: DiffLine[] = [];
+export function diffLines(
+  previous: readonly string[],
+  current: readonly string[],
+  limit = 2000,
+): IDiffLine[] {
+  if (previous.length > limit || current.length > limit)
+    return [...previous.map(removed), ...current.map(added)];
+  const common = commonLengths(previous, current);
+  const lines: IDiffLine[] = [];
   let i = 0;
   let j = 0;
-  while (i < previous.length && j < current.length) {
-    if (previous[i] === current[j]) {
-      lines.push({ kind: "same", text: previous[i]! });
+  let before = previous[i];
+  let after = current[j];
+  while (before !== undefined && after !== undefined) {
+    if (before === after) {
+      lines.push({ kind: "same", text: before });
       i += 1;
       j += 1;
-    } else if (common[i + 1]![j]! >= common[i]![j + 1]!) {
-      lines.push({ kind: "removed", text: previous[i]! });
+    } else if (common(i + 1, j) >= common(i, j + 1)) {
+      lines.push(removed(before));
       i += 1;
     } else {
-      lines.push({ kind: "added", text: current[j]! });
+      lines.push(added(after));
       j += 1;
     }
+    before = previous[i];
+    after = current[j];
   }
-  for (; i < previous.length; i += 1) lines.push({ kind: "removed", text: previous[i]! });
-  for (; j < current.length; j += 1) lines.push({ kind: "added", text: current[j]! });
-  return lines;
+  return [...lines, ...previous.slice(i).map(removed), ...current.slice(j).map(added)];
 }

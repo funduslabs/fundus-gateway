@@ -1,5 +1,5 @@
 import { Alert, Button } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRevealReidentification } from "../hooks/useRevealReidentification.ts";
 import type { IReidentificationRevealProps } from "../interfaces/IReidentificationRevealProps.ts";
@@ -16,24 +16,20 @@ const DETAIL = "pages.reidentifications.detail";
  * @param props The approved request the requester reveals, and where the identity goes.
  * @returns The notice with the reveal button, its refusal and the confirmation.
  */
-export function ReidentificationReveal({ request, onRevealed }: IReidentificationRevealProps) {
+export function ReidentificationReveal({ request, onRevealed }: IReidentificationRevealProps): ReactElement {
   const i18n = useI18n();
-  const [confirming, setConfirming] = useState(false);
-  const { pending, error, reveal } = useRevealReidentification({
+  const [isConfirming, setIsConfirming] = useState(false);
+  const { isPending, error, reveal } = useRevealReidentification({
     reidentificationId: request.id,
     onRevealed,
-    onAnswered: () => setConfirming(false),
+    onAnswered: () => setIsConfirming(false),
   });
   return (
     <>
       <Alert
         tone="warning"
         title={i18n.t(`${DETAIL}.revealTitle`)}
-        actions={
-          <Button variant="primary" isLoading={pending} onClick={() => setConfirming(true)} data-reveal="">
-            {i18n.t(`${DETAIL}.reveal`)}
-          </Button>
-        }
+        actions={<RevealButton isPending={isPending} onClick={() => setIsConfirming(true)} />}
       >
         {i18n.t(`${DETAIL}.revealDescription`, {
           time:
@@ -42,17 +38,34 @@ export function ReidentificationReveal({ request, onRevealed }: IReidentificatio
               : i18n.formatDate(request.expiresAt, { dateStyle: "medium", timeStyle: "short" }),
         })}
       </Alert>
-      {error === undefined ? null : (
-        <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.revealFailedTitle`)}>
-          {i18n.t(reidentificationRefusalKeyOf(error))}
-        </Alert>
-      )}
+      <RevealRefusal error={error} />
       <ReidentificationRevealDialog
-        open={confirming}
-        setOpen={setConfirming}
-        pending={pending}
+        isOpen={isConfirming}
+        setIsOpen={setIsConfirming}
+        isPending={isPending}
         reveal={reveal}
       />
     </>
+  );
+}
+
+/** Why the gateway refused the reveal, once it has. */
+function RevealRefusal({ error }: { readonly error: unknown }) {
+  const i18n = useI18n();
+  if (error === undefined) return null;
+  return (
+    <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.revealFailedTitle`)}>
+      {i18n.t(reidentificationRefusalKeyOf(error))}
+    </Alert>
+  );
+}
+
+/** The button that asks for the confirmation before the reveal. */
+function RevealButton({ isPending, onClick }: { readonly isPending: boolean; readonly onClick: () => void }) {
+  const i18n = useI18n();
+  return (
+    <Button variant="primary" isLoading={isPending} onClick={onClick} data-reveal="">
+      {i18n.t(`${DETAIL}.reveal`)}
+    </Button>
   );
 }

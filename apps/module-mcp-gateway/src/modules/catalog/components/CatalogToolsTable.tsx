@@ -1,8 +1,9 @@
 import { Code, DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
-import { catalogToolTones } from "../constants/catalogToolTones.ts";
-import type { CatalogTool } from "../interfaces/CatalogTool.ts";
+import { CATALOG_TOOL_TONES } from "../constants/CATALOG_TOOL_TONES.ts";
+import type { ICatalogTool } from "../interfaces/ICatalogTool.ts";
 import type { ICatalogToolsTableProps } from "../interfaces/ICatalogToolsTableProps.ts";
 import { catalogDescriptionOf } from "../services/catalogDescriptionOf.ts";
 import { catalogToolStateOf } from "../services/catalogToolStateOf.ts";
@@ -15,7 +16,7 @@ const DETAIL = "pages.catalog.detail";
  * @param props The tools of a virtual server of the catalog.
  * @returns The table.
  */
-export function CatalogToolsTable({ tools }: ICatalogToolsTableProps) {
+export function CatalogToolsTable({ tools }: ICatalogToolsTableProps): ReactElement {
   const i18n = useI18n();
   return (
     <DataTable
@@ -28,7 +29,7 @@ export function CatalogToolsTable({ tools }: ICatalogToolsTableProps) {
 }
 
 /** The columns of the tools: tool, description, server, whether the person can use it. */
-function toolColumns(i18n: IConsoleI18n): IDataTableColumn<CatalogTool>[] {
+function toolColumns(i18n: IConsoleI18n): IDataTableColumn<ICatalogTool>[] {
   return [
     {
       id: "tool",
@@ -50,12 +51,12 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<CatalogTool>[] {
 }
 
 /** Whether the person can use a tool and, if not, what to do. */
-function ToolState({ tool }: { readonly tool: CatalogTool }) {
+function ToolState({ tool }: { readonly tool: ICatalogTool }) {
   const i18n = useI18n();
   const state = catalogToolStateOf(tool);
   return (
     <>
-      <StatusIndicator tone={catalogToolTones[state]}>{i18n.t(`${DETAIL}.state.${state}`)}</StatusIndicator>
+      <StatusIndicator tone={CATALOG_TOOL_TONES[state]}>{i18n.t(`${DETAIL}.state.${state}`)}</StatusIndicator>
       {state === "ready" ? null : (
         <Text tone="muted">{i18n.t(`${DETAIL}.nextStep.${state}`, { name: tool.serverName })}</Text>
       )}

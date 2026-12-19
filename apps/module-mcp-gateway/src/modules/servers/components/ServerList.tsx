@@ -10,10 +10,10 @@ import {
   SegmentedControlItem,
   Switch,
 } from "@fundusstack/ui";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, type ReactElement } from "react";
 import { SERVER_STATUS_FILTERS } from "../../../constants/SERVER_STATUS_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import type { IServerStatusFilter } from "../../../interfaces/IServerStatusFilter.ts";
+import { isKeyOf } from "../../../services/isKeyOf.ts";
 import { useServerListFilters } from "../hooks/useServerListFilters.ts";
 import type { IServerListFilters } from "../interfaces/IServerListFilters.ts";
 import { RegisterButton } from "./RegisterButton.tsx";
@@ -22,30 +22,27 @@ import { ServerListResults } from "./ServerListResults.tsx";
 /** Texts of `pages.servers`. */
 const LIST = "pages.servers";
 
-/** The cursors of the pages before the current one, and the current one's. */
-type Cursors = readonly (string | undefined)[];
-
 /**
  * The servers by name, a page at a time, filtered by status (in the URL's
  * `status`, so the overview links to the blocked ones), by owner (the
  * session's user) and by a search over name, description and prefix.
  * @returns The list, or the way to register the first server.
  */
-export function ServerList() {
+export function ServerList(): ReactElement {
   const { principal } = usePlatform();
   const filters = useServerListFilters();
   const query = useDeferredValue(filters.search.trim());
   // The cursors of the pages before the current one, and the current one's.
-  const [cursors, setCursors] = useState<Cursors>([undefined]);
+  const [cursors, setCursors] = useState<readonly (string | undefined)[]>([undefined]);
   const after = cursors.at(-1);
   const statuses = SERVER_STATUS_FILTERS[filters.status];
-  const filtered = query !== "" || statuses !== undefined || filters.mine;
+  const filtered = query !== "" || statuses !== undefined || filters.isMine;
   const servers = useServers({
     sort: "name",
     filter: {
       ...(query === "" ? {} : { search: query }),
       ...(statuses === undefined ? {} : { status: statuses }),
-      ...(filters.mine ? { owner: [principal.id] } : {}),
+      ...(filters.isMine ? { owner: [principal.id] } : {}),
     },
     ...(after === undefined ? {} : { after }),
   });
@@ -91,7 +88,7 @@ function ServerListFilters({
         aria-label={i18n.t(`${LIST}.filterStatus`)}
         value={filters.status}
         onValueChange={(value) => {
-          filters.setStatus(value as IServerStatusFilter);
+          if (isKeyOf(SERVER_STATUS_FILTERS, value)) filters.setStatus(value);
           restart();
         }}
       >
@@ -131,9 +128,9 @@ function ServerListSearch({
       </Field>
       <Field label={i18n.t(`${LIST}.filterMine`)} orientation="horizontal" controlPlacement="start">
         <Switch
-          checked={filters.mine}
+          checked={filters.isMine}
           onCheckedChange={(checked) => {
-            filters.setMine(checked);
+            filters.setIsMine(checked);
             restart();
           }}
         />
@@ -148,8 +145,10 @@ function ServerListPages({
   setCursors,
   after,
 }: {
-  readonly cursors: Cursors;
-  readonly setCursors: (update: (current: Cursors) => Cursors) => void;
+  readonly cursors: readonly (string | undefined)[];
+  readonly setCursors: (
+    update: (current: readonly (string | undefined)[]) => readonly (string | undefined)[],
+  ) => void;
   readonly after: string | undefined;
 }) {
   const i18n = useI18n();

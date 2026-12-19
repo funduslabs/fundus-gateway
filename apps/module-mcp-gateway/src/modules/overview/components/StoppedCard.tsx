@@ -4,6 +4,7 @@ import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { stopPermission } from "../../../constants/stopPermission.ts";
@@ -18,14 +19,6 @@ import { QuestionCard } from "./QuestionCard.tsx";
 /** Texts of `pages.overview.stopped`. */
 const STOPPED = `${OVERVIEW}.stopped`;
 
-type KillSwitches = IStoppedOverview["killSwitches"];
-
-type BlockedServers = IStoppedOverview["blockedServers"];
-
-type LatestKillSwitch = NonNullable<KillSwitches>["latest"][number];
-
-type BlockedServer = NonNullable<BlockedServers>["latest"][number];
-
 /**
  * "Is anything stopped?": the kill switches in effect and the blocked
  * servers (`GET /v1/overview/stopped`), each part only when the gateway
@@ -34,17 +27,17 @@ type BlockedServer = NonNullable<BlockedServers>["latest"][number];
  * and a person's kill switch may name people.
  * @returns The card.
  */
-export function StoppedCard() {
+export function StoppedCard(): ReactElement {
   const { permissions: granted } = usePlatform();
   const stopped = useStoppedOverview();
-  const mayStop = granted.has(stopPermission);
+  const canStop = granted.has(stopPermission);
   // A server's page opens to who manages or approves servers.
-  const linkServers = [PERMISSIONS.manageServers, PERMISSIONS.approveServers].some((permission) =>
+  const canLinkServers = [PERMISSIONS.manageServers, PERMISSIONS.approveServers].some((permission) =>
     granted.has(permission),
   );
   // Only what the current permissions cover, whatever a cached answer from before a role changed holds.
-  const killSwitches = mayStop ? (stopped.data?.killSwitches ?? null) : null;
-  const blocked = mayStop || linkServers ? (stopped.data?.blockedServers ?? null) : null;
+  const killSwitches = canStop ? (stopped.data?.killSwitches ?? null) : null;
+  const blocked = canStop || canLinkServers ? (stopped.data?.blockedServers ?? null) : null;
   return (
     <QuestionCard
       textKey="stopped"
@@ -52,7 +45,7 @@ export function StoppedCard() {
       actions={<StoppedCardActions killSwitches={killSwitches} blocked={blocked} />}
     >
       <StoppedCardKillSwitches killSwitches={killSwitches} />
-      <StoppedCardBlocked blocked={blocked} linkServers={linkServers} />
+      <StoppedCardBlocked blocked={blocked} canLinkServers={canLinkServers} />
     </QuestionCard>
   );
 }
@@ -62,8 +55,8 @@ function StoppedCardActions({
   killSwitches,
   blocked,
 }: {
-  readonly killSwitches: KillSwitches;
-  readonly blocked: BlockedServers;
+  readonly killSwitches: IStoppedOverview["killSwitches"];
+  readonly blocked: IStoppedOverview["blockedServers"];
 }) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
@@ -90,7 +83,11 @@ function StoppedCardActions({
 }
 
 /** The kill switches in effect, or nothing where the viewer may not read them. */
-function StoppedCardKillSwitches({ killSwitches }: { readonly killSwitches: KillSwitches }) {
+function StoppedCardKillSwitches({
+  killSwitches,
+}: {
+  readonly killSwitches: IStoppedOverview["killSwitches"];
+}) {
   const i18n = useI18n();
   if (killSwitches === null) return null;
   if (killSwitches.servers + killSwitches.tools + killSwitches.persons === 0)
@@ -119,10 +116,10 @@ function StoppedCardKillSwitches({ killSwitches }: { readonly killSwitches: Kill
 /** The blocked servers, or nothing where the viewer may not read them. */
 function StoppedCardBlocked({
   blocked,
-  linkServers,
+  canLinkServers,
 }: {
-  readonly blocked: BlockedServers;
-  readonly linkServers: boolean;
+  readonly blocked: IStoppedOverview["blockedServers"];
+  readonly canLinkServers: boolean;
 }) {
   const i18n = useI18n();
   const path = useConsolePath();
@@ -134,7 +131,7 @@ function StoppedCardBlocked({
       <DataTable
         columns={blockedColumns(
           i18n,
-          linkServers ? (serverId) => path(consoleAreas.servers, serverId) : undefined,
+          canLinkServers ? (serverId) => path(consoleAreas.servers, serverId) : undefined,
         )}
         rows={[...blocked.latest]}
         getRowId={(row) => row.serverId}
@@ -144,7 +141,9 @@ function StoppedCardBlocked({
   );
 }
 
-function killSwitchColumns(i18n: IConsoleI18n): IDataTableColumn<LatestKillSwitch>[] {
+function killSwitchColumns(
+  i18n: IConsoleI18n,
+): IDataTableColumn<NonNullable<IStoppedOverview["killSwitches"]>["latest"][number]>[] {
   return [
     {
       id: "target",
@@ -181,7 +180,7 @@ function killSwitchColumns(i18n: IConsoleI18n): IDataTableColumn<LatestKillSwitc
 function blockedColumns(
   i18n: IConsoleI18n,
   pathOf: ((serverId: string) => string) | undefined,
-): IDataTableColumn<BlockedServer>[] {
+): IDataTableColumn<NonNullable<IStoppedOverview["blockedServers"]>["latest"][number]>[] {
   return [
     {
       id: "server",

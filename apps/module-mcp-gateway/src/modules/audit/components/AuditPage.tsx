@@ -2,7 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button } from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -11,7 +11,7 @@ import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";
 import { auditFilterOf } from "../../../services/auditFilterOf.ts";
 import { auditSearchOf } from "../../../services/auditSearchOf.ts";
 import { searchParamsOf } from "../../../services/searchParamsOf.ts";
-import type { AuditFilter } from "../interfaces/AuditFilter.ts";
+import type { IAuditFilter } from "../interfaces/IAuditFilter.ts";
 import { AuditExplorer } from "./AuditExplorer.tsx";
 import { ExportButtons } from "./ExportButtons.tsx";
 
@@ -22,7 +22,7 @@ import { ExportButtons } from "./ExportButtons.tsx";
  * into the four-eyes re-identification.
  * @returns The page.
  */
-export function AuditPage() {
+export function AuditPage(): ReactElement {
   const navigate = useNavigate();
   const path = useConsolePath();
   const search = auditSearchOf(useSearch({ strict: false }));
@@ -47,7 +47,7 @@ export function AuditPage() {
 }
 
 /** The export of the filtered range and, for who may re-identify, their requests. */
-function AuditActions({ filter }: { readonly filter: AuditFilter }) {
+function AuditActions({ filter }: { readonly filter: IAuditFilter }) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();

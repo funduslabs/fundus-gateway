@@ -8,13 +8,14 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@fundusstack/ui";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { reidentificationStatusFilters } from "../constants/reidentificationStatusFilters.ts";
-import type { Cursors } from "../interfaces/Cursors.ts";
-import type { ReidentificationStatusFilter } from "../interfaces/ReidentificationStatusFilter.ts";
+import { isKeyOf } from "../../../services/isKeyOf.ts";
+import { REIDENTIFICATION_STATUS_FILTERS } from "../constants/REIDENTIFICATION_STATUS_FILTERS.ts";
+import type { ICursors } from "../interfaces/ICursors.ts";
+import type { IReidentificationStatusFilter } from "../interfaces/IReidentificationStatusFilter.ts";
 import { AuditBreadcrumb } from "./AuditBreadcrumb.tsx";
 import { Pager } from "./Pager.tsx";
 import { ReidentificationsTable } from "./ReidentificationsTable.tsx";
@@ -29,7 +30,7 @@ const INBOX = "pages.reidentifications";
  * others asked; requesters reveal what was approved.
  * @returns The page.
  */
-export function ReidentificationsPage() {
+export function ReidentificationsPage(): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage
@@ -46,16 +47,16 @@ export function ReidentificationsPage() {
 /** The requests, newest first, open ones by default. */
 function ReidentificationList() {
   const i18n = useI18n();
-  const [status, setStatus] = useState<ReidentificationStatusFilter>("open");
-  const [cursors, setCursors] = useState<Cursors>([undefined]);
+  const [status, setStatus] = useState<IReidentificationStatusFilter>("open");
+  const [cursors, setCursors] = useState<ICursors>([undefined]);
   const after = cursors.at(-1);
-  const statuses = reidentificationStatusFilters[status];
+  const statuses = REIDENTIFICATION_STATUS_FILTERS[status];
   const requests = useReidentifications({
     ...(statuses === undefined ? {} : { filter: { status: statuses } }),
     ...(after === undefined ? {} : { after }),
   });
   const page = requests.data;
-  const filter = (value: ReidentificationStatusFilter) => {
+  const filter = (value: IReidentificationStatusFilter) => {
     setStatus(value);
     setCursors([undefined]);
   };
@@ -82,17 +83,19 @@ function ReidentificationList() {
 
 /** The status filter of the inbox. */
 function StatusControl(props: {
-  readonly status: ReidentificationStatusFilter;
-  readonly onChange: (status: ReidentificationStatusFilter) => void;
+  readonly status: IReidentificationStatusFilter;
+  readonly onChange: (status: IReidentificationStatusFilter) => void;
 }) {
   const i18n = useI18n();
   return (
     <SegmentedControl
       aria-label={i18n.t(`${INBOX}.filterStatus`)}
       value={props.status}
-      onValueChange={(value) => props.onChange(value as ReidentificationStatusFilter)}
+      onValueChange={(value) => {
+        if (isKeyOf(REIDENTIFICATION_STATUS_FILTERS, value)) props.onChange(value);
+      }}
     >
-      {Object.keys(reidentificationStatusFilters).map((filter) => (
+      {Object.keys(REIDENTIFICATION_STATUS_FILTERS).map((filter) => (
         <SegmentedControlItem key={filter} value={filter}>
           {i18n.t(`${INBOX}.filter.${filter}`)}
         </SegmentedControlItem>

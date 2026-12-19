@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
-import type { NextStepLink } from "../interfaces/NextStepLink.ts";
+import type { INextStepLink } from "../interfaces/INextStepLink.ts";
 
 /** Who may open a server's page, as the page itself decides. */
 const serverPage = [PERMISSIONS.manageServers, PERMISSIONS.approveServers];
@@ -11,10 +11,10 @@ const serverPage = [PERMISSIONS.manageServers, PERMISSIONS.approveServers];
  * @param record The record whose next step is linked.
  * @returns The links, each with the permissions that open its page.
  */
-export function nextStepLinks(record: IAuditRecord): NextStepLink[] {
+export function nextStepLinks(record: IAuditRecord): INextStepLink[] {
   const rule = record.explanation.rule;
   const server = record.serverId;
-  const links: NextStepLink[] = [];
+  const links: INextStepLink[] = [];
   if ((rule === "permission_missing" || rule === "observe_mode") && server !== null)
     links.push({
       area: consoleAreas.access,

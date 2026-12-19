@@ -4,6 +4,7 @@ import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { INextStepToolsProps } from "../interfaces/INextStepToolsProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.detail.next`. */
 const NEXT = "pages.servers.detail.next";
@@ -14,7 +15,7 @@ const NEXT = "pages.servers.detail.next";
  * @param props The query of its tools, and what the session may do.
  * @returns The next step, or a spinner while the tools are read.
  */
-export function NextStepTools({ tools, mayApprove, mayManage }: INextStepToolsProps) {
+export function NextStepTools({ tools, canApprove, canManage }: INextStepToolsProps): ReactElement {
   const i18n = useI18n();
   const path = useConsolePath();
   // Changed definitions and tools added since the approval both wait for an approver.
@@ -30,18 +31,18 @@ export function NextStepTools({ tools, mayApprove, mayManage }: INextStepToolsPr
         tone="warning"
         title={i18n.t(`${NEXT}.changedTitle`, { count: waiting })}
         actions={
-          mayApprove ? (
+          canApprove ? (
             <Button asChild variant="primary">
               <Link to={path(consoleAreas.approvals)}>{i18n.t(`${NEXT}.changedAction`)}</Link>
             </Button>
           ) : undefined
         }
       >
-        {i18n.t(`${NEXT}.${mayApprove ? "changedApprover" : "changedDescription"}`)}
+        {i18n.t(`${NEXT}.${canApprove ? "changedApprover" : "changedDescription"}`)}
       </Alert>
     );
   }
-  return <NextStepToolsApproved mayManage={mayManage} />;
+  return <NextStepToolsApproved canManage={canManage} />;
 }
 
 /** That whether every tool is available cannot be checked, with the way to check again. */
@@ -64,7 +65,7 @@ function NextStepToolsUnknown({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 /** That the tools are available, with the way to a new virtual server for managers. */
-function NextStepToolsApproved({ mayManage }: { readonly mayManage: boolean }) {
+function NextStepToolsApproved({ canManage }: { readonly canManage: boolean }) {
   const i18n = useI18n();
   const path = useConsolePath();
   return (
@@ -72,7 +73,7 @@ function NextStepToolsApproved({ mayManage }: { readonly mayManage: boolean }) {
       tone="success"
       title={i18n.t(`${NEXT}.approvedTitle`)}
       actions={
-        mayManage ? (
+        canManage ? (
           <Button asChild variant="secondary">
             <Link to={path(consoleAreas.virtualServers, "new")}>{i18n.t(`${NEXT}.approvedAction`)}</Link>
           </Button>

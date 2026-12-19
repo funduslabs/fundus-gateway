@@ -3,6 +3,7 @@ import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { useRecommendedPermissions } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, PageSection } from "@fundusstack/ui";
+import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRecommendationDialog } from "../hooks/useRecommendationDialog.ts";
 import type { IRecommendationProps } from "../interfaces/IRecommendationProps.ts";
@@ -21,7 +22,9 @@ const RECOMMENDED = "pages.access.recommended";
  * @param props The server.
  * @returns The section, or nothing.
  */
-export function RecommendedPermissionsSection({ server }: IRecommendedPermissionsSectionProps) {
+export function RecommendedPermissionsSection({
+  server,
+}: IRecommendedPermissionsSectionProps): ReactElement | null {
   const { permissions: granted } = usePlatform();
   if (server.template === null || !granted.has(PERMISSIONS.manageServers)) return null;
   return <Recommendations server={server} />;

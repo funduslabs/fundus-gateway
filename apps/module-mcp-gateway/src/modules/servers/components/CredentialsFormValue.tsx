@@ -4,6 +4,7 @@ import { REFERENCE } from "../constants/REFERENCE.ts";
 import { SECRET } from "../constants/SECRET.ts";
 import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
 import type { ICredentialsFormValueProps } from "../interfaces/ICredentialsFormValueProps.ts";
+import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
@@ -13,14 +14,14 @@ const CREDENTIALS = "pages.servers.credentials";
  * @param props The values of the form, and whether a secret is stored.
  * @returns The field.
  */
-export function CredentialsFormValue({ form, stored }: ICredentialsFormValueProps) {
+export function CredentialsFormValue({ form, isStored }: ICredentialsFormValueProps): ReactElement {
   const i18n = useI18n();
-  const valueValid = stored ? SECRET.test(form.secret) : REFERENCE.test(form.reference.trim());
+  const valueValid = isStored ? SECRET.test(form.secret) : REFERENCE.test(form.reference.trim());
   const error =
-    form.submitted && !valueValid
-      ? i18n.t(`${CREDENTIALS}.${stored ? "secretInvalid" : "referenceInvalid"}`)
+    form.isSubmitted && !valueValid
+      ? i18n.t(`${CREDENTIALS}.${isStored ? "secretInvalid" : "referenceInvalid"}`)
       : undefined;
-  return stored ? (
+  return isStored ? (
     <CredentialsFormSecret form={form} error={error} />
   ) : (
     <CredentialsFormReference form={form} error={error} />
