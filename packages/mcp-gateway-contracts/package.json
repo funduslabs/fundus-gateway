@@ -15,7 +15,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./extension-points": "./src/extensionPoints.ts"
+    "./extension-points": "./src/extension-points.ts"
   },
   "publishConfig": {
     "exports": {
@@ -24,8 +24,8 @@
         "default": "./dist/index.js"
       },
       "./extension-points": {
-        "types": "./dist/extensionPoints.d.ts",
-        "default": "./dist/extensionPoints.js"
+        "types": "./dist/extension-points.d.ts",
+        "default": "./dist/extension-points.js"
       }
     },
     "access": "restricted",

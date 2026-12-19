@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { McpGatewayEvent } from "../interfaces/McpGatewayEvent.ts";
 import type { McpGatewayEventType } from "../interfaces/McpGatewayEventType.ts";
-import { eventAudienceOf } from "./eventAudienceOf.ts";
-import { eventCatalogue } from "./eventCatalogue.ts";
+import { eventAudienceOf } from "../services/eventAudienceOf.ts";
+import { eventCatalogue } from "../events/eventCatalogue.ts";
 import { idSchema } from "./idSchema.ts";
 
 /** Every kind of actor, by id only: no display name in a gateway event. The platform's ids are UUIDv7. */

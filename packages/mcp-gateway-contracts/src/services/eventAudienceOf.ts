@@ -1,6 +1,6 @@
 import type { McpGatewayEventAudience } from "../interfaces/McpGatewayEventAudience.ts";
 import type { McpGatewayEventType } from "../interfaces/McpGatewayEventType.ts";
-import { eventCatalogue } from "./eventCatalogue.ts";
+import { eventCatalogue } from "../events/eventCatalogue.ts";
 
 /**
  * The `audience` that `eventSchema` requires of an event of `type` in
