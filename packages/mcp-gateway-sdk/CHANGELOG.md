@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.10.1
+
+### Patch Changes
+
+- 4df4d5e: The description of `receivePlatformEvent` in the generated types names `platform.tenant.updated`, `platform.product.enabled` and `platform.product.disabled`, which pause and resume a tenant's definition checks.
+
 ## 0.10.0
 
 ### Minor Changes
