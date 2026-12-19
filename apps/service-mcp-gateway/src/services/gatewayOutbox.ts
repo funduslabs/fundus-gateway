@@ -4,10 +4,10 @@ import { defineOutbox, type OutboxTransaction } from "@fundusstack/events-server
 import { createUuidV7, type EventEnvelope } from "@fundusstack/core";
 import {
   eventSchema,
-  type McpGatewayActor,
-  type McpGatewayEvent,
-  type McpGatewayEventData,
-  type McpGatewayEventType,
+  type IMcpGatewayActor,
+  type IMcpGatewayEvent,
+  type IMcpGatewayEventData,
+  type IMcpGatewayEventType,
 } from "@fundusstack/mcp-gateway-contracts";
 import { eventAudienceOf } from "./eventAudienceOf.ts";
 import type { RelationshipFilter, RelationshipUpdate } from "@fundusstack/platform-sdk";
@@ -42,14 +42,14 @@ export const gatewayOutbox = {
    * gateway. Returns the event, or a `500` for an event outside the
    * contract or one the outbox did not take.
    */
-  emitEvent: async <TType extends McpGatewayEventType>(
+  emitEvent: async <TType extends IMcpGatewayEventType>(
     transaction: OutboxTransaction,
     input: {
       readonly type: TType;
-      readonly actor: McpGatewayActor;
-      readonly data: McpGatewayEventData<TType>;
+      readonly actor: IMcpGatewayActor;
+      readonly data: IMcpGatewayEventData<TType>;
     },
-  ): Promise<IResult<McpGatewayEvent<TType>, RequestError>> => {
+  ): Promise<IResult<IMcpGatewayEvent<TType>, RequestError>> => {
     const parsed = eventSchema.safeParse({
       id: createUuidV7(),
       type: input.type,
@@ -62,7 +62,7 @@ export const gatewayOutbox = {
     if (!parsed.success) {
       return err({ code: "internal", detail: "The request could not be completed.", cause: parsed.error });
     }
-    const event = parsed.data as McpGatewayEvent<TType>;
+    const event = parsed.data as IMcpGatewayEvent<TType>;
     const enqueued = await outbox.enqueueEvent(transaction, event as EventEnvelope);
     return enqueued.isOk ? ok(event) : err(requestErrorOfStack(enqueued.error));
   },

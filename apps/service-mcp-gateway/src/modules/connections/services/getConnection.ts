@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -18,7 +18,7 @@ export async function getConnection(
   context: RequestContext,
   connectionId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const principalId = context.caller.principal.id;
   const row = await withTenantTransaction(context, async (transaction) =>

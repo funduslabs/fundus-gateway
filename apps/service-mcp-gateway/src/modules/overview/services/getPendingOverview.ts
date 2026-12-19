@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { OperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
@@ -29,10 +29,10 @@ function pendingOf(count: PendingApprovalCount) {
 export async function getPendingOverview(
   context: RequestContext,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const [approving, reidentifying] = await Promise.all([
-    holdsAnyTenantPermission(context, [permissions.approveServers]),
+    holdsAnyTenantPermission(context, [PERMISSIONS.approveServers]),
     context.overview.canReidentify(context),
   ]);
   if (!approving.isOk) return approving;
@@ -40,7 +40,7 @@ export async function getPendingOverview(
   const approves = approving.value;
   const reidentifies = reidentifying.value;
   if (!approves && !reidentifies) {
-    return err(permissionMissingError([permissions.approveServers, permissions.reidentifyAudit]));
+    return err(permissionMissingError([PERMISSIONS.approveServers, PERMISSIONS.reidentifyAudit]));
   }
   const read = await withTenantSnapshot(context, async (transaction) =>
     ok({

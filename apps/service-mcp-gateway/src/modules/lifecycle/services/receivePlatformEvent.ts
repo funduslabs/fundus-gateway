@@ -1,7 +1,7 @@
 import { attemptSync, err, type EventEnvelope, type IResult, ok } from "@fundusstack/core";
 import type { RequestError, TraceContext } from "@fundusstack/server";
 import { verifyWebhookSignature } from "@fundusstack/events-server";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
 import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { runInSpan } from "../../../services/runInSpan.ts";
@@ -127,7 +127,7 @@ async function handleEvent(
   if (event.type === "platform.product.enabled" || event.type === "platform.product.disabled") {
     const data = dataOf(event, productEventDataSchema);
     if (!data.isOk) return data;
-    if (data.value.productId !== slug) return ok(undefined);
+    if (data.value.productId !== SLUG) return ok(undefined);
     return followTenantState(context, {
       event,
       change: {
@@ -142,7 +142,7 @@ async function handleEvent(
     event: event as EventEnvelope,
     platformUrl: context.platform.platformUrl,
     ...(context.platform.fetch === undefined ? {} : { fetch: context.platform.fetch }),
-    serviceSlug: slug,
+    serviceSlug: SLUG,
     credentials: context.serviceCredentials,
     // A failed deletion is `500` `internal`, with the failure as its cause.
     deleteData: (tenantId) => purgeTenantData(context, { event, tenantId }),

@@ -5,8 +5,8 @@ import {
   CookieJar,
   environment,
   expectStatus,
-  type HttpResponse,
-  type InstallationError,
+  type IHttpResponse,
+  type IInstallationError,
   readMail,
   sendRequest,
 } from "@fundusstack/mcp-gateway-installation";
@@ -43,7 +43,7 @@ async function callGateway(
   method: string,
   path: string,
   body?: unknown,
-): Promise<IResult<HttpResponse, InstallationError>> {
+): Promise<IResult<IHttpResponse, IInstallationError>> {
   const deadline = Date.now() + REGISTRY_TIMEOUT_MS;
   for (;;) {
     const response = await callApi({
@@ -66,10 +66,10 @@ async function callGateway(
 
 /** The JSON body of a call, answered with `status`. */
 async function read<Body>(
-  answer: Promise<IResult<HttpResponse, InstallationError>>,
+  answer: Promise<IResult<IHttpResponse, IInstallationError>>,
   status: number,
   what: string,
-): Promise<IResult<Body, InstallationError>> {
+): Promise<IResult<Body, IInstallationError>> {
   const response = await answer;
   return response.isOk ? expectStatus<Body>(response.value, status, what) : response;
 }
@@ -83,7 +83,7 @@ async function read<Body>(
  * the virtual server `support`. The benchmark grants the tool itself
  * (`run.ts`).
  */
-export async function setUpInstallation(): Promise<IResult<Installation, InstallationError>> {
+export async function setUpInstallation(): Promise<IResult<Installation, IInstallationError>> {
   const invitation = await readMail(environment.ownerEmail, "invited");
   if (!invitation.isOk) return invitation;
   const token = /#token=([A-Za-z0-9_-]+)/u.exec(invitation.value)?.[1];

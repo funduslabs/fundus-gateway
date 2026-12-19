@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -21,7 +21,7 @@ export async function getVirtualServer(
 ): Promise<IResult<OperationResult, RequestError>> {
   const manages = await canManageVirtualServers(context);
   if (!manages.isOk) return manages;
-  if (!manages.value) return err(permissionMissingError([permissions.manageServers]));
+  if (!manages.value) return err(permissionMissingError([PERMISSIONS.manageServers]));
   const resource = await withTenantTransaction(context, async (transaction) => {
     const row = await findVirtualServer(transaction, { virtualServerId });
     const [found] = row === undefined ? [] : await virtualServerResourcesOf(transaction, [row]);

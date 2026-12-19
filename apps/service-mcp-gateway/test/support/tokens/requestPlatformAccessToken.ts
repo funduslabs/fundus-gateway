@@ -1,4 +1,4 @@
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { testClientSecret } from "../testClientSecret.ts";
 
 /**
@@ -11,7 +11,7 @@ export async function requestPlatformAccessToken(platformUrl: string, tenantId: 
   const response = await fetch(`${platformUrl}/api/platform/v1/auth/oauth/token`, {
     method: "POST",
     headers: {
-      authorization: `Basic ${Buffer.from(`${slug}:${testClientSecret}`).toString("base64")}`,
+      authorization: `Basic ${Buffer.from(`${SLUG}:${testClientSecret}`).toString("base64")}`,
       "content-type": "application/x-www-form-urlencoded",
     },
     body: new URLSearchParams({

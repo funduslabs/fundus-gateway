@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS, SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import type { JsonRpcErrorObject } from "../../../interfaces/JsonRpcErrorObject.ts";
@@ -42,7 +42,7 @@ export async function authorizeToolCall(
   IResult<{ readonly decision: ToolCallDecision; readonly error?: JsonRpcErrorObject }, RequestError>
 > {
   const { method } = context.message;
-  const permission = objectPermissions.toolCall;
+  const permission = OBJECT_PERMISSIONS.toolCall;
   if (refusal !== undefined) {
     const admission = await admitCaller(context, method);
     if (!admission.isOk) return admission;
@@ -50,7 +50,7 @@ export async function authorizeToolCall(
     const reason = refusalReasonOf(refusal) ?? "invalid_request";
     return ok({ decision: { decision: "denied", reason, permission }, error: refusal });
   }
-  const tool = `${schemaTypes.tool}:${call.tool.toolId}`;
+  const tool = `${SCHEMA_TYPES.tool}:${call.tool.toolId}`;
   const evaluated = await evaluateForCaller(context, [
     { resource: tool, permission: "admit" },
     { resource: tool, permission: "call" },
@@ -96,7 +96,7 @@ function admissionDenied(error: JsonRpcErrorObject): {
     decision: {
       decision: "denied",
       reason: error.code === mcpErrorCodes.stopped ? "stopped" : "permission_missing",
-      permission: objectPermissions.gatewayAdmitted,
+      permission: OBJECT_PERMISSIONS.gatewayAdmitted,
     },
     error,
   };

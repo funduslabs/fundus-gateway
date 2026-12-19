@@ -1,5 +1,5 @@
 import { type IResult } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -12,5 +12,5 @@ import type { RequestContext } from "../../../interfaces/RequestContext.ts";
  * request and cannot tell whether a pseudonym was re-identified.
  */
 export async function canReidentify(context: RequestContext): Promise<IResult<boolean, RequestError>> {
-  return holdsAllTenantPermissions(context, [permissions.reidentifyAudit, permissions.readAudit]);
+  return holdsAllTenantPermissions(context, [PERMISSIONS.reidentifyAudit, PERMISSIONS.readAudit]);
 }

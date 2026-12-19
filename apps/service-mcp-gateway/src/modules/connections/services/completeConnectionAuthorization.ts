@@ -1,5 +1,5 @@
 import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -58,9 +58,9 @@ export async function completeConnectionAuthorization(
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
 ): Promise<IResult<string, RequestError>> {
   const { serverId } = input;
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
-  const connecting = await requireTenantPermission(context, permissions.connectAccounts);
+  const connecting = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
   if (!connecting.isOk) return connecting;
   const completed = await complete(context, input);
   if (completed.isOk) return completed;

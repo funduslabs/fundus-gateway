@@ -1,5 +1,5 @@
 import { err, type IError, ok } from "@fundusstack/core";
-import { type UpstreamError, type UpstreamSend, upstreamError } from "@fundusstack/mcp-gateway-upstream";
+import { type IUpstreamError, type IUpstreamSend, upstreamError } from "@fundusstack/mcp-gateway-upstream";
 import type { WayOut } from "../interfaces/WayOut.ts";
 
 /**
@@ -14,7 +14,7 @@ import type { WayOut } from "../interfaces/WayOut.ts";
  * @param wayOut - The way out.
  * @returns The send of the upstream client.
  */
-export function upstreamSendOf(wayOut: Pick<WayOut, "fetchFor">): UpstreamSend {
+export function upstreamSendOf(wayOut: Pick<WayOut, "fetchFor">): IUpstreamSend {
   return async ({ url, tenantId, ...init }) => {
     const answer = await wayOut.fetchFor(tenantId)(url, init);
     return answer.isOk ? ok(answer.value) : err(upstreamErrorOf(answer.error, url));
@@ -22,7 +22,7 @@ export function upstreamSendOf(wayOut: Pick<WayOut, "fetchFor">): UpstreamSend {
 }
 
 /** The upstream error of a call the way out did not answer for the target. */
-function upstreamErrorOf(error: IError, url: URL): UpstreamError {
+function upstreamErrorOf(error: IError, url: URL): IUpstreamError {
   switch (error.code) {
     case "outbound_address_forbidden":
       return upstreamError(

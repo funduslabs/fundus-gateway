@@ -1,7 +1,7 @@
-import type { McpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
+import type { IMcpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
 import type { GrantRow } from "../../../interfaces/GrantRow.ts";
 
-type GrantEventData = McpGatewayEventData<"mcp-gateway.permission.granted">;
+type GrantEventData = IMcpGatewayEventData<"mcp-gateway.permission.granted">;
 
 /** The data of `mcp-gateway.permission.granted` and `….revoked` (contracts' event catalogue). */
 export function grantEventDataOf(row: GrantRow): GrantEventData {

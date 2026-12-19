@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
@@ -29,7 +29,10 @@ export async function evaluateForCaller(
       const evaluated = await authz.evaluate({ checks: batch, consistency: { kind: "full" } });
       return evaluated.isOk ? evaluated : err(requestErrorOfStack(evaluated.error));
     });
-  const admission = { resource: `${schemaTypes.gateway}:${context.caller.tenantId}`, permission: "admitted" };
+  const admission = {
+    resource: `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`,
+    permission: "admitted",
+  };
   const perEvaluation = maxChecksPerEvaluation - 1;
   const results: boolean[] = [];
   let start = 0;

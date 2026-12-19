@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { storeGatewayZedToken } from "../services/storeGatewayZedToken.ts";
 import { killSwitchRecordType } from "./killSwitchRecordType.ts";
 import { storeKillSwitchZedToken } from "../services/storeKillSwitchZedToken.ts";
@@ -15,8 +15,8 @@ import type { ZedTokenStores } from "../interfaces/ZedTokenStores.ts";
  * its type here.
  */
 export const zedTokenStores: ZedTokenStores = {
-  [schemaTypes.gateway]: storeGatewayZedToken,
-  [schemaTypes.server]: storeServerZedToken,
+  [SCHEMA_TYPES.gateway]: storeGatewayZedToken,
+  [SCHEMA_TYPES.server]: storeServerZedToken,
   [grantRecordType]: storeGrantZedToken,
   [killSwitchRecordType]: storeKillSwitchZedToken,
 };

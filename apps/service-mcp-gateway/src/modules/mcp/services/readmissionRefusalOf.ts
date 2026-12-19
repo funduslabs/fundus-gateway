@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS, SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
@@ -30,7 +30,7 @@ export async function readmissionRefusalOf(
   tool: CallableTool,
 ): Promise<IResult<JsonRpcErrorObject | undefined, RequestError>> {
   const { method } = context.message;
-  const resource = `${schemaTypes.tool}:${tool.toolId}`;
+  const resource = `${SCHEMA_TYPES.tool}:${tool.toolId}`;
   const evaluated = await measureAuthorization(context.telemetry, method, async () => {
     const answers = await callerPlatformClientOf(context).authz.evaluate({
       checks: [
@@ -49,7 +49,7 @@ export async function readmissionRefusalOf(
   if (!admission.isOk || admission.value !== undefined) return admission;
   return ok({
     code: mcpErrorCodes.permissionMissing,
-    message: `The permission ${objectPermissions.toolCall} was withdrawn while the call ran.`,
-    data: { reason: "permission_missing", permission: objectPermissions.toolCall },
+    message: `The permission ${OBJECT_PERMISSIONS.toolCall} was withdrawn while the call ran.`,
+    data: { reason: "permission_missing", permission: OBJECT_PERMISSIONS.toolCall },
   });
 }

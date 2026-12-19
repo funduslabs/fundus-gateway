@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { OutboxTransaction } from "@fundusstack/events-server";
-import type { UpstreamTool } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { RequestError } from "@fundusstack/server";
 import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
@@ -44,7 +44,7 @@ export async function followToolDefinitions(
   input: {
     readonly outbox: OutboxTransaction;
     readonly server: ServerRow;
-    readonly tools: readonly UpstreamTool[];
+    readonly tools: readonly IUpstreamTool[];
   },
 ): Promise<
   IResult<{ readonly writes: RelationshipUpdate[]; readonly removedToolIds: string[] }, RequestError>

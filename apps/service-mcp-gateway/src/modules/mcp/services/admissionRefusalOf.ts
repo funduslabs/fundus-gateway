@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
@@ -18,14 +18,14 @@ export async function admissionRefusalOf(
   method: string,
 ): Promise<IResult<JsonRpcErrorObject, RequestError>> {
   const holdsUse = await measureAuthorization(context.telemetry, method, () =>
-    holdsAnyTenantPermission(context, [permissions.use]),
+    holdsAnyTenantPermission(context, [PERMISSIONS.use]),
   );
   if (!holdsUse.isOk) return holdsUse;
   if (!holdsUse.value) {
     return ok({
       code: mcpErrorCodes.permissionMissing,
-      message: `Using the MCP gateway needs the permission ${permissions.use}; an administrator of your organization can give it to you.`,
-      data: { reason: "permission_missing", permission: permissions.use },
+      message: `Using the MCP gateway needs the permission ${PERMISSIONS.use}; an administrator of your organization can give it to you.`,
+      data: { reason: "permission_missing", permission: PERMISSIONS.use },
     });
   }
   return ok({

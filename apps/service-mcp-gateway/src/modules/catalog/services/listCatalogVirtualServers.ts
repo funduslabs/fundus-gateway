@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -34,7 +34,7 @@ export async function listCatalogVirtualServers(
   context: RequestContext,
   query: z.output<typeof listCatalogVirtualServersQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const text = query["filter[search]"]?.trim();
   const search: CatalogSearch | undefined =

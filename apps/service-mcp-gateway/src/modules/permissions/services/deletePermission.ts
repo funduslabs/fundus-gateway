@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -35,7 +35,7 @@ export async function deletePermission(
   );
   if (!grant.isOk) return grant;
   if (grant.value === undefined) return err(notFoundError("The permission"));
-  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, grant.value.serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, grant.value.serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFoundError("The permission"));
   const { caller } = context;

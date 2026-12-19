@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions, slug } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -21,7 +21,7 @@ export async function getClientSetup(
   headers: Headers,
   virtualServerId: string,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const row = await withTenantTransaction(context, async (transaction) => {
     const found = await findCatalogVirtualServer(transaction, virtualServerId);
@@ -35,7 +35,7 @@ export async function getClientSetup(
       requestErrorOf(new Error("The request has no tenant origin (X-Forwarded-Proto, X-Forwarded-Host).")),
     );
   }
-  const mcpUrl = new URL(`/api/${slug}/v1/mcp/${row.value.slug}`, origin).href;
+  const mcpUrl = new URL(`/api/${SLUG}/v1/mcp/${row.value.slug}`, origin).href;
   const result = createResourceResult({ status: 200, resource: clientSetupResourceOf(row.value, mcpUrl) });
   // Like the catalog: whether the virtual server is shown changes with its servers' status.
   return ok({ ...result, headers: { ...result.headers, "Cache-Control": "no-store" } });

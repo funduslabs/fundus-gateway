@@ -1,5 +1,5 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 
@@ -27,8 +27,8 @@ export async function queueRelationshipChanges(
   },
 ): Promise<string[]> {
   const ids: string[] = [];
-  const gateway = `${schemaTypes.gateway}:${input.tenantId}`;
-  const server = `${schemaTypes.server}:${input.serverId}`;
+  const gateway = `${SCHEMA_TYPES.gateway}:${input.tenantId}`;
+  const server = `${SCHEMA_TYPES.server}:${input.serverId}`;
   const remove = async (filter: Record<string, string>): Promise<void> => {
     ids.push(await gatewayOutbox.enqueueRelationshipDelete(outbox, { filter, resource: gateway }));
   };
@@ -42,14 +42,14 @@ export async function queueRelationshipChanges(
   if (input.approvalWithdrawn) {
     ids.push(
       await gatewayOutbox.enqueueRelationshipDelete(outbox, {
-        filter: { resourceType: schemaTypes.server, resourceId: input.serverId, relation: "approved" },
+        filter: { resourceType: SCHEMA_TYPES.server, resourceId: input.serverId, relation: "approved" },
         resource: server,
       }),
     );
   }
   for (const toolId of input.removedToolIds) {
-    await remove({ resourceType: schemaTypes.tool, resourceId: toolId });
+    await remove({ resourceType: SCHEMA_TYPES.tool, resourceId: toolId });
   }
-  if (input.serverRemoved) await remove({ resourceType: schemaTypes.server, resourceId: input.serverId });
+  if (input.serverRemoved) await remove({ resourceType: SCHEMA_TYPES.server, resourceId: input.serverId });
   return ids;
 }

@@ -9,7 +9,7 @@ import type postgres from "postgres";
 import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
 import { tenantIdSetting } from "../constants/tenantIdSetting.ts";
 import type { DataKeys } from "@fundusstack/secrets";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { erasureJournalSchema } from "../constants/erasureJournalSchema.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
 import { pseudonymTablePrefix } from "../constants/pseudonymTablePrefix.ts";
@@ -43,7 +43,7 @@ export function createGatewayPseudonymizer(input: {
     tables,
     keys: keys.value,
     journal: journal.value,
-    slug,
+    slug: SLUG,
     // An approval is revealed within this window or not at all.
     approvalMaxAgeMs: input.config.audit.reidentification.revealWindowHours * 3_600_000,
     // After a restore, no approval given before it is used.

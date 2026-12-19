@@ -1,7 +1,7 @@
-import type { McpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
+import type { IMcpGatewayEventData } from "@fundusstack/mcp-gateway-contracts";
 import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 
-type KillSwitchEventData = McpGatewayEventData<"mcp-gateway.kill_switch.triggered">;
+type KillSwitchEventData = IMcpGatewayEventData<"mcp-gateway.kill_switch.triggered">;
 
 /**
  * The data of `mcp-gateway.kill_switch.triggered` and `….released` (the

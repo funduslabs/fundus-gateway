@@ -14,7 +14,7 @@ export function createUpstream(
   const { upstream } = input.config;
   const created = createUpstreamClient({
     send: upstreamSendOf(input.wayOut),
-    allowHttp: upstream.allowHttp,
+    isHttpAllowed: upstream.allowHttp,
     clientInfo: { name: "fundus-mcp-gateway", version: input.build.version },
     defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },
     maxima: { timeoutMs: upstream.maxTimeout, maxResponseBytes: upstream.maxResponseSizeLimit },

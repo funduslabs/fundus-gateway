@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createCollectionDocument, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -18,7 +18,7 @@ export async function listTemplates(
   context: RequestContext,
   query: z.output<typeof listTemplatesQuerySchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
-  const permitted = await requireTenantPermission(context, permissions.manageServers);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   // Ordered as people read names; the cursor pages by the position in that order.
   const templates = [...context.templates.values()]

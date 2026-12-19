@@ -1,5 +1,5 @@
 import { mcpErrorCodes } from "../../../constants/mcpErrorCodes.ts";
-import type { UpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 import { toolResultSchema } from "../schemas/toolResultSchema.ts";
 import { inputRefused } from "./inputRefused.ts";
@@ -18,7 +18,7 @@ import { inputRefused } from "./inputRefused.ts";
  *   declare upstream (`-32021`) is an input request the gateway does not
  *   relay: `-31007`.
  */
-export function upstreamOutcomeOf(answer: UpstreamOutcome, exposedName: string): McpOutcome {
+export function upstreamOutcomeOf(answer: IUpstreamOutcome, exposedName: string): McpOutcome {
   if (answer.error !== undefined) {
     if (answer.error.code === mcpErrorCodes.missingRequiredClientCapability)
       return { error: inputRefused(exposedName) };

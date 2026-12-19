@@ -1,4 +1,4 @@
-import type { UpstreamError } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamError } from "@fundusstack/mcp-gateway-upstream";
 import type { RequestError } from "@fundusstack/server";
 
 /**
@@ -8,7 +8,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param error - The error of the upstream client.
  * @returns The error.
  */
-export function requestErrorOfUpstream(error: UpstreamError): RequestError {
+export function requestErrorOfUpstream(error: IUpstreamError): RequestError {
   if (error.code === "internal") {
     return { code: "internal", detail: "The request could not be completed.", cause: error };
   }

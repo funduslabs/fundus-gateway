@@ -1,5 +1,5 @@
 import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { FundusManifestInput } from "@fundusstack/manifest";
 
 /**
@@ -14,7 +14,7 @@ import type { FundusManifestInput } from "@fundusstack/manifest";
  * (`module-mcp-gateway`), which the platform loads from the module's files.
  */
 export const manifest: FundusManifestInput = {
-  slug,
+  slug: SLUG,
   name: { en: "MCP Gateway", de: "MCP-Gateway" },
   description: {
     en: "Approve, govern and audit every access of AI agents to internal systems via MCP.",

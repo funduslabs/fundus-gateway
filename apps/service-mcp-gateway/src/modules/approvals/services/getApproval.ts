@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -27,7 +27,7 @@ export async function getApproval(
   const readable = await canReadApprovals(context);
   if (!readable.isOk) return readable;
   if (!readable.value) {
-    return err(permissionMissingError([permissions.manageServers, permissions.approveServers]));
+    return err(permissionMissingError([PERMISSIONS.manageServers, PERMISSIONS.approveServers]));
   }
   const row = await withTenantTransaction(context, async (transaction) => {
     const found = await findApproval(transaction, { approvalId });

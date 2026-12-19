@@ -1,7 +1,7 @@
 import {
   eventCatalogue,
-  type McpGatewayEventAudience,
-  type McpGatewayEventType,
+  type IMcpGatewayEventAudience,
+  type IMcpGatewayEventType,
 } from "@fundusstack/mcp-gateway-contracts";
 
 /**
@@ -11,7 +11,7 @@ import {
  * `eventCatalogue` entry, never a `user` entry, so a pseudonymised
  * event is not sent to the person behind it by id.
  */
-export function eventAudienceOf(type: McpGatewayEventType, tenantId: string): McpGatewayEventAudience[] {
+export function eventAudienceOf(type: IMcpGatewayEventType, tenantId: string): IMcpGatewayEventAudience[] {
   return eventCatalogue[type].audience.map((permission) => ({
     kind: "permission",
     resource: `tenant:${tenantId}`,

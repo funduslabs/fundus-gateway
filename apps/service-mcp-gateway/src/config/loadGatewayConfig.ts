@@ -1,6 +1,6 @@
 import { type IError, type IResult, ok } from "@fundusstack/core";
 import { loadFundusConfig } from "@fundusstack/config";
-import { slug } from "@fundusstack/mcp-gateway-contracts";
+import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
 import { gatewayConfigSchema } from "../schemas/gatewayConfigSchema.ts";
 import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
@@ -10,7 +10,7 @@ import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
  * are left alone; `loadFundusConfig` reads only top-level sections, so the
  * gateway reads `products` and validates its own key.
  */
-const productsSectionSchema = z.looseObject({ [slug]: gatewayConfigSchema });
+const productsSectionSchema = z.looseObject({ [SLUG]: gatewayConfigSchema });
 
 /**
  * Reads `products.mcp-gateway` of `fundus.config.yaml` (the file named by
@@ -19,5 +19,5 @@ const productsSectionSchema = z.looseObject({ [slug]: gatewayConfigSchema });
  */
 export function loadGatewayConfig(): IResult<GatewayConfig, IError<"invalid_config">> {
   const config = loadFundusConfig({ schema: productsSectionSchema, section: "products" });
-  return config.isOk ? ok(config.value[slug]) : config;
+  return config.isOk ? ok(config.value[SLUG]) : config;
 }

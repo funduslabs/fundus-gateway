@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import {
   checkDocumentId,
   checkIfMatch,
@@ -52,7 +52,7 @@ export async function updateServer(
     readonly document: z.output<typeof serversUpdateDocumentSchema>;
   },
 ): Promise<IResult<OperationResult, RequestError>> {
-  const used = await requireTenantPermission(context, permissions.use);
+  const used = await requireTenantPermission(context, PERMISSIONS.use);
   if (!used.isOk) return used;
   const { serverId } = input;
   const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
@@ -64,7 +64,7 @@ export async function updateServer(
     return changeObserveMode(context, { serverId, ifMatch: input.ifMatch, observed });
   }
   const notFound = notFoundError("The server");
-  const manages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFound);
   const found = await withTenantTransaction(context, async (transaction) => {
@@ -95,7 +95,7 @@ export async function updateServer(
   const discovery = discovered.value;
   // The discovery may take long; a permission revoked meanwhile must not let the change through.
   if (discovery !== undefined) {
-    const stillManages = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+    const stillManages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
     if (!stillManages.isOk) return stillManages;
     if (!stillManages.value) return err(notFound);
   }

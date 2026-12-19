@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { AuthorizationRequest } from "@fundusstack/secrets";
 import type { OAuthConnectionClient } from "@fundusstack/secrets";
@@ -74,9 +74,9 @@ export async function createConnectionAuthorization(
   document: z.output<typeof connectionAuthorizationsCreateDocumentSchema>,
 ): Promise<IResult<OperationResult, RequestError>> {
   const { caller } = context;
-  const permitted = await requireTenantPermission(context, permissions.use);
+  const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
-  const connecting = await requireTenantPermission(context, permissions.connectAccounts);
+  const connecting = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
   if (!connecting.isOk) return connecting;
   const { serverId } = document.data.attributes;
   const found = await withTenantTransaction(context, async (transaction) =>

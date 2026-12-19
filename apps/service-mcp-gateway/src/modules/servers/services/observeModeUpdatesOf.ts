@@ -1,4 +1,4 @@
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /**
@@ -17,9 +17,9 @@ export function observeModeUpdatesOf(input: {
     {
       operation: input.observed ? "touch" : "delete",
       relationship: {
-        resource: `${schemaTypes.server}:${input.serverId}`,
+        resource: `${SCHEMA_TYPES.server}:${input.serverId}`,
         relation: "observed",
-        subject: `${schemaTypes.gateway}:${input.tenantId}`,
+        subject: `${SCHEMA_TYPES.gateway}:${input.tenantId}`,
       },
     },
   ];

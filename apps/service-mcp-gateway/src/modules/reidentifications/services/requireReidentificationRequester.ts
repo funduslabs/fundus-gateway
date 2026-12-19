@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { type RequestError } from "@fundusstack/server";
 import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
 import type { RequestContext } from "../../../interfaces/RequestContext.ts";
@@ -15,14 +15,14 @@ export async function requireReidentificationRequester(
   context: RequestContext,
 ): Promise<IResult<void, RequestError>> {
   const permitted = await holdsAllTenantPermissions(context, [
-    permissions.reidentifyAudit,
-    permissions.readAudit,
+    PERMISSIONS.reidentifyAudit,
+    PERMISSIONS.readAudit,
   ]);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) {
     return err({
       code: "permission_missing",
-      detail: `The permissions ${permissions.reidentifyAudit} and ${permissions.readAudit} are both needed.`,
+      detail: `The permissions ${PERMISSIONS.reidentifyAudit} and ${PERMISSIONS.readAudit} are both needed.`,
     });
   }
   return ok(undefined);

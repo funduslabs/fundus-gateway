@@ -1,5 +1,5 @@
 import type { OutboxTransaction } from "@fundusstack/events-server";
-import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
+import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { KillSwitchRow } from "../../../interfaces/KillSwitchRow.ts";
 import { blockedUpdatesOf } from "./blockedUpdatesOf.ts";
@@ -15,8 +15,8 @@ export async function queueKillSwitchWrite(outbox: OutboxTransaction, row: KillS
     updates: blockedUpdatesOf(row),
     resource:
       row.serverId === null
-        ? `${schemaTypes.gateway}:${row.tenantId}`
-        : `${schemaTypes.server}:${row.serverId}`,
+        ? `${SCHEMA_TYPES.gateway}:${row.tenantId}`
+        : `${SCHEMA_TYPES.server}:${row.serverId}`,
   });
   return id === undefined ? [] : [id];
 }

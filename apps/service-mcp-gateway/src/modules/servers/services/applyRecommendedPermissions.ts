@@ -1,5 +1,5 @@
 import { err, type IErrorCode, type IResult, ok } from "@fundusstack/core";
-import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
+import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -67,7 +67,7 @@ export async function applyRecommendedPermissions(
   },
 ): Promise<IResult<OperationResult, RequestError>> {
   const { serverId } = input;
-  const permitted = await holdsObjectPermission(context, objectPermissions.serverManage, serverId);
+  const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
   const grantees = new Map<string, { readonly grantee: Grantee; readonly pointer: string }>();

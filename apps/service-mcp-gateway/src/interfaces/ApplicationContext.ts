@@ -1,4 +1,4 @@
-import type { UpstreamClient } from "@fundusstack/mcp-gateway-upstream";
+import type { IUpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { ServiceCredentials } from "@fundusstack/platform-sdk";
 import type { SecretResolver, SecretScheme } from "@fundusstack/secrets";
 import type { Pseudonymizer } from "@fundusstack/pseudonymization";
@@ -62,7 +62,7 @@ export interface ApplicationContext
   /** The Valkey connection for state every replica shares (`Idempotency-Key` records). */
   readonly valkey: Valkey;
   /** The client for upstream MCP servers. */
-  readonly upstream: UpstreamClient;
+  readonly upstream: IUpstreamClient;
   /** The way out of the platform's gateway, through which every call to a URL a tenant entered leaves. */
   readonly wayOut: WayOut;
   /**

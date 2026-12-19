@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { permissions } from "@fundusstack/mcp-gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
   type OperationResult,
@@ -34,9 +34,9 @@ export async function listServerTools(
   if (!readable.value) {
     return err(
       permissionMissingError([
-        permissions.manageServers,
-        permissions.approveServers,
-        permissions.useKillSwitch,
+        PERMISSIONS.manageServers,
+        PERMISSIONS.approveServers,
+        PERMISSIONS.useKillSwitch,
       ]),
     );
   }
