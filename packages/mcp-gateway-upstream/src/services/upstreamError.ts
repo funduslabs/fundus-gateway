@@ -1,4 +1,5 @@
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
+import type { IUpstreamErrorArgs } from "../interfaces/IUpstreamErrorArgs.ts";
 
 /** The status of each code: `502` for answers, `504` for silence, `499` for a cancelled request. */
 const STATUS: Record<IUpstreamError["code"], number> = {
@@ -21,18 +22,11 @@ const STATUS: Record<IUpstreamError["code"], number> = {
  * An error of the upstream client, with the HTTP status of its code. `details` never hold credentials,
  * arguments or results.
  *
- * @param code - One of `UPSTREAM_ERROR_CODES`, or `internal` for a request the client cannot build.
- * @param detail - What happened, for people; never what the upstream server sent.
- * @param details - Facts the MCP endpoint reports, such as `maxResponseBytes` or the HTTP `status`.
- * @param cause - What caused the failure; never sent to a client.
+ * @param args - The code, what happened for people, the facts the MCP endpoint reports and the cause.
  * @returns The error as a value.
  */
-export function upstreamError(
-  code: IUpstreamError["code"],
-  detail: string,
-  details?: Record<string, unknown>,
-  cause?: unknown,
-): IUpstreamError {
+export function upstreamError(args: IUpstreamErrorArgs): IUpstreamError {
+  const { code, detail, details, cause } = args;
   return {
     code,
     detail,

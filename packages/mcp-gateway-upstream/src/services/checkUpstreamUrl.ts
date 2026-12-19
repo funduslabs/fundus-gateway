@@ -13,19 +13,24 @@ import { upstreamError } from "./upstreamError.ts";
  */
 export function checkUpstreamUrl(text: string, isHttpAllowed: boolean): IResult<URL, IUpstreamError> {
   const url = URL.parse(text);
-  if (url === null) return err(upstreamError("upstream_url_refused", "The upstream URL is not a URL."));
+  if (url === null)
+    return err(upstreamError({ code: "upstream_url_refused", detail: "The upstream URL is not a URL." }));
   if (url.protocol !== "https:" && !(isHttpAllowed && url.protocol === "http:")) {
     return err(
-      upstreamError(
-        "upstream_url_refused",
-        isHttpAllowed ? "The upstream URL must use HTTPS or HTTP." : "The upstream URL must use HTTPS.",
-      ),
+      upstreamError({
+        code: "upstream_url_refused",
+        detail: isHttpAllowed
+          ? "The upstream URL must use HTTPS or HTTP."
+          : "The upstream URL must use HTTPS.",
+      }),
     );
   }
   if (url.username !== "" || url.password !== "" || url.hash !== "") {
     return err(
-      upstreamError("upstream_url_refused", "The upstream URL must not hold user info or a fragment.", {
-        origin: url.origin,
+      upstreamError({
+        code: "upstream_url_refused",
+        detail: "The upstream URL must not hold user info or a fragment.",
+        details: { origin: url.origin },
       }),
     );
   }
