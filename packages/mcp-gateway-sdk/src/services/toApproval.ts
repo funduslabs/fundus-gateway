@@ -51,20 +51,31 @@ function isDefinition(value: unknown): boolean {
  */
 function isSnapshot(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  if ("url" in value) {
-    return (
-      typeof value.url === "string" &&
-      typeof value.credentialMode === "string" &&
-      Array.isArray(value.tools) &&
-      value.tools.every(
-        (tool) =>
-          isTool(tool) &&
-          isRecord(tool) &&
-          (tool.definition === null || isRecord(tool.definition)) &&
-          typeof tool.definitionHash === "string",
-      )
-    );
-  }
+  return "url" in value ? isServerSnapshot(value) : isToolSnapshot(value);
+}
+
+/** Whether a value is a tool of a server's snapshot with its definition. */
+function isSnapshotTool(tool: unknown): boolean {
+  return (
+    isTool(tool) &&
+    isRecord(tool) &&
+    (tool.definition === null || isRecord(tool.definition)) &&
+    typeof tool.definitionHash === "string"
+  );
+}
+
+/** Whether a snapshot is a server's, with its tools and their definitions. */
+function isServerSnapshot(value: Readonly<Record<string, unknown>>): boolean {
+  return (
+    typeof value.url === "string" &&
+    typeof value.credentialMode === "string" &&
+    Array.isArray(value.tools) &&
+    value.tools.every(isSnapshotTool)
+  );
+}
+
+/** Whether a snapshot is a tool's, with the definitions of its diff. */
+function isToolSnapshot(value: Readonly<Record<string, unknown>>): boolean {
   return (
     typeof value.serverId === "string" &&
     isTool(value.tool) &&
@@ -89,6 +100,11 @@ function isActor(value: unknown): boolean {
 function isApproval(
   approval: IResourceAttributes,
 ): approval is IResourceAttributes & Omit<IApproval, "subject"> {
+  return hasRequest(approval) && hasOutcome(approval);
+}
+
+/** Whether the attributes of an approval request hold its status, subject type, requester, reason and decisions. */
+function hasRequest(approval: IResourceAttributes): boolean {
   const decisions = approval.decisions;
   return (
     STATUSES.includes(approval.status) &&
@@ -96,7 +112,13 @@ function isApproval(
     isActor(approval.requester) &&
     typeof approval.reason === "string" &&
     Array.isArray(decisions) &&
-    decisions.every(isDecision) &&
+    decisions.every(isDecision)
+  );
+}
+
+/** Whether the attributes of an approval request hold its snapshot, policy, warnings and times. */
+function hasOutcome(approval: IResourceAttributes): boolean {
+  return (
     isSnapshot(approval.snapshot) &&
     isRecord(approval.policy) &&
     Array.isArray(approval.warnings) &&

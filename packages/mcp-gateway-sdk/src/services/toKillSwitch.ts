@@ -26,11 +26,8 @@ function isTimestamp(value: unknown): boolean {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
-/** Whether the attributes of a kill switch hold everything a caller decides on, its release included. */
-function isKillSwitch(
-  killSwitch: IResourceAttributes,
-): killSwitch is IResourceAttributes & Omit<IKillSwitch, "serverId" | "toolId"> {
-  const isReleased = killSwitch.status !== "active";
+/** Whether the attributes of a kill switch hold its scope, status, person and trigger. */
+function hasTrigger(killSwitch: IResourceAttributes): boolean {
   return (
     SCOPES.includes(killSwitch.scope) &&
     STATUSES.includes(killSwitch.status) &&
@@ -38,13 +35,25 @@ function isKillSwitch(
     (killSwitch.scope === "person" || killSwitch.person === null) &&
     typeof killSwitch.reason === "string" &&
     isTimestamp(killSwitch.triggeredAt) &&
-    isPrincipal(killSwitch.triggeredBy) &&
-    (isReleased
-      ? typeof killSwitch.releaseReason === "string" &&
+    isPrincipal(killSwitch.triggeredBy)
+  );
+}
+
+/** Whether the attributes of a kill switch hold its release exactly when it is no longer active. */
+function hasRelease(killSwitch: IResourceAttributes): boolean {
+  const isReleased = killSwitch.status !== "active";
+  return isReleased
+    ? typeof killSwitch.releaseReason === "string" &&
         isTimestamp(killSwitch.releasedAt) &&
         isPrincipal(killSwitch.releasedBy)
-      : killSwitch.releaseReason === null && killSwitch.releasedAt === null && killSwitch.releasedBy === null)
-  );
+    : killSwitch.releaseReason === null && killSwitch.releasedAt === null && killSwitch.releasedBy === null;
+}
+
+/** Whether the attributes of a kill switch hold everything a caller decides on, its release included. */
+function isKillSwitch(
+  killSwitch: IResourceAttributes,
+): killSwitch is IResourceAttributes & Omit<IKillSwitch, "serverId" | "toolId"> {
+  return hasTrigger(killSwitch) && hasRelease(killSwitch);
 }
 
 /**

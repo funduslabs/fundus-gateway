@@ -1,5 +1,6 @@
 import type { ApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { isNullableString } from "./isNullableString.ts";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
 import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
@@ -16,23 +17,39 @@ function isTime(value: unknown): boolean {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
-/** Whether the attributes of a tool hold its names, input schema and pin. */
-function isTool(tool: IResourceAttributes): tool is IResourceAttributes & ITool {
+/** Whether a value is a JSON object or `null`. */
+function isNullableRecord(value: unknown): boolean {
+  return value === null || isRecord(value);
+}
+
+/** Whether the attributes of a tool hold its names, schemas, annotations, title and description. */
+function hasDefinition(tool: IResourceAttributes): boolean {
   return (
     typeof tool.name === "string" &&
     typeof tool.exposedName === "string" &&
     isRecord(tool.inputSchema) &&
-    (tool.outputSchema === null || isRecord(tool.outputSchema)) &&
-    (tool.annotations === null || isRecord(tool.annotations)) &&
-    (tool.title === null || typeof tool.title === "string") &&
-    (tool.description === null || typeof tool.description === "string") &&
+    isNullableRecord(tool.outputSchema) &&
+    isNullableRecord(tool.annotations) &&
+    isNullableString(tool.title) &&
+    isNullableString(tool.description)
+  );
+}
+
+/** Whether the attributes of a tool hold its status, its pin and its times. */
+function hasPin(tool: IResourceAttributes): boolean {
+  return (
     STATUSES.includes(tool.status) &&
     typeof tool.definitionHash === "string" &&
-    (tool.approvedDefinitionHash === null || typeof tool.approvedDefinitionHash === "string") &&
+    isNullableString(tool.approvedDefinitionHash) &&
     (tool.approvedAt === null || isTime(tool.approvedAt)) &&
     isTime(tool.createdAt) &&
     isTime(tool.updatedAt)
   );
+}
+
+/** Whether the attributes of a tool hold its names, input schema and pin. */
+function isTool(tool: IResourceAttributes): tool is IResourceAttributes & ITool {
+  return hasDefinition(tool) && hasPin(tool);
 }
 
 /**

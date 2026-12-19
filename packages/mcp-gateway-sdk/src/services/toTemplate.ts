@@ -47,7 +47,6 @@ function isRecommendation(value: unknown): boolean {
 function isTemplate(
   template: IResourceAttributes,
 ): template is IResourceAttributes & Omit<ITemplate, "toolDescriptions"> {
-  const url = template["url"];
   return (
     typeof template["version"] === "number" &&
     typeof template["vendor"] === "string" &&
@@ -55,12 +54,19 @@ function isTemplate(
     isLocalized(template["description"]) &&
     typeof template["credentialMode"] === "string" &&
     typeof template["suggestedPrefix"] === "string" &&
+    isTemplateUrl(template["url"]) &&
+    Array.isArray(template["recommendedPermissions"]) &&
+    template["recommendedPermissions"].every(isRecommendation)
+  );
+}
+
+/** Whether a value is the URL of a template: its pattern and its variables. */
+function isTemplateUrl(url: unknown): boolean {
+  return (
     isRecord(url) &&
     typeof url["pattern"] === "string" &&
     Array.isArray(url["variables"]) &&
-    url["variables"].every(isUrlVariable) &&
-    Array.isArray(template["recommendedPermissions"]) &&
-    template["recommendedPermissions"].every(isRecommendation)
+    url["variables"].every(isUrlVariable)
   );
 }
 
