@@ -13,7 +13,6 @@
 // next to it (§ 6.4 (1)), and a module test in its `test/` that opens one of them by its id
 // (`routes-<title>--<story>`, § 6.4 (3)); `test/stories.spec.ts`, which opens every story, does not count.
 // The console has no plugin that renders a component: its plugins are the routes and navigation items.
-// The routes of `pendingRoutes` have no module test yet (FUN-258); the check fails once one has.
 // System E2E tests (§ 6.5 (4)) are not checked here yet.
 import { eventTypes } from "@fundusstack/mcp-gateway-contracts";
 import { readFileSync, statSync } from "node:fs";
@@ -103,9 +102,6 @@ for (const prefix of consumed.prefixes) {
     missing.push(`${service}: no scenario @event:${prefix}<type>`);
 }
 
-/** The routes whose flows are still tested in jsdom, until their module tests replace them (FUN-258). */
-const pendingRoutes: string[] = [];
-
 /** Storybook's id of a story title: `Routes/Kill switches` is `routes-kill-switches`. */
 function storyIdOf(title: string): string {
   return title
@@ -130,16 +126,7 @@ for (const path of files) {
   const title = /\btitle:\s*"([^"]+)"/.exec(readFileSync(stories, "utf8"))?.[1];
   const id = title === undefined ? undefined : `"${storyIdOf(title)}--`;
   const tested = id !== undefined && moduleTests.some((source) => source.includes(id));
-  if (pendingRoutes.includes(route)) {
-    if (tested)
-      missing.push(
-        `scripts/checkMissingTests.ts: ${route} has a module test now, remove it from pendingRoutes`,
-      );
-  } else if (!tested) missing.push(`${frontend}: no module test opens a story of ${stories}`);
-}
-for (const route of pendingRoutes) {
-  if (!files.includes(`${frontend}/src/routes/${route}.tsx`))
-    missing.push(`scripts/checkMissingTests.ts: ${route} is no longer a route, remove it from pendingRoutes`);
+  if (!tested) missing.push(`${frontend}: no module test opens a story of ${stories}`);
 }
 
 if (missing.length > 0) {

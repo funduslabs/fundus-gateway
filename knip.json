@@ -6,7 +6,6 @@
       "entry": [
         "src/module.ts",
         "scripts/*.ts",
-        "src/**/*.test.{ts,tsx}",
         "src/**/*.stories.tsx",
         "test/**/*.spec.ts",
         "playwright.config.ts",
