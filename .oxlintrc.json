@@ -84,6 +84,21 @@
       }
     },
     {
+      "files": ["apps/service-mcp-gateway/src/**"],
+      "rules": {
+        "fundus/names": "error",
+        "fundus/types": "error",
+        "typescript/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "never"
+          }
+        ],
+        "typescript/no-non-null-assertion": "error",
+        "typescript/explicit-module-boundary-types": "error"
+      }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.stories.tsx"],
       "rules": {
         "fundus/names": "off",
