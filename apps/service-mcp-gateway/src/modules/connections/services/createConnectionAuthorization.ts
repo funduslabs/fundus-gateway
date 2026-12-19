@@ -41,7 +41,7 @@ async function authorizationOf(
   const resolved = await resolveTarget(context, { oauth, server });
   if (!resolved.isOk) return resolved;
   const { target, client, redirectUri } = resolved.value;
-  const started = await oauth.startAuthorization({
+  const started = oauth.startAuthorization({
     target,
     client,
     owner,

@@ -42,7 +42,10 @@ Given(
     // A final record as the call path writes it, so a scenario sets only what it filters by.
     const tenantId = requireOrganization(this, name).tenantId;
     const given = JSON.parse(interpolate(fields, this.values)) as Record<string, unknown>;
-    const startedAt = new Date(String(given["startedAt"] ?? new Date(Date.now() - 60_000).toISOString()));
+    const givenStart = given["startedAt"];
+    const startedAt = new Date(
+      typeof givenStart === "string" ? givenStart : new Date(Date.now() - 60_000).toISOString(),
+    );
     const values: Record<string, unknown> = {
       state: "final",
       started_at: startedAt.toISOString(),
