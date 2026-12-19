@@ -110,7 +110,6 @@ const pendingRoutes = [
   "consoleRoute",
   "editVirtualServerRoute",
   "newVirtualServerRoute",
-  "overviewRoute",
   "registerServerRoute",
   "serverRoute",
   "serversRoute",
