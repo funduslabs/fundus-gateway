@@ -5,8 +5,6 @@
  */
 import { createUuidV7, type EventEnvelope } from "@fundusstack/core";
 import { defineContractSteps, postgresUrl, useDatabase } from "@fundusstack/testing";
-import { join } from "node:path";
-import { appDirectory } from "../support/appDirectory.ts";
 import { coverageDirectory } from "../support/coverageDirectory.ts";
 import { insertTenantRows } from "../support/insertTenantRows.ts";
 import type { GatewayWorld } from "../support/GatewayWorld.ts";
@@ -42,7 +40,6 @@ defineContractSteps({
     url: (world as GatewayWorld).environment.postgres.url,
     table: "mcp_gateway.outbox_message",
   }),
-  modules: { directory: join(appDirectory, "src", "modules") },
   // An organisation with the gateway enabled, whose platform.user.deleted the webhook feature delivers.
   prepare: async (world) => {
     const { tenantId } = await (world as GatewayWorld).fakePlatform.addOrganization(true);

@@ -577,7 +577,7 @@ webhook of a third party and exposes no MCP tool of its own, so it has no
 
 The contract suite of `@fundusstack/testing` runs with
 them: `authentication`, `dataIsolation`, `deletion`, `events`, `manifest`,
-`moduleBoundaries`, `system` and `webhooks` from
+`system` and `webhooks` from
 `node_modules/@fundusstack/testing/src/contract/features/` (`cucumber.json`),
 configured in `test/steps/contractSteps.ts`. With the
 `outbox` option, a step that calls an operation which declares events records
@@ -588,4 +588,6 @@ every operation that declares events wrote one to the outbox. `webhooks` runs
 against `POST /api/mcp-gateway/v1/webhooks/platform`; `deletion` delivers
 `platform.tenant.purge_due` and `platform.product.purge_due` there after
 `createData` put a row of the tenant into every tenant table;
-`localization` joins once the service has message catalogs.
+`localization` joins once the service has message catalogs. Instead of the
+suite's `moduleBoundaries`, the lint rules `fundus/no-module-import` and
+`fundus/no-foreign-table` of `scripts/oxlintPlugin.ts` keep the modules apart.
