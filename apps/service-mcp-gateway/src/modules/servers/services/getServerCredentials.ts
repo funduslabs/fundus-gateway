@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { serverCredentialsResourceOf } from "../mappers/serverCredentialsResourceOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 

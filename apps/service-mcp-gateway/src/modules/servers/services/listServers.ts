@@ -8,17 +8,17 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { serverResourceOf } from "../mappers/serverResourceOf.ts";
 import { serverSortValueOf } from "../mappers/serverSortValueOf.ts";
 import { listServerRows } from "../repositories/listServerRows.ts";
 import type { listServersQuerySchema } from "../schemas/listServersQuerySchema.ts";
 import { serverStatuses } from "../serverConstants.ts";
 import { canReadServers } from "./canReadServers.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /**
  * `listServers`: a page of the tenant's servers, filtered by status, owner

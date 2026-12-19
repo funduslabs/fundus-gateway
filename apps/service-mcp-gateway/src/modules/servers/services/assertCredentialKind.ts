@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 import { secretKindMismatch } from "../secretKindMismatch.ts";
 
 /**

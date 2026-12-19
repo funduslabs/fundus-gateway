@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
+import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
 import { reidentificationsSchema } from "./reidentificationsSchema.ts";
 
 /** zod twin of `ReidentificationsListDocument`: a page of re-identifications. */

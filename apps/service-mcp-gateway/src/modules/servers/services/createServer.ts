@@ -2,13 +2,13 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { holdsAnyTenantPermission } from "../../../shared/access/holdsAnyTenantPermission.ts";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { decideApproval } from "../../approvals/services/decideApproval.ts";
 import { openApproval } from "../../approvals/services/openApproval.ts";
 import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
@@ -33,7 +33,7 @@ import { discoverTools } from "./discoverTools.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /** The registration as requested, with what a template gives filled in. */
 function registrationOf(

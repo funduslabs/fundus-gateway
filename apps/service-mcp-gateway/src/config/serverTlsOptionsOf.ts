@@ -1,7 +1,7 @@
 import { createLogger, err, type IError, type IResult, ok } from "@fundusstack/core";
 import { createMtlsServerOptions, loadTlsIdentity, type IMtlsServerOptions } from "@fundusstack/mtls";
 import packageJson from "../../package.json" with { type: "json" };
-import type { GatewayConfig } from "./interfaces/GatewayConfig.ts";
+import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
 
 /**
  * The options of the HTTPS server for `http.tls`, or `undefined` without

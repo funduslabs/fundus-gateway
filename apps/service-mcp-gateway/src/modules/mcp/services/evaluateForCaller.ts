@@ -1,11 +1,11 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
-import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
+import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { maxChecksPerEvaluation } from "../mcpConstants.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * Evaluates `checks` for the caller together with `gateway#admitted`, in one `POST /authz/evaluations` with the caller's own token,

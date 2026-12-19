@@ -1,9 +1,9 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import type { McpGatewayActor } from "@fundusstack/mcp-gateway-contracts";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { ReidentificationRow } from "../interfaces/ReidentificationRow.ts";
 import type { reidentificationCloseReasons } from "../reidentificationConstants.ts";
 

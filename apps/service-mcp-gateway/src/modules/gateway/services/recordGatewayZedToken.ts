@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { updateGatewayZedToken } from "../repositories/updateGatewayZedToken.ts";
 
 /**

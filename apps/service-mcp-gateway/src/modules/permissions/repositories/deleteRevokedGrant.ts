@@ -1,5 +1,5 @@
 import { and, eq, isNotNull } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { permissionsGrant } from "../tables/permissionsGrant.ts";
 
 /** Deletes a grant of the transaction's tenant if it is revoked. */

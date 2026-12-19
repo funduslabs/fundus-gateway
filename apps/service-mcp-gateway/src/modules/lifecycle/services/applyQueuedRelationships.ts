@@ -1,6 +1,6 @@
 import { attempt } from "@fundusstack/core";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 
 /**
  * Applies the relationship changes a platform event queued right after its

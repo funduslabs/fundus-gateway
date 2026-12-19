@@ -1,7 +1,7 @@
 import { readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
-import { authenticatedOperation } from "../../../../../../http/middlewares/authenticatedOperation.ts";
-import { readRequestContext } from "../../../../../../http/readRequestContext.ts";
+import { authenticatedOperation } from "../../../../../../services/authenticatedOperation.ts";
+import { readRequestContext } from "../../../../../../services/readRequestContext.ts";
 import { completeConnectionAuthorization } from "../../../../../../modules/connections/services/completeConnectionAuthorization.ts";
 import { connectionCallbackPathSchema } from "../../../../../../modules/connections/schemas/connectionCallbackPathSchema.ts";
 

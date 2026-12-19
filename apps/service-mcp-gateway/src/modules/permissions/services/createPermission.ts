@@ -2,25 +2,25 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { isForeignKeyViolation } from "../../../shared/database/isForeignKeyViolation.ts";
-import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { isForeignKeyViolation } from "../../../repositories/isForeignKeyViolation.ts";
+import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
 import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
 import { permissionExists } from "../permissionExists.ts";
 import { insertGrant } from "../repositories/insertGrant.ts";
 import type { permissionsCreateDocumentSchema } from "../schemas/permissionsCreateDocumentSchema.ts";
 import { subjectNotFound } from "../subjectNotFound.ts";
-import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
-import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
+import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
+import { isSubjectInTenant } from "../../../services/isSubjectInTenant.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
 import { resolveGrantTarget } from "./resolveGrantTarget.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**
  * `createPermission`: grants a user, service account or team access to a

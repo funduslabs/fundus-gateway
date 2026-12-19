@@ -2,12 +2,12 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { exposedNameTaken } from "../exposedNameTaken.ts";
 import { insertVirtualServer } from "../repositories/insertVirtualServer.ts";
 import { insertVirtualServerTools } from "../repositories/insertVirtualServerTools.ts";
@@ -16,7 +16,7 @@ import type { virtualServersCreateDocumentSchema } from "../schemas/virtualServe
 import { virtualServerSlugTaken } from "../virtualServerSlugTaken.ts";
 import { toolSelectionOf } from "./toolSelectionOf.ts";
 import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**
  * `createVirtualServer`: bundles tools of approved servers under one MCP

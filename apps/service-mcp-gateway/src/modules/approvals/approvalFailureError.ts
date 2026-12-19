@@ -1,8 +1,8 @@
 import type { ApprovalFailure } from "@fundusstack/approvals";
 import type { IErrorCode } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../shared/access/notFoundError.ts";
-import { requestErrorOf } from "../../shared/results/requestErrorOf.ts";
+import { notFoundError } from "../../errors/notFoundError.ts";
+import { requestErrorOf } from "../../errors/requestErrorOf.ts";
 
 /** The `409` codes of the refusals that depend on where the request stands. */
 const CONFLICTS: Readonly<Partial<Record<ApprovalFailure["code"], IErrorCode>>> = {

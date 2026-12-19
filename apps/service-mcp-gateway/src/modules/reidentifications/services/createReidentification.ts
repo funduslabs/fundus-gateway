@@ -3,11 +3,11 @@ import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { reidentificationSubjectType } from "@fundusstack/pseudonymization";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { holdsAllTenantPermissions } from "../../../shared/access/holdsAllTenantPermissions.ts";
-import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
+import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
+import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { openApproval } from "../../approvals/services/openApproval.ts";
 import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRecords.ts";
 import { invalidCitation } from "../invalidCitation.ts";
@@ -19,8 +19,8 @@ import { insertReidentification } from "../repositories/insertReidentification.t
 import type { reidentificationsCreateDocumentSchema } from "../schemas/reidentificationsCreateDocumentSchema.ts";
 import { subjectErased } from "../subjectErased.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 
 /** Milliseconds a request waits for its decision. */
 const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;

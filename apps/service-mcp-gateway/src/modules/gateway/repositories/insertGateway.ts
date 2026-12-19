@@ -1,7 +1,7 @@
 import type { IResult } from "@fundusstack/core";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { GatewayRow } from "../interfaces/GatewayRow.ts";
 import { gatewayTenant } from "../tables/gatewayTenant.ts";
 

@@ -1,13 +1,13 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
-import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
+import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
+import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { approvalRequestOf } from "../../approvals/mappers/approvalRequestOf.ts";
 import { clientLabelOf } from "../../audit/mappers/clientLabelOf.ts";
 import { findCitedAuditRecords } from "../../audit/repositories/findCitedAuditRecords.ts";
@@ -23,7 +23,7 @@ import { closeReidentification } from "./closeReidentification.ts";
 import { displayNameOf } from "./displayNameOf.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
 import { revealRefusalOf } from "./revealRefusalOf.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** What the reveal's transaction found: the identity, or that the person was deleted. */
 type Revealed =

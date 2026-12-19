@@ -1,9 +1,9 @@
 import { foreignKey, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import { connectionKeyMovePolicy } from "../connectionKeyMovePolicy.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";
-import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
+import { uuidV7IdCheck } from "../../../tables/uuidV7IdCheck.ts";
 
 /**
  * A person's connection to the target system of an `oauth_per_person`

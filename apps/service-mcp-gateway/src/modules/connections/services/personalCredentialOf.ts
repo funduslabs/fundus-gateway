@@ -1,9 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { lastUseResolutionMs, refreshAheadMs, refreshTimeoutMs } from "../connectionConstants.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
@@ -17,7 +17,7 @@ import { findConnection } from "../repositories/findConnection.ts";
 import { findTarget } from "../repositories/findTarget.ts";
 import { markConnectionUsed } from "../repositories/markConnectionUsed.ts";
 import { updateConnectionGrant } from "../repositories/updateConnectionGrant.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** Visible ASCII with inner spaces: a token no header can be split or smuggled with. */
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;

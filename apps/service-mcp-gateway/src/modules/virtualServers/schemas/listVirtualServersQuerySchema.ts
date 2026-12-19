@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
+import { isUnstorableText } from "../../../services/isUnstorableText.ts";
 
 /** Query parameters of `listVirtualServers`. */
 export const listVirtualServersQuerySchema = z.object({

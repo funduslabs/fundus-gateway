@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { AuditContext } from "../interfaces/AuditContext.ts";
 import type { AuditedCall } from "../interfaces/AuditedCall.ts";
 import type { CallDecision } from "../interfaces/CallDecision.ts";

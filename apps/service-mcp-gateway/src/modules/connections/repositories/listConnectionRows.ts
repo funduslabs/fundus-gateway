@@ -1,7 +1,7 @@
 import type { ListRowsRequest } from "@fundusstack/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";
 import { refreshAheadMs } from "../connectionConstants.ts";
 import type { ConnectionListRow } from "../interfaces/ConnectionListRow.ts";

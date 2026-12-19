@@ -10,12 +10,12 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { credentialsNotConfigurable } from "../credentialsNotConfigurable.ts";
 import type { Discovery } from "../interfaces/Discovery.ts";
 import type { ServerCredential } from "../interfaces/ServerCredential.ts";
@@ -29,7 +29,7 @@ import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCre
 import { secretProviderMissing } from "../secretProviderMissing.ts";
 import { type credentialModes, referencedCredentialModes, storedCredentialMode } from "../serverConstants.ts";
 import { storedSecretBindingOf } from "../mappers/storedSecretBindingOf.ts";
-import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
+import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { applyRelationships } from "./applyRelationships.ts";
 import { assertCredentialKind } from "./assertCredentialKind.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";

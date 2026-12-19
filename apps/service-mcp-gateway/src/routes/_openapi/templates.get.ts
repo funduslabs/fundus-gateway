@@ -1,5 +1,5 @@
 import { defineHandler, defineRouteMeta } from "nitro";
-import { answerNotFound } from "../../http/answerNotFound.ts";
+import { answerNotFound } from "../../services/answerNotFound.ts";
 
 // The OpenAPI components of the catalog templates and the recommended
 // permissions (see `components.get.ts`); zod twins in

@@ -1,9 +1,9 @@
 import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
-import { withReidentificationSweeperTransaction } from "../../../shared/database/withReidentificationSweeperTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
-import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
+import { withReidentificationSweeperTransaction } from "../../../repositories/withReidentificationSweeperTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
+import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
 import { findDueDeadlines } from "../repositories/findDueDeadlines.ts";
 import { closeDueReidentification } from "./closeDueReidentification.ts";
 

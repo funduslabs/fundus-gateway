@@ -1,5 +1,5 @@
 import { and, countDistinct, eq, gte, inArray, lt, max, min, sql, type SQL } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { WouldBeDenialGroup } from "../interfaces/WouldBeDenialGroup.ts";
 import type { WouldBeDenialTotals } from "../interfaces/WouldBeDenialTotals.ts";
 import { auditRecord } from "../tables/auditRecord.ts";

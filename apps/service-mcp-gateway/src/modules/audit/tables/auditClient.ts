@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, integer, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 
 /**
  * The number of each MCP client of a tenant, in the order the client first

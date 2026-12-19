@@ -3,8 +3,8 @@ import type { RequestError, TraceContext } from "@fundusstack/server";
 import { verifyWebhookSignature } from "@fundusstack/events-server";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { z } from "zod";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { runInSpan } from "../../../shared/telemetry/runInSpan.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { runInSpan } from "../../../services/runInSpan.ts";
 import type { PlatformEvent } from "../interfaces/PlatformEvent.ts";
 import { handleDeletionEvent } from "@fundusstack/platform-sdk";
 import {
@@ -17,7 +17,7 @@ import { erasePerson } from "./erasePerson.ts";
 import { followTenantState } from "./followTenantState.ts";
 import { purgeTenantData } from "./purgeTenantData.ts";
 import { revokeDeactivatedConnections } from "./revokeDeactivatedConnections.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** The platform events the gateway acts on; every other one is accepted and ignored. */
 const HANDLED: ReadonlySet<string> = new Set([

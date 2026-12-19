@@ -7,17 +7,17 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { toolResourceOf } from "../mappers/toolResourceOf.ts";
 import { toolSortValueOf } from "../mappers/toolSortValueOf.ts";
 import { findServer } from "../repositories/findServer.ts";
 import { listToolRows } from "../repositories/listToolRows.ts";
 import type { listServerToolsQuerySchema } from "../schemas/listServerToolsQuerySchema.ts";
 import { canReadServers } from "./canReadServers.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**
  * `listServerTools`: a page of the tools of one server as its last

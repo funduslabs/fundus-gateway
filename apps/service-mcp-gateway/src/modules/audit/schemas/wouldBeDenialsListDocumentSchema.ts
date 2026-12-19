@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
+import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
 import { wouldBeDenialGroupings } from "../wouldBeDenialConstants.ts";
 import { wouldBeDenialsSchema } from "./wouldBeDenialsSchema.ts";
 

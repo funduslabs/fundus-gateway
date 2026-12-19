@@ -1,12 +1,12 @@
 import { createApprovalRequest } from "@fundusstack/approvals";
 import { err, type IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import type { OpenApprovalInput } from "../interfaces/OpenApprovalInput.ts";
 import { insertApproval } from "../repositories/insertApproval.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**
  * Opens a pending approval request for a subject in the caller's

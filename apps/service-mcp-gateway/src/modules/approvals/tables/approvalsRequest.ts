@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { ApprovalDecision, ApprovalPolicy } from "@fundusstack/approvals";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
-import { uuidV7IdCheck } from "../../../shared/database/uuidV7IdCheck.ts";
+import { uuidV7IdCheck } from "../../../tables/uuidV7IdCheck.ts";
 
 /**
  * An approval request of `@fundusstack/approvals`: a subject of

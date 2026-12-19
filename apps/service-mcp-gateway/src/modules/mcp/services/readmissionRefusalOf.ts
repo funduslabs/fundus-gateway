@@ -2,14 +2,14 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions, schemaTypes } from "@fundusstack/mcp-gateway-authz";
 import type { RequestError } from "@fundusstack/server";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
+import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { CallableTool } from "../interfaces/CallableTool.ts";
 import type { JsonRpcErrorObject } from "../interfaces/JsonRpcErrorObject.ts";
 import type { McpRequestContext } from "../interfaces/McpRequestContext.ts";
 import { isToolStopped, toolStopped } from "../mappers/toolRefusalOf.ts";
 import { admitCaller } from "./admitCaller.ts";
 import { measureAuthorization } from "./measureAuthorization.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * The second look before a tool's outcome is passed on,

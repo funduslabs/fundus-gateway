@@ -1,4 +1,4 @@
-import type { GatewayTransaction } from "../../../shared/database/interfaces/GatewayTransaction.ts";
+import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";
 import { connectionsTarget } from "../tables/connectionsTarget.ts";
 

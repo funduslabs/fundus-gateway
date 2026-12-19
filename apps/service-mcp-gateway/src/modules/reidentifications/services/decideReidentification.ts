@@ -1,10 +1,10 @@
 import type { ApprovalOutcome } from "@fundusstack/approvals";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
 import { decideApproval } from "../../approvals/services/decideApproval.ts";
 import type { ReidentificationView } from "../interfaces/ReidentificationView.ts";
 import { reidentificationResourceOf } from "../mappers/reidentificationResourceOf.ts";
@@ -16,7 +16,7 @@ import { canReidentify, requireReidentificationAccess } from "./canReidentify.ts
 import { closeReidentification } from "./closeReidentification.ts";
 import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
 import { isBeforeRestore } from "./isBeforeRestore.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 
 /**
  * `approveReidentification` and `rejectReidentification`:

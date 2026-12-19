@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
+import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
 import { killSwitchesSchema } from "./killSwitchesSchema.ts";
 
 /** zod twin of `KillSwitchesListDocument`: a page of kill switches. */

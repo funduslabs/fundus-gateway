@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { foreignKey, index, pgPolicy, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
-import { mcpGatewaySchema } from "../../../shared/database/mcpGatewaySchema.ts";
-import { tenantIsolationPolicy } from "../../../shared/database/tenantIsolationPolicy.ts";
+import { mcpGatewaySchema } from "../../../tables/mcpGatewaySchema.ts";
+import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import { auditRecord } from "./auditRecord.ts";
 
 /**

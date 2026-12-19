@@ -4,19 +4,19 @@ import { createResourceResult, type OperationResult, type RequestError } from "@
 import type { AuthorizationRequest } from "@fundusstack/secrets";
 import type { OAuthConnectionClient } from "@fundusstack/secrets";
 import type { z } from "zod";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";
 import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
 import { connectionNotRequired } from "../connectionNotRequired.ts";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";
 import { resolveTarget } from "./resolveTarget.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * Whether a person may connect to a server: anyone with

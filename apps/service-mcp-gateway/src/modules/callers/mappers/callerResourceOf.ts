@@ -1,4 +1,4 @@
-import type { Caller } from "../../../shared/interfaces/Caller.ts";
+import type { Caller } from "../../../interfaces/Caller.ts";
 import type { CallerResource } from "../interfaces/CallerResource.ts";
 
 /** Turns the verified caller of a request into its `callers` resource; the JWT itself never leaves. */

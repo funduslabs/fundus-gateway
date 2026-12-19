@@ -7,11 +7,11 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import { readInMemoryListPage } from "../../../shared/http/readInMemoryListPage.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import { readInMemoryListPage } from "../../../services/readInMemoryListPage.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { wouldBeDenialsResourceOf } from "../mappers/wouldBeDenialsResourceOf.ts";
 import { countWouldBeDenials } from "../repositories/countWouldBeDenials.ts";
 import type { listWouldBeDenialsQuerySchema } from "../schemas/listWouldBeDenialsQuerySchema.ts";

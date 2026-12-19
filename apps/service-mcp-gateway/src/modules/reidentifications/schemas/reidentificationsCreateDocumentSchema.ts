@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isUnstorableText } from "../../../shared/text/isUnstorableText.ts";
+import { isUnstorableText } from "../../../services/isUnstorableText.ts";
 import { MAX_CITED_RECORDS } from "../reidentificationConstants.ts";
 import { auditRecordIdSchema } from "./auditRecordIdSchema.ts";
 

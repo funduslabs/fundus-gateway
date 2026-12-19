@@ -1,10 +1,10 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { schemaTypes } from "@fundusstack/mcp-gateway-authz";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { gatewayActor } from "../../../shared/gatewayActor.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { gatewayActor } from "../../../constants/gatewayActor.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { blockedFilterOf } from "../mappers/blockedRelationshipsOf.ts";
 import { killSwitchEventDataOf } from "../mappers/killSwitchEventDataOf.ts";
 import { killSwitchStatusOf } from "../mappers/killSwitchStatusOf.ts";

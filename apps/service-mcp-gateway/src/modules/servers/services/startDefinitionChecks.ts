@@ -1,9 +1,9 @@
 import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
-import { withDefinitionCheckerTransaction } from "../../../shared/database/withDefinitionCheckerTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
-import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
+import { withDefinitionCheckerTransaction } from "../../../repositories/withDefinitionCheckerTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
+import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
 import type { PersonalCredentialHeadersOf } from "../interfaces/PersonalCredentialHeadersOf.ts";
 import { claimDueDefinitionChecks } from "../repositories/claimDueDefinitionChecks.ts";
 import { checkServerDefinitions } from "./checkServerDefinitions.ts";

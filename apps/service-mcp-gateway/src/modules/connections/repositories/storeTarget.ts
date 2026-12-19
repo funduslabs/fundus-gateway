@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import type { ConnectionTarget } from "../interfaces/ConnectionTarget.ts";

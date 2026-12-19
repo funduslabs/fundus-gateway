@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { tenantPurge } from "../../../shared/database/tables/tenantPurge.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { tenantPurge } from "../../../tables/tenantPurge.ts";
 
 /** The purge started for the transaction's tenant, locked until the transaction ends; `undefined` without one. */
 export async function findTenantPurge(

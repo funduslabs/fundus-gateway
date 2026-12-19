@@ -1,5 +1,5 @@
 import { and, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";
 import { serversTool } from "../../servers/tables/serversTool.ts";
 import { virtualServersServer } from "../../virtualServers/tables/virtualServersServer.ts";

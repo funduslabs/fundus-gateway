@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { GatewayTransaction } from "../../../shared/database/interfaces/GatewayTransaction.ts";
+import type { GatewayTransaction } from "../../../interfaces/GatewayTransaction.ts";
 import type { DefinitionCheckClaim } from "../interfaces/DefinitionCheckClaim.ts";
 
 /**

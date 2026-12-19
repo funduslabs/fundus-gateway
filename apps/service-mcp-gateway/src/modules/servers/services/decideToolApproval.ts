@@ -1,12 +1,12 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { ApprovalDecisionInput } from "../../approvals/interfaces/ApprovalDecisionInput.ts";
 import { approvalResourceOf } from "../../approvals/mappers/approvalResourceOf.ts";
 import { decideApproval } from "../../approvals/services/decideApproval.ts";
@@ -21,7 +21,7 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { isPinnableDefinition } from "./isPinnableDefinition.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 
 /**
  * `approveApproval` and `rejectApproval` of a tool's approval request. Needs `mcp_gateway/server#approve` on the tool's server;

@@ -1,17 +1,17 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
 import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
 import { findGrant } from "../repositories/findGrant.ts";
 import { markGrantRevoked } from "../repositories/markGrantRevoked.ts";
-import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
+import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
 import { queueGrantDeletion } from "./queueGrantChange.ts";
 
 /**

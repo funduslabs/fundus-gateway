@@ -1,5 +1,5 @@
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
-import { repeatsCredential } from "../../../shared/secrets/credentialEchoes.ts";
+import { repeatsCredential } from "../../../services/credentialEchoes.ts";
 import type { McpOutcome } from "../interfaces/McpOutcome.ts";
 
 /**

@@ -1,7 +1,7 @@
 import { createRequestFieldsMiddleware, readRequestFields, toHttpError } from "@fundusstack/server";
 import { defineMiddleware } from "nitro";
-import { setRequestLogger } from "../http/requestLogger.ts";
-import { readApplicationContext } from "../readApplicationContext.ts";
+import { setRequestLogger } from "../services/requestLogger.ts";
+import { readApplicationContext } from "../services/readApplicationContext.ts";
 
 /** The request fields and the server span of `@fundusstack/server`. */
 const createRequestFields = createRequestFieldsMiddleware({ applicationOf: readApplicationContext });

@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { killSwitchesSwitch } from "../tables/killSwitchesSwitch.ts";
 
 /** Marks a releasing kill switch of the transaction's tenant as `released`: SpiceDB confirmed the deletion. */

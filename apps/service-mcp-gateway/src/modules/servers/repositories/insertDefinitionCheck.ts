@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { definitionChecksLockKey } from "../../../shared/database/definitionChecksLockKey.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { definitionChecksLockKey } from "../../../repositories/definitionChecksLockKey.ts";
 import { serversDefinitionCheck } from "../tables/serversDefinitionCheck.ts";
 
 /**

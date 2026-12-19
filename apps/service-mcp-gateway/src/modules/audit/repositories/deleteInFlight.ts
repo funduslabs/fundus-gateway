@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { auditInFlight } from "../tables/auditInFlight.ts";
 
 /** Removes the deadline of a record of the transaction's tenant once it is final. */

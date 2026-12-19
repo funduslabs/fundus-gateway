@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ToolReference } from "../interfaces/ToolReference.ts";
 import { serversServer } from "../tables/serversServer.ts";
 import { serversTool } from "../tables/serversTool.ts";

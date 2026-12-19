@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
 
 /**
  * Gives the headers of a person's connection to a server's target system, for the definition checks of an `oauth_per_person` server

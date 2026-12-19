@@ -1,6 +1,6 @@
 import { attempt } from "@fundusstack/core";
-import { callerPlatformClientOf } from "../../../shared/clients/platform/callerPlatformClientOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
 /**
  * The display name of a user as the platform shows it to the caller, read

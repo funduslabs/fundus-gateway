@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { tenantWritersLockKey } from "../../../shared/database/tenantWritersLockKey.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { tenantWritersLockKey } from "../../../repositories/tenantWritersLockKey.ts";
 
 /**
  * Waits until every request transaction of the tenant admitted so far has

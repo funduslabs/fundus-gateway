@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { stoppedCondition } from "../../killSwitches/repositories/stoppedCondition.ts";
 import { serversDefinitionCheck } from "../../servers/tables/serversDefinitionCheck.ts";
 import { serversServer } from "../../servers/tables/serversServer.ts";

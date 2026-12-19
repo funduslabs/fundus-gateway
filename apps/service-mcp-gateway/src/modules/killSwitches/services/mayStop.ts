@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
 import { objectPermissions } from "@fundusstack/mcp-gateway-authz";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 
 /**
  * Whether the caller may trigger and release a kill switch on a target: `mcp_gateway/server#stop` on the server, or the server of

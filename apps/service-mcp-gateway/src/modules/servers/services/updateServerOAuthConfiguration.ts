@@ -9,13 +9,13 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { holdsObjectPermission } from "../../../shared/access/holdsObjectPermission.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { credentialUnavailable } from "../credentialUnavailable.ts";
 import type { ServerOAuthConfiguration } from "../interfaces/ServerOAuthConfiguration.ts";
 import type { ServerRow } from "../interfaces/ServerRow.ts";
@@ -26,8 +26,8 @@ import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck
 import { updateServerOAuthRow } from "../repositories/updateServerOAuthRow.ts";
 import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema.ts";
 import { secretProviderMissing } from "../secretProviderMissing.ts";
-import { requestErrorOf } from "../../../shared/results/requestErrorOf.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * The configuration a document asks for, with its client secret as

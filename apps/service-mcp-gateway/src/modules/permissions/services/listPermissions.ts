@@ -8,17 +8,17 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { permissionResourceOf } from "../mappers/permissionResourceOf.ts";
 import { permissionSortValueOf } from "../mappers/permissionSortValueOf.ts";
 import { accesses } from "../permissionConstants.ts";
 import { listGrantRows } from "../repositories/listGrantRows.ts";
 import type { listPermissionsQuerySchema } from "../schemas/listPermissionsQuerySchema.ts";
 import { canReadPermissions } from "./canReadPermissions.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /**
  * `listPermissions`: a page of the tenant's grants, filtered by server

@@ -1,27 +1,27 @@
 import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { rejectedValueOf } from "../../../shared/results/rejectedValueOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { oauthRedirectUriOf } from "../../../shared/http/oauthRedirectUriOf.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
+import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { discoverConnectedServer } from "../../servers/services/discoverConnectedServer.ts";
 import { findServer } from "../../servers/repositories/findServer.ts";
 import type { ServerRow } from "../../servers/interfaces/ServerRow.ts";
 import type { ConnectionServer } from "../interfaces/ConnectionServer.ts";
 import { connectionsPagePath } from "../connectionConstants.ts";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { connectionRowOf } from "../mappers/connectionRowOf.ts";
 import { consumeAuthorization } from "../repositories/consumeAuthorization.ts";
 import { findTarget } from "../repositories/findTarget.ts";
 import { saveConnection } from "../repositories/saveConnection.ts";
 import { connectionActorOf } from "./connectionActorOf.ts";
 import { sessionBindingOf } from "./sessionBindingOf.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /** The console page the person returns to, with the outcome for a server. */
 function pageOf(

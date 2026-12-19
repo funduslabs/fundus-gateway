@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { requireTenantPermission } from "../../../shared/access/requireTenantPermission.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { callerResourceOf } from "../mappers/callerResourceOf.ts";
 
 /**

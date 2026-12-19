@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { sortConditionsOf } from "../../../shared/database/sortConditionsOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
 import type { ReidentificationListFilters } from "../interfaces/ReidentificationListFilters.ts";
 import type { ReidentificationRecord } from "../interfaces/ReidentificationRecord.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";

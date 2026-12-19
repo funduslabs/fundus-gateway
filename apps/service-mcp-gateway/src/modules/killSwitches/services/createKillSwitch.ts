@@ -1,15 +1,15 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
 import type { z } from "zod";
-import { isSubjectInTenant } from "../../../shared/access/isSubjectInTenant.ts";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { isForeignKeyViolation } from "../../../shared/database/isForeignKeyViolation.ts";
-import { isUniqueViolation } from "../../../shared/database/isUniqueViolation.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
-import { applyRelationshipsInEffect } from "../../../shared/outbox/applyRelationshipsInEffect.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import { isSubjectInTenant } from "../../../services/isSubjectInTenant.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { isForeignKeyViolation } from "../../../repositories/isForeignKeyViolation.ts";
+import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
+import { applyRelationshipsInEffect } from "../../../services/applyRelationshipsInEffect.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import { requireProvisionedGateway } from "../../gateway/services/requireProvisionedGateway.ts";
 import { killSwitchExists } from "../killSwitchExists.ts";
 import { killSwitchEventDataOf } from "../mappers/killSwitchEventDataOf.ts";
@@ -21,7 +21,7 @@ import { canReadKillSwitches } from "./canReadKillSwitches.ts";
 import { mayStop } from "./mayStop.ts";
 import { queueKillSwitchWrite } from "./queueKillSwitchChange.ts";
 import { resolveKillSwitchTarget } from "./resolveKillSwitchTarget.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /** What a `404` of a trigger says is missing, by scope. */
 const MISSING = { server: "The server", tool: "The tool", person: "The person" } as const;

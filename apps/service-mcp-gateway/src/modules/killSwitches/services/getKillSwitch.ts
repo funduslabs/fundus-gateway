@@ -1,13 +1,13 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { permissions } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import { notFoundError } from "../../../shared/access/notFoundError.ts";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
 import { findKillSwitch } from "../repositories/findKillSwitch.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 
 /**
  * `getKillSwitch`: one kill switch of the tenant with its strong `ETag`.

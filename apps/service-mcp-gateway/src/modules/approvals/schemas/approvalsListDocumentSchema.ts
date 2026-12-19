@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listLinksSchema } from "../../../shared/http/listLinksSchema.ts";
+import { listLinksSchema } from "../../../schemas/listLinksSchema.ts";
 import { approvalsSchema } from "./approvalsSchema.ts";
 
 /** zod twin of `ApprovalsListDocument`: a page of approvals. */

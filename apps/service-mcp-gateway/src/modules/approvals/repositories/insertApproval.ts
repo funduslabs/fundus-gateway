@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import type { ApprovalRequest } from "@fundusstack/approvals";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import type { ApprovalSnapshot } from "../interfaces/ApprovalSnapshot.ts";
 import { approvalChangesOf } from "../mappers/approvalChangesOf.ts";

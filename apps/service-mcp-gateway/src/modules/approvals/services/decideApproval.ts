@@ -6,7 +6,7 @@ import {
 } from "@fundusstack/approvals";
 import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { approvalFailureError } from "../approvalFailureError.ts";
 import type { ApprovalRow } from "../interfaces/ApprovalRow.ts";
 import { approvalRequestOf } from "../mappers/approvalRequestOf.ts";

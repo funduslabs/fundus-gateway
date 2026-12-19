@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { mcpErrorCodes } from "../mcpErrorCodes.ts";
 import type { McpError } from "../interfaces/McpError.ts";
-import { forwardedOriginOf } from "../../../shared/http/forwardedOriginOf.ts";
+import { forwardedOriginOf } from "../../../services/forwardedOriginOf.ts";
 import { mcpError } from "../mcpError.ts";
 
 /**

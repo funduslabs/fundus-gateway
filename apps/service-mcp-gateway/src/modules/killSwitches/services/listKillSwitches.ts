@@ -8,17 +8,17 @@ import {
   type RequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import { publicUrlOf } from "../../../shared/http/publicUrlOf.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import { publicUrlOf } from "../../../services/publicUrlOf.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { killSwitchScopes, killSwitchStatuses } from "../killSwitchConstants.ts";
 import { killSwitchResourceOf } from "../mappers/killSwitchResourceOf.ts";
 import { killSwitchSortValueOf } from "../mappers/killSwitchSortValueOf.ts";
 import { listKillSwitchRows } from "../repositories/listKillSwitchRows.ts";
 import type { listKillSwitchesQuerySchema } from "../schemas/listKillSwitchesQuerySchema.ts";
 import { canReadKillSwitches } from "./canReadKillSwitches.ts";
-import { permissionMissingError } from "../../../shared/access/permissionMissingError.ts";
-import { rejectUndeclared } from "../../../shared/http/rejectUndeclared.ts";
+import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
+import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 
 /**
  * `listKillSwitches`: a page of the tenant's kill switches, active and

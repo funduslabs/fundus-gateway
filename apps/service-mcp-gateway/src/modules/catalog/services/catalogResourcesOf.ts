@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import type { RequestError } from "@fundusstack/server";
-import { withTenantTransaction } from "../../../shared/database/withTenantTransaction.ts";
-import type { RequestContext } from "../../../shared/interfaces/RequestContext.ts";
+import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
+import type { RequestContext } from "../../../interfaces/RequestContext.ts";
 import { findConnectedServerIds } from "../../connections/repositories/findConnectedServerIds.ts";
 import type { VirtualServerRow } from "../../virtualServers/interfaces/VirtualServerRow.ts";
 import type { CatalogToolRow } from "../interfaces/CatalogToolRow.ts";

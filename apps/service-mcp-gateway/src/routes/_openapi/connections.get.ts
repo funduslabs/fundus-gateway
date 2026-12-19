@@ -1,5 +1,5 @@
 import { defineHandler, defineRouteMeta } from "nitro";
-import { answerNotFound } from "../../http/answerNotFound.ts";
+import { answerNotFound } from "../../services/answerNotFound.ts";
 
 // The OpenAPI components of people's connections to target systems (see
 // `components.get.ts`); zod twins in `src/modules/connections/schemas/`.

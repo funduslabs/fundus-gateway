@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
-import { rowOf } from "../../../shared/database/rowOf.ts";
+import { rowOf } from "../../../repositories/rowOf.ts";
 import type { RequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { OAuthGrant } from "@fundusstack/secrets";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import type { ConnectionRow } from "../interfaces/ConnectionRow.ts";
 import { grantColumnsOf } from "../mappers/grantColumnsOf.ts";
 import { connectionsConnection } from "../tables/connectionsConnection.ts";

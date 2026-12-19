@@ -1,13 +1,13 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
 import type { ToolGrantInput } from "../interfaces/ToolGrantInput.ts";
 import { grantEventDataOf } from "../mappers/grantEventDataOf.ts";
 import { insertNewGrants } from "../repositories/insertNewGrants.ts";
 import { queueGrantWrites } from "./queueGrantChange.ts";
-import { createUuidV7 } from "../../../shared/ids/createUuidV7.ts";
+import { createUuidV7 } from "../../../services/createUuidV7.ts";
 
 /**
  * Grants `call` on tools of one server inside the caller's tenant

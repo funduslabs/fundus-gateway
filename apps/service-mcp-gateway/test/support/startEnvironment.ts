@@ -11,7 +11,7 @@ import { mkdtempSync } from "node:fs";
 import type { StartedTestContainer } from "testcontainers";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { manifest } from "../../src/shared/manifest/manifest.ts";
+import { manifest } from "../../src/constants/manifest.ts";
 import { startAzureKeyVaultStub } from "./azureKeyVault/startAzureKeyVaultStub.ts";
 import { coverageDirectory } from "./coverageDirectory.ts";
 import { exposeContainerPort, exposeHostPort, type PortTarget } from "./service/hostPorts.ts";

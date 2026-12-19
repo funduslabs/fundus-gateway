@@ -1,4 +1,4 @@
-import type { TenantTransaction } from "../../../shared/database/interfaces/TenantTransaction.ts";
+import type { TenantTransaction } from "../../../interfaces/TenantTransaction.ts";
 import { findToolReferences } from "../../servers/repositories/findToolReferences.ts";
 import type { VirtualServerResource } from "../interfaces/VirtualServerResource.ts";
 import type { VirtualServerRow } from "../interfaces/VirtualServerRow.ts";

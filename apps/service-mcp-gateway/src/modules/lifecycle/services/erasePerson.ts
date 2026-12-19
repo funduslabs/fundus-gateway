@@ -1,12 +1,12 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { RequestError } from "@fundusstack/server";
-import { withPlatformEventTransaction } from "../../../shared/database/withPlatformEventTransaction.ts";
-import { gatewayActor } from "../../../shared/gatewayActor.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { gatewayOutbox } from "../../../shared/outbox/gatewayOutbox.ts";
-import { outboxTransactionOf } from "../../../shared/outbox/outboxTransactionOf.ts";
-import { lockPseudonymMapping } from "../../../shared/pseudonyms/lockPseudonymMapping.ts";
-import { pseudonymSqlOf } from "../../../shared/pseudonyms/pseudonymSqlOf.ts";
+import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
+import { gatewayActor } from "../../../constants/gatewayActor.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
+import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
+import { lockPseudonymMapping } from "../../../repositories/lockPseudonymMapping.ts";
+import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
 import { revokeConnectionsOfPerson } from "../../connections/services/revokeConnectionsOfPerson.ts";
 import { endKillSwitchesOfPerson } from "../../killSwitches/services/endKillSwitchesOfPerson.ts";
 import { lockGrantsOfPerson } from "../../permissions/services/lockGrantsOfPerson.ts";
@@ -17,7 +17,7 @@ import { isDeliveryHandled } from "../repositories/isDeliveryHandled.ts";
 import { recordDelivery } from "../repositories/recordDelivery.ts";
 import { applyQueuedRelationships } from "./applyQueuedRelationships.ts";
 import { pseudonymOfErasedUser } from "./pseudonymOfErasedUser.ts";
-import { requestErrorOfStack } from "../../../shared/results/requestErrorOfStack.ts";
+import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * `user.deleted`: erases a person the

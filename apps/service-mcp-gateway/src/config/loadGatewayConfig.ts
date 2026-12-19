@@ -2,8 +2,8 @@ import { type IError, type IResult, ok } from "@fundusstack/core";
 import { loadFundusConfig } from "@fundusstack/config";
 import { slug } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
-import { gatewayConfigSchema } from "./gatewayConfigSchema.ts";
-import type { GatewayConfig } from "./interfaces/GatewayConfig.ts";
+import { gatewayConfigSchema } from "../schemas/gatewayConfigSchema.ts";
+import type { GatewayConfig } from "../interfaces/GatewayConfig.ts";
 
 /**
  * The `products` section with the gateway's entry. Other products' entries

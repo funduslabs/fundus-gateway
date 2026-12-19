@@ -1,11 +1,11 @@
 import { ok } from "@fundusstack/core";
 import type { PollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
-import { withAuditSweeperTransaction } from "../../../shared/database/withAuditSweeperTransaction.ts";
-import { withBackgroundTenantTransaction } from "../../../shared/database/withBackgroundTenantTransaction.ts";
-import type { ApplicationContext } from "../../../shared/interfaces/ApplicationContext.ts";
-import { errorFieldsOf } from "../../../shared/telemetry/errorFieldsOf.ts";
-import { startTracedPollingWorker } from "../../../shared/telemetry/startTracedPollingWorker.ts";
+import { withAuditSweeperTransaction } from "../../../repositories/withAuditSweeperTransaction.ts";
+import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
+import type { ApplicationContext } from "../../../interfaces/ApplicationContext.ts";
+import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
+import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";
 import { deleteInFlight } from "../repositories/deleteInFlight.ts";
 import { findStaleCallRecords } from "../repositories/findStaleCallRecords.ts";
 import { finishAuditRecord } from "../repositories/finishAuditRecord.ts";
