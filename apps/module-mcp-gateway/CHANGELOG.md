@@ -1,5 +1,15 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.12.1
+
+### Patch Changes
+
+- 6cfe78b: A registration refused with `gateway_not_provisioned` no longer asks for an administrator: the gateway sets itself up a moment after it is enabled.
+- Updated dependencies [6cfe78b]
+- Updated dependencies [6cfe78b]
+  - @fundusstack/mcp-gateway-contracts@0.12.0
+  - @fundusstack/mcp-gateway-sdk@0.16.1
+
 ## 0.12.0
 
 ### Minor Changes
