@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.62.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.65.0 of fundusstack (the
 # published images service-platform, service-gateway and app-platform) and
 # the MCP gateway's two deployables, service-mcp-gateway and
 # module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
@@ -114,7 +114,7 @@ services:
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the gateway, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.23.3@sha256:6f7f2104af2d636e4c1d1cdeeccce6ded04c827fda14fbcd70ad9da78afaa76d}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.24.3@sha256:ff770b5c6d73475a0ffd65bcd074d6523945044f61ae156e5f2d4a6ff1f864c4}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -128,7 +128,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.62.0@sha256:04d4c6d46dc252fa3bd839fa22a49cba558412ed961257e824112da417a97561}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.65.0@sha256:9a871da64fa567925eb27ee1c6213953b56f913a94d54548939b3ebda2bd38ed}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -175,7 +175,7 @@ services:
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.62.0@sha256:f8efeee3eebd9c3646f25ffbf47da74d777e11e2a37b844ea49bef4f4045b0cf}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.65.0@sha256:4dba133ec82d27e89a25137de7a07deb7a47ef1b41109f1f34bbc068c2d9c4a1}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:

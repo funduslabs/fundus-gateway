@@ -3,10 +3,10 @@
 The MCP Gateway on Kubernetes with everything it needs: the umbrella chart of
 an installation. It depends on three charts:
 
-- `fundus-platform` 0.62.0, the platform: its three deployables, each from
+- `fundus-platform` 0.65.0, the platform: its three deployables, each from
   its published image pinned by version and digest in this chart's values
-  (`service-platform` 0.62.0, `service-gateway` 0.62.0, the single entry
-  point in front of the platform and the gateway, and `app-platform` 0.23.3,
+  (`service-platform` 0.65.0, `service-gateway` 0.65.0, the single entry
+  point in front of the platform and the gateway, and `app-platform` 0.24.3,
   the host page), and for evaluation PostgreSQL, SpiceDB, Valkey and Mailpit;
 - [`service-mcp-gateway`](../service-mcp-gateway/README.md), the gateway's
   backend;
@@ -404,8 +404,8 @@ and `products[].rateLimits`. The platform's own health checks are at
 | `global.fundus.*`                                                                      | the platform chart's                                              | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the installation                             |
 | `secrets.generate`                                                                     | `false`                                                           | Evaluation: generate the gateway's Secret; needs the platform's bundled PostgreSQL and Valkey and its generated secrets |
 | `databaseInit.image`                                                                   | `postgres:18.7-alpine`                                            | Evaluation: the image of the Job that creates the gateway's roles                                                       |
-| `fundus-platform.service-platform.image`                                               | `service-platform` 0.62.0, by digest                              | The platform's image                                                                                                    |
-| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image`          | 0.62.0, 0.23.3, by digest                                         | The images of the platform's gateway and of the host page                                                               |
+| `fundus-platform.service-platform.image`                                               | `service-platform` 0.65.0, by digest                              | The platform's image                                                                                                    |
+| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image`          | 0.65.0, 0.24.3, by digest                                         | The images of the platform's gateway and of the host page                                                               |
 | `fundus-platform.service-platform.extraEnv`                                            | `NODE_EXTRA_CA_CERTS`                                             | The platform trusts the internal authority for its deliveries to the gateway                                            |
 | `fundus-platform.service-platform.products.mcp-gateway`                                | the release `fundus`'s Services                                   | The registration ([Configuration](#configuration))                                                                      |
 | `fundus-platform.service-platform.internalSubscribers.mcp-gateway`                     | the release `fundus`'s webhook path                               | The platform events the gateway handles ([Configuration](#configuration))                                               |
@@ -476,7 +476,7 @@ after the image of its version. A change to this chart or to
 service-mcp-gateway, a change to `module-mcp-gateway` with the next version
 of the module: add a changeset for `@fundusstack/service-mcp-gateway` or
 `@fundusstack/module-mcp-gateway`. The platform chart's version is pinned
-exactly (0.62.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
+exactly (0.65.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
 the versions of the local charts can change without a new lock. Helm takes
 no digest for a dependency, so `Chart.yaml` names the chart's digest in a
 comment, which CI and the release compare with the one `helm dependency

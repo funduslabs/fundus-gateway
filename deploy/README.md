@@ -4,9 +4,9 @@
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
-The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.62.0
-(the published images `service-platform` 0.62.0, its gateway
-`service-gateway` 0.62.0 and its host page `app-platform` 0.23.3) and the
+The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.65.0
+(the published images `service-platform` 0.65.0, its gateway
+`service-gateway` 0.65.0 and its host page `app-platform` 0.24.3) and the
 gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
 replicas each, with PostgreSQL,
 SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `http://fundus.localhost:3000`,
@@ -22,9 +22,9 @@ and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-mcp-gateway
 | Service              | What it is                                                                                                                                                                     | Reached at                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | `proxy`              | Caddy: the one published port, in front of the platform's gateway                                                                                                              | `http://fundus.localhost:3000`               |
-| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.62.0`: every request passes it                                                                                                           | through `proxy`                              |
-| `platform`           | `ghcr.io/funduslabs/service-platform:0.62.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
-| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.23.3`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
+| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.65.0`: every request passes it                                                                                                           | through `proxy`                              |
+| `platform`           | `ghcr.io/funduslabs/service-platform:0.65.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
+| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.24.3`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
 | `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                              | through `gateway`: `/api/mcp-gateway/…`      |
 | `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `gateway` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `gateway`: `/_modules/mcp-gateway/…` |
 | `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal`                                                         | `docker compose exec postgres …`             |

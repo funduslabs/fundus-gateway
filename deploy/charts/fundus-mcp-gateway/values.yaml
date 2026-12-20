@@ -32,7 +32,7 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.62.0 (its README describes every key): the
+# The fundus-platform chart 0.65.0 (its README describes every key): the
 # charts of service-platform, service-gateway and app-platform, each under
 # its own name, and for evaluation the bundled services. Values are not
 # templated: names below are those of the release `fundus`; set them for
@@ -43,8 +43,8 @@ fundus-platform:
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.62.0"
-      digest: sha256:04d4c6d46dc252fa3bd839fa22a49cba558412ed961257e824112da417a97561
+      tag: "0.65.0"
+      digest: sha256:9a871da64fa567925eb27ee1c6213953b56f913a94d54548939b3ebda2bd38ed
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -78,13 +78,13 @@ fundus-platform:
   service-gateway:
     image:
       repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.62.0"
-      digest: sha256:f8efeee3eebd9c3646f25ffbf47da74d777e11e2a37b844ea49bef4f4045b0cf
+      tag: "0.65.0"
+      digest: sha256:4dba133ec82d27e89a25137de7a07deb7a47ef1b41109f1f34bbc068c2d9c4a1
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.23.3"
-      digest: sha256:6f7f2104af2d636e4c1d1cdeeccce6ded04c827fda14fbcd70ad9da78afaa76d
+      tag: "0.24.3"
+      digest: sha256:ff770b5c6d73475a0ffd65bcd074d6523945044f61ae156e5f2d4a6ff1f864c4
   # The installation's one Valkey (evaluation: the bundled one; README:
   # Valkey). The gateway signs in as the ACL user `mcp-gateway`, which
   # touches only keys `mcp-gateway:*` and no pub/sub channel; its password
