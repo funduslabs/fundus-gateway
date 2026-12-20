@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.36.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.57.0 of fundusstack (the
 # published images service-platform, service-gateway and app-platform) and
 # the MCP gateway's two deployables, service-mcp-gateway and
 # module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
@@ -93,7 +93,7 @@ services:
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the gateway, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.15.9@sha256:976b2d2a8bc7ffe3ea64bf0165b7543b7367e40caaa5b33a7f338a00494d4118}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.16.6@sha256:444707aecc8d976c59a4fdc408218d26623bf24140418d73bbb972aa7b28e389}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -107,7 +107,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.36.0@sha256:bae239ab9ae8d4b5a013c8150101d247077170b52bc68cedc420ac124ae2cdb9}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.57.0@sha256:b8073eeafd2f282bf3ce362b33533abd007194d20977c3d19f2157552acd76b3}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -148,7 +148,7 @@ services:
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.36.0@sha256:c234d90cbd0d87fad99621bbb9fb54874f378c29a6cc556bbd62fb4b7c88ffc3}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.57.0@sha256:94529b517f46933bb0fa65d76f2e548e030b56aff9c8e616b5b54cd32430b377}
     volumes:
       - ./gateway.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./certificates/gateway:/run/fundus/tls:ro

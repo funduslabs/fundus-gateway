@@ -1,6 +1,6 @@
 #!/bin/sh
 # The smoke test of the Compose bundle of deploy/ (README.md, "First run"):
-# writes the installation's configuration with `webhooks.allowHttp` for the
+# writes the installation's configuration with `webhooks.isHttpAllowed` for the
 # webhook receiver and an authority with the certificate of the target
 # systems, starts the bundle with both (compose.yaml next to this script)
 # from empty volumes unless `SMOKE_KEEP_RUNNING` names a running one, waits
@@ -29,7 +29,7 @@ grep -q '^platform:$' fundus.config.yaml || {
 }
 sed -e 's/^platform:$/platform:\
   webhooks:\
-    allowHttp: true/' fundus.config.yaml > "$smoke/.generated/fundus.config.yaml"
+    isHttpAllowed: true/' fundus.config.yaml > "$smoke/.generated/fundus.config.yaml"
 
 # The smoke test's own authority, which the platform's gateway trusts as a
 # public one, and the certificate of the targets.

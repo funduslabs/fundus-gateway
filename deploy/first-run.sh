@@ -254,7 +254,7 @@ step "The owner $owner accepts the invitation"
 : > "$tmp/seen-invitations"
 token=$(wait_for_mail "$owner" "invited" "$tmp/seen-invitations" | grep -oE '#token=[A-Za-z0-9_-]+' | head -1)
 [ -n "$token" ] || fail "The invitation to $owner holds no token."
-call POST "$platform/auth/invitations/accept" console \
+call POST "$platform/auth/invitation-acceptances" console \
   "$(jq -cn --arg token "${token#\#token=}" '{data: {type: "invitation-acceptances", attributes: {token: $token, displayName: "Olivia Owner"}}}')"
 case "$status" in 2??) ;; *) fail "Accepting the invitation answered $status: $(errors)" ;; esac
 call GET "$platform/auth/me" console
@@ -268,7 +268,7 @@ jq -e '.data | any(.id == "mcp-gateway")' "$tmp/body" > /dev/null || fail "The t
 
 if [ -n "$webhook_url" ]; then
   step "The owner subscribes the tenant's webhook $webhook_url to mcp-gateway.*"
-  call POST "$platform/webhook/subscriptions" console \
+  call POST "$platform/webhook-subscriptions" console \
     "$(jq -cn --arg url "$webhook_url" '{data: {type: "webhook-subscriptions", attributes: {url: $url, description: "First run", eventTypes: ["mcp-gateway.*"]}}}')"
   expect 201 "Subscribing the webhook"
   webhook_secret=$(jq -er .meta.secret "$tmp/body")
@@ -439,8 +439,8 @@ call GET "$platform/auth/authorizations/$authorization" client
 expect 200 "The consent"
 [ "$(jq -r .data.attributes.product "$tmp/body")" = mcp-gateway ] || fail "The consent is not for the MCP Gateway."
 step "The owner approves the access"
-call POST "$platform/auth/authorizations/$authorization/decision" client \
-  '{"data":{"type":"authorization-decisions","attributes":{"approved":true}}}'
+call POST "$platform/auth/authorizations/$authorization/decide" client \
+  '{"data":{"type":"authorization-decisions","attributes":{"isApproved":true}}}'
 expect 200 "The decision"
 callback=$(jq -er .meta.redirectUri "$tmp/body")
 case "$callback" in "$redirect_uri?"*) ;; *) fail "The browser was sent to $(without_query "$callback")." ;; esac

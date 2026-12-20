@@ -55,7 +55,7 @@ fundus-platform:
         # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml),
         # on plain HTTP at the fixed address of its Service.
         webhooks:
-          allowHttp: true
+          isHttpAllowed: true
           allowedPrivateAddresses:
             - 10.96.200.10
       sections:

@@ -25,25 +25,23 @@ export MCP_GATEWAY_REPLICAS=1
 export PLATFORM_REPLICAS="${BENCH_PLATFORM_REPLICAS:-2}"
 
 mkdir -p "$bench/.generated"
-# shellcheck disable=SC2016 # ${env:...} is literal text of the file
-for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    wayOut:$'; do
-  grep -q "$line" fundus.config.yaml || {
-    echo "fundus.config.yaml has no line matching $line." >&2
-    exit 1
-  }
-done
-# shellcheck disable=SC2016 # ${env:...} is literal text of the file
-sed -e 's/^platform:$/platform:\
-  rateLimits:\
-    requestsPerClient: 100000000/' \
-  -e 's/^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$/&\
-      rateLimits:\
-        perTenant: 100000000\
-        perCredential: 100000000/' \
-  -e 's/^    wayOut:$/    upstream:\
+grep -q '^    wayOut:$' fundus.config.yaml || {
+  echo "fundus.config.yaml has no way out of the gateway's section." >&2
+  exit 1
+}
+sed -e 's/^    wayOut:$/    upstream:\
       isHttpAllowed: true\
     wayOut:/' \
   fundus.config.yaml > "$bench/.generated/fundus.config.yaml"
+grep -q '^gateway:$' gateway.config.yaml || {
+  echo "gateway.config.yaml has no section gateway." >&2
+  exit 1
+}
+sed -e 's/^gateway:$/gateway:\
+  rateLimits:\
+    perTenant: 100000000\
+    perCredential: 100000000\
+    perClient: 100000000/' gateway.config.yaml > "$bench/.generated/gateway.config.yaml"
 
 [ -e .env ] || ./generate-env.sh
 if [ -z "${BENCH_KEEP_RUNNING:-}" ]; then

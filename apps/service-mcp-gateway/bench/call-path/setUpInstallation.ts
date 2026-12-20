@@ -91,7 +91,7 @@ export async function setUpInstallation(): Promise<IResult<Installation, IInstal
   const consoleSession = new CookieJar();
   const accepted = await callApi({
     method: "POST",
-    path: "/api/platform/v1/auth/invitations/accept",
+    path: "/api/platform/v1/auth/invitation-acceptances",
     jar: consoleSession,
     body: { data: { type: "invitation-acceptances", attributes: { token, displayName: "Olivia Owner" } } },
   });

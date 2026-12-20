@@ -60,11 +60,11 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.36.0, from its
-published images pinned by version and digest: `service-platform` 0.36.0,
-`service-gateway` 0.36.0 and `app-platform` 0.15.9 (the Helm chart through
-the platform chart `fundus-platform` 0.36.0). `app-platform` 0.15.9 shares
-`@fundusstack/module-sdk` 0.36.0 and `@fundusstack/ui` 3.1.5 with its
+The compose bundle and the Helm chart run the platform 0.57.0, from its
+published images pinned by version and digest: `service-platform` 0.57.0,
+`service-gateway` 0.57.0 and `app-platform` 0.16.6 (the Helm chart through
+the platform chart `fundus-platform` 0.57.0). `app-platform` 0.16.6 shares
+`@fundusstack/module-sdk` 0.57.0 and `@fundusstack/ui` 3.1.9 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -176,7 +176,7 @@ and variable of the bundle.
 The chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the gateway with several replicas, its console module with the
 chart `module-mcp-gateway`, and depends on the platform
-chart `fundus-platform` 0.36.0 (with `service-platform`, `service-gateway`
+chart `fundus-platform` 0.57.0 (with `service-platform`, `service-gateway`
 and `app-platform`), so one release installs both. Its README is the
 reference for every value; the short path. Before you install a released
 version, verify the signatures of its image and chart
@@ -197,7 +197,7 @@ version, verify the signatures of its image and chart
    - **CI fixtures.** It allows plain HTTP for CI's stub servers and names
      kind's networks in `global.fundus.clusterNetworks`, leaving out the
      addresses of the fixtures in `scripts/smoke-test/fixtures.yaml`. Remove
-     `isHttpAllowed` and `allowHttp` in a copy of the file and set your cluster's networks.
+     both `isHttpAllowed` in a copy of the file and set your cluster's networks.
    - **cert-manager.** Mutual TLS, on by default, needs cert-manager.
      Clients reach the installation at the platform's gateway, the Service
      `<release>-service-gateway`.
@@ -484,7 +484,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.36`: the platform 0.36.x,
+   manifest's `requiredPlatformVersion`, `^0.57`: the platform 0.57.x,
    which the bundle and the chart run).
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
@@ -618,8 +618,9 @@ expires. State your backup retention in your records of processing
 | `GET /metrics`                         | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`); a taken port stops the start                                                                                                                                                              |
 
 These endpoints are reached at the replica directly (the images' health
-check and Kubernetes probes use them), not through the platform. The
-platform's own `/health/ready` is at the base URL.
+check and Kubernetes probes use them), not through the platform. At the
+base URL, the platform's gateway answers `/health/ready` once the platform
+is ready; `service-platform` itself answers at `/api/platform/v1/health/ready`.
 
 **Metrics** (OpenTelemetry names; Prometheus replaces dots with
 underscores):

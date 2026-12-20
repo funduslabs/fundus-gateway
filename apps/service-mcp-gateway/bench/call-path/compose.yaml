@@ -82,6 +82,8 @@ services:
       - ../apps/service-mcp-gateway/bench/call-path/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
 
   gateway:
+    volumes:
+      - ../apps/service-mcp-gateway/bench/call-path/.generated/gateway.config.yaml:/etc/fundus/fundus.config.yaml:ro
     networks:
       tenant: {}
 

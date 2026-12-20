@@ -75,25 +75,17 @@ set +a
 # The installation's configuration with what the demo's stubs need, only
 # here: plain HTTP upstreams (and the OAuth target's authorization
 # endpoint on loopback), plain HTTP for the webhook receiver, the demo
-# templates and the opt-in ones of .docs/templates, definition checks every
-# 10 seconds, and request limits one seed from one address does not hit.
-# shellcheck disable=SC2016 # ${env:...} is literal text of the file
-for line in '^platform:$' '^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$' '^    wayOut:$' '^  mcp-gateway:$'; do
+# templates and the opt-in ones of .docs/templates, and definition checks
+# every 10 seconds.
+for line in '^platform:$' '^    wayOut:$' '^  mcp-gateway:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
   }
 done
-# shellcheck disable=SC2016 # ${env:...} is literal text of the file
 sed -e 's/^platform:$/platform:\
-  rateLimits:\
-    requestsPerClient: 100000\
   webhooks:\
-    allowHttp: true/' \
-  -e 's/^      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET}$/&\
-      rateLimits:\
-        perTenant: 100000\
-        perCredential: 100000/' \
+    isHttpAllowed: true/' \
   -e 's/^    wayOut:$/    upstream:\
       isHttpAllowed: true\
     wayOut:/' \
@@ -109,6 +101,17 @@ sed -e 's/^platform:$/platform:\
       interval: 10s\
       poll: 2s|' \
   fundus.config.yaml > "$generated/fundus.config.yaml"
+# The platform's gateway with request limits one seed from one address
+# does not hit.
+grep -q '^gateway:$' gateway.config.yaml || {
+  echo "gateway.config.yaml has no section gateway." >&2
+  exit 1
+}
+sed -e 's/^gateway:$/gateway:\
+  rateLimits:\
+    perTenant: 100000\
+    perCredential: 100000\
+    perClient: 100000/' gateway.config.yaml > "$generated/gateway.config.yaml"
 
 # The demo's own authority, which the platform's gateway trusts as a public
 # one, and the certificate of the OAuth target, atlassian.stub.test. Kept,

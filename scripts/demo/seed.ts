@@ -48,7 +48,7 @@ if (token === undefined) throw new Error("The invitation holds no token.");
 const owner = new CookieJar();
 const accepted = await sendRequest({
   method: "POST",
-  url: `${environment.baseUrl}${PLATFORM}/auth/invitations/accept`,
+  url: `${environment.baseUrl}${PLATFORM}/auth/invitation-acceptances`,
   headers: { accept: "application/vnd.api+json", "content-type": "application/vnd.api+json" },
   body: JSON.stringify({
     data: { type: "invitation-acceptances", attributes: { token, displayName: "Olivia Owner" } },
@@ -66,7 +66,7 @@ const tenantId = String(
 );
 
 step("The owner subscribes the tenant's webhook to mcp-gateway.*");
-await expectApi(owner, "POST", `${PLATFORM}/webhook/subscriptions`, 201, "Subscribing the webhook", {
+await expectApi(owner, "POST", `${PLATFORM}/webhook-subscriptions`, 201, "Subscribing the webhook", {
   data: {
     type: "webhook-subscriptions",
     attributes: {
