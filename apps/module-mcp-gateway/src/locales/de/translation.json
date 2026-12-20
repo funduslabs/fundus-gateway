@@ -493,7 +493,7 @@
         "loadFailedDescription": "Versuchen Sie es gleich noch einmal. Nur wer diesen Server verwaltet, kann sie sehen.",
         "mode": "Art",
         "reference": "Secret-Referenz",
-        "referenceDescription": "Wo die Zugangsdaten liegen: vault://mount/pfad#feld oder azkv://tresor/secret.",
+        "referenceDescription": "Wo die Zugangsdaten liegen: vault://mount/pfad#feld.",
         "referencePlaceholder": "vault://secret/mcp/jira#token",
         "noReference": "Noch nicht konfiguriert",
         "injection": "Gesendet als",
@@ -515,7 +515,7 @@
           "oauth_per_person": "Jede Person verbindet ihr eigenes Konto unter Meine Verbindungen; das Gateway hält keine gemeinsamen Zugangsdaten."
         },
         "formLabel": "Secret-Referenz",
-        "referenceInvalid": "Geben Sie eine Referenz ein, die mit vault:// oder azkv:// beginnt.",
+        "referenceInvalid": "Geben Sie eine Referenz ein, die mit vault:// beginnt.",
         "headerInvalid": "Geben Sie einen Header-Namen wie X-API-Key ein.",
         "save": "Referenz speichern",
         "remove": "Referenz entfernen",

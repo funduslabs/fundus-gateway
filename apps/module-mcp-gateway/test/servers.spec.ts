@@ -128,6 +128,17 @@ test.describe("servers in the console", () => {
     await page.getByRole("tab", { name: "Activity" }).click();
     await expect(page.getByText(/^You: The server was registered\./u)).toBeVisible();
   });
+
+  test("offers only the credential modes the installation serves", async ({ page }) => {
+    await openStory(page, "routes-register-server--register-server");
+    await page.getByRole("radio", { name: "Enter the details yourself" }).click();
+    await expect(page.getByRole("radio", { name: /^Shared secret from a vault/u })).toBeVisible();
+
+    await openStory(page, "routes-register-server--without-secret-provider");
+    await page.getByRole("radio", { name: "Enter the details yourself" }).click();
+    await expect(page.getByRole("radio", { name: /^A secret stored in the gateway/u })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Shared secret from a vault/u })).toHaveCount(0);
+  });
 });
 
 test.describe("refused registrations in the console", () => {
@@ -171,7 +182,7 @@ test.describe("server credentials in the console", () => {
     const reference = page.getByRole("textbox", { name: /^Secret reference/u });
     await reference.fill("secret/wiki");
     await save.click();
-    await expect(page.getByText("Enter a reference starting with vault:// or azkv://.")).toBeVisible();
+    await expect(page.getByText("Enter a reference starting with vault://.")).toBeVisible();
 
     await reference.fill("vault://secret/wiki#token");
     await page.getByRole("radio", { name: "Header" }).click();

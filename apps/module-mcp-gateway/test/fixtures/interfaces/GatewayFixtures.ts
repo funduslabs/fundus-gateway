@@ -3,6 +3,7 @@ import type {
   IAuditRecord,
   ICatalogVirtualServer,
   IConnection,
+  ICredentialMode,
   IKillSwitch,
   IPermission,
   IRecommendedPermission,
@@ -26,6 +27,8 @@ export interface GatewayFixtures {
   readonly virtualServers: readonly IVirtualServer[];
   /** The catalog templates. */
   readonly templates: readonly ITemplate[];
+  /** The credential modes the installation offers; without a secret provider no `secret_reference`. */
+  readonly credentialModes: readonly ICredentialMode[];
   /** The approval requests, open and closed. */
   readonly approvals: readonly IApproval[];
   /** The grants of the tenant. */

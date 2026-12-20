@@ -25,7 +25,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "Readiness of the service",
     description:
-      "Readiness for probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.",
+      "Readiness for probes: runs every readiness check (PostgreSQL, Valkey and, with a transit server in `keyManagement`, `key-management:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.",
     servers: [
       {
         url: "http://{serviceHost}",

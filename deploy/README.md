@@ -137,6 +137,13 @@ read. The platform's own master key is `secrets/platform-master-key`
 (`platform.keyManagement`). To rotate the gateway's, see "Stored secrets" in
 `apps/service-mcp-gateway/README.md`.
 
+**Secret provider.** The bundle runs without one, so the gateway accepts no
+secret reference and the console offers stored secrets instead. To resolve
+`vault://` references, run a secret provider that serves the contract of
+`@fundusstack/secrets` and set `secretProvider.address` in
+`fundus.config.yaml` (commented out there); the gateway calls it with its own
+token for the server's tenant.
+
 **Deleted people, suspended and deleted tenants.** The platform delivers
 `platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`
 and `platform.product.*` to

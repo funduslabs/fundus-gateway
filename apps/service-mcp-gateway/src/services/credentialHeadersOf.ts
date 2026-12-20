@@ -25,7 +25,7 @@ function reasonOf(error: { readonly code: string }): string {
  * that does not decrypt, or a value no header can carry, is
  * `credential_unavailable` naming only the provider's code.
  *
- * @param context - The secret providers and the stored secrets.
+ * @param context - The secret provider and the stored secrets.
  * @param input - The tenant's ID, the server, its credential and a signal that cancels.
  * @returns The headers, or the error of a credential that is unavailable.
  */

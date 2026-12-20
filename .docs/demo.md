@@ -64,7 +64,9 @@ ghcr.io either way, pinned by version and digest in
 The demo runs as the Compose project `fundus-mcp-gateway-demo`, with one
 platform, one gateway and one module replica. Its secrets are random and go to
 `deploy/demo/.generated/` (not committed), next to the generated configuration
-and the seed's state. It uses ports 3000, 8025, 4100, 4101 and 4202, and
+and the seed's state. Like the bundle, it has no secret provider
+(`secretProvider`), so its console offers no secret reference: a server's
+shared secret is stored in the gateway. It uses ports 3000, 8025, 4100, 4101 and 4202, and
 the bundle's subnet, so stop another bundle or its smoke test first.
 The seed takes about two minutes. `up.sh` asks the installation whether it
 was seeded: a fresh one is seeded, a seeded one only started, and one

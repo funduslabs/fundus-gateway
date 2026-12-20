@@ -34,7 +34,7 @@ export const serversServer = mcpGatewaySchema.table(
     /** How the target system is reached; set at registration. */
     credentialMode: text("credential_mode").$type<(typeof CREDENTIAL_MODES)[number]>().notNull(),
     /**
-     * The secret reference (`vault://…`, `azkv://…`) of a `secret_reference`
+     * The secret reference (`vault://…`) of a `secret_reference`
      * server, never a value; `null` until configured.
      */
     credentialReference: text("credential_reference"),

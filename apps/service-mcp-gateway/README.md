@@ -209,34 +209,9 @@ products:
       streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
     templates: # catalog templates
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
-    secrets: # providers of the secret references of server credentials
-      vault: # HashiCorp Vault for vault:// (@fundusstack/secrets-vault)
-        address: https://vault.example.com:8200
-        auth:
-          {
-            method: approle,
-            roleId: "${env:VAULT_ROLE_ID}",
-            secretId: "${file:/run/secrets/vault-secret-id}",
-          } # or token, kubernetes
-        tenants: "*" # or a list of tenant ids
-        mounts:
-          secret: { kind: kv, pathPrefix: "fundus/{tenantId}/" } # secret_reference servers; {tenantId} keeps each tenant to its own paths
-          # A Vault that names several tenants needs a {tenantId} pathPrefix on every mount.
-          # tenants: "*" shares every path with every tenant of the installation on purpose.
-        cacheTtl: 30s
-      azureKeyVault: # Azure Key Vault for azkv:// (@fundusstack/secrets-azure-key-vault)
-        auth:
-          {
-            method: workloadIdentity,
-            entraTenantId: "${env:AZURE_TENANT_ID}",
-            clientId: "${env:AZURE_CLIENT_ID}",
-          }
-        vaults:
-          example-kv: { tenants: "*", secretPrefix: "fundus-{tenantId}--" }
-      static: [] # development, tests and installations without a vault, only for a scheme no provider above serves; e.g. without vault:
-      # - reference: vault://secret/mcp/jira#token # what a server's credential configuration names
-      #   value: "${env:JIRA_MCP_TOKEN}"
-      #   tenantIds: [ten_…] # the tenants that may resolve it; without it every tenant may
+    secretProvider: # resolves the vault:// references of server credentials; without it the gateway accepts none
+      address: https://secret-provider.example.com # the provider's HTTP contract (secretProvider.v1.json of @fundusstack/secrets)
+      timeout: 10000 # milliseconds of one request
     audit: # required: the audit log of calls
       erasureJournal: # a database of its own, kept out of the backups of `database`
         url: "${env:MCP_GATEWAY_JOURNAL_URL}" # application role
@@ -268,17 +243,22 @@ products:
 ```
 
 A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
-as a secret reference, never a value, or, for a `stored_secret` server, as
-the secret itself (see "Stored secrets" below). The gateway resolves it
-for the server's tenant right before each upstream request (discovery,
-definition check, call) and sends it as `Authorization: Bearer` or in a
-named header; the value is never stored, logged, answered or put in an
-event. A credential the gateway cannot get refuses the call with
-`-31004` `credential_unavailable`, the provider's code and the next step.
-`/api/mcp-gateway/v1/health/ready` reports `vault:connection` and
-`azure-key-vault:connection` for the configured providers. The features
-run Vault in dev mode (KV, AppRole) and a local stub of Entra ID and Key Vault
-(`test/support/azureKeyVault`).
+as a secret reference (`vault://<mount>/<path>[?version=<n>]#<field>`), never
+a value, or, for a `stored_secret` server, as the secret itself (see "Stored
+secrets" below). The gateway resolves a reference with the secret provider
+of `secretProvider` (`createSecretProviderClient` of `@fundusstack/secrets`)
+right before each upstream request (discovery, definition check, call),
+authenticated with its own token for the server's tenant, and sends it as
+`Authorization: Bearer` or in a named header; the value is never stored,
+cached, logged, answered or put in an event. The gateway reads no vault
+itself. A credential the gateway cannot get refuses the call with `-31004`
+`credential_unavailable`, the provider's code (`secret_not_found`,
+`secret_provider_unavailable`, …) and the next step. Without
+`secretProvider` every reference is refused with `422`
+`secret_provider_missing`, and `GET /v1/credential-modes` leaves out
+`secret_reference`, so the console does not offer it. The features run the
+fake provider of `@fundusstack/testing` (`startFakeSecretProvider`), which
+holds the test secrets for every organisation of a scenario.
 
 ### Mutual TLS
 

@@ -54,12 +54,6 @@ catalogs:
     '@fundusstack/secrets':
       specifier: ^0.11.1
       version: 0.11.1
-    '@fundusstack/secrets-azure-key-vault':
-      specifier: ^0.3.1
-      version: 0.3.1
-    '@fundusstack/secrets-vault':
-      specifier: ^0.3.1
-      version: 0.3.1
     '@fundusstack/server':
       specifier: ^0.26.1
       version: 0.26.1
@@ -381,12 +375,6 @@ importers:
       '@fundusstack/secrets':
         specifier: 'catalog:'
         version: 0.11.1
-      '@fundusstack/secrets-azure-key-vault':
-        specifier: 'catalog:'
-        version: 0.3.1
-      '@fundusstack/secrets-vault':
-        specifier: 'catalog:'
-        version: 0.3.1
       '@fundusstack/server':
         specifier: 'catalog:'
         version: 0.26.1(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
@@ -1495,12 +1483,6 @@ packages:
 
   '@fundusstack/pseudonymization@0.6.6':
     resolution: {integrity: sha512-Xs41WjqFms7TrgkqGtM6sSXrsxMgpT/kvHndKFMTE0D4onHpW92F+PQ/w220Yy1+GunJB6BRXXwV/Xg94BET/Q==}
-
-  '@fundusstack/secrets-azure-key-vault@0.3.1':
-    resolution: {integrity: sha512-SxB96TORIU4hDNoyeoMJW85STogme+iUTx6q/ss4tGcXO63c/qPw9ZXR2muN5CQeQ3INvRjJp56NpZ80a/31fg==}
-
-  '@fundusstack/secrets-vault@0.3.1':
-    resolution: {integrity: sha512-nAZ0XKmd75BHNwmfgl2Oai8+wI/L1nHLjhxf97CoiQttufCRCOHe9TOv0MGKjeXyFz4yk14VSiG2H5petkTdUA==}
 
   '@fundusstack/secrets@0.11.1':
     resolution: {integrity: sha512-se11KkwJMWYfb26MtusqBKQuWOL7OZ0XO/bocIaeHMko5Be/79btvSZ/a2NFewJdptCYByamEHfUsLyEGzl0Cg==}
@@ -6436,7 +6418,7 @@ snapshots:
       '@babel/types': 7.29.15
       '@jridgewell/remapping': 2.3.5
       convert-source-map: 2.0.0
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
       gensync: 1.0.0-beta.2
       json5: 2.2.3
       semver: 6.3.2
@@ -6508,7 +6490,7 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
       '@babel/types': 7.29.15
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -7290,20 +7272,6 @@ snapshots:
       '@fundusstack/core': 0.11.0
       '@fundusstack/secrets': 0.11.1
 
-  '@fundusstack/secrets-azure-key-vault@0.3.1':
-    dependencies:
-      '@fundusstack/config': 0.4.4
-      '@fundusstack/core': 0.11.0
-      '@fundusstack/secrets': 0.11.1
-      zod: 4.6.7
-
-  '@fundusstack/secrets-vault@0.3.1':
-    dependencies:
-      '@fundusstack/config': 0.4.4
-      '@fundusstack/core': 0.11.0
-      '@fundusstack/secrets': 0.11.1
-      zod: 4.6.7
-
   '@fundusstack/secrets@0.11.1':
     dependencies:
       '@fundusstack/core': 0.11.0
@@ -7462,7 +7430,7 @@ snapshots:
 
   '@kwsites/file-exists@1.1.1':
     dependencies:
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -7633,7 +7601,7 @@ snapshots:
     dependencies:
       '@open-draft/until': 3.0.1
       '@types/debug': 4.1.13
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
       is-node-process: 1.2.0
       outvariant: 1.4.3
       rettime: 0.11.13
@@ -9955,7 +9923,7 @@ snapshots:
 
   docker-modem@5.0.7:
     dependencies:
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
       readable-stream: 3.6.2
       split-ca: 1.0.1
       ssh2: 1.17.0
@@ -10321,7 +10289,7 @@ snapshots:
     dependencies:
       '@iovalkey/commands': 0.1.0
       cluster-key-slot: 1.1.2
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
       denque: 2.1.0
       lodash.defaults: 4.2.0
       lodash.isarguments: 3.1.0
@@ -11498,7 +11466,7 @@ snapshots:
       archiver: 7.0.1(bare-buffer@3.7.4)
       async-lock: 1.5.0
       byline: 5.0.0
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@11.0.0)
       docker-compose: 1.5.0
       dockerode: 5.0.1
       get-port: 5.1.1

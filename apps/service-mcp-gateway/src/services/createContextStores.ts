@@ -4,31 +4,25 @@ import { createValkeyIdempotencyStore, type IRequestError } from "@fundusstack/s
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";
 import { createValkeyConnection } from "./createValkeyConnection.ts";
-import { createGatewaySecrets } from "./createGatewaySecrets.ts";
+import { createSecretProviderResolver } from "./createSecretProviderResolver.ts";
 import { createStoredSecrets } from "./createStoredSecrets.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 
 /**
- * The Valkey connection, the start state, the secret providers, the stored
- * secrets, the `Idempotency-Key` store and the catalog templates.
+ * The Valkey connection, the start state, the client of the secret
+ * provider, the stored secrets, the `Idempotency-Key` store and the catalog templates.
  *
- * @param foundation - The configuration and the logger.
+ * @param foundation - The configuration, the logger and the gateway's credentials.
  * @param database - The database pool that stores the data keys.
  * @returns The parts, or the error of the first that cannot be created.
  */
 export function createContextStores(
-  foundation: Pick<IApplicationContext, "config" | "logger">,
+  foundation: Pick<IApplicationContext, "config" | "logger" | "serviceCredentials">,
   database: IApplicationContext["database"],
 ): IResult<
   Pick<
     IApplicationContext,
-    | "valkey"
-    | "start"
-    | "secretResolver"
-    | "secretSchemes"
-    | "storedSecrets"
-    | "idempotencyStore"
-    | "templates"
+    "valkey" | "start" | "secretResolver" | "storedSecrets" | "idempotencyStore" | "templates"
   >,
   IError | IRequestError
 > {
@@ -39,8 +33,8 @@ export function createContextStores(
     logger.warn("valkey connection failed", errorFieldsOf(error));
   });
   const start = { isDatabaseReady: false };
-  const gatewaySecrets = createGatewaySecrets(config);
-  if (!gatewaySecrets.isOk) return gatewaySecrets;
+  const secretResolver = createSecretProviderResolver(foundation);
+  if (!secretResolver.isOk) return secretResolver;
   const storedSecrets = createStoredSecrets(config, { database, start });
   if (!storedSecrets.isOk) return storedSecrets;
   const idempotencyStore = createValkeyIdempotencyStore({ valkey: valkey.value, service: SLUG });
@@ -48,5 +42,11 @@ export function createContextStores(
   const templates = loadTemplateCatalog(config.templates.files);
   if (!templates.isOk) return templates;
   const stores = { storedSecrets: storedSecrets.value, idempotencyStore: idempotencyStore.value };
-  return ok({ valkey: valkey.value, start, ...gatewaySecrets.value, ...stores, templates: templates.value });
+  return ok({
+    valkey: valkey.value,
+    start,
+    secretResolver: secretResolver.value,
+    ...stores,
+    templates: templates.value,
+  });
 }

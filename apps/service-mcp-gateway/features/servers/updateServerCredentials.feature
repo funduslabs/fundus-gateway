@@ -141,24 +141,6 @@ Feature: Configure the credential of a server
     And the MCP server "jira" receives a request with the header "Authorization" "Bearer token-of-jira"
     And the gateway's log does not contain "token-of-jira"
 
-  Scenario Outline: A secret of Azure Key Vault resolves as well
-    Given an MCP server "<server>" that wants the token "token-of-vault" and has the tools "read"
-    And "alice" registered the MCP server "<server>" with the credential mode "<mode>" as "other"
-    And "alice" calls GET "/v1/servers/{other}/credentials" on "mcp-gateway"
-    And I remember the response header "etag" as "otherEtag"
-    When "alice" calls PATCH "/v1/servers/{other}/credentials" on "mcp-gateway" with the header "If-Match" "{otherEtag}" and:
-      """
-      { "data": { "type": "server-credentials", "id": "{other}", "attributes": {
-        "reference": "<reference>", "injection": "authorization_bearer" } } }
-      """
-    Then the response status is 200
-    And the last request of the MCP server "<server>" carried the header "Authorization" with "Bearer token-of-vault"
-
-    @operation:updateServerCredentials:200
-    Examples:
-      | server  | mode             | reference                              |
-      | azure   | secret_reference | azkv://fundus-test/vault-token         |
-
   @operation:getServer:200 @operation:updateServerCredentials:200
   @event:mcp-gateway.server.credentials_changed
   Scenario: Removing the credential leaves the server as it is
@@ -218,7 +200,6 @@ Feature: Configure the credential of a server
       | vault://secret/mcp/unknown#token       | credential_unavailable  |
       | vault://secret/mcp/other-tenant#token  | credential_unavailable  |
       | vault://secret/mcp/broken#token        | credential_unavailable  |
-      | azkv://unknown-vault/token             | credential_unavailable  |
 
   @operation:getServer:200 @operation:updateServerCredentials:422
   Scenario: A server whose tool list repeats the credential is not configured

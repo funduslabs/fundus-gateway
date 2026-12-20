@@ -144,6 +144,12 @@ products:
     # with the data keys of keyManagement. This key ring only decrypts tokens
     # of an installation from before data keys, which every start moves;
     # remove it once the log shows no "connections moved to data keys".
+    # The secret provider that resolves the vault:// references of server
+    # credentials (apps/service-mcp-gateway/README.md, "Configuration").
+    # Without it, as here, the gateway accepts no reference and the console
+    # offers stored secrets instead; the demo runs that way too.
+    # secretProvider:
+    #   address: https://secret-provider.example.com
     connections:
       encryptionKeys:
         active: k1

@@ -23,6 +23,8 @@ export type { IApplyRecommendedPermissionsArgs } from "./interfaces/IApplyRecomm
 export type { IApproval } from "./interfaces/IApproval.ts";
 export type { IApproveApprovalArgs } from "./interfaces/IApproveApprovalArgs.ts";
 export type { IApprovalFilter } from "./interfaces/IApprovalFilter.ts";
+export type { ICredentialMode } from "./interfaces/ICredentialMode.ts";
+export type { ICredentialModesResource } from "./interfaces/ICredentialModesResource.ts";
 export type { IRejectApprovalArgs } from "./interfaces/IRejectApprovalArgs.ts";
 export type { IApprovalsResource } from "./interfaces/IApprovalsResource.ts";
 export type { IExportAuditRecordsArgs } from "./interfaces/IExportAuditRecordsArgs.ts";

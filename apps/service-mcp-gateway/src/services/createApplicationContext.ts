@@ -13,7 +13,7 @@ import { createErasureJournalDatabase } from "../repositories/createErasureJourn
 import { createGatewayPseudonymizer } from "./createGatewayPseudonymizer.ts";
 import { createMigrationReadinessCheck } from "./createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./createDatabaseReadinessCheck.ts";
-import { createSecretProviderReadinessChecks } from "./createSecretProviderReadinessChecks.ts";
+import { createKeyManagementReadinessChecks } from "./createKeyManagementReadinessChecks.ts";
 import { createValkeyReadinessCheck } from "./createValkeyReadinessCheck.ts";
 import { createOAuthConnections } from "./createOAuthConnections.ts";
 import { createUpstream } from "./createUpstream.ts";
@@ -110,7 +110,7 @@ function servicesOf(
 }
 
 /**
- * The readiness checks of PostgreSQL (connection and migrations), Valkey and the secret providers.
+ * The readiness checks of PostgreSQL (connection and migrations), Valkey and the transit server of `keyManagement`.
  *
  * @param input - The configuration, the database pool, the start state and the Valkey connection.
  * @returns The checks.
@@ -123,7 +123,7 @@ function readinessChecksOf(
     createDatabaseReadinessCheck({ database: input.database, config }),
     createMigrationReadinessCheck({ start: input.start }),
     createValkeyReadinessCheck({ valkey: input.valkey, config }),
-    ...createSecretProviderReadinessChecks({ config }),
+    ...createKeyManagementReadinessChecks({ config }),
   ];
 }
 
@@ -137,9 +137,9 @@ function readinessChecksOf(
  * stores, the modules' lifecycle steps and overview reads, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey and of the address guard's first resolution of the protected
  * hosts, and the client for upstream MCP servers with its address
- * guard, the secret providers of server credentials (Vault, Azure Key
- * Vault, `static`) with their readiness checks, the stored secrets with the
- * key management of `keyManagement` (failing when a key file is missing or
+ * guard, the client of the secret provider of server credentials (failing
+ * when its address is unusable), the stored secrets with the
+ * key management of `keyManagement` and its readiness check (failing when a key file is missing or
  * bad), the OAuth client of
  * people's connections, the catalog templates (failing when one is
  * invalid), and the pseudonymisation with the pool of its erasure journal

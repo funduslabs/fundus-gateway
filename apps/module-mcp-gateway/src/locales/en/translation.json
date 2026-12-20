@@ -430,7 +430,7 @@
         "loadFailedDescription": "Try again in a moment. Only people who manage this server can see it.",
         "mode": "Mode",
         "reference": "Secret reference",
-        "referenceDescription": "Where the credential lies: vault://mount/path#field or azkv://vault/secret.",
+        "referenceDescription": "Where the credential lies: vault://mount/path#field.",
         "referencePlaceholder": "vault://secret/mcp/jira#token",
         "noReference": "Not configured yet",
         "injection": "Sent as",
@@ -452,7 +452,7 @@
           "oauth_per_person": "Each person connects their own account in My connections; the gateway holds no shared credential."
         },
         "formLabel": "Secret reference",
-        "referenceInvalid": "Enter a reference starting with vault:// or azkv://.",
+        "referenceInvalid": "Enter a reference starting with vault://.",
         "headerInvalid": "Enter a header name such as X-API-Key.",
         "save": "Save the reference",
         "remove": "Remove the reference",

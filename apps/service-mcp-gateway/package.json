@@ -30,8 +30,6 @@
     "@fundusstack/platform-sdk": "catalog:",
     "@fundusstack/pseudonymization": "catalog:",
     "@fundusstack/secrets": "catalog:",
-    "@fundusstack/secrets-azure-key-vault": "catalog:",
-    "@fundusstack/secrets-vault": "catalog:",
     "@fundusstack/server": "catalog:",
     "@opentelemetry/api": "catalog:",
     "ajv": "catalog:",

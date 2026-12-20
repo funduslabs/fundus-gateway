@@ -3,6 +3,7 @@ import type { IAuditResource } from "./IAuditResource.ts";
 import type { IAuditRecordsResource } from "./IAuditRecordsResource.ts";
 import type { ICatalogResource } from "./ICatalogResource.ts";
 import type { IConnectionsResource } from "./IConnectionsResource.ts";
+import type { ICredentialModesResource } from "./ICredentialModesResource.ts";
 import type { IGatewayResource } from "./IGatewayResource.ts";
 import type { IKillSwitchesResource } from "./IKillSwitchesResource.ts";
 import type { IMeResource } from "./IMeResource.ts";
@@ -28,6 +29,8 @@ export interface IMcpGatewayClient {
   readonly approvals: IApprovalsResource;
   /** The catalog templates servers are registered from. */
   readonly templates: ITemplatesResource;
+  /** The credential modes servers can be registered with on the installation. */
+  readonly credentialModes: ICredentialModesResource;
   /** The grants of the caller's tenant and the check of a person's access to a tool. */
   readonly permissions: IPermissionsResource;
   /** The virtual servers of the caller's tenant: tools of several servers under one MCP URL. */
