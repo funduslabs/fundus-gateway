@@ -206,11 +206,11 @@ print("%06d" % ((struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF)
 ' "$1"
 }
 
-# sign_in BROWSER EMAIL [PRINCIPAL_TYPE]: signs EMAIL in, in BROWSER, with
+# sign_in BROWSER EMAIL: signs EMAIL in, in BROWSER, with
 # the code of the mail "Your sign-in code" and, where the tenant requires
 # one, an authenticator app enrolled at the first sign-in.
 sign_in() {
-  attributes=$(jq -cn --arg email "$2" --arg type "${3:-}" '{email: $email} + (if $type == "" then {} else {principalType: $type} end)')
+  attributes=$(jq -cn --arg email "$2" '{email: $email}')
   seen_mails "$2" "Your sign-in code" "$tmp/seen-codes"
   call POST "$platform/auth/sign-ins" "$1" "{\"data\":{\"type\":\"sign-ins\",\"attributes\":$attributes}}"
   expect 201 "Starting the sign-in of $2"

@@ -31,21 +31,16 @@ async function sendSignInStep(
  *
  * @param jar - The browser of the sign-in.
  * @param email - The person's email address.
- * @param principalType - `operator` for an operator of the installation; a tenant's person otherwise.
  * @returns The path of the sign-in, or why it could not be started.
  */
-async function startSignIn(
-  jar: CookieJar,
-  email: string,
-  principalType: "operator" | undefined,
-): Promise<IResult<string, IInstallationError>> {
+async function startSignIn(jar: CookieJar, email: string): Promise<IResult<string, IInstallationError>> {
   const started = await sendSignInStep({
     jar,
     path: `${AUTH}/sign-ins`,
     body: {
       data: {
         type: "sign-ins",
-        attributes: { email, ...(principalType === undefined ? {} : { principalType }) },
+        attributes: { email },
       },
     },
     status: 201,
@@ -118,20 +113,15 @@ async function enrolAuthenticator(
 
 /**
  * Signs a person in to the platform in the browser `jar`: starts a sign-in,
- * enters the code of the mail "Your sign-in code" and, for an operator,
- * enrols an authenticator app and enters its code.
+ * enters the code of the mail "Your sign-in code" and, where the tenant
+ * requires one, enrols an authenticator app and enters its code.
  *
  * @param jar - The browser whose cookies hold the session afterwards.
  * @param email - The person's email address.
- * @param principalType - `operator` for an operator of the installation; a tenant's person otherwise.
  * @returns Nothing, or the step that failed.
  */
-export async function signIn(
-  jar: CookieJar,
-  email: string,
-  principalType?: "operator",
-): Promise<IResult<void, IInstallationError>> {
-  const signInPath = await startSignIn(jar, email, principalType);
+export async function signIn(jar: CookieJar, email: string): Promise<IResult<void, IInstallationError>> {
+  const signInPath = await startSignIn(jar, email);
   if (!signInPath.isOk) return signInPath;
   const verified = await verifyEmailCode(jar, email, signInPath.value);
   if (!verified.isOk) return verified;
