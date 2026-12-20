@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.15.0
+
+### Minor Changes
+
+- 47ae0aa: BREAKING: `credentialMode` of a server and `mode` of its credentials no longer include `dynamic_secret`; the gateway has no dynamic secrets any more.
+
 ## 0.14.0
 
 ### Minor Changes

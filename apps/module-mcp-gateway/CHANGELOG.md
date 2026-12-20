@@ -1,5 +1,16 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.11.0
+
+### Minor Changes
+
+- 47ae0aa: The console no longer offers the credential mode for dynamic secrets of Vault.
+
+### Patch Changes
+
+- Updated dependencies [47ae0aa]
+  - @fundusstack/mcp-gateway-sdk@0.15.0
+
 ## 0.10.0
 
 ### Minor Changes
