@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.12.5
+
+### Patch Changes
+
+- 8aa90a0: Built with `@fundusstack/module-sdk` 0.67.0, which the host page app-platform 0.24.5 shares.
+
 ## 0.12.4
 
 ### Patch Changes
