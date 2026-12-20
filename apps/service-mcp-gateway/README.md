@@ -520,6 +520,32 @@ scenarios do not keep the service's background workers busy.
 `npx cucumber-js features/mcp/callTool.feature` runs one file against the
 image `test/buildImage.sh` built last.
 
+### The real platform
+
+Scenarios tagged `@platform` (`features/platform/`) run against the real
+platform instead of the fake one (06 Testing § 6.3 (7)). Each worker starts
+it on a Docker network of its own (`test/support/platform/`): the images of
+`service-platform` and `service-gateway` that `deploy/compose.yaml` pins
+(`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_GATEWAY_IMAGE`, so they follow every move
+to another platform), with SpiceDB, Mailpit, PostgreSQL and Valkey of their
+own and mutual TLS of one internal authority, as the Compose bundle runs
+them. A second gateway container, with databases of its own, joins that
+network as `mcp-gateway`, the product's origin, and calls the platform at
+its internal address. The images are private on ghcr.io, so pull them once
+after `docker login ghcr.io` (CI logs in with `GITHUB_TOKEN`).
+
+The platform's steps (`test/steps/platformSteps.ts`) keep the texts of
+`defineFakePlatformSteps` and pick the platform by the tag. On the real
+platform, the operator creates a fresh tenant per organisation and enables
+the product, its owner accepts the mailed invitation, creates the users and
+grants their permissions, and each user signs in with the mailed code. Calls
+go through `service-gateway` with the user's session at the tenant's host,
+as a browser behind TLS termination sends them (`Origin` and
+`X-Forwarded-Proto` `https`), and the platform mints the product JWT and
+answers every permission check, so the scenarios test the whole chain. Not
+yet set up there: service accounts, applications, direct calls with a
+minted JWT and the events the platform received.
+
 ### The stub servers
 
 `test/support/stubs/servers/` holds the stub servers of the features, the

@@ -43,7 +43,8 @@ BeforeAll({ timeout: START_TIMEOUT_MS }, async () => {
   testEnvironment.set(await startEnvironment());
 });
 
-Before(async function (this: GatewayWorld) {
+Before(async function (this: GatewayWorld, { pickle }) {
+  this.isRealPlatform = pickle.tags.some((tag) => tag.name === "@platform");
   await Promise.all([
     this.fakePlatform.reset(),
     resetGatewayData(this.environment),
@@ -53,7 +54,7 @@ Before(async function (this: GatewayWorld) {
 
 After(function (this: GatewayWorld, { result }) {
   if (result?.status !== Status.FAILED) return;
-  const service = this.target ?? this.environment.service;
+  const service = this.target ?? this.service;
   const exchanges = this.exchanges.slice(-3).map(withoutCredentials).map(formatExchange);
   const log = readFileSync(service.logFile, "utf8").trimEnd().split("\n").slice(-LOG_LINES).join("\n");
   console.error(
@@ -67,10 +68,7 @@ After({ timeout: 30_000 }, async function (this: GatewayWorld) {
   }
   // The scenario's stub servers close now: their servers are no longer checked, so the definition checker
   // works only for the servers of the scenarios still to come (no scenario uses another's servers).
-  await useDatabase(
-    this.environment.postgres.url,
-    (sql) => sql`delete from mcp_gateway.servers_definition_check`,
-  );
+  await useDatabase(this.databaseUrl, (sql) => sql`delete from mcp_gateway.servers_definition_check`);
   await Promise.all([
     ...this.replicas.map((replica) => replica.stop()),
     ...[...this.mcpServers.values()].map((server) => server.close()),

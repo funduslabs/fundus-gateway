@@ -22,7 +22,7 @@ async function recordsInRange(world: GatewayWorld, name: string): Promise<Counte
   const tenantId = requireOrganization(world, name).tenantId;
   const attributes = attributesOf(world);
   return useDatabase(
-    world.environment.postgres.url,
+    world.databaseUrl,
     (sql) => sql<CountedRecord[]>`
       select decision, reason, server_id as "serverId", virtual_server_id as "virtualServerId",
         case when item_type = 'tool' then item_id end as "toolId", principal

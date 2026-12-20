@@ -1,7 +1,7 @@
-import { createUuidV7 } from "@fundusstack/core";
 import { encodeHeaderValue, PROTOCOL_VERSION } from "@fundusstack/mcp-gateway-upstream";
 import { interpolate, sendHttpRequest } from "@fundusstack/testing";
 import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
+import { proxyRouteOf } from "./proxyRouteOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
 import { sendTimedHttpRequest } from "./sendTimedHttpRequest.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
@@ -16,11 +16,11 @@ const NAMED: Readonly<Record<string, string>> = {
 };
 
 /**
- * Sends an MCP message through the fake platform's proxy as a client of
- * MCP 2026-07-28 would: `Accept` with both media types, `application/json`,
+ * Sends an MCP message through the platform's proxy as a client of
+ * MCP 2026-07-28 would, by `proxyRouteOf`: `Accept` with both media types, `application/json`,
  * `MCP-Protocol-Version`, and `Mcp-Method` and `Mcp-Name` taken from the
  * body when it has them; `headers` replace and `without` drop any of them.
- * `{tenantOrigin}` is the origin the scenario's requests reach the fake
+ * `{tenantOrigin}` is the origin the scenario's requests reach the
  * platform at. With `direct`, the message goes to the gateway container with
  * a product JWT, as if the proxy had admitted it, to `service` if given. Records the call
  * (`recordApiCall`) unless the fake platform answered itself, and keeps
@@ -29,19 +29,15 @@ const NAMED: Readonly<Record<string, string>> = {
  * then.
  */
 export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): Promise<void> {
-  const { fakePlatform } = world;
-  world.values.set("tenantOrigin", new URL(fakePlatform.url).origin);
-  const principal = requirePrincipal(world, input.name);
-  let token = principal.token;
-  if (input.application !== undefined) {
-    const applicationId = world.values.get(input.application) ?? createUuidV7();
-    world.values.set(input.application, applicationId);
-    token = fakePlatform.issueAccessToken({ principalId: principal.id, applicationId });
-  }
+  const route = proxyRouteOf(world, {
+    name: input.name,
+    method: "POST",
+    ...(input.application === undefined ? {} : { application: input.application }),
+  });
   const path = interpolate(input.path, world.values);
   const body = interpolate(input.body, world.values);
   const headers: Record<string, string> = {
-    authorization: `Bearer ${token}`,
+    ...route.headers,
     accept: "application/json, text/event-stream",
     "content-type": "application/json",
     "mcp-protocol-version": PROTOCOL_VERSION,
@@ -52,6 +48,8 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
   }
   for (const name of input.without ?? []) delete headers[name.toLowerCase()];
   if (input.direct === true) {
+    const { fakePlatform } = world;
+    const principal = requirePrincipal(world, input.name);
     const service = input.service ?? world.target ?? world.environment.service;
     headers["authorization"] = `Bearer ${await fakePlatform.mintProductJwt({ principalId: principal.id })}`;
     for (const [name, value] of Object.entries(forwardedHeadersOf(fakePlatform))) headers[name] ??= value;
@@ -63,15 +61,15 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
   }
   const request = {
     method: "POST",
-    host: new URL(fakePlatform.url).host,
-    path: `/api/${fakePlatform.productSlug}${path}`,
+    host: route.host,
+    path: `/api/mcp-gateway${path}`,
     headers,
     body,
   };
   let timed;
   try {
     timed = await sendTimedHttpRequest({
-      port: fakePlatform.port,
+      port: route.port,
       ...request,
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
@@ -83,7 +81,7 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
   world.lastTiming = { headersAfterMs, firstEventAfterMs, endedAfterMs };
   const operation =
     response.headers["x-fundus-fake-platform-error"] === undefined
-      ? recordApiCall({ method: "POST", path: fakePlatform.productPathOf(path), status: response.status })
+      ? recordApiCall({ method: "POST", path: `/api/mcp-gateway${path}`, status: response.status })
       : undefined;
   world.exchanges.push({ request, response, ...(operation === undefined ? {} : { operation }) });
 }
@@ -97,7 +95,7 @@ function derivedHeadersOf(body: string): Record<string, string> {
     return {};
   }
   if (typeof message !== "object" || message === null || !("method" in message)) return {};
-  const { method } = message as { method: unknown };
+  const { method } = message;
   if (typeof method !== "string") return {};
   const params = (message as { params?: Record<string, unknown> }).params ?? {};
   const field = NAMED[method];

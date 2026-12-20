@@ -65,7 +65,7 @@ Given(
   async function (this: GatewayWorld, valueName: string, reference: string) {
     // As if it had been configured before the provider changed: the API resolves a new reference first.
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         update mcp_gateway.servers_server
         set credential_reference = ${reference}, credential_injection = 'authorization_bearer',

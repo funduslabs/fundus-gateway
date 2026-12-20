@@ -1,10 +1,7 @@
 /**
- * @file The generic steps of `@fundusstack/testing`: responses, and the fake
- * platform (organisations, principals, permissions, calls through the
- * platform proxy), whose calls find their documented operation.
+ * @file The response steps of `@fundusstack/testing`. The platform's steps
+ * are the gateway's own (`platformSteps.ts`), for the fake and the real platform.
  */
-import { defineFakePlatformSteps, defineResponseSteps } from "@fundusstack/testing";
-import { recordApiCall } from "../support/http/recordApiCall.ts";
+import { defineResponseSteps } from "@fundusstack/testing";
 
 defineResponseSteps();
-defineFakePlatformSteps({ recordApiCall });

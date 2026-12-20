@@ -13,7 +13,7 @@ const REWRAP_TIMEOUT_MS = 10_000;
 /** The wrapped data keys of a tenant in `secrets_data_key`, read past row-level security. */
 function dataKeysOf(world: GatewayWorld, tenantId: string) {
   return useDatabase(
-    world.environment.postgres.url,
+    world.databaseUrl,
     (sql) => sql<{ version: number; wrappedKey: string }[]>`
       select version, wrapped_key as "wrappedKey" from mcp_gateway.secrets_data_key
       where tenant_id = ${tenantId} order by version`,
@@ -29,7 +29,7 @@ Then(
   "the stored secret of the server {string} is encrypted and does not contain {string}",
   async function (this: GatewayWorld, valueName: string, text: string) {
     const [row] = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ secret: string | null }[]>`
         select credential_secret as secret from mcp_gateway.servers_server
         where id = ${this.values.get(valueName) ?? ""}`,
@@ -47,7 +47,7 @@ Given(
   async function (this: GatewayWorld, from: string, to: string) {
     // As someone with access to the database could: the ciphertext is bound to the server it was stored for.
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         update mcp_gateway.servers_server target
         set credential_secret = source.credential_secret, credential_injection = 'authorization_bearer',
@@ -60,7 +60,7 @@ Given(
 
 Then("the server {string} stores no secret", async function (this: GatewayWorld, valueName: string) {
   const [row] = await useDatabase(
-    this.environment.postgres.url,
+    this.databaseUrl,
     (sql) => sql<{ secret: string | null }[]>`
       select credential_secret as secret from mcp_gateway.servers_server
       where id = ${this.values.get(valueName) ?? ""}`,
@@ -129,7 +129,7 @@ Then(
   "the OAuth client secret of the server {string} is encrypted and does not contain {string}",
   async function (this: GatewayWorld, valueName: string, text: string) {
     const [row] = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ secret: string | null }[]>`
         select oauth_client_secret as secret from mcp_gateway.servers_server
         where id = ${this.values.get(valueName) ?? ""}`,

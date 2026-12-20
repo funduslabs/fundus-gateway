@@ -74,7 +74,7 @@ Given(
       values[column] = value;
     }
     const id = randomResourceId();
-    await useDatabase(this.environment.postgres.url, (sql) => {
+    await useDatabase(this.databaseUrl, (sql) => {
       const row = { tenant_id: tenantId, id, ...values };
       return sql`insert into mcp_gateway.audit_record ${sql(row)}`;
     });
@@ -92,7 +92,7 @@ Given(
     // Many records in one statement, for an export larger than one batch; records 2k and 2k+1 start at the same time.
     const tenantId = requireOrganization(this, name).tenantId;
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
           principal, virtual_server_id, method, item_type, decision, reason, outcome, request_bytes, trace_id)
@@ -113,7 +113,7 @@ Given(
     const reason = decision === "allowed" ? "granted" : "permission_missing";
     const outcome = decision === "denied" ? "denied" : "succeeded";
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
           principal, virtual_server_id, server_id, method, item_type, item_id, decision, reason, outcome,

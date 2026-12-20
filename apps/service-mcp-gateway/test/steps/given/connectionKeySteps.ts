@@ -26,7 +26,7 @@ Given(
     if (grant === connection.grant || client === connection.client) {
       throw new Error("The connection was not encrypted with the data key before.");
     }
-    await useDatabase(this.environment.postgres.url, async (sql) => {
+    await useDatabase(this.databaseUrl, async (sql) => {
       await sql`
         update mcp_gateway.connections_connection
         set access_token = ${grant.accessToken}, refresh_token = ${grant.refreshToken ?? null}

@@ -21,6 +21,8 @@ export interface TestConfigInput {
   readonly valkey: IValkeyEndpoint;
   /** The fake platform the gateway verifies JWTs with. */
   readonly fakePlatform: IFakePlatform;
+  /** The platform's `baseUrl` when it is not the fake platform's: the real platform's base domain. */
+  readonly platformBaseUrl?: string;
   /** Folder the file is written to. */
   readonly directory: string;
   /** Name of the file without extension; `fundus.config` when absent. */

@@ -10,7 +10,7 @@ import {
   startVault,
 } from "@fundusstack/testing";
 import { mkdtempSync } from "node:fs";
-import type { StartedTestContainer } from "testcontainers";
+import { Network, type StartedTestContainer } from "testcontainers";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { manifest } from "../../src/constants/manifest.ts";
@@ -20,6 +20,8 @@ import { startStubContainer } from "./stubs/startStubContainer.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import { startGateway } from "./service/startGateway.ts";
 import { waitForReadiness } from "./service/waitForReadiness.ts";
+import { startPlatformGateway } from "./platform/startPlatformGateway.ts";
+import { startPlatformStack } from "./platform/startPlatformStack.ts";
 import { writeTestConfig } from "./service/writeTestConfig.ts";
 import { testClientSecret } from "./testClientSecret.ts";
 import { withTestSecrets } from "./withTestSecrets.ts";
@@ -37,6 +39,9 @@ import { otherTenantSecret } from "./testSecrets.ts";
  * `fundus.config.yaml` and its Prometheus endpoint (`startGateway`). It waits until the gateway is
  * ready, points the fake platform's proxy at it and saves its
  * `/_openapi.json`, from which the response steps read the documented schemas.
+ * Meanwhile it starts the real platform on a network of the run
+ * (`startPlatformStack`) and a second gateway as its product
+ * (`startPlatformGateway`), for the scenarios tagged `@platform`.
  */
 export async function startEnvironment(): Promise<TestEnvironment> {
   const runDirectory = mkdtempSync(join(tmpdir(), "fundus-service-mcp-gateway-test-"));
@@ -50,6 +55,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     startStubContainer(),
   ]);
   const fakePlatform = withTestSecrets(platform, secretProvider);
+  const network = await new Network().start();
   const journal = await createServiceDatabase({
     url: postgres.endpoint.url,
     database: "mcp_gateway_journal",
@@ -71,7 +77,20 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     secretProvider: secretProvider.address,
     directory: runDirectory,
   });
-  const service = await startGateway({ configFile, runDirectory });
+  // The real platform for the `@platform` scenarios starts while the fake platform's gateway does.
+  const [service, realPlatform] = await Promise.all([
+    startGateway({ configFile, runDirectory }),
+    startPlatformStack({ network, runDirectory }).then((stack) =>
+      startPlatformGateway({
+        network,
+        stack,
+        postgres: postgres.endpoint,
+        valkey: valkey.endpoint,
+        fakePlatform,
+        runDirectory,
+      }),
+    ),
+  ]);
   await waitForReadiness(service.port);
   fakePlatform.setProductUrl(`http://127.0.0.1:${service.port}`);
   await saveOpenApiDocument({ port: service.port, coverageDirectory });
@@ -85,6 +104,8 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     secretProvider,
     stubs,
     service,
+    network,
+    platform: realPlatform,
     prometheusUrl: `http://127.0.0.1:${service.prometheusPort}/metrics`,
     runDirectory,
   };

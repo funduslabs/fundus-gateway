@@ -9,7 +9,7 @@ Given(
     // The purge record a delivery writes before its first deletion, under a lease that has not run out.
     const { tenantId } = requireOrganization(this, organization);
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         insert into mcp_gateway.tenant_purge (tenant_id, id, data_retained_until, lease_token, leased_until)
         values (${tenantId}, ${tenantId}, now(), 'another-delivery', now() + interval '2 minutes')`,

@@ -20,7 +20,7 @@ Then(
   "no event or message of the outbox contains {string}",
   async function (this: GatewayWorld, text: string) {
     const rows = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ count: number }[]>`
       select count(*)::int as count from mcp_gateway.outbox_message where strpos(payload::text, ${text}) > 0`,
     );

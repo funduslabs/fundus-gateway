@@ -20,7 +20,7 @@ Then(
   "the gateway holds no row of {string} but its outbox and deliveries",
   async function (this: GatewayWorld, organization: string) {
     const { tenantId } = requireOrganization(this, organization);
-    const left = await useDatabase(this.environment.postgres.url, async (sql) => {
+    const left = await useDatabase(this.databaseUrl, async (sql) => {
       const tables = await sql<{ name: string }[]>`
         select table_name as name from information_schema.columns
         where table_schema = 'mcp_gateway' and column_name = 'tenant_id' order by table_name`;
@@ -40,7 +40,7 @@ Then(
 Then("the gateway holds rows of {string}", async function (this: GatewayWorld, organization: string) {
   const { tenantId } = requireOrganization(this, organization);
   const [row] = await useDatabase(
-    this.environment.postgres.url,
+    this.databaseUrl,
     (sql) => sql<{ count: number }[]>`
         select count(*)::int as count from mcp_gateway.servers_server where tenant_id = ${tenantId}`,
   );
@@ -52,7 +52,7 @@ Then(
   async function (this: GatewayWorld, organization: string, state: string) {
     const { tenantId } = requireOrganization(this, organization);
     const rows = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ paused: boolean }[]>`
         select paused from mcp_gateway.servers_definition_check where tenant_id = ${tenantId}`,
     );
@@ -69,7 +69,7 @@ Then(
   async function (this: GatewayWorld, expected: number, organization: string) {
     const { tenantId } = requireOrganization(this, organization);
     const [row] = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ count: number }[]>`
         select count(*)::int as count from mcp_gateway.lifecycle_delivery where tenant_id = ${tenantId}`,
     );
