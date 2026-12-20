@@ -1,5 +1,13 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.9.3
+
+### Patch Changes
+
+- 821014f: The console builds with the SDK on `@fundusstack/api-client` 0.5; its documentation names the error type `IApiError`.
+- Updated dependencies [821014f]
+  - @fundusstack/mcp-gateway-sdk@0.14.0
+
 ## 0.9.2
 
 ### Patch Changes
