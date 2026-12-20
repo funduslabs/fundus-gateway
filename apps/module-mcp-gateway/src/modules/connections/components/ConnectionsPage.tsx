@@ -3,7 +3,7 @@ import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
-import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import { connectFailureKeyOf } from "../../../services/connectFailureKeyOf.ts";
 import type { IConnectionsPageProps } from "../interfaces/IConnectionsPageProps.ts";
 import { ConnectionList } from "./ConnectionList.tsx";
 import type { ReactElement } from "react";
@@ -57,9 +57,7 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
       <Text>{i18n.t(`${TEXTS}.connectDescription`)}</Text>
       {authorize.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${TEXTS}.connectFailedTitle`)}>
-          {apiErrorOf(authorize.error)?.status === 404
-            ? i18n.t(`${TEXTS}.connectNotFound`)
-            : i18n.t(`${TEXTS}.connectFailed`)}
+          {i18n.t(connectFailureKeyOf(authorize.error, TEXTS))}
         </Alert>
       ) : null}
       <Button

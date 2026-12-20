@@ -53,8 +53,8 @@ function NextStepDiscovery({
   readonly onOpenTab: (tab: IServerTab) => void;
 }) {
   const i18n = useI18n();
-  const path = useConsolePath();
-  return server.discoveryNextStep === "configure_credentials" ? (
+  if (server.discoveryNextStep !== "configure_credentials") return <NextStepConnectAccount server={server} />;
+  return (
     <Alert
       tone="warning"
       title={i18n.t(`${NEXT}.configureCredentialsTitle`)}
@@ -68,13 +68,22 @@ function NextStepDiscovery({
     >
       {i18n.t(`${NEXT}.configureCredentialsDescription`)}
     </Alert>
-  ) : (
+  );
+}
+
+/** The registering person's account to connect, on My connections for this server. */
+function NextStepConnectAccount({ server }: { readonly server: IServer }) {
+  const i18n = useI18n();
+  const path = useConsolePath();
+  return (
     <Alert
       tone="warning"
       title={i18n.t(`${NEXT}.connectAccountTitle`)}
       actions={
         <Button asChild variant="secondary">
-          <Link to={path(consoleAreas.connections)}>{i18n.t(`${NEXT}.connectAccountAction`)}</Link>
+          <Link to={path(consoleAreas.connections)} search={{ server: server.id }}>
+            {i18n.t(`${NEXT}.connectAccountAction`)}
+          </Link>
         </Button>
       }
     >

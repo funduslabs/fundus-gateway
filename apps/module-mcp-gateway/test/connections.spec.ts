@@ -21,3 +21,13 @@ test("a person revokes one of their connections after a confirmation", async ({ 
   expect(await toastsOf(page)).toEqual([{ title: "Connection to Jira revoked", tone: "success" }]);
   expect((await gatewayRequests(page)).some((request) => request.method === "DELETE")).toBe(true);
 });
+
+test("a target system that refuses the gateway names the administrator's step", async ({ page }) => {
+  await openStory(page, "pages-my-connections--target-rejected");
+
+  await page.getByRole("button", { name: "Connect account" }).click();
+
+  await expect(page.getByRole("alert")).toContainText(
+    "An administrator has to configure an OAuth client registered at the target system for this server.",
+  );
+});

@@ -53,6 +53,23 @@ export const WaitingForStoredSecret = at(
   },
 );
 
+/** The team wiki, which waits for the registering person's own account. */
+export const WaitingForAccount = at(
+  { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover },
+  {
+    ...gatewayFixtures,
+    servers: gatewayFixtures.servers.map((server) =>
+      server.id === fixtureId("srv", 5)
+        ? {
+            ...server,
+            credentialMode: "oauth_per_person" as const,
+            discoveryNextStep: "connect_account" as const,
+          }
+        : server,
+    ),
+  },
+);
+
 /** A fake gateway in which Jira's `search_issues` changed its description twice. */
 const changedTwice = fakeGateway();
 changedTwice.changeDefinition(
