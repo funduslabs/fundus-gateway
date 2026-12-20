@@ -35,6 +35,7 @@ PLATFORM_DATABASE_OWNER_PASSWORD=$(openssl rand -hex 24)
 PLATFORM_DATABASE_APP_PASSWORD=$(openssl rand -hex 24)
 SPICEDB_DATABASE_PASSWORD=$(openssl rand -hex 24)
 SPICEDB_PRESHARED_KEY=$(openssl rand -hex 24)
+PLATFORM_VALKEY_PASSWORD=$(openssl rand -hex 24)
 PLATFORM_MASTER_KEY_FILE=$platform_key_file
 MCP_GATEWAY_PLATFORM_SECRET=$(openssl rand -hex 32)
 MCP_GATEWAY_DATABASE_OWNER_PASSWORD=$(openssl rand -hex 24)
@@ -46,6 +47,11 @@ MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY=$(openssl rand -base64 32)
 MCP_GATEWAY_MASTER_KEY_FILE=$key_file
 MCP_GATEWAY_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)
 ENV
+# The section `setup`, when the caller's environment sets it (README: Run it).
+for name in FUNDUS_ADDRESS FUNDUS_SCHEME FUNDUS_ORGANISATION FUNDUS_OWNER_EMAIL; do
+  eval "value=\${$name:-}"
+  if [ -n "$value" ]; then printf '%s=%s\n' "$name" "$value" >> "$env_file"; fi
+done
 echo "Wrote $(pwd)/$env_file, $(pwd)/$key_file and $(pwd)/$platform_key_file"
 # Also for a bundle from before the module's own image, which has no
 # certificate for it yet.

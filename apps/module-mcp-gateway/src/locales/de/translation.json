@@ -382,7 +382,7 @@
         "errorDiscoveryFailed": "Der Server hat seine Tools nicht gelistet. Prüfen Sie, ob dies sein MCP-Endpunkt ist und ob er läuft, und versuchen Sie es erneut.",
         "errorUpstreamUnauthorized": "Der Server hat das Gateway abgewiesen. Registrieren Sie ihn mit der Anmeldeart, die er braucht.",
         "errorToolSchemaTooLarge": "Ein Tool des Servers hat ein zu großes Schema zum Festschreiben. Bitten Sie den Hersteller, es zu kürzen.",
-        "errorNotProvisioned": "Das Gateway ist für Ihre Organisation noch nicht eingerichtet. Bitten Sie eine Administratorin oder einen Administrator, es einzurichten, und registrieren Sie den Server dann erneut.",
+        "errorNotProvisioned": "Das Gateway ist für Ihre Organisation noch nicht eingerichtet. Es richtet sich kurz nach dem Aktivieren selbst ein; registrieren Sie den Server gleich noch einmal.",
         "errorVariable": "Dieser Wert passt nicht zur Vorlage. Vergleichen Sie ihn mit dem Beispiel.",
         "errorInvalid": "Das Gateway hat einen Wert abgelehnt. Prüfen Sie die Felder und versuchen Sie es erneut.",
         "errorForbidden": "Ihre Rolle erlaubt keine Registrierung von Servern. Bitten Sie Ihre Administration um die Berechtigung, MCP-Server zu verwalten.",

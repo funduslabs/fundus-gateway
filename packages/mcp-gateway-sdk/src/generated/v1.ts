@@ -359,7 +359,7 @@ export interface paths {
     put?: never;
     /**
      * Provision the tenant's gateway
-     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on. Emits `mcp-gateway.gateway.provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing.
+     * @description Creates the gateway of the caller's tenant: its record, whose id is the tenant id, and its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on. Emits `mcp-gateway.gateway.provisioned`. A tenant has one gateway; provisioning it again is a `409` and changes nothing. The gateway provisions itself when the platform enables it for the tenant (`platform.product.enabled`), so this call is needed only if that failed.
      */
     post: operations["createGateway"];
     delete?: never;
@@ -1023,7 +1023,7 @@ export interface paths {
     put?: never;
     /**
      * Receive a platform event
-     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
+     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, `platform.product.enabled` of the gateway also provisions the tenant's gateway unless it exists (as `POST /v1/gateway` does, with the gateway as the actor), and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
      */
     post: operations["receivePlatformEvent"];
     delete?: never;

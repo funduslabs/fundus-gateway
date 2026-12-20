@@ -4,7 +4,8 @@ Feature: Provision the tenant's gateway
   `mcp-gateway.gateway.provisioned`, through the outbox in one tenant
   transaction: the event and the relationship write reach
   the platform after the commit, and nothing of a rolled-back transaction
-  does.
+  does. The gateway provisions itself when the platform enables it for an
+  organization, so the owner of a new installation needs no call for it.
 
   Background:
     Given the product "mcp-gateway" is enabled for the organization "acme"
@@ -40,6 +41,29 @@ Feature: Provision the tenant's gateway
     And the outbox holds 1 relationship write of "acme"
     And the outbox of "acme" delivered everything
     And the platform received the event "mcp-gateway.gateway.provisioned" once
+
+  @operation:receivePlatformEvent:204 @event:platform.product.enabled @event:mcp-gateway.gateway.provisioned
+  Scenario: The platform enabling the gateway provisions it once, so nobody has to
+    When the platform delivers "platform.product.enabled" of "acme" with the data:
+      """
+      { "productId": "mcp-gateway" }
+      """
+    Then the response status is 204
+    And SpiceDB has the relationship "mcp_gateway/gateway:{acme}#tenant@tenant:{acme}"
+    And the platform received the event "mcp-gateway.gateway.provisioned" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "system" }, "data": {} }
+      """
+    When the platform delivers "platform.product.enabled" of "acme" with the data:
+      """
+      { "productId": "mcp-gateway" }
+      """
+    Then the response status is 204
+    And the outbox holds 1 event "mcp-gateway.gateway.provisioned" of "acme"
+    Given "alice" holds the permission "mcp-gateway.manage_servers"
+    When "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    Then the response status is 409
+    And the response value "/errors/0/code" is "gateway_exists"
 
   @operation:createGateway:201 @event:mcp-gateway.gateway.provisioned
   Scenario: A service account with the permission provisions the gateway

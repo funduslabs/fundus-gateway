@@ -9,7 +9,7 @@ The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.57.0
 `service-gateway` 0.57.0 and its host page `app-platform` 0.16.6) and the
 gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
 replicas each, with PostgreSQL,
-SpiceDB, Valkey and Mailpit. One tenant on `http://fundus.localhost:3000`,
+SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `http://fundus.localhost:3000`,
 which the platform's first start creates, and Mailpit, which catches every
 mail. Inside, every service reaches the others over mutual TLS with
 certificates of the bundle's own authority. It is built on the platform's
@@ -27,15 +27,58 @@ and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.m
 | `app-platform`       | `ghcr.io/funduslabs/app-platform:0.16.6`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
 | `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                              | through `gateway`: `/api/mcp-gateway/…`      |
 | `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `gateway` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `gateway`: `/_modules/mcp-gateway/…` |
-| `mcp-gateway-valkey` | Valkey of the gateway: `Idempotency-Key` records shared by its replicas                                                                                                        | inside only                                  |
 | `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal`                                                         | `docker compose exec postgres …`             |
 | `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                                                                         | inside only                                  |
-| `valkey`             | Valkey of the platform: realtime fan-out between its replicas, the JWTs its gateway caches                                                                                     | inside only                                  |
+| `valkey`             | Valkey of the installation, one ACL user per service: `platform` (realtime fan-out, the JWTs its gateway caches), `mcp-gateway` (keys `mcp-gateway:*` only)                    | inside only                                  |
 | `mailpit`            | Mailpit: sign-in codes and invitations                                                                                                                                         | `http://localhost:8025`                      |
+
+## Run it
+
+From empty volumes to a registered MCP server, on a Mac with Docker Desktop
+or colima. The first start creates the tenant of `setup`, invites its owner
+and provisions the MCP gateway for it, so no API call is needed.
+
+```bash
+cd deploy
+docker compose version      # 2.40 or later; with colima: brew install docker-compose docker-buildx, link both into ~/.docker/cli-plugins
+gh auth token | docker login ghcr.io -u <github-user> --password-stdin   # the platform's images are private for now
+FUNDUS_ORGANISATION="Acme" FUNDUS_OWNER_EMAIL=you@example.com ./generate-env.sh
+docker compose up -d --build   # NPM_READ_TOKEN set: builds the gateway's two images from this checkout
+./check-health.sh              # a few minutes on the first start
+```
+
+1. Open Mailpit at <http://localhost:8025>: the mail "You are invited to
+   Acme" went to `FUNDUS_OWNER_EMAIL`. Open its link, sign in with the
+   code that Mailpit catches next, and set up the authenticator app if asked.
+2. Open the console at <http://fundus.localhost:3000/mcp-gateway> and
+   register an MCP server under "Servers". It is approved on registration,
+   since the owner holds every permission.
+
+`docker compose down` stops it and keeps the data; `docker compose down -v`
+deletes the data too, and the next `up` starts again at the invitation.
+The organisation, the owner and the address are read from `.env`
+(`FUNDUS_ORGANISATION`, `FUNDUS_OWNER_EMAIL`, `FUNDUS_ADDRESS`,
+`FUNDUS_SCHEME`); `generate-env.sh` writes those that are set when it runs,
+and `.env.example` lists them. The organisation and the owner count only at
+the first start.
+
+### Behind a reverse proxy
+
+On a single small server, keep the bundle on `127.0.0.1:3000` and let a
+reverse proxy on the same machine terminate TLS and forward to it, with
+`Host`, `X-Forwarded-For` and `X-Forwarded-Proto` set (Caddy, nginx and
+Traefik do this by default). Before the first start, set the public address
+in `.env`, and send mail through a real SMTP server instead of Mailpit
+(`platform.mail.smtp` in `fundus.config.yaml`):
+
+```bash
+FUNDUS_ADDRESS=mcp.example.com
+FUNDUS_SCHEME=https
+```
 
 ## Start
 
-Needs Docker Engine 28 or later with Compose 2.20 or later, and `openssl`,
+Needs Docker Engine 28 or later with Compose 2.40 or later, and `openssl`,
 `curl`, `git` and `jq`. Older Compose versions can attach a service to only one of
 its networks; older engines on Linux let other machines on your local
 network reach ports published on `127.0.0.1`, such as Mailpit's, which holds
@@ -51,7 +94,7 @@ to the platform's gateway alone and starts before it, as fundusstack's
 
 ```bash
 cd deploy
-docker compose version                   # 2.20 or later
+docker compose version                   # 2.40 or later
 ./generate-env.sh                        # writes .env, the master key files and certificates/ (or: cp .env.example .env and fill it in)
 docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
 export NPM_READ_TOKEN=<npm-token>        # installs the @fundusstack packages while building the gateway image
@@ -110,11 +153,11 @@ Prometheus that scrapes them joins those networks.
 | Variable in `.env`                      | Used by                                                                     |
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | `POSTGRES_PASSWORD`                     | the PostgreSQL superuser, only for `postgres/init/`                         |
-| `PLATFORM_*`, `SPICEDB_*`               | the platform: its roles, SpiceDB, the file of its master key                |
+| `PLATFORM_*`, `SPICEDB_*`               | the platform: its roles, its Valkey user, SpiceDB, its master key file      |
 | `MCP_GATEWAY_PLATFORM_SECRET`           | both: the secret of the gateway's service account at the platform           |
 | `MCP_GATEWAY_DATABASE_OWNER_PASSWORD`   | the gateway's migration role `mcp_gateway_owner` (owns schema and tables)   |
 | `MCP_GATEWAY_DATABASE_APP_PASSWORD`     | the gateway's application role `mcp_gateway_app` (no `BYPASSRLS`)           |
-| `MCP_GATEWAY_VALKEY_PASSWORD`           | the gateway's Valkey                                                        |
+| `MCP_GATEWAY_VALKEY_PASSWORD`           | the gateway's Valkey user `mcp-gateway`, limited to keys `mcp-gateway:*`    |
 | `MCP_GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `mcp_gateway_journal`) |
 | `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections                  |
 | `MCP_GATEWAY_MASTER_KEY_FILE`           | the gateway: the file of its master key, `secrets/mcp-gateway-master-key`   |
@@ -160,16 +203,16 @@ gateway, which then confirms it to the platform.
 apply their migrations at start under a PostgreSQL advisory lock, so
 replicas that start together apply each migration once, and become ready
 once migrated (`/api/mcp-gateway/v1/health/ready`, the images' health check). The gateway's
-`Idempotency-Key` records are in its Valkey, and its outbox is claimed with
+`Idempotency-Key` records are in Valkey under `mcp-gateway:`, and its outbox is claimed with
 leases, so any replica can answer any request. Scale with
 `docker compose up -d --scale mcp-gateway=3`; the platform and its gateway
 reach every replica at `https://mcp-gateway:3000`, which Docker's DNS answers
 with all of them.
 
 **Tenant and platform address.** The tenant's address is
-`fundus.localhost:3000` (`setup.address`, `FUNDUS_SETUP_ADDRESS` in
-`compose.yaml`); its issuer `http://fundus.localhost:3000/` is the
-gateway's `platform.baseUrl` (`FUNDUS_BASE_URL`), so change both together.
+`fundus.localhost:3000` (`setup.address`, `FUNDUS_ADDRESS` in `.env`); its
+issuer `<FUNDUS_SCHEME>://<FUNDUS_ADDRESS>/` is the gateway's
+`platform.baseUrl`, which `compose.yaml` derives from the same two variables.
 The gateway calls the platform at its internal address
 `https://platform:3000` (`platform.internalAddress`,
 `products.mcp-gateway.platform.internalUrl`), where the platform takes the
@@ -212,9 +255,9 @@ networks.
 | ---------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `fundus`   | `proxy`, `gateway`, `platform`, `mcp-gateway`    | the platform's gateway forwards; the MCP gateway calls the platform and the way out; internal |
 | `database` | `postgres`, `mcp-gateway`                        | the gateway's schema; internal                                                                |
-| `gateway`  | `mcp-gateway`, `mcp-gateway-valkey`              | the gateway's Valkey; internal                                                                |
-| `platform` | `platform`, `postgres`, SpiceDB, Valkey, Mailpit | never the gateway: Mailpit holds sign-in codes, Valkey has no password                        |
-| `exchange` | `gateway`, Valkey                                | never the gateway: Valkey holds the JWTs of the platform's gateway                            |
+| `gateway`  | `mcp-gateway`, Valkey                            | the gateway's ACL user, which reaches keys `mcp-gateway:*` only; internal                     |
+| `platform` | `platform`, `postgres`, SpiceDB, Valkey, Mailpit | never the gateway: Mailpit holds sign-in codes                                                |
+| `exchange` | `gateway`, Valkey                                | the platform's gateway caches its JWTs in Valkey                                              |
 | `host`     | `gateway`, `app-platform`, `mcp-gateway-module`  | only the platform's gateway fetches the host page and the module                              |
 | `edge`     | `proxy`                                          | the published port                                                                            |
 
@@ -239,14 +282,16 @@ Helm chart (FUN-107). `P` is `http://fundus.localhost:3000/api/platform/v1`,
 arrive in Mailpit (`http://localhost:8025`).
 
 1. **The owner accepts the invitation.** The platform's first start created
-   the one tenant of `setup` (`Example`) and invited its owner,
-   `owner@example.com`, by mail ("You are invited to Example"). The owner
+   the one tenant of `setup` (`FUNDUS_ORGANISATION`, default `Example`) and
+   invited its owner, `FUNDUS_OWNER_EMAIL` (default `owner@example.com`), by mail ("You are invited to Example"). The owner
    opens the invitation link (`POST P/auth/invitation-acceptances`), which signs
    them in. If the invitation did not arrive or has expired, send it again:
    `docker compose exec platform node .output/commands/index.mjs send-owner-invitation`.
    Every product of `platform.products`, the MCP Gateway among them, is
    enabled for the tenant at each start (`GET P/organization/products`);
-   there is no licence to acquire. The built-in `owner` role holds every
+   there is no licence to acquire. Enabling the MCP Gateway provisions its
+   gateway for the tenant (`platform.product.enabled`), so the console is
+   ready at the first sign-in. The built-in `owner` role holds every
    permission, `mcp-gateway.use` and the console permissions
    (`mcp-gateway.manage_servers`, `mcp-gateway.approve_servers`, …)
    included; give other people a role with them. To forward the gateway's
@@ -258,8 +303,7 @@ arrive in Mailpit (`http://localhost:8025`).
    networks. Its URL must be `https` unless `platform.webhooks.isHttpAllowed` is
    on.
 2. **The owner sets the gateway up** in the console at
-   `http://fundus.localhost:3000/mcp-gateway`: provisions it
-   (`POST G/gateway`), registers the MCP server (`POST G/servers`; approved
+   `http://fundus.localhost:3000/mcp-gateway`: registers the MCP server (`POST G/servers`; approved
    on registration, since the owner holds `approve_servers`), bundles one of
    its tools (`GET G/servers/{id}/tools`) in a virtual server
    (`POST G/virtual-servers`) and grants that tool to themself

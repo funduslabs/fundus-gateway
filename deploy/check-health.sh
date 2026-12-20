@@ -63,18 +63,35 @@ for service in platform mcp-gateway; do
   done
 done
 
-# The gateway's networks must not hold Mailpit, SpiceDB or the platform's
-# Valkey; the gateway must not be in the platform's network nor in the one
-# of the platform's gateway and Valkey (the cached JWTs).
+# The gateway's networks must not hold Mailpit or SpiceDB; the gateway must
+# not be in the platform's network nor in the one of the platform's gateway
+# and Valkey (the cached JWTs). It shares Valkey, but its ACL user reaches
+# only keys `mcp-gateway:*`, and Valkey has no user without a password.
 for network in fundus database gateway; do
   members=" $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")"
   case "$members" in
-    *mailpit* | *spicedb* | *" ${project}-valkey-"*)
+    *mailpit* | *spicedb*)
       echo "${project}_$network holds more than it may: $members" >&2
       exit 1
       ;;
   esac
 done
+valkey_answer() { docker compose exec -T valkey sh -c "valkey-cli --no-auth-warning $1" 2>&1; }
+case "$(valkey_answer 'GET platform-key')" in
+  *NOAUTH*) ;;
+  *)
+    echo "Valkey answers without a password." >&2
+    exit 1
+    ;;
+esac
+# shellcheck disable=SC2016 # expanded in the container
+case "$(valkey_answer '--user mcp-gateway --pass "$MCP_GATEWAY_VALKEY_PASSWORD" GET platform-key')" in
+  *NOPERM*) ;;
+  *)
+    echo "The gateway's Valkey user reaches keys outside mcp-gateway:*." >&2
+    exit 1
+    ;;
+esac
 for network in platform exchange; do
   case " $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")" in
     *" ${project}-mcp-gateway-"[0-9]*)

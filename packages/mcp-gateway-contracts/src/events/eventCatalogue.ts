@@ -18,7 +18,7 @@ const REIDENTIFIERS = [spiceDbPermissionNameOf(PERMISSIONS.reidentifyAudit)];
 
 /** An administrative action of a person or an agent. */
 const ADMINISTRATOR = ["user", "service_account"] as const;
-/** An administrative action, or the gateway itself (a check, the erasure of a user, FUN-89). */
+/** An administrative action, or the gateway itself (a check, the erasure of a user, provisioning on enabling, FUN-89). */
 const ADMINISTRATOR_OR_GATEWAY = ["user", "service_account", "system"] as const;
 /** Usage by a person (pseudonymised) or an agent. */
 const USER_OF_THE_GATEWAY = ["pseudonym", "service_account"] as const;
@@ -29,7 +29,7 @@ const GATEWAY = ["system"] as const;
 
 /** Actors and audience of every event type. */
 const DEFINITIONS: Record<IMcpGatewayEventType, Omit<IEventDefinition, "data">> = {
-  "mcp-gateway.gateway.provisioned": { actors: ADMINISTRATOR, audience: MANAGERS },
+  "mcp-gateway.gateway.provisioned": { actors: ADMINISTRATOR_OR_GATEWAY, audience: MANAGERS },
   "mcp-gateway.server.registered": { actors: ADMINISTRATOR, audience: SERVER_READERS },
   "mcp-gateway.server.updated": { actors: ADMINISTRATOR, audience: SERVER_READERS },
   "mcp-gateway.server.credentials_changed": { actors: ADMINISTRATOR, audience: SERVER_READERS },

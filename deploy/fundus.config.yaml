@@ -1,5 +1,5 @@
 # fundus.config.yaml of the bundle: the platform with one tenant on
-# http://fundus.localhost:3000, which the first start creates from the
+# http://fundus.localhost:3000 (FUNDUS_ADDRESS in .env), which the first start creates from the
 # section `setup`, and the MCP Gateway as its product. Mounted read-only into
 # every platform and MCP gateway replica; each reads its own section
 # (`platform`, `products`). The platform's gateway has gateway.config.yaml.
@@ -8,13 +8,14 @@
 platform:
   logLevel: info
   # The one tenant of the installation. The first start creates it and
-  # invites the owner by mail (README: First run); `organisation` and
-  # `ownerEmail` are used only then. `address` (the proxy, FUNDUS_PORT in
-  # compose.yaml) is applied at every start.
+  # invites the owner by mail (README: Run it); `organisation` and
+  # `ownerEmail` are used only then. `address` is applied at every start.
+  # All three come from .env (FUNDUS_ADDRESS, FUNDUS_ORGANISATION,
+  # FUNDUS_OWNER_EMAIL; compose.yaml has the defaults).
   setup:
     address: ${env:FUNDUS_SETUP_ADDRESS}
-    organisation: Example
-    ownerEmail: owner@example.com
+    organisation: ${env:FUNDUS_SETUP_ORGANISATION}
+    ownerEmail: ${env:FUNDUS_SETUP_OWNER_EMAIL}
   database:
     url: ${env:PLATFORM_DATABASE_URL}
     ownerUrl: ${env:PLATFORM_DATABASE_OWNER_URL}
@@ -42,9 +43,10 @@ platform:
   # tenant comes from the verified JWT, not from Host. The MCP gateway
   # reaches it at https://platform:3000 (platform.internalUrl below).
   internalAddress: platform:3000
-  # The tenant is served over plain HTTP (http://fundus.localhost:3000), so
-  # its issuer on the internal address is http:// too.
-  publicScheme: http
+  # The scheme the tenant is served with: http on this machine, https behind
+  # a reverse proxy that terminates TLS (FUNDUS_SCHEME in .env). Its issuer
+  # on the internal address has the same scheme.
+  publicScheme: ${env:FUNDUS_PUBLIC_SCHEME}
   mail:
     from: Fundus <no-reply@example.com>
     smtp:
@@ -57,8 +59,9 @@ platform:
     active: k1
     keys:
       k1: /run/secrets/platform-master-key
+  # The installation's Valkey, as its ACL user `platform` (compose.yaml).
   valkey:
-    url: redis://valkey:6379
+    url: ${env:PLATFORM_VALKEY_URL}
   # The products of the installation. A platform without operators enables
   # every product listed for the tenant at each start.
   products:
