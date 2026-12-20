@@ -3,7 +3,7 @@ import { testVaultSecrets } from "./testVaultSecrets.ts";
 
 /**
  * `secrets` of a gateway that resolves `vault://` through the test Vault
- * (AppRole login, the KV mount `secret` and the dynamic mount `database`)
+ * (AppRole login, the KV mount `secret`)
  * and `azkv://` through the Azure Key Vault stub (client secret), both
  * without a cache, so a changed secret shows at once, and no `static`
  * entries. `vault` and `azureKeyVault` change their settings, e.g. an
@@ -24,7 +24,7 @@ export function providerSecretsOf(
       address: vault.url,
       auth: { method: "approle", roleId: vault.roleId, secretId: vault.secretId },
       tenants: "*",
-      mounts: { secret: { kind: "kv" }, database: { kind: "dynamic" } },
+      mounts: { secret: { kind: "kv" } },
       cacheTtl: "0s",
       timeout: "2s",
       ...changes.vault,

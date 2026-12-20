@@ -7,13 +7,7 @@ import type { ReactElement } from "react";
 const REGISTER = "pages.servers.registration";
 
 /** The credential modes a server given directly may have. */
-const CREDENTIAL_MODES = [
-  "none",
-  "secret_reference",
-  "dynamic_secret",
-  "stored_secret",
-  "oauth_per_person",
-] as const;
+const CREDENTIAL_MODES = ["none", "secret_reference", "stored_secret", "oauth_per_person"] as const;
 
 /**
  * The description and the credential mode of a server given directly.

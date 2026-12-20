@@ -64,7 +64,7 @@ export interface IServersResource extends IListOperations<ISortedListSelection<I
   ) => Promise<IResult<IVersionedServerCredentials, IApiError>>;
   /**
    * `PATCH /v1/servers/{id}/credentials`: sets or removes the secret
-   * reference of a `secret_reference` or `dynamic_secret` server, or the
+   * reference of a `secret_reference` server, or the
    * secret of a `stored_secret` server, with
    * `If-Match`; a server waiting for it is discovered again. `409`
    * `credentials_not_configurable` or `secret_storage_unavailable`, `422` `secret_provider_missing`,

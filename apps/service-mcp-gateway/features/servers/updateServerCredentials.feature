@@ -141,7 +141,7 @@ Feature: Configure the credential of a server
     And the MCP server "jira" receives a request with the header "Authorization" "Bearer token-of-jira"
     And the gateway's log does not contain "token-of-jira"
 
-  Scenario Outline: A secret of Azure Key Vault and a dynamic secret of Vault resolve as well
+  Scenario Outline: A secret of Azure Key Vault resolves as well
     Given an MCP server "<server>" that wants the token "token-of-vault" and has the tools "read"
     And "alice" registered the MCP server "<server>" with the credential mode "<mode>" as "other"
     And "alice" calls GET "/v1/servers/{other}/credentials" on "mcp-gateway"
@@ -158,7 +158,6 @@ Feature: Configure the credential of a server
     Examples:
       | server  | mode             | reference                              |
       | azure   | secret_reference | azkv://fundus-test/vault-token         |
-      | dynamic | dynamic_secret   | vault://database/creds/vault#password  |
 
   @operation:getServer:200 @operation:updateServerCredentials:200
   @event:mcp-gateway.server.credentials_changed
@@ -220,21 +219,6 @@ Feature: Configure the credential of a server
       | vault://secret/mcp/other-tenant#token  | credential_unavailable  |
       | vault://secret/mcp/broken#token        | credential_unavailable  |
       | azkv://unknown-vault/token             | credential_unavailable  |
-
-  @operation:updateServerCredentials:422
-  Scenario: A dynamic secret is one of Vault
-    Given an MCP server "dynamic" that wants the token "token-of-vault" and has the tools "read"
-    And "alice" registered the MCP server "dynamic" with the credential mode "dynamic_secret" as "other"
-    And "alice" calls GET "/v1/servers/{other}/credentials" on "mcp-gateway"
-    And I remember the response header "etag" as "otherEtag"
-    When "alice" calls PATCH "/v1/servers/{other}/credentials" on "mcp-gateway" with the header "If-Match" "{otherEtag}" and:
-      """
-      { "data": { "type": "server-credentials", "id": "{other}", "attributes": {
-        "reference": "azkv://fundus-test/vault-token", "injection": "authorization_bearer" } } }
-      """
-    Then the response status is 422
-    And the response value "/errors/0/code" is "secret_provider_missing"
-    And the response value "/errors/0/source/pointer" is "/data/attributes/reference"
 
   @operation:getServer:200 @operation:updateServerCredentials:422
   Scenario: A server whose tool list repeats the credential is not configured

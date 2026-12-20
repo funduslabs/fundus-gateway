@@ -15,7 +15,6 @@ import type { IOutboxDispatcher } from "@fundusstack/events-server";
 import type { IGatewayConfig } from "./IGatewayConfig.ts";
 import type { ITemplateCatalog } from "./ITemplateCatalog.ts";
 import type { IGatewayDatabase } from "./IGatewayDatabase.ts";
-import type { ISecretSource } from "./ISecretSource.ts";
 import type { IStoredSecrets } from "./IStoredSecrets.ts";
 import type { IOAuthConnections } from "./IOAuthConnections.ts";
 import type { IZedTokenStores } from "./IZedTokenStores.ts";
@@ -71,14 +70,8 @@ export interface IApplicationContext
   readonly upstream: IUpstreamClient;
   /** The way out of the platform's gateway, through which every call to a URL a tenant entered leaves. */
   readonly wayOut: IWayOut;
-  /**
-   * Resolves stored secrets (Vault KV, Azure Key Vault, `static`) with the
-   * configured providers; a reference on a dynamic Vault mount
-   * is refused, since nothing would revoke its lease.
-   */
+  /** Resolves secret references (Vault KV, Azure Key Vault, `static`) with the configured providers. */
   readonly secretResolver: ISecretResolver;
-  /** Server credentials: stored secrets resolved and dynamic secrets issued, for one upstream operation each. */
-  readonly secrets: ISecretSource;
   /** The schemes of secret references a configured provider resolves. */
   readonly secretSchemes: readonly ISecretScheme[];
   /** The secrets the gateway stores itself, envelope encrypted. */

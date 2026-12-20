@@ -322,7 +322,6 @@
       "credentialMode": {
         "none": "Keine Zugangsdaten",
         "secret_reference": "Gemeinsames Secret aus einem Tresor",
-        "dynamic_secret": "Dynamisches Secret aus Vault",
         "stored_secret": "Ein im Gateway gespeichertes Secret",
         "oauth_per_person": "Eigenes Konto jeder Person (OAuth)"
       },
@@ -340,7 +339,6 @@
         "credentialHint": {
           "none": "Keine Zugangsdaten nötig.",
           "secret_reference": "Braucht eine Secret-Referenz auf einen Tresor.",
-          "dynamic_secret": "Braucht ein dynamisches Secret aus Vault.",
           "stored_secret": "Braucht ein Secret, etwa einen API-Schlüssel, das im Gateway gespeichert wird.",
           "oauth_per_person": "Jede Person verbindet ihr eigenes Konto."
         },
@@ -362,7 +360,6 @@
         "credentialModeDescription": {
           "none": "Der Server braucht keine Zugangsdaten.",
           "secret_reference": "Ein Zugang für alle, im Tresor Ihrer Organisation; danach geben Sie an, wo er liegt.",
-          "dynamic_secret": "Ein kurzlebiger Zugang, den Vault ausstellt; danach geben Sie an, wo er liegt.",
           "stored_secret": "Ein Zugang für alle, etwa ein API-Schlüssel, den das Gateway verschlüsselt speichert; danach geben Sie ihn ein.",
           "oauth_per_person": "Jede Person verbindet ihr eigenes Konto und sieht nur, was sie dort sehen darf."
         },

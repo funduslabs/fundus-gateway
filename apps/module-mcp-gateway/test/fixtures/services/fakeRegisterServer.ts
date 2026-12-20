@@ -38,10 +38,7 @@ function serverOf(
 ): IServer {
   const credentialMode = (template?.credentialMode ??
     attributes["credentialMode"]) as IServer["credentialMode"];
-  const waitsForCredential =
-    credentialMode === "secret_reference" ||
-    credentialMode === "dynamic_secret" ||
-    credentialMode === "stored_secret";
+  const waitsForCredential = credentialMode === "secret_reference" || credentialMode === "stored_secret";
   const waitsForAccount = credentialMode === "oauth_per_person";
   return {
     id: fakeNextId(state, "srv"),

@@ -24,7 +24,6 @@ export function createContextStores(
     IApplicationContext,
     | "valkey"
     | "start"
-    | "secrets"
     | "secretResolver"
     | "secretSchemes"
     | "storedSecrets"
@@ -40,7 +39,7 @@ export function createContextStores(
     logger.warn("valkey connection failed", errorFieldsOf(error));
   });
   const start = { isDatabaseReady: false };
-  const gatewaySecrets = createGatewaySecrets(config, logger);
+  const gatewaySecrets = createGatewaySecrets(config);
   if (!gatewaySecrets.isOk) return gatewaySecrets;
   const storedSecrets = createStoredSecrets(config, { database, start });
   if (!storedSecrets.isOk) return storedSecrets;

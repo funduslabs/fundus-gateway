@@ -9,8 +9,7 @@ import type { IToolCallForwarding } from "../interfaces/IToolCallForwarding.ts";
 import type { IUpstreamToolAnswer } from "../interfaces/IUpstreamToolAnswer.ts";
 
 /**
- * Sends an admitted call to its upstream server and releases its credential
- * afterwards, whatever the answer (step 3 of `callTool`). Progress the
+ * Sends an admitted call to its upstream server (step 3 of `callTool`). Progress the
  * upstream server reports is relayed to the client unless it repeats the
  * credential.
  *
@@ -27,7 +26,6 @@ export async function askUpstreamTool(
   const { call, credential } = forwarding;
   const { tool } = call;
   const started = performance.now();
-  // A dynamic secret's lease ends with the upstream call.
   const answered = await attempt(() =>
     measureUpstream(context.telemetry, { method: "tools/call" }, () =>
       context.upstream.callTool(
@@ -37,11 +35,8 @@ export async function askUpstreamTool(
       ),
     ),
   );
-  // The secret sources still throw (FUN-261).
-  const released = await attempt(() => credential.release());
   const upstreamDurationMs = Math.round(performance.now() - started);
   if (!answered.isOk) return { answered: err(requestErrorOf(answered.error)), upstreamDurationMs };
-  if (!released.isOk) return { answered: err(requestErrorOf(released.error)), upstreamDurationMs };
   return { answered: ok(answered.value), upstreamDurationMs };
 }
 

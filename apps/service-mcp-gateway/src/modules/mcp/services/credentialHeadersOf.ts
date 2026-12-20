@@ -45,16 +45,12 @@ function credentialUnavailable(exposedName: string, cause: string): IJsonRpcErro
   };
 }
 
-/** Nothing to give back: a credential without a lease. */
-const keep = async (): Promise<void> => {};
-
 /**
  * Step 2 of the call path: the
  * credential of the target system as upstream headers, never the client's. A server reached without a credential (`none`) gets none.
- * The secret reference of a `secret_reference` or `dynamic_secret` server
- * is resolved, or a dynamic secret issued, and the stored secret of a
- * `stored_secret` server decrypted, for this call only and sent as
- * configured; the caller releases it when the upstream call is over. A server without one, or whose reference does not resolve, is
+ * The secret reference of a `secret_reference` server is resolved, and
+ * the stored secret of a `stored_secret` server decrypted, for this call
+ * only and sent as configured. A server without one, or whose reference does not resolve, is
  * `-31004` with `credential_unavailable`, naming only the provider's code
  * and the next step (`nextStepOf`). An
  * `oauth_per_person` server gets the caller's access token, renewed when
@@ -65,14 +61,14 @@ const keep = async (): Promise<void> => {};
  *
  * @param context - The MCP request's context with the caller and tenant.
  * @param call - The call with the tool and its server's credential mode and configured credential.
- * @returns The upstream headers with their release, or the JSON-RPC error that refuses the call.
+ * @returns The upstream headers, or the JSON-RPC error that refuses the call.
  */
 export async function credentialHeadersOf(
   context: IMcpRequestContext,
   call: IToolCallRequest,
 ): Promise<IToolCredential | { readonly error: IJsonRpcErrorObject }> {
   const { tool } = call;
-  if (tool.credentialMode === "none") return { headers: {}, release: keep };
+  if (tool.credentialMode === "none") return { headers: {} };
   if (tool.credentialMode === "oauth_per_person") return personalCredentialHeadersOf(context, call);
   return sharedCredentialHeadersOf(context, call);
 }
@@ -99,7 +95,7 @@ async function personalCredentialHeadersOf(
       },
     };
   }
-  return { ...credential, release: keep };
+  return credential;
 }
 
 /**
@@ -133,11 +129,11 @@ async function callerCredentialOf(
 }
 
 /**
- * The shared credential of a server, resolved, issued or decrypted for this call, or `-31004` without one.
+ * The shared credential of a server, resolved or decrypted for this call, or `-31004` without one.
  *
  * @param context - The MCP request's context with the caller and tenant.
  * @param call - The call with the tool and its server's credential mode and configured credential.
- * @returns The upstream headers with their release, or the JSON-RPC error that refuses the call.
+ * @returns The upstream headers, or the JSON-RPC error that refuses the call.
  */
 async function sharedCredentialHeadersOf(
   context: IMcpRequestContext,
@@ -149,7 +145,6 @@ async function sharedCredentialHeadersOf(
   const headers = await serverCredentialHeadersOf(context, {
     tenantId: context.caller.tenantId,
     server: { id: tool.serverId, url: tool.serverUrl },
-    mode: tool.credentialMode,
     credential: tool.credential,
     signal: context.request.signal,
   });

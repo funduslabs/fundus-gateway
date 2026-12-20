@@ -18,8 +18,7 @@ function changedCredentialsOf(
   // A stored secret is only written: the fake keeps whether one is stored, never its value.
   const stored = current.mode === "stored_secret";
   if (stored !== "secret" in attributes) return fakeFailure(409, "credentials_not_configurable");
-  if (!stored && current.mode !== "secret_reference" && current.mode !== "dynamic_secret")
-    return fakeFailure(409, "credentials_not_configurable");
+  if (!stored && current.mode !== "secret_reference") return fakeFailure(409, "credentials_not_configurable");
   const reference = stored ? null : (attributes["reference"] as string | null);
   if (reference !== null && !/^(vault|azkv):\/\//u.test(reference))
     return fakeFailure(400, "invalid_request", "/data/attributes/reference");

@@ -3240,14 +3240,14 @@
         "properties": {
           "mode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
             "readOnly": true,
-            "description": "The server's credential mode, set at registration. `secret_reference` and `dynamic_secret` have a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing."
+            "description": "The server's credential mode, set at registration. `secret_reference` has a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing."
           },
           "reference": {
             "type": ["string", "null"],
             "maxLength": 1024,
-            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured, and for `stored_secret`."
+            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
           },
           "isSecretStored": {
             "type": "boolean",
@@ -3315,7 +3315,7 @@
                 "description": "The server's id."
               },
               "attributes": {
-                "description": "The whole configuration. For `secret_reference` and `dynamic_secret`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
+                "description": "The whole configuration. For `secret_reference`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
                 "oneOf": [
                   {
                     "type": "object",
@@ -3569,7 +3569,7 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"]
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"]
           }
         }
       },
@@ -3680,8 +3680,8 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
-            "description": "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and `dynamic_secret` and the secret of `stored_secret` are configured with `updateServerCredentials`."
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
+            "description": "How the target system is reached: no credential, a secret reference to a vault, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and the secret of `stored_secret` are configured with `updateServerCredentials`."
           },
           "status": {
             "type": "string",
@@ -4091,7 +4091,7 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"]
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"]
           },
           "oauth": {
             "type": ["object", "null"],

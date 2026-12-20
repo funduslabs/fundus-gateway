@@ -36,8 +36,7 @@ import { unknownTool } from "./unknownTool.ts";
  * input schema, credential, the `in_flight` audit record, forward, and the
  * final record, without an event. A call
  * that ends before the forward is recorded too, unless its tool never
- * resolved (malformed params, an unknown name), a protocol error. A dynamic
- * secret is released as soon as the upstream call is over. The forward runs while the
+ * resolved (malformed params, an unknown name), a protocol error. The forward runs while the
  * answer streams: the upstream request carries the client's progress
  * token and a child of its trace, relays progress, is timed per server
  * (`measureUpstream`), and is closed when the client goes away. Before
@@ -136,8 +135,6 @@ async function forwardOf(
   const opened = await openCallRecord(context, { call: audited, decision });
   if (!opened.isOk) {
     context.logger.error("tool call not recorded", errorFieldsOf(opened.error.cause ?? opened.error));
-    // No upstream request follows: a dynamic secret's lease ends here.
-    await credential.release();
     return { error: notRecorded(false) };
   }
   const record = opened.value;

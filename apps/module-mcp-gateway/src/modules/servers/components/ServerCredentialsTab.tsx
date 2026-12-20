@@ -37,7 +37,7 @@ export function ServerCredentialsTab({ server }: IServerCredentialsTabProps): Re
   }
   const current = credentials.data;
   const isStored = current.mode === "stored_secret";
-  const configurable = isStored || current.mode === "secret_reference" || current.mode === "dynamic_secret";
+  const configurable = isStored || current.mode === "secret_reference";
   return (
     <PageSection
       title={i18n.t(`${CREDENTIALS}.title`)}
