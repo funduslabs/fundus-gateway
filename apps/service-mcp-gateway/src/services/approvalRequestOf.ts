@@ -1,21 +1,14 @@
 import type { IApprovalRequest } from "@fundusstack/approvals";
-import type { IActor, IIdentifiedActor } from "@fundusstack/core";
+import { actorSchema, type IActor } from "@fundusstack/core";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalStatusOf } from "./approvalStatusOf.ts";
 
 /**
- * The identified principal of a stored type and id. The gateway's own
- * requests store the requester `system`, which `IIdentifiedActor` does not
- * name; `@fundusstack/approvals` only compares it by type and id.
+ * The actor of a stored type and id. A `system` actor has no id; the
+ * gateway's own requests store the requester `system`.
  */
-function identifiedActorOf(type: string, id: string): IIdentifiedActor {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- a `system` requester has no `IIdentifiedActor` type (FUN-262)
-  return { type: type as IIdentifiedActor["type"], id };
-}
-
-/** The actor of a stored type and id; a `system` actor has no id. */
 function actorOf(type: string, id: string): IActor {
-  return type === "system" ? { type: "system" } : identifiedActorOf(type, id);
+  return actorSchema.parse(type === "system" ? { type } : { type, id });
 }
 
 /**
@@ -29,7 +22,7 @@ export function approvalRequestOf(row: IApprovalRow): IApprovalRequest {
     id: row.id,
     tenantId: row.tenantId,
     subject: { type: row.subjectType, id: row.subjectId },
-    requester: identifiedActorOf(row.requesterType, row.requesterId),
+    requester: actorOf(row.requesterType, row.requesterId),
     reason: row.reason,
     policy: row.policy,
     status: approvalStatusOf(row.status),
