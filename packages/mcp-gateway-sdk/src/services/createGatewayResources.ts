@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import type { IResult } from "@fundusstack/core";
 import { createApprovalsResource } from "./createApprovalsResource.ts";
 import { createAuditResource } from "./createAuditResource.ts";
@@ -26,7 +26,7 @@ import { createVirtualServersResource } from "./createVirtualServersResource.ts"
  */
 export function createGatewayResources(
   api: IGatewayApi,
-  origin: IResult<string, ApiError>,
+  origin: IResult<string, IApiError>,
 ): IMcpGatewayClient {
   return {
     me: createMeResource(api),

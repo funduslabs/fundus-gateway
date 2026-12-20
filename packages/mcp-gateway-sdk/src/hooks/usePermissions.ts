@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { IPermission } from "../interfaces/IPermission.ts";
 import type { IPermissionFilter } from "../interfaces/IPermissionFilter.ts";
@@ -13,8 +13,8 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  * @returns The query of the page of grants; `apiErrorOf(query.error)` tells why it failed.
  */
 export function usePermissions(
-  input: SortedListInput<IPermissionFilter> & PageCursor = {},
-): UseQueryResult<ResourcePage<IPermission>> {
+  input: ISortedListSelection<IPermissionFilter> & IPageCursor = {},
+): UseQueryResult<IResourcePage<IPermission>> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "permissions", "page", input),

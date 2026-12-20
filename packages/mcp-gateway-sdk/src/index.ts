@@ -8,14 +8,14 @@
  */
 export { moduleFetch } from "@fundusstack/api-client";
 export type {
-  ApiError,
-  ApiErrorObject,
-  FetchFunction,
-  ListOperations,
-  ModuleFetchTransport,
-  RequestOptions,
-  ResourcePage,
-  SortedListInput,
+  IApiError,
+  IApiErrorObject,
+  IFetchFunction,
+  IListOperations,
+  IModuleFetchTransport,
+  IRequestSettings,
+  IResourcePage,
+  ISortedListSelection,
 } from "@fundusstack/api-client";
 export { collect } from "./services/collect.ts";
 export { createMcpGatewayClient } from "./services/createMcpGatewayClient.ts";

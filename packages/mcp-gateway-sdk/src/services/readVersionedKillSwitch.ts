@@ -1,4 +1,4 @@
-import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import type { IApiError, IJsonApiAnswer } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IVersionedKillSwitch } from "../interfaces/IVersionedKillSwitch.ts";
@@ -12,9 +12,9 @@ import { toKillSwitch } from "./toKillSwitch.ts";
  * @returns The kill switch with its `ETag`, or the error of the request; an answer without an `ETag` is `internal` (`502`).
  */
 export async function readVersionedKillSwitch(
-  request: () => Promise<JsonApiAnswer>,
+  request: () => Promise<IJsonApiAnswer>,
   operation: string,
-): Promise<IResult<IVersionedKillSwitch, ApiError>> {
+): Promise<IResult<IVersionedKillSwitch, IApiError>> {
   let etag: string | null = null;
   const killSwitch = await jsonApi.readDocument(
     async () => {

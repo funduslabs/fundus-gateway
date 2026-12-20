@@ -13,7 +13,7 @@ const REFUSED_BASE_URL = "https://tenant.invalid";
  * Creates a client of the gateway API with the transport chosen here: `moduleFetch(usePlatform().fetch)` in the browser or
  * `bearerToken(token)` for automation. Requests go to
  * `<tenantUrl>/api/mcp-gateway/v1`, through the platform proxy. Every
- * method returns an `IResult` whose error is an `ApiError`; a tenant URL
+ * method returns an `IResult` whose error is an `IApiError`; a tenant URL
  * that is refused (`bad_request`, or `forbidden` for another origin than a
  * module's page) fails every request with that error.
  *

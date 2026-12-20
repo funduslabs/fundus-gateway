@@ -1,5 +1,10 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type {
+  IApiError,
+  IListOperations,
+  IRequestSettings,
+  ISortedListSelection,
+} from "@fundusstack/api-client";
 import type { IExportAuditRecordsArgs } from "./IExportAuditRecordsArgs.ts";
 import type { IAuditRecord } from "./IAuditRecord.ts";
 import type { IAuditRecordFilter } from "./IAuditRecordFilter.ts";
@@ -10,12 +15,12 @@ import type { IAuditRecordFilter } from "./IAuditRecordFilter.ts";
  * take `{ filter?, sort?, pageSize? }`; sort field `startedAt`, newest
  * first by default.
  */
-export interface IAuditRecordsResource extends ListOperations<
-  SortedListInput<IAuditRecordFilter>,
+export interface IAuditRecordsResource extends IListOperations<
+  ISortedListSelection<IAuditRecordFilter>,
   IAuditRecord
 > {
   /** `GET /v1/audit-records/{id}`: one record with the explanation of its decision. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<IAuditRecord, ApiError>>;
+  readonly get: (id: string, options?: IRequestSettings) => Promise<IResult<IAuditRecord, IApiError>>;
   /**
    * `GET /v1/audit-records/export`: the final records of the range as JSON
    * lines, oldest first, as the gateway streams them; each export is an
@@ -23,5 +28,5 @@ export interface IAuditRecordsResource extends ListOperations<
    */
   readonly exportRecords: (
     input: IExportAuditRecordsArgs,
-  ) => Promise<IResult<ReadableStream<Uint8Array>, ApiError>>;
+  ) => Promise<IResult<ReadableStream<Uint8Array>, IApiError>>;
 }

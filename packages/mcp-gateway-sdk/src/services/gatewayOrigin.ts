@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { IGatewayTransport } from "../interfaces/IGatewayTransport.ts";
 import { gatewayError } from "../errors/gatewayError.ts";
@@ -20,7 +20,7 @@ function isBareOrigin(url: URL | undefined): url is URL {
 }
 
 /** The origin of a module's client: only that of the module's own page. */
-function moduleOriginOf(url: URL): IResult<string, ApiError> {
+function moduleOriginOf(url: URL): IResult<string, IApiError> {
   const page = globalThis.location?.origin;
   if (page !== undefined && url.origin !== page) {
     return err(
@@ -31,7 +31,7 @@ function moduleOriginOf(url: URL): IResult<string, ApiError> {
 }
 
 /** The origin of a client with a token: HTTPS, or HTTP to the local machine. */
-function tokenOriginOf(url: URL): IResult<string, ApiError> {
+function tokenOriginOf(url: URL): IResult<string, IApiError> {
   if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname)) {
     return err(gatewayError("bad_request", `A token is sent over HTTPS only, not to ${url.origin}.`));
   }
@@ -49,7 +49,7 @@ function tokenOriginOf(url: URL): IResult<string, ApiError> {
  * @param transport - The transport of the client.
  * @returns The origin, or `bad_request` (`400`) or `forbidden` (`403`).
  */
-export function gatewayOrigin(tenantUrl: string, transport: IGatewayTransport): IResult<string, ApiError> {
+export function gatewayOrigin(tenantUrl: string, transport: IGatewayTransport): IResult<string, IApiError> {
   const url = URL.canParse(tenantUrl) ? new URL(tenantUrl) : undefined;
   if (!isBareOrigin(url)) {
     // The input is not repeated: it may hold user info or a token in its query.

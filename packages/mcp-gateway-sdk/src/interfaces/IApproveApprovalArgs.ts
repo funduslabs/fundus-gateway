@@ -1,7 +1,7 @@
-import type { RequestOptions } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/api-client";
 
 /** What `approvals.approve` takes: an optional reason. */
-export interface IApproveApprovalArgs extends RequestOptions {
+export interface IApproveApprovalArgs extends IRequestSettings {
   /** Why; kept with the decision. */
   readonly reason?: string;
 }

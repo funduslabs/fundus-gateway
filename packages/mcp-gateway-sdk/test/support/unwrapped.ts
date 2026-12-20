@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import type { IResult } from "@fundusstack/core";
 import { valueOfResult } from "./valueOfResult.ts";
 
@@ -21,7 +21,7 @@ type Unwrapped<T> = T extends (...args: infer TArgs) => Promise<infer TResult>
         : T;
 
 /** Whether a value is a result. */
-function isResult(value: unknown): value is IResult<unknown, ApiError> {
+function isResult(value: unknown): value is IResult<unknown, IApiError> {
   return typeof value === "object" && value !== null && "isOk" in value && typeof value.isOk === "boolean";
 }
 

@@ -1,5 +1,10 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type {
+  IApiError,
+  IListOperations,
+  IRequestSettings,
+  ISortedListSelection,
+} from "@fundusstack/api-client";
 import type { IKillSwitch } from "./IKillSwitch.ts";
 import type { IKillSwitchFilter } from "./IKillSwitchFilter.ts";
 import type { IKillSwitchTrigger } from "./IKillSwitchTrigger.ts";
@@ -12,8 +17,8 @@ import type { IVersionedKillSwitch } from "./IVersionedKillSwitch.ts";
  * `mcp-gateway.use_kill_switch`. `list` and `page` take `{ filter?, sort?,
  * pageSize? }`; sort field `triggeredAt`, newest first by default.
  */
-export interface IKillSwitchesResource extends ListOperations<
-  SortedListInput<IKillSwitchFilter>,
+export interface IKillSwitchesResource extends IListOperations<
+  ISortedListSelection<IKillSwitchFilter>,
   IKillSwitch
 > {
   /**
@@ -26,9 +31,9 @@ export interface IKillSwitchesResource extends ListOperations<
   readonly create: (
     trigger: IKillSwitchTrigger,
     options?: ICreateKillSwitchArgs,
-  ) => Promise<IResult<IVersionedKillSwitch, ApiError>>;
+  ) => Promise<IResult<IVersionedKillSwitch, IApiError>>;
   /** `GET /v1/kill-switches/{id}`: one kill switch with its `ETag`. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<IVersionedKillSwitch, ApiError>>;
+  readonly get: (id: string, options?: IRequestSettings) => Promise<IResult<IVersionedKillSwitch, IApiError>>;
   /**
    * `POST /v1/kill-switches/{id}/release`: lifts it with a reason; resolves
    * once it no longer stops its target. `503` leaves it `releasing`;
@@ -38,6 +43,6 @@ export interface IKillSwitchesResource extends ListOperations<
   readonly release: (
     id: string,
     reason: string,
-    options?: RequestOptions,
-  ) => Promise<IResult<IVersionedKillSwitch, ApiError>>;
+    options?: IRequestSettings,
+  ) => Promise<IResult<IVersionedKillSwitch, IApiError>>;
 }

@@ -1,9 +1,9 @@
 import {
-  type ApiError,
+  type IApiError,
   filterQuery,
   jsonApiAccept,
   listQuery,
-  type RequestOptions,
+  type IRequestSettings,
   signalOption,
 } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
@@ -36,8 +36,8 @@ const EXPORT = "GET /v1/audit-records/export";
 async function getAuditRecord(
   api: IGatewayApi,
   id: string,
-  options: RequestOptions | undefined,
-): Promise<IResult<IAuditRecord, ApiError>> {
+  options: IRequestSettings | undefined,
+): Promise<IResult<IAuditRecord, IApiError>> {
   const checkedId = requireResourceId(id, "an audit record");
   if (!checkedId.isOk) return checkedId;
   return jsonApi.readDocument(
@@ -62,7 +62,7 @@ async function getAuditRecord(
 async function exportAuditRecords(
   api: IGatewayApi,
   input: IExportAuditRecordsArgs,
-): Promise<IResult<ReadableStream<Uint8Array>, ApiError>> {
+): Promise<IResult<ReadableStream<Uint8Array>, IApiError>> {
   const filter = filterQuery(input.filter);
   if (!filter.isOk) return filter;
   // `filterQuery` drops a blank `from`, which an export needs.

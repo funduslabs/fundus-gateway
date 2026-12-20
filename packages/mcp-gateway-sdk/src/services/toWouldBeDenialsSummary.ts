@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
@@ -48,7 +48,7 @@ function isSummaryMeta(
 }
 
 /** One group of a `would-be-denials` document; anything malformed is a malformed answer of `operation`. */
-function toWouldBeDenials(value: unknown, operation: string): IResult<IWouldBeDenials, ApiError> {
+function toWouldBeDenials(value: unknown, operation: string): IResult<IWouldBeDenials, IApiError> {
   if (!isRecord(value)) return err(jsonApi.malformedAnswer(operation));
   const attributes = value["attributes"];
   const relationships = value["relationships"];
@@ -77,7 +77,7 @@ function toWouldBeDenials(value: unknown, operation: string): IResult<IWouldBeDe
 export function toWouldBeDenialsSummary(
   body: unknown,
   operation: string,
-): IResult<IWouldBeDenialsSummary, ApiError> {
+): IResult<IWouldBeDenialsSummary, IApiError> {
   const data = isRecord(body) ? body["data"] : undefined;
   const meta = isRecord(body) ? body["meta"] : undefined;
   if (!Array.isArray(data) || !isSummaryMeta(meta)) return err(jsonApi.malformedAnswer(operation));

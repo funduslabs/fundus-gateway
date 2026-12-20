@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { gatewayError } from "../errors/gatewayError.ts";
 
@@ -13,7 +13,7 @@ const RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
  * @param what - The resource, for the error: `a server`.
  * @returns The id, or `bad_request` (`400`).
  */
-export function requireResourceId(id: string, what: string): IResult<string, ApiError> {
+export function requireResourceId(id: string, what: string): IResult<string, IApiError> {
   if (!RESOURCE_ID.test(id))
     return err(gatewayError("bad_request", `${JSON.stringify(id)} is not the id of ${what}.`));
   return ok(id);

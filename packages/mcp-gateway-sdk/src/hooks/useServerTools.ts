@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { ITool } from "../interfaces/ITool.ts";
 import type { IToolListSelection } from "../interfaces/IToolListSelection.ts";
@@ -15,8 +15,8 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  */
 export function useServerTools(
   id: string,
-  input: IToolListSelection & PageCursor = {},
-): UseQueryResult<ResourcePage<ITool>> {
+  input: IToolListSelection & IPageCursor = {},
+): UseQueryResult<IResourcePage<ITool>> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "servers", "tools", id, input),

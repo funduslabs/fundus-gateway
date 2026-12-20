@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
@@ -38,7 +38,7 @@ function isRevealedIdentity(identity: unknown): identity is IRevealedIdentity {
  * @param operation - The operation that read it, for the error.
  * @returns The revealed identity, or `internal` (`502`) for a malformed answer.
  */
-export function toRevealedIdentity(meta: unknown, operation: string): IResult<IRevealedIdentity, ApiError> {
+export function toRevealedIdentity(meta: unknown, operation: string): IResult<IRevealedIdentity, IApiError> {
   const identity = isRecord(meta) ? meta.identity : undefined;
   if (!isRevealedIdentity(identity)) return err(jsonApi.malformedAnswer(operation));
   return ok(identity);

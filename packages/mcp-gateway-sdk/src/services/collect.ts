@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 
 /**
@@ -9,8 +9,8 @@ import { err, type IResult, ok } from "@fundusstack/core";
  * @returns Every item, or the error that ended the iteration.
  */
 export async function collect<TItem>(
-  items: AsyncIterable<IResult<TItem, ApiError>>,
-): Promise<IResult<TItem[], ApiError>> {
+  items: AsyncIterable<IResult<TItem, IApiError>>,
+): Promise<IResult<TItem[], IApiError>> {
   const collected: TItem[] = [];
   for await (const item of items) {
     if (!item.isOk) return err(item.error);

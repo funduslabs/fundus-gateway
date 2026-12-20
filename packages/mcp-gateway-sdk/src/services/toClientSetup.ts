@@ -1,12 +1,23 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { z } from "zod";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
+import { uncheckedSchema } from "../schemas/uncheckedSchema.ts";
 import type { IClientSetup } from "../interfaces/IClientSetup.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** The slug of a virtual server. */
-const SLUG = /^[a-z][a-z0-9-]{0,62}$/u;
+/**
+ * A client setup with its id: its name and the slug of its virtual server.
+ * Its `mcpUrl` and clients depend on the origin the client calls, so
+ * `toClientSetup` compares them with the ones it rebuilds.
+ */
+const clientSetupSchema: z.ZodType<IClientSetup> = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/u),
+  mcpUrl: z.string(),
+  clients: uncheckedSchema<IClientSetup["clients"]>(),
+});
 
 /** Base64 of a text's UTF-8, in browsers too (no `Buffer`). */
 function base64Of(text: string): string {
@@ -67,17 +78,11 @@ function sameJson(left: unknown, right: unknown): boolean {
 }
 
 /**
- * Whether the attributes of a client setup point at the virtual server's
- * MCP path at `origin` and hold exactly the clients that connect to it.
+ * Whether a client setup points at the virtual server's MCP path at
+ * `origin` and holds exactly the clients that connect to it.
  */
-function isClientSetup(
-  setup: IResourceAttributes,
-  origin: string,
-): setup is IResourceAttributes & IClientSetup {
+function isConnectable(setup: IClientSetup, origin: string): boolean {
   return (
-    typeof setup.name === "string" &&
-    typeof setup.slug === "string" &&
-    SLUG.test(setup.slug) &&
     setup.mcpUrl === new URL(`/api/mcp-gateway/v1/mcp/${setup.slug}`, origin).href &&
     sameJson(setup.clients, clientsOf(setup.slug, setup.mcpUrl))
   );
@@ -99,13 +104,9 @@ export function toClientSetup(
   value: unknown,
   operation: string,
   origin: string,
-): IResult<IClientSetup, ApiError> {
-  const setupResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation,
-    type: "client-setups",
-  });
-  if (!setupResource.isOk) return setupResource;
-  const setup = setupResource.value;
-  if (!isClientSetup(setup, origin)) return err(jsonApi.malformedAnswer(operation));
-  return ok(setup);
+): IResult<IClientSetup, IApiError> {
+  const setup = jsonApi.toResource(value, { operation, type: "client-setups", schema: clientSetupSchema });
+  if (!setup.isOk) return setup;
+  if (!isConnectable(setup.value, origin)) return err(jsonApi.malformedAnswer(operation));
+  return ok(setup.value);
 }

@@ -1,7 +1,7 @@
-import type { RequestOptions } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/api-client";
 
 /** What `reidentifications.approve` and `reject` take: both decisions need a comment. */
-export interface IReidentificationDecisionReason extends RequestOptions {
+export interface IReidentificationDecisionReason extends IRequestSettings {
   /** The approver's comment, 1 to 1,000 characters. */
   readonly reason: string;
 }

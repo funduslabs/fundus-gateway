@@ -1,132 +1,80 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { z } from "zod";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
 import { relationshipsOf } from "./relationshipsOf.ts";
+import { jsonObjectSchema } from "../schemas/jsonObjectSchema.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
+import { uncheckedSchema } from "../schemas/uncheckedSchema.ts";
 import type { IApproval } from "../interfaces/IApproval.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** Statuses of an approval request the client knows. */
-const STATUSES: readonly unknown[] = ["pending", "approved", "rejected", "withdrawn", "expired"];
+/** A principal as approvals name it: a user, a service account or the system. */
+const actorSchema = z.object({
+  type: z.enum(["user", "service_account", "system"]),
+  id: z.string(),
+});
 
-/** Subject types the client knows. */
-const SUBJECT_TYPES: readonly unknown[] = ["servers", "tools"];
+/** A tool an approval covers. */
+const toolSchema = z.object({ id: z.string(), name: z.string(), exposedName: z.string() });
 
-/** Whether a value is a timestamp. */
-function isTime(value: unknown): boolean {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
-}
+/** A tool definition with its hash. */
+const definitionSchema = z.object({ definition: jsonObjectSchema, definitionHash: z.string() });
 
-/** Whether a value is one decision of an approval request. */
-function isDecision(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    isActor(value.approver) &&
-    (value.outcome === "approved" || value.outcome === "rejected") &&
-    (value.reason === null || typeof value.reason === "string") &&
-    isTime(value.decidedAt) &&
-    typeof value.isByRequester === "boolean"
-  );
-}
+/** The snapshot of a server's request: the server with its tools and their definitions. */
+const serverSnapshotSchema = z.object({
+  url: z.string(),
+  credentialMode: z.string(),
+  tools: z.array(toolSchema.extend({ definition: jsonObjectSchema.nullable(), definitionHash: z.string() })),
+});
 
-/** Whether a value names a tool an approval covers. */
-function isTool(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    typeof value.exposedName === "string"
-  );
-}
+/** The snapshot of a tool's request: the tool with the definitions of its diff. */
+const toolSnapshotSchema = z.object({
+  // A snapshot with a `url` is a server's: one that is not a valid server's snapshot is no tool's either.
+  url: z.never().optional(),
+  serverId: z.string(),
+  tool: toolSchema,
+  change: z.enum(["added", "changed"]),
+  previous: definitionSchema.nullable(),
+  current: definitionSchema,
+  changedFields: z.array(z.string()),
+});
 
-/** Whether a value is a tool definition with its hash. */
-function isDefinition(value: unknown): boolean {
-  return isRecord(value) && isRecord(value.definition) && typeof value.definitionHash === "string";
-}
+/** One decision of an approval request. */
+const decisionSchema = z.object({
+  approver: actorSchema,
+  outcome: z.enum(["approved", "rejected"]),
+  reason: z.string().nullable(),
+  decidedAt: timestampSchema,
+  isByRequester: z.boolean(),
+});
 
 /**
- * Whether a value is the snapshot of what a request approves: a server's
- * with its tools and their definitions, or a tool's with the definitions
- * of its diff.
+ * The attributes of an approval request with its id: everything a caller
+ * decides on (status, subject type, requester, decisions, snapshot, times)
+ * checked, the policy as an object and the warnings as strings.
  */
-function isSnapshot(value: unknown): boolean {
-  if (!isRecord(value)) return false;
-  return "url" in value ? isServerSnapshot(value) : isToolSnapshot(value);
-}
-
-/** Whether a value is a tool of a server's snapshot with its definition. */
-function isSnapshotTool(tool: unknown): boolean {
-  return (
-    isTool(tool) &&
-    isRecord(tool) &&
-    (tool.definition === null || isRecord(tool.definition)) &&
-    typeof tool.definitionHash === "string"
-  );
-}
-
-/** Whether a snapshot is a server's, with its tools and their definitions. */
-function isServerSnapshot(value: Readonly<Record<string, unknown>>): boolean {
-  return (
-    typeof value.url === "string" &&
-    typeof value.credentialMode === "string" &&
-    Array.isArray(value.tools) &&
-    value.tools.every(isSnapshotTool)
-  );
-}
-
-/** Whether a snapshot is a tool's, with the definitions of its diff. */
-function isToolSnapshot(value: Readonly<Record<string, unknown>>): boolean {
-  return (
-    typeof value.serverId === "string" &&
-    isTool(value.tool) &&
-    (value.change === "added" || value.change === "changed") &&
-    (value.previous === null || isDefinition(value.previous)) &&
-    isDefinition(value.current) &&
-    Array.isArray(value.changedFields) &&
-    value.changedFields.every((field) => typeof field === "string")
-  );
-}
-
-/** Whether a value is a principal as approvals name them. */
-function isActor(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    (value.type === "user" || value.type === "service_account" || value.type === "system") &&
-    typeof value.id === "string"
-  );
-}
-
-/** Whether the attributes of an approval request hold everything a caller decides on. */
-function isApproval(
-  approval: IResourceAttributes,
-): approval is IResourceAttributes & Omit<IApproval, "subject"> {
-  return hasRequest(approval) && hasOutcome(approval);
-}
-
-/** Whether the attributes of an approval request hold its status, subject type, requester, reason and decisions. */
-function hasRequest(approval: IResourceAttributes): boolean {
-  const decisions = approval.decisions;
-  return (
-    STATUSES.includes(approval.status) &&
-    SUBJECT_TYPES.includes(approval.subjectType) &&
-    isActor(approval.requester) &&
-    typeof approval.reason === "string" &&
-    Array.isArray(decisions) &&
-    decisions.every(isDecision)
-  );
-}
-
-/** Whether the attributes of an approval request hold its snapshot, policy, warnings and times. */
-function hasOutcome(approval: IResourceAttributes): boolean {
-  return (
-    isSnapshot(approval.snapshot) &&
-    isRecord(approval.policy) &&
-    Array.isArray(approval.warnings) &&
-    approval.warnings.every((warning) => typeof warning === "string") &&
-    isTime(approval.createdAt) &&
-    (approval.closedAt === null || isTime(approval.closedAt))
-  );
-}
+const approvalSchema: z.ZodType<Omit<IApproval, "subject">> = z.object({
+  id: z.string(),
+  subjectType: z.enum(["servers", "tools"]),
+  status: z.enum(["pending", "approved", "rejected", "withdrawn", "expired"]),
+  requester: actorSchema,
+  reason: z.string(),
+  policy: z.object({
+    requiredApprovals: uncheckedSchema<IApproval["policy"]["requiredApprovals"]>(),
+    separation: uncheckedSchema<IApproval["policy"]["separation"]>(),
+    decisionReason: uncheckedSchema<IApproval["policy"]["decisionReason"]>(),
+  }),
+  snapshot: z.union([serverSnapshotSchema, toolSnapshotSchema]),
+  warnings: z.custom<IApproval["warnings"]>(
+    (value) => Array.isArray(value) && value.every((warning) => typeof warning === "string"),
+  ),
+  decisions: z.array(decisionSchema),
+  createdAt: timestampSchema,
+  closedAt: timestampSchema.nullable(),
+  closedBy: uncheckedSchema<IApproval["closedBy"]>(),
+  withdrawalReason: uncheckedSchema<IApproval["withdrawalReason"]>(),
+});
 
 /**
  * The approval of an `approvals` resource object, with its subject. Every
@@ -137,19 +85,14 @@ function hasOutcome(approval: IResourceAttributes): boolean {
  * @param operation - The operation that read it, for the error.
  * @returns The approval request, or `internal` (`502`) for a malformed answer.
  */
-export function toApproval(value: unknown, operation: string): IResult<IApproval, ApiError> {
-  const resource = jsonApi.toResource<IResourceAttributes>(value, { operation, type: "approvals" });
+export function toApproval(value: unknown, operation: string): IResult<IApproval, IApiError> {
+  const resource = jsonApi.toResource(value, { operation, type: "approvals", schema: approvalSchema });
   if (!resource.isOk) return resource;
   const approval = resource.value;
   // `toResource` keeps attributes and id only; the subject is a relationship of the resource object.
   const relationship = relationshipsOf(value)["subject"];
   const subject = isRecord(relationship) ? relationship["data"] : undefined;
-  if (
-    !isApproval(approval) ||
-    !isRecord(subject) ||
-    subject["type"] !== approval.subjectType ||
-    typeof subject["id"] !== "string"
-  ) {
+  if (!isRecord(subject) || subject["type"] !== approval.subjectType || typeof subject["id"] !== "string") {
     return err(jsonApi.malformedAnswer(operation));
   }
   return ok({ ...approval, subject: { type: approval.subjectType, id: subject["id"] } });

@@ -1,41 +1,28 @@
-import type { ApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
-import { isRecord } from "./isRecord.ts";
+import type { IApiError } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
 import type { IVirtualServer } from "../interfaces/IVirtualServer.ts";
 
-/** Whether a value is a timestamp. */
-function isTime(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
-}
-
-/** Whether a value is a selected tool with its names and availability. */
-function isSelectedTool(tool: unknown): boolean {
-  return (
-    isRecord(tool) &&
-    typeof tool.toolId === "string" &&
-    typeof tool.serverId === "string" &&
-    typeof tool.name === "string" &&
-    typeof tool.exposedName === "string" &&
-    typeof tool.isAvailable === "boolean"
-  );
-}
-
-/** Whether the attributes of a virtual server hold its slug, tools and times. */
-function isVirtualServer(
-  virtualServer: IResourceAttributes,
-): virtualServer is IResourceAttributes & IVirtualServer {
-  return (
-    typeof virtualServer.name === "string" &&
-    typeof virtualServer.slug === "string" &&
-    typeof virtualServer.description === "string" &&
-    Array.isArray(virtualServer.tools) &&
-    virtualServer.tools.every(isSelectedTool) &&
-    isTime(virtualServer.createdAt) &&
-    isTime(virtualServer.updatedAt)
-  );
-}
+/** A virtual server with its id: its names, every selected tool with its availability, and its times. */
+const virtualServerSchema: z.ZodType<IVirtualServer> = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  description: z.string(),
+  tools: z.array(
+    z.object({
+      toolId: z.string(),
+      serverId: z.string(),
+      name: z.string(),
+      exposedName: z.string(),
+      isAvailable: z.boolean(),
+    }),
+  ),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
 
 /**
  * The virtual server of a `virtual-servers` resource object. Every
@@ -46,13 +33,6 @@ function isVirtualServer(
  * @param operation - The operation that read it, for the error.
  * @returns The virtual server, or `internal` (`502`) for a malformed answer.
  */
-export function toVirtualServer(value: unknown, operation: string): IResult<IVirtualServer, ApiError> {
-  const virtualServerResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation,
-    type: "virtual-servers",
-  });
-  if (!virtualServerResource.isOk) return virtualServerResource;
-  const virtualServer = virtualServerResource.value;
-  if (!isVirtualServer(virtualServer)) return err(jsonApi.malformedAnswer(operation));
-  return ok(virtualServer);
+export function toVirtualServer(value: unknown, operation: string): IResult<IVirtualServer, IApiError> {
+  return jsonApi.toResource(value, { operation, type: "virtual-servers", schema: virtualServerSchema });
 }

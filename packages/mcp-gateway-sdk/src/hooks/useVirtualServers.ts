@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { IVirtualServer } from "../interfaces/IVirtualServer.ts";
 import type { IVirtualServerFilter } from "../interfaces/IVirtualServerFilter.ts";
@@ -13,8 +13,8 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  * @returns The query of the page of virtual servers; `apiErrorOf(query.error)` tells why it failed.
  */
 export function useVirtualServers(
-  input: SortedListInput<IVirtualServerFilter> & PageCursor = {},
-): UseQueryResult<ResourcePage<IVirtualServer>> {
+  input: ISortedListSelection<IVirtualServerFilter> & IPageCursor = {},
+): UseQueryResult<IResourcePage<IVirtualServer>> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "virtual-servers", "page", input),

@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, RequestOptions } from "@fundusstack/api-client";
+import type { IApiError, IRequestSettings } from "@fundusstack/api-client";
 import type { IWouldBeDenialsFilter } from "./IWouldBeDenialsFilter.ts";
 import type { IWouldBeDenialsSummary } from "./IWouldBeDenialsSummary.ts";
 
@@ -13,6 +13,6 @@ export interface IAuditResource {
    */
   readonly wouldBeDenials: (
     filter?: IWouldBeDenialsFilter,
-    options?: RequestOptions,
-  ) => Promise<IResult<IWouldBeDenialsSummary, ApiError>>;
+    options?: IRequestSettings,
+  ) => Promise<IResult<IWouldBeDenialsSummary, IApiError>>;
 }

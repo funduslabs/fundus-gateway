@@ -1,32 +1,21 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
 import { relatedId } from "./relatedId.ts";
 import { relationshipsOf } from "./relationshipsOf.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
 import type { IConnection } from "../interfaces/IConnection.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** Statuses of a connection the client knows. */
-const STATUSES: readonly unknown[] = ["active", "broken"];
-
-/** Whether the value is a timestamp. */
-function isTimestamp(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
-}
-
-/** Whether the attributes of a connection hold everything a caller decides on. */
-function isConnection(
-  connection: IResourceAttributes,
-): connection is IResourceAttributes & Omit<IConnection, "serverId"> {
-  const { scopes } = connection;
-  return (
-    typeof connection.serverName === "string" &&
-    STATUSES.includes(connection.status) &&
-    isTimestamp(connection.connectedAt) &&
-    (connection.lastUsedAt === null || isTimestamp(connection.lastUsedAt)) &&
-    (scopes === null || (Array.isArray(scopes) && scopes.every((scope) => typeof scope === "string")))
-  );
-}
+/** The attributes of a connection with its id: everything a caller decides on. */
+const connectionSchema: z.ZodType<Omit<IConnection, "serverId">> = z.object({
+  id: z.string(),
+  serverName: z.string(),
+  status: z.enum(["active", "broken"]),
+  connectedAt: timestampSchema,
+  lastUsedAt: timestampSchema.nullable(),
+  scopes: z.array(z.string()).nullable(),
+});
 
 /**
  * The connection of a `connections` resource object, with the id of its
@@ -37,18 +26,11 @@ function isConnection(
  * @param operation - The operation that read it, for the error.
  * @returns The connection, or `internal` (`502`) for a malformed answer.
  */
-export function toConnection(value: unknown, operation: string): IResult<IConnection, ApiError> {
+export function toConnection(value: unknown, operation: string): IResult<IConnection, IApiError> {
   const relationships = relationshipsOf(value);
-  const connectionResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation,
-    type: "connections",
-  });
-  if (!connectionResource.isOk) return connectionResource;
-  const connection = connectionResource.value;
+  const connection = jsonApi.toResource(value, { operation, type: "connections", schema: connectionSchema });
+  if (!connection.isOk) return connection;
   const serverId = relatedId(relationships["server"], "servers");
-  if (!isConnection(connection) || typeof serverId !== "string") {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  const { relationships: _relationships, ...flat } = connection;
-  return ok({ ...flat, serverId });
+  if (typeof serverId !== "string") return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...connection.value, serverId });
 }

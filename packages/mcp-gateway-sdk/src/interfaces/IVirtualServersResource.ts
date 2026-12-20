@@ -1,5 +1,10 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type {
+  IApiError,
+  IListOperations,
+  IRequestSettings,
+  ISortedListSelection,
+} from "@fundusstack/api-client";
 import type { ICreateVirtualServerArgs } from "./ICreateVirtualServerArgs.ts";
 import type { IVersionedVirtualServer } from "./IVersionedVirtualServer.ts";
 import type { IVirtualServer } from "./IVirtualServer.ts";
@@ -14,8 +19,8 @@ import type { IVirtualServerWrite } from "./IVirtualServerWrite.ts";
  * `mcp-gateway.manage_servers`. `list` and `page` take
  * `{ filter?, sort?, pageSize? }`; sort fields `createdAt`, `name`.
  */
-export interface IVirtualServersResource extends ListOperations<
-  SortedListInput<IVirtualServerFilter>,
+export interface IVirtualServersResource extends IListOperations<
+  ISortedListSelection<IVirtualServerFilter>,
   IVirtualServer
 > {
   /**
@@ -26,9 +31,12 @@ export interface IVirtualServersResource extends ListOperations<
   readonly create: (
     creation: IVirtualServerCreation,
     options?: ICreateVirtualServerArgs,
-  ) => Promise<IResult<IVersionedVirtualServer, ApiError>>;
+  ) => Promise<IResult<IVersionedVirtualServer, IApiError>>;
   /** `GET /v1/virtual-servers/{id}`: one virtual server with its tools and `ETag`; `404` when it is missing or not readable. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<IVersionedVirtualServer, ApiError>>;
+  readonly get: (
+    id: string,
+    options?: IRequestSettings,
+  ) => Promise<IResult<IVersionedVirtualServer, IApiError>>;
   /**
    * `PATCH /v1/virtual-servers/{id}`: changes it with `If-Match`; `tools`
    * replaces the selection (`409` `exposed_name_taken`, `422`
@@ -38,7 +46,7 @@ export interface IVirtualServersResource extends ListOperations<
     id: string,
     changes: IVirtualServerChanges,
     options: IVirtualServerWrite,
-  ) => Promise<IResult<IVersionedVirtualServer, ApiError>>;
+  ) => Promise<IResult<IVersionedVirtualServer, IApiError>>;
   /** `DELETE /v1/virtual-servers/{id}`: deletes it with its selection, with `If-Match`; the servers and tools stay. */
-  readonly delete: (id: string, options: IVirtualServerWrite) => Promise<IResult<void, ApiError>>;
+  readonly delete: (id: string, options: IVirtualServerWrite) => Promise<IResult<void, IApiError>>;
 }
