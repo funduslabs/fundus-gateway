@@ -38,11 +38,10 @@ pnpm --filter @fundusstack/service-mcp-gateway bench:call-path --build   # oha, 
 
 `call-path/run.sh` writes the bundle's configuration with plain HTTP to
 the stub, and with request limits that one load generator
-with one token does not hit: per client address
-(`platform.rateLimits.requestsPerClient`, 600 a minute by default) and
-the proxy's limits of the gateway per tenant and per credential
-(`rateLimits.perTenant`, `perCredential` under `platform.products`, 6,000
-and 600 a minute). Real traffic comes from many clients; the counters
+with one token does not hit: the limits of the platform's gateway per
+tenant, per credential and per client address (`gateway.rateLimits.perTenant`,
+`perCredential` and `perClient` in `gateway.config.yaml`, 6,000, 600 and 600
+a minute by default). Real traffic comes from many clients; the counters
 still run on every request. It starts the bundle from empty volumes as the Compose
 project `fundus-mcp-gateway-benchmark` with one gateway instance and
 `call-path/compose.yaml`, which adds a fast stub MCP server, SpiceDB

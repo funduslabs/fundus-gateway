@@ -4,9 +4,9 @@
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
-The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.36.0
-(the published images `service-platform` 0.36.0, its gateway
-`service-gateway` 0.36.0 and its host page `app-platform` 0.15.9) and the
+The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.57.0
+(the published images `service-platform` 0.57.0, its gateway
+`service-gateway` 0.57.0 and its host page `app-platform` 0.16.6) and the
 gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
 replicas each, with PostgreSQL,
 SpiceDB, Valkey and Mailpit. One tenant on `http://fundus.localhost:3000`,
@@ -22,9 +22,9 @@ and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.m
 | Service              | What it is                                                                                                                                                                     | Reached at                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | `proxy`              | Caddy: the one published port, in front of the platform's gateway                                                                                                              | `http://fundus.localhost:3000`               |
-| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.36.0`: every request passes it                                                                                                           | through `proxy`                              |
-| `platform`           | `ghcr.io/funduslabs/service-platform:0.36.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
-| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.15.9`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
+| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.57.0`: every request passes it                                                                                                           | through `proxy`                              |
+| `platform`           | `ghcr.io/funduslabs/service-platform:0.57.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
+| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.16.6`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
 | `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                              | through `gateway`: `/api/mcp-gateway/…`      |
 | `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `gateway` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `gateway`: `/_modules/mcp-gateway/…` |
 | `mcp-gateway-valkey` | Valkey of the gateway: `Idempotency-Key` records shared by its replicas                                                                                                        | inside only                                  |
@@ -234,7 +234,7 @@ arrive in Mailpit (`http://localhost:8025`).
 1. **The owner accepts the invitation.** The platform's first start created
    the one tenant of `setup` (`Example`) and invited its owner,
    `owner@example.com`, by mail ("You are invited to Example"). The owner
-   opens the invitation link (`POST P/auth/invitations/accept`), which signs
+   opens the invitation link (`POST P/auth/invitation-acceptances`), which signs
    them in. If the invitation did not arrive or has expired, send it again:
    `docker compose exec platform node .output/commands/index.mjs send-owner-invitation`.
    Every product of `platform.products`, the MCP Gateway among them, is
@@ -245,10 +245,10 @@ arrive in Mailpit (`http://localhost:8025`).
    included; give other people a role with them. To forward the gateway's
    events of changes of state (approvals, grants, kill switches, …),
    subscribe a tenant webhook to `mcp-gateway.*` in the organisation
-   settings (`POST P/webhook/subscriptions`); the platform signs each
+   settings (`POST P/webhook-subscriptions`); the platform signs each
    delivery with the subscription's secret (Standard Webhooks) and posts it
    through the way out of its gateway, which never reaches the bundle's own
-   networks. Its URL must be `https` unless `platform.webhooks.allowHttp` is
+   networks. Its URL must be `https` unless `platform.webhooks.isHttpAllowed` is
    on.
 2. **The owner sets the gateway up** in the console at
    `http://fundus.localhost:3000/mcp-gateway`: provisions it

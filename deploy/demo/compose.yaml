@@ -91,11 +91,13 @@ services:
     volumes:
       - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
 
-  # Trusts the demo's authority, as a public one, for the OAuth target.
+  # Trusts the demo's authority, as a public one, for the OAuth target, with
+  # the request limits of up.sh.
   gateway:
     environment:
       NODE_EXTRA_CA_CERTS: /run/demo-tls/ca.crt
     volumes:
+      - ./demo/.generated/gateway.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./demo/.generated/tls/ca.crt:/run/demo-tls/ca.crt:ro
     networks:
       tenant: {}

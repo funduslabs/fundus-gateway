@@ -162,7 +162,7 @@ retry 30 curl -sf --max-time 10 "$mailpit/livez" || {
 probe="$release-smoke-probe"
 k delete pod "$probe" --ignore-not-found > /dev/null
 k run "$probe" --restart=Never --image=busybox:1.37.0 --labels=app.kubernetes.io/part-of=fundus --command -- sh -c "
-  wget -q -T 10 --no-check-certificate -O /dev/null https://$platform:3000/health/live || exit 3
+  wget -q -T 10 --no-check-certificate -O /dev/null https://$platform:3000/api/platform/v1/health/live || exit 3
   if wget -q -T 5 --no-check-certificate -O /dev/null https://$gateway:3000/api/mcp-gateway/v1/health/live; then exit 4; fi" > /dev/null
 probe_done() { k get pod "$probe" -o jsonpath='{.status.phase}' | grep -qE '^(Succeeded|Failed)$'; }
 retry 120 probe_done || { echo "The probe pod did not finish." >&2; k describe pod "$probe" >&2; exit 1; }

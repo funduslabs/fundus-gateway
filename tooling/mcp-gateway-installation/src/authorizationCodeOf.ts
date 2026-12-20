@@ -18,9 +18,9 @@ async function afterConsent(redirect: URL, browser: CookieJar): Promise<IResult<
   if (`${redirect.origin}${redirect.pathname}` !== `${environment.baseUrl}/consent`) return ok(redirect);
   const decision = await callApi({
     method: "POST",
-    path: `/api/platform/v1/auth/authorizations/${redirect.searchParams.get("authorization")}/decision`,
+    path: `/api/platform/v1/auth/authorizations/${redirect.searchParams.get("authorization")}/decide`,
     jar: browser,
-    body: { data: { type: "authorization-decisions", attributes: { approved: true } } },
+    body: { data: { type: "authorization-decisions", attributes: { isApproved: true } } },
   });
   if (!decision.isOk) return decision;
   const decided = expectStatus<{ meta: { redirectUri: string } }>(decision.value, 200, "The consent");

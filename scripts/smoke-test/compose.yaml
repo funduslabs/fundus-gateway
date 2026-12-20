@@ -10,7 +10,7 @@
 # that network: it reaches them only through the way out. The targets serve
 # HTTPS with a certificate of the smoke test's own authority, which compose.sh
 # writes and the platform's gateway trusts. It mounts the bundle's
-# configuration with `webhooks.allowHttp`, which compose.sh writes, because
+# configuration with `webhooks.isHttpAllowed`, which compose.sh writes, because
 # the receiver speaks plain HTTP. Neither needs `node_modules`.
 services:
   targets:

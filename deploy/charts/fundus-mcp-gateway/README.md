@@ -5,12 +5,12 @@ with several replicas, and its console module with the chart
 [`module-mcp-gateway`](../module-mcp-gateway/README.md), which this chart
 depends on ([Console module](#console-module)). Both are registered as a
 product and an internal subscriber of the platform chart `fundus-platform`
-0.36.0, which it depends on too, and served over mutual TLS with
+0.57.0, which it depends on too, and served over mutual TLS with
 certificates of the platform's internal authority ([Mutual TLS](#mutual-tls)). The platform chart runs the
 platform's three deployables, each from its published image pinned by
-version and digest in this chart's values: `service-platform` 0.36.0,
-`service-gateway` 0.36.0, the single entry point in front of the platform
-and the gateway, and `app-platform` 0.15.9, the host page.
+version and digest in this chart's values: `service-platform` 0.57.0,
+`service-gateway` 0.57.0, the single entry point in front of the platform
+and the gateway, and `app-platform` 0.16.6, the host page.
 
 | Resource                                            | What it is                                                                                                                            |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +109,20 @@ Remove `upstream.protectedHosts`, `upstream.allowLoopback`,
 `connections.allowedHosts` from the gateway's section and set `wayOut.url`
 (the default names the release `fundus`). Block further networks in the
 way out instead (`fundus-platform.service-gateway.wayOut.blockedNetworks`,
-`blockPrivateNetworks`).
+`shouldBlockPrivateNetworks`).
+
+**Moving to the platform 0.57** (from a chart on `fundus-platform` 0.36):
+the platform refuses its old keys. Rename `webhooks.allowHttp` to
+`webhooks.isHttpAllowed` (and `http.validateResponses`,
+`oauth.jwksUri.allowHttp` and `allowPrivateNetworks` to
+`shouldValidateResponses`, `isHttpAllowed` and `canReachPrivateNetworks`) in
+the platform's section, and the way out's `blockPrivateNetworks` to
+`shouldBlockPrivateNetworks`. Request limits are set on the platform's
+gateway only: `gateway.rateLimits.perTenant`, `perCredential`, `perClient`
+and `services.<slug>` and `gateway.durations.rateLimitWindow` replace
+`platform.rateLimits.requestsPerClient`, `platform.durations.rateLimitWindow`
+and `products[].rateLimits`. The platform's own health checks are at
+`/api/platform/v1/health/live` and `…/ready`.
 
 ### Evaluation
 
@@ -499,8 +512,8 @@ GitOps tools), use `secrets.existingSecret`.
 | `module-mcp-gateway.*`                                                        | 2 replicas, the chart's own image tag         | The console module ([Console module](#console-module), its chart's README)                                                                                                                                    |
 | `global.fundus.*`                                                             | the platform chart's                          | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the platform                                                                                                                       |
 | `fundus-platform.enabled`                                                     | `true`                                        | The platform chart; `false` in a bundle that has it once                                                                                                                                                      |
-| `fundus-platform.service-platform.image`                                      | `service-platform` 0.36.0, by digest          | The platform's image                                                                                                                                                                                          |
-| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image` | 0.36.0, 0.15.9, by digest                     | The images of the platform's gateway and of the host page                                                                                                                                                     |
+| `fundus-platform.service-platform.image`                                      | `service-platform` 0.57.0, by digest          | The platform's image                                                                                                                                                                                          |
+| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image` | 0.57.0, 0.16.6, by digest                     | The images of the platform's gateway and of the host page                                                                                                                                                     |
 | `fundus-platform.service-platform.extraEnv`                                   | `NODE_EXTRA_CA_CERTS`                         | The platform trusts the internal authority for its deliveries to the gateway                                                                                                                                  |
 | `fundus-platform.service-platform.products.mcp-gateway`                       | the release `fundus`'s Service and module     | The registration ([Configuration](#configuration))                                                                                                                                                            |
 | `fundus-platform.service-platform.internalSubscribers.mcp-gateway`            | the release `fundus`'s webhook path           | The platform events the gateway handles ([Configuration](#configuration))                                                                                                                                     |
@@ -562,7 +575,7 @@ after the image of its version. A change to this chart is released with the
 next version of service-mcp-gateway, a change to `module-mcp-gateway` with
 the next version of the module: add a changeset for
 `@fundusstack/service-mcp-gateway` or `@fundusstack/module-mcp-gateway`.
-The platform chart's version is pinned exactly (0.36.0) in `Chart.yaml`, and
+The platform chart's version is pinned exactly (0.57.0) in `Chart.yaml`, and
 `Chart.lock` is not committed, so that the module's version can change
 without a new lock. Helm takes no
 digest for a dependency, so `Chart.yaml` names the chart's digest in a

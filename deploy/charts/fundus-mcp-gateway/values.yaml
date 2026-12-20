@@ -213,20 +213,20 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.36.0 (its README describes every key): the
+# The fundus-platform chart 0.57.0 (its README describes every key): the
 # charts of service-platform, service-gateway and app-platform, each under
 # its own name. Values are not templated: names below are those of the
 # release `fundus`; set them for yours (the chart fails to render when they
 # do not match).
 fundus-platform:
   enabled: true
-  # The images of the platform 0.36.0 (app-platform 0.15.9), by version and digest: the chart's
+  # The images of the platform 0.57.0 (app-platform 0.16.6), by version and digest: the chart's
   # defaults, pinned to what the gateway is tested with.
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.36.0"
-      digest: sha256:bae239ab9ae8d4b5a013c8150101d247077170b52bc68cedc420ac124ae2cdb9
+      tag: "0.57.0"
+      digest: sha256:b8073eeafd2f282bf3ce362b33533abd007194d20977c3d19f2157552acd76b3
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -314,13 +314,13 @@ fundus-platform:
   service-gateway:
     image:
       repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.36.0"
-      digest: sha256:c234d90cbd0d87fad99621bbb9fb54874f378c29a6cc556bbd62fb4b7c88ffc3
+      tag: "0.57.0"
+      digest: sha256:94529b517f46933bb0fa65d76f2e548e030b56aff9c8e616b5b54cd32430b377
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.15.9"
-      digest: sha256:976b2d2a8bc7ffe3ea64bf0165b7543b7367e40caaa5b33a7f338a00494d4118
+      tag: "0.16.6"
+      digest: sha256:444707aecc8d976c59a4fdc408218d26623bf24140418d73bbb972aa7b28e389
 
 # The chart module-mcp-gateway (README.md: Console module): the console
 # module, its build served as static files over mutual TLS with the
