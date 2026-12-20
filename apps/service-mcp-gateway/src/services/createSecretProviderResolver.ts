@@ -1,6 +1,10 @@
 import { err, type IError, type IResult } from "@fundusstack/core";
 import type { IServiceCredentials } from "@fundusstack/platform-sdk";
-import { createSecretProviderClient, type ISecretResolver } from "@fundusstack/secrets";
+import {
+  createSecretProviderClient,
+  type ISecretResolver,
+  SECRET_PROVIDER_AUDIENCE,
+} from "@fundusstack/secrets";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 import { rejectedValueOf } from "./rejectedValueOf.ts";
@@ -25,10 +29,11 @@ export function createSecretProviderResolver(input: {
   return createSecretProviderClient({
     address: config.secretProvider?.address,
     timeout: config.secretProvider?.timeout,
-    // Cached by the credentials until shortly before it expires. The audience stays the platform's until the
-    // platform issues tokens for the provider (FUN-147).
+    // Cached by the credentials until shortly before it expires; its audience is the secret provider's (FUN-147).
     token: async ({ tenantId }) => {
-      const credential = await serviceCredentials.forTenant(tenantId).credential();
+      const credential = await serviceCredentials
+        .forTenant(tenantId, { audience: SECRET_PROVIDER_AUDIENCE })
+        .credential();
       return rejectedValueOf(credential.isOk ? credential : err(requestErrorOfStack(credential.error))).token;
     },
   });
