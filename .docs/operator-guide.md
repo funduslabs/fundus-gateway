@@ -60,11 +60,11 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.61.0, from its
-published images pinned by version and digest: `service-platform` 0.61.0,
-`service-gateway` 0.61.0 and `app-platform` 0.23.2 (the Helm chart through
-the platform chart `fundus-platform` 0.61.0). `app-platform` 0.23.2 shares
-`@fundusstack/module-sdk` 0.61.0 and `@fundusstack/ui` 3.1.9 with its
+The compose bundle and the Helm chart run the platform 0.62.0, from its
+published images pinned by version and digest: `service-platform` 0.62.0,
+`service-gateway` 0.62.0 and `app-platform` 0.23.3 (the Helm chart through
+the platform chart `fundus-platform` 0.62.0). `app-platform` 0.23.3 shares
+`@fundusstack/module-sdk` 0.62.0 and `@fundusstack/ui` 3.2.1 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -175,7 +175,7 @@ and variable of the bundle.
 The chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the gateway with several replicas, its console module with the
 chart `module-mcp-gateway`, and depends on the platform
-chart `fundus-platform` 0.61.0 (with `service-platform`, `service-gateway`
+chart `fundus-platform` 0.62.0 (with `service-platform`, `service-gateway`
 and `app-platform`), so one release installs both. Its README is the
 reference for every value; the short path. Before you install a released
 version, verify the signatures of its image and chart
@@ -490,7 +490,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.61`: the platform 0.61.x,
+   manifest's `requiredPlatformVersion`, `^0.62`: the platform 0.62.x,
    which the bundle and the chart run).
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
