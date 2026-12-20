@@ -7,6 +7,7 @@
 export { createUpstreamClient } from "./services/createUpstreamClient.ts";
 export { decodeHeaderValue } from "./services/decodeHeaderValue.ts";
 export { encodeHeaderValue } from "./services/encodeHeaderValue.ts";
+export { LEGACY_PROTOCOL_VERSIONS } from "./constants/LEGACY_PROTOCOL_VERSIONS.ts";
 export { PROTOCOL_VERSION } from "./constants/PROTOCOL_VERSION.ts";
 export { resourceMetadataOf } from "./services/resourceMetadataOf.ts";
 export { upstreamError } from "./services/upstreamError.ts";

@@ -1,3 +1,4 @@
+import type { StubLegacy } from "./StubLegacy.ts";
 import type { StubTool } from "./StubTool.ts";
 
 /** Input of `startStubMcpServer`. */
@@ -12,4 +13,6 @@ export interface StubMcpServerInput {
   readonly listDelayMs?: number;
   /** A JSON-RPC error `tools/list` answers with instead of the tools. */
   readonly listError?: { readonly code: number; readonly message: string };
+  /** Speak a legacy version with an `initialize` handshake instead of MCP 2026-07-28. */
+  readonly legacy?: StubLegacy;
 }

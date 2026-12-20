@@ -56,6 +56,32 @@ Feature: Call a tool of a virtual server
     And the last call to the MCP server "jira" continues the trace of the response
 
   @operation:callMcp:200
+  Scenario: A call to a server of an earlier MCP version goes through its session
+    Given an MCP server "wiki" speaking MCP "2025-11-25" with the tools "lookup"
+    And "alice" registered the MCP server "wiki" as "wikiServer"
+    And "alice" calls GET "/v1/servers/{wikiServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "wikiLookup"
+    And "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "virtual-servers", "attributes": {
+        "name": "Wiki", "slug": "wiki", "tools": [ { "toolId": "{wikiLookup}" } ] } } }
+      """
+    And "alice" granted the permission "bobLookup" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{wikiLookup}" } } } } }
+      """
+    And the outbox of "acme" delivered everything
+    When "bob" calls the MCP tool "wiki__lookup" at "/v1/mcp/wiki" on "mcp-gateway" with the arguments '{"query": "printer"}'
+    Then the response status is 200
+    And the event stream's last message has the value "complete" at "/result/resultType"
+    And the event stream's last message has the value "lookup called with {\"query\":\"printer\"}" at "/result/content/0/text"
+    And the last call to the MCP server "wiki" has the header "MCP-Protocol-Version" "2025-11-25"
+    And the last call to the MCP server "wiki" has no header "Mcp-Name"
+    And the last call to the MCP server "wiki" has the value "printer" at "/params/arguments/query"
+
+  @operation:callMcp:200
   Scenario: A result that takes longer than the platform waits for headers streams with progress
     Given the MCP server "jira" answers a call of "search" with:
       """

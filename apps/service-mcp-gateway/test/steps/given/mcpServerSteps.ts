@@ -19,6 +19,13 @@ Given(
 );
 
 Given(
+  "an MCP server {string} speaking MCP {string} with the tools {string}",
+  async function (this: GatewayWorld, name: string, protocolVersion: string, tools: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools), legacy: { protocolVersion } });
+  },
+);
+
+Given(
   "an MCP server {string} with the tools {string} described as {string}",
   async function (this: GatewayWorld, name: string, tools: string, description: string) {
     await startMcpServer(this, name, { tools: stubToolsOf(tools, description) });

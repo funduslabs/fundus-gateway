@@ -1,5 +1,6 @@
-import { attempt, err, type IResult } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { IBodyReading } from "../interfaces/IBodyReading.ts";
+import type { IExchangeAnswer } from "../interfaces/IExchangeAnswer.ts";
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
 import type { IFailureMapper } from "../interfaces/IFailureMapper.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
@@ -8,6 +9,25 @@ import { answerOf } from "./answerOf.ts";
 import { discard } from "./discard.ts";
 import { sendFollowingRedirects } from "./sendFollowingRedirects.ts";
 import { upstreamError } from "./upstreamError.ts";
+
+/** A session id as the protocol allows it: visible ASCII only. */
+const SESSION_ID = /^[\x21-\x7e]{1,1024}$/u;
+
+/**
+ * The answer with the HTTP status of its response and the session a legacy server set.
+ *
+ * @param outcome - The `result` or JSON-RPC `error` answering the request.
+ * @param response - The final response.
+ * @returns The answer.
+ */
+function answerWith(outcome: IUpstreamOutcome, response: Response): IExchangeAnswer {
+  const sessionId = response.headers.get("mcp-session-id");
+  return {
+    outcome,
+    status: response.status,
+    ...(sessionId !== null && SESSION_ID.test(sessionId) ? { sessionId } : {}),
+  };
+}
 
 /**
  * The upstream error of what a request failed with: an abort, a broken stream.
@@ -40,7 +60,8 @@ function failureOf(error: unknown, input: IExchangeJsonRpcArgs, timeout: AbortSi
  * and returns its answer: the `result` or JSON-RPC `error` with the
  * request's id, from a JSON body or from a `text/event-stream`, where
  * `notifications/progress` for the request's progress token is handed to
- * `onProgress` and every other message is dropped.
+ * `onProgress` and every other message is dropped, with the HTTP status of
+ * the response and the `Mcp-Session-Id` a legacy server set.
  * Redirects are followed only as `307`/`308` to the server's own origin, at
  * most 3 times, each hop sent as a request of its own, so the way out checks
  * its address again. The timeout covers the whole request; the answer must
@@ -49,11 +70,12 @@ function failureOf(error: unknown, input: IExchangeJsonRpcArgs, timeout: AbortSi
  * an upstream error code.
  *
  * @param input - The checked URL, the sender, the JSON-RPC message, the limits and the caller's cancellation.
- * @returns The `result` or JSON-RPC `error` answering the request, or the upstream error of why there is none.
+ * @returns The `result` or JSON-RPC `error` answering the request with its status and session, or the upstream
+ *   error of why there is none.
  */
 export async function exchangeJsonRpc(
   input: IExchangeJsonRpcArgs,
-): Promise<IResult<IUpstreamOutcome, IUpstreamError>> {
+): Promise<IResult<IExchangeAnswer, IUpstreamError>> {
   const timeout = AbortSignal.timeout(input.limits.timeoutMs);
   const signal = input.signal === undefined ? timeout : AbortSignal.any([timeout, input.signal]);
   const body = JSON.stringify({ jsonrpc: "2.0", ...input.message });
@@ -71,6 +93,9 @@ export async function exchangeJsonRpc(
     : answered.value.isOk && signal.aborted
       ? err(fail(signal.reason))
       : answered.value;
-  if (!outcome.isOk) discard(response.value);
-  return outcome;
+  if (!outcome.isOk) {
+    discard(response.value);
+    return outcome;
+  }
+  return ok(answerWith(outcome.value, response.value));
 }

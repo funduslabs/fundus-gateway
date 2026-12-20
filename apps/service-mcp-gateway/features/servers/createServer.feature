@@ -47,6 +47,23 @@ Feature: Register a remote MCP server
     And the response value "/data/0/attributes/exposedName" is "jira__create_issue"
     And the response value "/data/1/attributes/exposedName" is "jira__search"
 
+  @operation:createServer:201
+  Scenario: A server of an earlier MCP version is discovered after an initialize
+    Given an MCP server "wiki" speaking MCP "2025-06-18" with the tools "lookup"
+    When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Wiki", "url": "{wiki}", "prefix": "wiki",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 201
+    And the response value "/data/attributes/status" is "pending_approval"
+    And the MCP server "wiki" received the requests "tools/list, initialize, notifications/initialized, tools/list"
+    And I remember the response value "/data/id" as "server"
+    When "alice" calls GET "/v1/servers/{server}/tools" on "mcp-gateway"
+    Then the response lists 1 resource
+    And the response value "/data/0/attributes/exposedName" is "wiki__lookup"
+
   @operation:createServer:201 @operation:listApprovals:200
   Scenario: A new server waits for an approver in its approval request
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:

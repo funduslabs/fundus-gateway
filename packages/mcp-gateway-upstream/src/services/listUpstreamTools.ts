@@ -6,7 +6,6 @@ import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
 import type { IUpstreamTool } from "../interfaces/IUpstreamTool.ts";
 import { listToolsResultSchema } from "../schemas/listToolsResultSchema.ts";
 import { upstreamToolSchema } from "../schemas/upstreamToolSchema.ts";
-import { exchangeWithServer } from "./exchangeWithServer.ts";
 import { upstreamError } from "./upstreamError.ts";
 import { upstreamLimitsOf } from "./upstreamLimitsOf.ts";
 import { upstreamMetaOf } from "./upstreamMetaOf.ts";
@@ -89,7 +88,7 @@ function exchangeToolPage(
   cursor: string | undefined,
   budget: IExchangeBudget,
 ): Promise<IResult<IUpstreamOutcome, IUpstreamError>> {
-  return exchangeWithServer({
+  return args.exchange({
     client: args.client,
     closing: args.closing,
     server: args.server,

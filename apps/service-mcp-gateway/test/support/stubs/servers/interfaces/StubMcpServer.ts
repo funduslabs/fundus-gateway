@@ -19,6 +19,8 @@ export interface StubMcpServer {
     readonly location: string;
     readonly count?: number;
   }): void;
+  /** Forgets every session of a legacy stub, as a restarted server would. */
+  endSessions(): void;
   /** Stops the server. */
   close(): Promise<void>;
 }

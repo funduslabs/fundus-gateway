@@ -1,4 +1,5 @@
 import type { ITraceContext } from "@fundusstack/server";
+import type { ILegacyHeaders } from "./ILegacyHeaders.ts";
 
 /** Input of `buildUpstreamHeaders`. */
 export interface IBuildUpstreamHeadersArgs {
@@ -12,4 +13,6 @@ export interface IBuildUpstreamHeadersArgs {
   readonly credentialHeaders?: Readonly<Record<string, string>>;
   /** The caller's trace. */
   readonly trace?: ITraceContext;
+  /** For a legacy server: its version and session instead of `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`. */
+  readonly legacy?: ILegacyHeaders;
 }
