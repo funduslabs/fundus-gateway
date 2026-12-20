@@ -1,8 +1,8 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { RequestError } from "@fundusstack/server";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { openApproval } from "../../../services/openApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
@@ -47,12 +47,12 @@ import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 export async function followToolDefinitions(
   transaction: ITenantTransaction,
   input: {
-    readonly outbox: OutboxTransaction;
+    readonly outbox: IOutboxTransaction;
     readonly server: IServerRow;
     readonly tools: readonly IUpstreamTool[];
   },
 ): Promise<
-  IResult<{ readonly writes: RelationshipUpdate[]; readonly removedToolIds: string[] }, RequestError>
+  IResult<{ readonly writes: IRelationshipUpdate[]; readonly removedToolIds: string[] }, IRequestError>
 > {
   const { outbox, server } = input;
   const serverId = server.id;
@@ -95,11 +95,11 @@ export async function followToolDefinitions(
 async function withdrawRemovedTools(
   transaction: ITenantTransaction,
   input: {
-    readonly outbox: OutboxTransaction;
+    readonly outbox: IOutboxTransaction;
     readonly serverId: string;
     readonly removed: readonly IToolRow[];
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   for (const tool of input.removed) {
     const withdrawn = await withdrawOpenApproval(transaction, {
       subjectType: "tools",
@@ -127,11 +127,11 @@ async function withdrawRemovedTools(
 async function openAddedTools(
   transaction: ITenantTransaction,
   input: {
-    readonly outbox: OutboxTransaction;
+    readonly outbox: IOutboxTransaction;
     readonly serverId: string;
     readonly added: readonly INewTool[];
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   for (const tool of input.added) {
     const opened = await openApproval(transaction, {
       subjectType: "tools",

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
-import type { WrittenZedToken } from "@fundusstack/events-server";
+import type { IRequestError } from "@fundusstack/server";
+import type { IWrittenZedToken } from "@fundusstack/events-server";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import type { IZedTokenStores } from "../interfaces/IZedTokenStores.ts";
 
@@ -16,8 +16,8 @@ import type { IZedTokenStores } from "../interfaces/IZedTokenStores.ts";
  */
 export async function storeZedToken(
   context: IDatabaseContext & { readonly zedTokenStores: IZedTokenStores },
-  written: WrittenZedToken,
-): Promise<IResult<void, RequestError>> {
+  written: IWrittenZedToken,
+): Promise<IResult<void, IRequestError>> {
   if (written.resource === undefined) return ok(undefined);
   const separator = written.resource.lastIndexOf(":");
   const type = written.resource.slice(0, separator);

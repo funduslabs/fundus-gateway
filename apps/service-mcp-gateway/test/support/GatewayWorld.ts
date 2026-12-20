@@ -1,10 +1,10 @@
 import { World } from "@cucumber/cucumber";
 import type {
-  FakeOrganization,
-  FakePlatform,
-  FakePlatformWorld,
-  FakePrincipal,
-  HttpExchange,
+  IFakeOrganization,
+  IFakePlatform,
+  IFakePlatformWorld,
+  IFakePrincipal,
+  IHttpExchange,
 } from "@fundusstack/testing";
 import type { StubTool } from "./stubs/servers/interfaces/StubTool.ts";
 import type { AuthorizationServerStub } from "./interfaces/AuthorizationServerStub.ts";
@@ -23,13 +23,13 @@ import { testEnvironment } from "./testEnvironment.ts";
  * extra gateway containers it started. Cucumber requires
  * a class for it.
  */
-export class GatewayWorld extends World implements FakePlatformWorld {
+export class GatewayWorld extends World implements IFakePlatformWorld {
   /** Every exchange of the scenario, oldest first. */
-  exchanges: HttpExchange[] = [];
+  exchanges: IHttpExchange[] = [];
   /** Remembered values, used as `{name}` in paths, headers and bodies. */
   values = new Map<string, string>();
   /** Requests started in the background. */
-  backgroundRequests: Promise<HttpExchange>[] = [];
+  backgroundRequests: Promise<IHttpExchange>[] = [];
   /** MCP calls started in the background: aborting one is its client going away; `done` settles with it. */
   readonly backgroundCalls: { readonly client: AbortController; readonly done: Promise<void> }[] = [];
   /** When the response of the last MCP message through the proxy began, sent its first event and ended, in ms after it was sent. */
@@ -41,9 +41,9 @@ export class GatewayWorld extends World implements FakePlatformWorld {
       }
     | undefined;
   /** The organisations of the scenario by name. */
-  readonly organizations = new Map<string, FakeOrganization>();
+  readonly organizations = new Map<string, IFakeOrganization>();
   /** The principals of the scenario by name. */
-  readonly principals = new Map<string, FakePrincipal>();
+  readonly principals = new Map<string, IFakePrincipal>();
   /** Gateway containers the scenario started besides the shared one; stopped after it. */
   readonly replicas: GatewayContainer[] = [];
   /** The log of a gateway container that did not start, with the reason it gave. */
@@ -71,7 +71,16 @@ export class GatewayWorld extends World implements FakePlatformWorld {
   }
 
   /** The fake platform of the run. */
-  get fakePlatform(): FakePlatform {
+  get fakePlatform(): IFakePlatform {
     return this.environment.fakePlatform;
+  }
+
+  /**
+   * Adds an exchange to `exchanges`, as the steps of `@fundusstack/testing` record theirs.
+   *
+   * @param exchange - The request and the response it got.
+   */
+  recordExchange(exchange: IHttpExchange): void {
+    this.exchanges.push(exchange);
   }
 }

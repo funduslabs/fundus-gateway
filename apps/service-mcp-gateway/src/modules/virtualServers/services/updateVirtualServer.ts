@@ -4,8 +4,8 @@ import {
   checkIfMatch,
   computeEtag,
   createResourceResult,
-  type OperationResult,
-  type RequestError,
+  type IOperationResult,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -60,7 +60,7 @@ async function lockCurrent(
   transaction: ITenantTransaction,
   input: { readonly virtualServerId: string; readonly ifMatch: string },
 ): Promise<
-  IResult<{ readonly row: IVirtualServerRow; readonly current: IVirtualServerResource }, RequestError>
+  IResult<{ readonly row: IVirtualServerRow; readonly current: IVirtualServerResource }, IRequestError>
 > {
   const row = await findVirtualServer(transaction, {
     virtualServerId: input.virtualServerId,
@@ -86,7 +86,7 @@ async function selectionOf(
   transaction: ITenantTransaction,
   virtualServerId: string,
   tools: readonly { readonly toolId: string }[] | undefined,
-): Promise<IResult<IToolSelection | undefined, RequestError>> {
+): Promise<IResult<IToolSelection | undefined, IRequestError>> {
   if (tools === undefined) return ok(undefined);
   return toolSelectionOf(transaction, {
     stored: await findVirtualServerTools(transaction, [virtualServerId]),
@@ -111,7 +111,7 @@ async function writeChanges(
     readonly selection: IToolSelection | undefined;
     readonly changedFields: readonly string[];
   },
-): Promise<IResult<IVirtualServerResource, RequestError>> {
+): Promise<IResult<IVirtualServerResource, IRequestError>> {
   const { virtualServerId, changes, selection } = input;
   const { caller } = context;
   if (selection !== undefined) {
@@ -151,7 +151,7 @@ export async function updateVirtualServer(
     readonly ifMatch: string;
     readonly document: z.output<typeof virtualServersUpdateDocumentSchema>;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { virtualServerId } = input;
   const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: virtualServerId });
   if (!sameId.isOk) return sameId;

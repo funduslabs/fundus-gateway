@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { notRequester } from "../errors/notRequester.ts";
 import { revealRefused } from "../errors/revealRefused.ts";
@@ -16,7 +16,7 @@ import { revealRefused } from "../errors/revealRefused.ts";
 export function revealRefusalOf(
   view: IReidentificationView,
   input: { readonly requesterId: string; readonly now: number },
-): RequestError | undefined {
+): IRequestError | undefined {
   const { reidentification, dueAt } = view;
   if (reidentification.requesterId !== input.requesterId) return notRequester();
   if (reidentification.status === "revealed") return revealRefused("already_revealed");

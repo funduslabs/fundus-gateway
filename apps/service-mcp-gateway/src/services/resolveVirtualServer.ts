@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { isGatewayProvisioned } from "./isGatewayProvisioned.ts";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
@@ -22,7 +22,7 @@ import { virtualServerResourcesOf } from "./virtualServerResourcesOf.ts";
 export async function resolveVirtualServer(
   context: IRequestContext,
   slug: string,
-): Promise<IResult<IVirtualServerResource | undefined, RequestError>> {
+): Promise<IResult<IVirtualServerResource | undefined, IRequestError>> {
   if (!virtualServerSlugSchema.safeParse(slug).success) return ok(undefined);
   return withTenantTransaction(
     context,

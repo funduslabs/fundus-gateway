@@ -1,4 +1,4 @@
-import { parseSecretReference } from "@fundusstack/secrets";
+import { parseGatewaySecretReference } from "../../../services/parseGatewaySecretReference.ts";
 import { z } from "zod";
 import { OAUTH_CLIENT_AUTH_METHODS } from "../../../constants/OAUTH_CLIENT_AUTH_METHODS.ts";
 import type { ISchemaIssue } from "../interfaces/ISchemaIssue.ts";
@@ -31,7 +31,7 @@ export const serverOAuthUpdateSchema = z
       .string()
       .max(1024)
       .refine(
-        (reference) => parseSecretReference(reference) !== undefined,
+        (reference) => parseGatewaySecretReference(reference) !== undefined,
         "Must be a secret reference: vault://<mount>/<path>[?version=<n>]#<field> or azkv://<vault>/<secret>[/<version>].",
       )
       .optional(),

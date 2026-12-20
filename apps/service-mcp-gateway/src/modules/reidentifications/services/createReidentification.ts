@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { reidentificationSubjectType } from "@fundusstack/pseudonymization";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { REIDENTIFICATION_SUBJECT_TYPE } from "@fundusstack/pseudonymization";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -38,7 +38,7 @@ const DECISION_MS = REIDENTIFICATION_DECISION_DAYS * 24 * 3_600_000;
 async function citedPseudonymOf(
   transaction: ITenantTransaction,
   auditRecordIds: readonly string[],
-): Promise<IResult<string, RequestError>> {
+): Promise<IResult<string, IRequestError>> {
   const records = await findCitedAuditRecords(transaction, auditRecordIds);
   if (records.length !== auditRecordIds.length) {
     return err({ code: "not_found", detail: "An audit record of the request does not exist." });
@@ -65,10 +65,10 @@ async function citedPseudonymOf(
 async function openReidentification(
   transaction: ITenantTransaction,
   input: IOpenReidentificationArgs,
-): Promise<IResult<IReidentificationView, RequestError>> {
+): Promise<IResult<IReidentificationView, IRequestError>> {
   const { requester, pseudonym, auditRecordIds } = input;
   const opened = await openApproval(transaction, {
-    subjectType: reidentificationSubjectType,
+    subjectType: REIDENTIFICATION_SUBJECT_TYPE,
     subjectId: pseudonym,
     requester,
     reason: input.reason,
@@ -122,7 +122,7 @@ async function openReidentification(
 export async function createReidentification(
   context: IRequestContext,
   document: z.output<typeof reidentificationsCreateDocumentSchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireReidentificationRequester(context);
   if (!permitted.isOk) return permitted;
   const { reason } = document.data.attributes;

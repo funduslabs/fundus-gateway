@@ -2,9 +2,9 @@ import { type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   parseFilters,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -84,7 +84,7 @@ async function readCounts(
 export async function listWouldBeDenials(
   context: IRequestContext,
   query: z.output<typeof listWouldBeDenialsQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const range = auditTimeRangeOf(query, {
     defaultMs: defaultWouldBeDenialRangeMs,
     maxDays: MAX_WOULD_BE_DENIAL_RANGE_DAYS,

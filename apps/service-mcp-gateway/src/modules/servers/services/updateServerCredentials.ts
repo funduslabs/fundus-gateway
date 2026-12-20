@@ -5,8 +5,8 @@ import {
   checkIfMatch,
   computeEtag,
   createResourceResult,
-  type OperationResult,
-  type RequestError,
+  type IOperationResult,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -65,7 +65,7 @@ export async function updateServerCredentials(
     readonly ifMatch: string;
     readonly document: z.output<typeof serverCredentialsUpdateDocumentSchema>;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { serverId } = input;
   const sameId = checkDocumentId({ documentId: input.document.data.id, resourceId: serverId });
   if (!sameId.isOk) return sameId;
@@ -112,7 +112,7 @@ async function updateSharedCredential(
     readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
     readonly redirectUri: string | undefined;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { current, redirectUri } = input;
   const requestedCredential = await requestedCredentialOf(context, { current, attributes: input.attributes });
   if (!requestedCredential.isOk) return requestedCredential;
@@ -152,7 +152,7 @@ async function updateSharedCredential(
 async function checkManages(
   context: IRequestContext,
   serverId: string,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   return manages.value ? ok(undefined) : err(notFoundError("The server"));

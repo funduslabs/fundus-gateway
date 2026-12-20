@@ -1,6 +1,6 @@
 import { err, ok } from "@fundusstack/core";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
-import type { ReadinessCheck } from "@fundusstack/server";
+import type { IReadinessCheck } from "@fundusstack/server";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
  * @param context - The start state, whose `isDatabaseReady` the start sets once the database is ready.
  * @returns The check `postgres:migrations`, which fails until the database is ready.
  */
-export function createMigrationReadinessCheck(context: Pick<IApplicationContext, "start">): ReadinessCheck {
+export function createMigrationReadinessCheck(context: Pick<IApplicationContext, "start">): IReadinessCheck {
   return readinessCheckOf("postgres:migrations", () =>
     Promise.resolve(
       context.start.isDatabaseReady

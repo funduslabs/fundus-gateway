@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, readValidatedQuery, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, readValidatedPath, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../../services/authenticatedOperation.ts";
 import { operationResponses } from "../../../../../../services/operationResponses.ts";
@@ -70,7 +70,7 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("getToolPermissionCheck"),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: toolPermissionChecksDocumentSchema },
+      "200": { contentType: JSON_API_MEDIA_TYPE, schema: toolPermissionChecksDocumentSchema },
     }),
   ],
   handler: async (event) => {

@@ -1,4 +1,4 @@
-import type { RelationshipFilter } from "@fundusstack/platform-sdk";
+import type { IRelationshipFilter } from "@fundusstack/platform-sdk";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { BLOCKED_RELATION } from "../constants/BLOCKED_RELATION.ts";
 import { blockedResourceOf } from "./blockedResourceOf.ts";
@@ -12,7 +12,9 @@ import { blockedResourceOf } from "./blockedResourceOf.ts";
  * @param row - The kill switch whose relationships are deleted.
  * @returns The filter on the blocked resource and `blocked` relation, with the person as subject for a person.
  */
-export function blockedFilterOf(row: IKillSwitchRow): RelationshipFilter & { readonly resourceType: string } {
+export function blockedFilterOf(
+  row: IKillSwitchRow,
+): IRelationshipFilter & { readonly resourceType: string } {
   const { type, id } = blockedResourceOf(row);
   return {
     resourceType: type,

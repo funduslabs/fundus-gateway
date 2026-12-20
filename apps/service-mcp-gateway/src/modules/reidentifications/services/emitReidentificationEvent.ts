@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IMcpGatewayActor } from "@fundusstack/mcp-gateway-contracts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
@@ -23,7 +23,7 @@ export async function emitReidentificationEvent(
     readonly row: IReidentificationRow;
     readonly actor: IMcpGatewayActor;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { change, row, actor } = input;
   const ids = { reidentificationId: row.id, approvalId: row.approvalId };
   const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {

@@ -1,4 +1,4 @@
-import type { FetchFunction } from "@fundusstack/platform-sdk";
+import type { IFetchFunction } from "@fundusstack/platform-sdk";
 import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
 
 /**
@@ -12,7 +12,7 @@ import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
 export function platformAccessOf(platform: IPlatformConnection): {
   readonly platformUrl: string;
   readonly internalUrl?: string;
-  readonly fetch?: FetchFunction;
+  readonly fetch?: IFetchFunction;
 } {
   return {
     platformUrl: platform.platformUrl,

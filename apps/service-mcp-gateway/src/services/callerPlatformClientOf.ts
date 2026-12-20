@@ -1,4 +1,4 @@
-import { createPlatformClient, type PlatformClient } from "@fundusstack/platform-sdk";
+import { createPlatformClient, type IPlatformClient } from "@fundusstack/platform-sdk";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { platformAccessOf } from "./platformAccessOf.ts";
 
@@ -12,7 +12,7 @@ import { platformAccessOf } from "./platformAccessOf.ts";
  */
 export function callerPlatformClientOf(
   context: Pick<IRequestContext, "platform" | "caller" | "callerCredentials">,
-): PlatformClient {
+): IPlatformClient {
   return createPlatformClient({
     ...platformAccessOf(context.platform),
     transport: context.callerCredentials.transportOf(context.caller),

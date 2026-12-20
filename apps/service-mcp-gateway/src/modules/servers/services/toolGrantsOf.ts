@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IAcceptedRecommendation } from "../interfaces/IAcceptedRecommendation.ts";
 import type { IGrantee } from "../interfaces/IGrantee.ts";
 import type { IRecommendedPermissionResource } from "../interfaces/IRecommendedPermissionResource.ts";
@@ -18,7 +18,7 @@ const MAX_GRANTS = 500;
 export function toolGrantsOf(
   recommendations: readonly IRecommendedPermissionResource[],
   grants: readonly IAcceptedRecommendation[],
-): IResult<readonly IToolGrant[], RequestError> {
+): IResult<readonly IToolGrant[], IRequestError> {
   const byId = new Map(
     recommendations.map((recommendation) => [recommendation.attributes.recommendation, recommendation]),
   );
@@ -63,7 +63,7 @@ function grantsOfTools(
 }
 
 /** The `400` of a member of the document that does not fit the server, at the member it names. */
-function invalid(path: readonly (string | number)[], message: string): RequestError {
+function invalid(path: readonly (string | number)[], message: string): IRequestError {
   return {
     code: "invalid_request",
     detail: "The request does not match the API document.",

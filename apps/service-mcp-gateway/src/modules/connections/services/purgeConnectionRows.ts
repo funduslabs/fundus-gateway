@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { deleteConnectionRow } from "../../../repositories/deleteConnectionRow.ts";
@@ -23,7 +23,7 @@ export async function purgeConnectionRows(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,
   transaction: ITenantTransaction,
   limit: number,
-): Promise<IResult<number, RequestError>> {
+): Promise<IResult<number, IRequestError>> {
   const rows = await findConnectionsOf(transaction, { limit });
   for (const row of rows) {
     const revoked = await revokeAtTarget(context, { transaction, row });

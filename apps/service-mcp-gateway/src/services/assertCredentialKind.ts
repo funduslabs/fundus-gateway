@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { secretKindMismatch } from "../errors/secretKindMismatch.ts";
 
@@ -20,7 +20,7 @@ export function assertCredentialKind(
   context: Pick<IApplicationContext, "config" | "secrets">,
   mode: string,
   reference: string,
-): IResult<void, RequestError> {
+): IResult<void, IRequestError> {
   if (context.config.secrets.vault === undefined) return ok(undefined);
   const dynamic = context.secrets.isDynamic(reference);
   if (mode === "dynamic_secret" && !dynamic) {

@@ -1,11 +1,11 @@
 import {
-  type ApprovalChange,
-  type ApprovalOutcome,
+  type IApprovalChange,
+  type IApprovalOutcome,
   approveApprovalRequest,
   rejectApprovalRequest,
 } from "@fundusstack/approvals";
-import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import { err, type IIdentifiedActor, type IResult, ok } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { approvalFailureError } from "../errors/approvalFailureError.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -27,11 +27,11 @@ export async function decideApproval(
   transaction: ITenantTransaction,
   input: {
     readonly row: IApprovalRow;
-    readonly approver: IdentifiedActor;
-    readonly outcome: ApprovalOutcome;
+    readonly approver: IIdentifiedActor;
+    readonly outcome: IApprovalOutcome;
     readonly reason: string | undefined;
   },
-): Promise<IResult<{ readonly row: IApprovalRow; readonly change: ApprovalChange }, RequestError>> {
+): Promise<IResult<{ readonly row: IApprovalRow; readonly change: IApprovalChange }, IRequestError>> {
   const decide = input.outcome === "approved" ? approveApprovalRequest : rejectApprovalRequest;
   const decided = decide({
     request: approvalRequestOf(input.row),

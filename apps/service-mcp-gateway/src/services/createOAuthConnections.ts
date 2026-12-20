@@ -1,5 +1,5 @@
 import { err, type IError, type IResult, ok } from "@fundusstack/core";
-import { createOAuthConnectionClient, type OAuthWayOut } from "@fundusstack/secrets";
+import { createOAuthConnectionClient, type IOAuthWayOut } from "@fundusstack/secrets";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IOAuthConnections } from "../interfaces/IOAuthConnections.ts";
 import type { IOAuthWayOutCode } from "../interfaces/IOAuthWayOutCode.ts";
@@ -34,7 +34,7 @@ export function createOAuthConnections(
         ...(previousKeyRing === undefined ? {} : { previousKeyRings: [previousKeyRing] }),
         secretResolver: context.secretResolver,
         authorizationTtl: config.connections.authorizationTtl,
-        allowLoopback: config.upstream.isHttpAllowed,
+        isLoopbackAllowed: config.upstream.isHttpAllowed,
         wayOut: oauthWayOutOf(context, tenantId),
         // The way out decides which addresses are reached.
         isAllowedUrl: () => true,
@@ -53,7 +53,7 @@ export function createOAuthConnections(
 function oauthWayOutOf(
   context: Pick<IApplicationContext, "wayOut" | "logger">,
   tenantId: string,
-): OAuthWayOut {
+): IOAuthWayOut {
   const send = context.wayOut.fetchFor(tenantId);
   return async (url, init): Promise<IResult<Response, IError<IOAuthWayOutCode>>> => {
     const answer = await send(url, init);

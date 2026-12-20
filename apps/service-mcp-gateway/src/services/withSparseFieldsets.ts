@@ -1,8 +1,8 @@
 import {
   applySparseFieldsets,
-  jsonApiMediaType,
+  JSON_API_MEDIA_TYPE,
   parseFieldsets,
-  type JsonApiResource,
+  type IJsonApiResource,
 } from "@fundusstack/server";
 import type { H3Event } from "nitro/h3";
 
@@ -11,7 +11,7 @@ import type { H3Event } from "nitro/h3";
  * @param value - One resource of the written document.
  * @returns `true` when it has a string `type` and `id`.
  */
-function isJsonApiResource(value: unknown): value is JsonApiResource {
+function isJsonApiResource(value: unknown): value is IJsonApiResource {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -48,7 +48,7 @@ function trimmedDataOf(data: unknown, fieldsets: ReturnType<typeof parseFieldset
  */
 export async function withSparseFieldsets(event: H3Event, response: unknown): Promise<unknown> {
   if (!(response instanceof Response) || !response.ok) return response;
-  if (response.headers.get("content-type")?.startsWith(jsonApiMediaType) !== true) return response;
+  if (response.headers.get("content-type")?.startsWith(JSON_API_MEDIA_TYPE) !== true) return response;
   const query = Object.fromEntries(new URL(event.req.url).searchParams);
   const fieldsets = parseFieldsets(query);
   if (Object.keys(fieldsets).length === 0) return response;

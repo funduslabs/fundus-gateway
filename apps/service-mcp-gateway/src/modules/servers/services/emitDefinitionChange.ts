@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 
@@ -10,7 +10,7 @@ import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
  * @returns What emitting returned; a definition check does not fail on it.
  */
 export function emitDefinitionChange(
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   data: {
     readonly serverId: string;
     readonly toolId: string;

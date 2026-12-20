@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -71,7 +71,7 @@ async function deleteStaleTargets(
 export async function storeTarget(
   transaction: ITenantTransaction,
   input: { readonly server: IConnectionServer; readonly found: IConnectionTarget },
-): Promise<IResult<IConnectionTarget, RequestError>> {
+): Promise<IResult<IConnectionTarget, IRequestError>> {
   const { server, found } = input;
   const configuredAt = server.configuredAt;
   // A discovery that ran for an older URL or configuration never replaces the target of the current one.

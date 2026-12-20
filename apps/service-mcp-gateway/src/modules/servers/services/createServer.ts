@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -50,7 +50,7 @@ import { registerServer } from "./registerServer.ts";
 export async function createServer(
   context: IRequestContext,
   document: z.output<typeof serversCreateDocumentSchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   const registration = registrationOf(context, document.data.attributes);
@@ -88,7 +88,7 @@ export async function createServer(
  * @param prefix - The prefix of the new server.
  * @returns Nothing, or the `409` or read error.
  */
-function checkRegistrable(context: IRequestContext, prefix: string): Promise<IResult<void, RequestError>> {
+function checkRegistrable(context: IRequestContext, prefix: string): Promise<IResult<void, IRequestError>> {
   return withTenantTransaction(context, async (transaction) => {
     const provisioned = await requireProvisionedGateway(transaction);
     if (!provisioned.isOk) return provisioned;
@@ -108,7 +108,7 @@ function checkRegistrable(context: IRequestContext, prefix: string): Promise<IRe
 async function discoveryOf(
   context: IRequestContext,
   registration: IServerRegistration,
-): Promise<IResult<{ readonly discovery: IDiscovery; readonly canApprove: boolean }, RequestError>> {
+): Promise<IResult<{ readonly discovery: IDiscovery; readonly canApprove: boolean }, IRequestError>> {
   const discovered = await discoverTools(context, registration);
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;

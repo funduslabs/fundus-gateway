@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
-import type { Actor } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server";
+import type { IActor } from "@fundusstack/core";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IToolGrant } from "./IToolGrant.ts";
 
@@ -15,8 +15,8 @@ export interface IGrantTools {
     transaction: ITenantTransaction,
     input: {
       readonly serverId: string;
-      readonly actor: Actor & { readonly type: "user" | "service_account" };
+      readonly actor: IActor & { readonly type: "user" | "service_account" };
       readonly grants: readonly IToolGrant[];
     },
-  ): Promise<IResult<readonly string[], RequestError>>;
+  ): Promise<IResult<readonly string[], IRequestError>>;
 }

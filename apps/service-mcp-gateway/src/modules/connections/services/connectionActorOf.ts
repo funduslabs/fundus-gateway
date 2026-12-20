@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
@@ -17,7 +17,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 export async function connectionActorOf(
   context: Pick<IRequestContext, "caller" | "pseudonymizer">,
   transaction: ITenantTransaction,
-): Promise<IResult<{ readonly type: "user"; readonly id: string }, RequestError>> {
+): Promise<IResult<{ readonly type: "user"; readonly id: string }, IRequestError>> {
   const id = await context.pseudonymizer.assign({
     sql: pseudonymSqlOf(transaction),
     tenantId: transaction.tenantId,

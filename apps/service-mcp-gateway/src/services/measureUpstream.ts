@@ -1,10 +1,10 @@
 import type { IResult } from "@fundusstack/core";
 import type { IUpstreamError } from "@fundusstack/mcp-gateway-upstream";
-import type { Telemetry } from "@fundusstack/server";
+import type { ITelemetry } from "@fundusstack/server";
 import type { IHistogram } from "../interfaces/IHistogram.ts";
 
 /** The histogram of each meter, created once: instruments are registered per meter, not per request. */
-const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
+const histograms = new WeakMap<ITelemetry["meter"], IHistogram>();
 
 /**
  * Runs one operation against an upstream server and records its duration
@@ -21,7 +21,7 @@ const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
  * @returns The result of the operation.
  */
 export async function measureUpstream<TValue>(
-  telemetry: Telemetry,
+  telemetry: ITelemetry,
   input: { readonly method: string },
   work: () => Promise<IResult<TValue, IUpstreamError>>,
 ): Promise<IResult<TValue, IUpstreamError>> {

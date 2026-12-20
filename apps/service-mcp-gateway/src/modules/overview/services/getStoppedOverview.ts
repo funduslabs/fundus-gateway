@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { OperationResult } from "@fundusstack/server";
+import type { IOperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantSnapshot } from "../../../repositories/withTenantSnapshot.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -108,7 +108,7 @@ async function blockedServersOf(
  */
 export async function getStoppedOverview(
   context: IRequestContext,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const [killSwitchesReadable, serversReadable] = await Promise.all([

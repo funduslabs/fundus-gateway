@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { OperationResult, RequestError } from "@fundusstack/server";
+import type { IOperationResult, IRequestError } from "@fundusstack/server";
 import type { ITenantSnapshot } from "../../../interfaces/ITenantSnapshot.ts";
 import { openTenantSnapshot } from "../../../repositories/openTenantSnapshot.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -26,7 +26,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
  * @param requestedTo - The end the query asked for, if any.
  * @returns The end of the range, or the `invalid_request` error at `filter[from]`.
  */
-function rangeEndOf(from: Date, requestedTo: Date | undefined): IResult<Date, RequestError> {
+function rangeEndOf(from: Date, requestedTo: Date | undefined): IResult<Date, IRequestError> {
   const exportedAt = new Date();
   const to = requestedTo === undefined || requestedTo > exportedAt ? exportedAt : requestedTo;
   if (to <= from) {
@@ -58,7 +58,7 @@ async function countAndRecordExport(
     readonly from: Date;
     readonly to: Date;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { caller } = context;
   const recordCount = await snapshot.read((transaction) => countAuditRecords(transaction, input.filters));
   if (!recordCount.isOk) {
@@ -104,7 +104,7 @@ async function countAndRecordExport(
 export async function exportAuditRecords(
   context: IRequestContext,
   query: IExportAuditRecordsQuery,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const readable = await canReadAudit(context);
   if (!readable.isOk) return readable;
   if (!readable.value) return err(permissionMissingError([PERMISSIONS.readAudit]));

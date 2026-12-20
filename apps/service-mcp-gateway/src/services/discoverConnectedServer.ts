@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
@@ -34,7 +34,7 @@ function waitsFor(row: IServerRow, principalId: string): boolean {
  * @returns The IDs of the queued relationship messages.
  */
 function queueToolRelationships(
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   input: { readonly tenantId: string; readonly serverId: string; readonly toolIds: readonly string[] },
 ) {
   const { tenantId, serverId } = input;
@@ -113,7 +113,7 @@ export async function discoverConnectedServer(
     readonly url: string;
     readonly credentialHeaders: Readonly<Record<string, string>>;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { serverId } = input;
   const principalId = context.caller.principal.id;
   const found = await withTenantTransaction(context, async (transaction) =>

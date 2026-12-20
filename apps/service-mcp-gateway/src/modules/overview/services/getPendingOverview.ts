@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { OperationResult } from "@fundusstack/server";
+import type { IOperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
@@ -52,7 +52,7 @@ function attributesOf(
  */
 export async function getPendingOverview(
   context: IRequestContext,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const [approving, reidentifying] = await Promise.all([

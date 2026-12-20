@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * The value of a result, for a callback of a stack interface that reports
@@ -11,7 +11,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param result - The result.
  * @returns Its value.
  */
-export function rejectedValueOf<TValue>(result: IResult<TValue, RequestError>): TValue {
+export function rejectedValueOf<TValue>(result: IResult<TValue, IRequestError>): TValue {
   if (result.isOk) return result.value;
   const { code, detail, cause } = result.error;
   if (code === "internal" && cause instanceof Error) throw cause;

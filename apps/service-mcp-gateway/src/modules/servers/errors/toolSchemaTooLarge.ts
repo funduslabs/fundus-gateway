@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `422` `tool_schema_too_large`: a definition to approve has an input or
@@ -8,7 +8,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param toolName - The tool's name at its server, named in the detail.
  * @returns The request error with a detail that tells the approver to reject instead.
  */
-export function toolSchemaTooLarge(toolName: string): RequestError {
+export function toolSchemaTooLarge(toolName: string): IRequestError {
   return {
     code: "tool_schema_too_large",
     detail: `The tool ${toolName} has a schema above 256 KB or 32 levels of nesting, which the gateway does not pin; reject the approval instead.`,

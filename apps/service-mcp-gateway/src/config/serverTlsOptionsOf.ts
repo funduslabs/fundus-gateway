@@ -1,5 +1,5 @@
 import { createLogger, err, type IError, type IResult, ok } from "@fundusstack/core";
-import { createMtlsServerOptions, loadTlsIdentity, type IMtlsServerOptions } from "@fundusstack/mtls";
+import { createMtlsServerOptions, loadTlsIdentity, type IMtlsServerSettings } from "@fundusstack/mtls";
 import packageJson from "../../package.json" with { type: "json" };
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 
@@ -17,7 +17,7 @@ import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
  */
 export function serverTlsOptionsOf(
   config: IGatewayConfig,
-): IResult<IMtlsServerOptions | undefined, IError<"invalid_config">> {
+): IResult<IMtlsServerSettings | undefined, IError<"invalid_config">> {
   if (config.http.tls === undefined) return ok(undefined);
   const logger = createLogger({
     level: config.logLevel,

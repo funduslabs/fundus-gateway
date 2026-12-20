@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -19,7 +19,7 @@ import type { IGrantTarget } from "../interfaces/IGrantTarget.ts";
 export function resolveGrantTarget(
   context: IRequestContext,
   input: { readonly serverId?: string | undefined; readonly toolId?: string | undefined },
-): Promise<IResult<IGrantTarget | undefined, RequestError>> {
+): Promise<IResult<IGrantTarget | undefined, IRequestError>> {
   return withTenantTransaction(
     context,
     async (transaction): Promise<IResult<IGrantTarget | undefined, never>> => {

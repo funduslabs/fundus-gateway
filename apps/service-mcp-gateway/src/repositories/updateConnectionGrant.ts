@@ -1,8 +1,8 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "./rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
-import type { OAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/secrets";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 import { grantColumnsOf } from "../services/grantColumnsOf.ts";
@@ -17,8 +17,8 @@ import { connectionsConnection } from "../tables/connectionsConnection.ts";
  */
 export async function updateConnectionGrant(
   transaction: ITenantTransaction,
-  input: { readonly id: string; readonly grant: OAuthGrant },
-): Promise<IResult<IConnectionRow, RequestError>> {
+  input: { readonly id: string; readonly grant: IOAuthGrant },
+): Promise<IResult<IConnectionRow, IRequestError>> {
   return rowOf(
     await transaction.database
       .update(connectionsConnection)

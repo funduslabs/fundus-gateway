@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { OAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/secrets";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
 
@@ -12,7 +12,7 @@ import { connectionsConnection } from "../../../tables/connectionsConnection.ts"
  */
 export async function updateConnectionTokens(
   transaction: ITenantTransaction,
-  input: { readonly id: string; readonly grant: OAuthGrant },
+  input: { readonly id: string; readonly grant: IOAuthGrant },
 ): Promise<void> {
   await transaction.database
     .update(connectionsConnection)

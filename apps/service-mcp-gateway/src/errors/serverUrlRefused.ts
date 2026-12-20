@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `422` `server_url_refused`: the gateway may not call the URL: not `https` (or `http` without the operator's consent), user info
@@ -9,7 +9,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param reason - The refusal's code, `upstream_url_refused` or `upstream_address_forbidden`.
  * @returns The `server_url_refused` request error, pointing at the URL attribute.
  */
-export function serverUrlRefused(reason: string): RequestError {
+export function serverUrlRefused(reason: string): IRequestError {
   return {
     code: "server_url_refused",
     detail: `The gateway may not call this URL (${reason}).`,

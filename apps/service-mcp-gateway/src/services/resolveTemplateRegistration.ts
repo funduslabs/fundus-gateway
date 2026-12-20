@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITemplate } from "../interfaces/ITemplate.ts";
 import type { ITemplateCatalog } from "../interfaces/ITemplateCatalog.ts";
 import type { ITemplateRegistration } from "../interfaces/ITemplateRegistration.ts";
@@ -8,7 +8,7 @@ import { fillPattern } from "./fillPattern.ts";
 import { isFixedIssuer } from "./isFixedIssuer.ts";
 
 /** The `400` of a template reference that does not fit the template, at the member it names. */
-function invalid(path: readonly string[], message: string): RequestError {
+function invalid(path: readonly string[], message: string): IRequestError {
   const pointer = ["data", "attributes", "template", ...path]
     .map((key) => `/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`)
     .join("");
@@ -30,7 +30,7 @@ function invalid(path: readonly string[], message: string): RequestError {
 function checkVariables(
   template: ITemplate,
   variables: Readonly<Record<string, string>>,
-): IResult<void, RequestError> {
+): IResult<void, IRequestError> {
   const declared = new Set(template.url.variables.map((variable) => variable.name));
   const undeclared = Object.keys(variables).find((name) => !declared.has(name));
   if (undeclared !== undefined)
@@ -59,7 +59,7 @@ function checkVariables(
 function filledUrlOf(
   template: ITemplate,
   variables: Readonly<Record<string, string>>,
-): IResult<string, RequestError> {
+): IResult<string, IRequestError> {
   const url = fillPattern(template.url.pattern, variables);
   const example = fillPattern(
     template.url.pattern,
@@ -82,7 +82,7 @@ function filledUrlOf(
 function filledIssuerOf(
   template: ITemplate,
   variables: Readonly<Record<string, string>>,
-): IResult<string | null, RequestError> {
+): IResult<string | null, IRequestError> {
   const { oauth } = template;
   if (oauth?.authorizationServer.discovery !== "issuer") return ok(null);
   const issuer = fillPattern(oauth.authorizationServer.issuer, variables);
@@ -105,7 +105,7 @@ function filledIssuerOf(
 export function resolveTemplateRegistration(
   catalog: ITemplateCatalog,
   reference: { readonly id: string; readonly variables: Readonly<Record<string, string>> },
-): IResult<ITemplateRegistration, RequestError> {
+): IResult<ITemplateRegistration, IRequestError> {
   const template: ITemplate | undefined = catalog.get(reference.id);
   if (template === undefined) return err(invalid(["id"], "Must be the id of a template of the catalog."));
   const checked = checkVariables(template, reference.variables);

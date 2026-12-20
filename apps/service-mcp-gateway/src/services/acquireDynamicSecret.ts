@@ -1,5 +1,5 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IAcquireDynamicSecretArgs } from "../interfaces/IAcquireDynamicSecretArgs.ts";
 import type { IAcquiredSecret } from "../interfaces/IAcquiredSecret.ts";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
@@ -28,7 +28,7 @@ function isAborted(signal: AbortSignal | undefined): boolean {
  */
 export async function acquireDynamicSecret(
   input: IAcquireDynamicSecretArgs,
-): Promise<IResult<IAcquiredSecret, RequestError>> {
+): Promise<IResult<IAcquiredSecret, IRequestError>> {
   const { vault, dynamic, context, reference } = input;
   if (dynamic.version !== undefined) {
     return err({ code: "invalid_secret_reference", detail: "A dynamic secret has no versions." });

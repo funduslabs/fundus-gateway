@@ -1,4 +1,4 @@
-import type { HttpExchange } from "@fundusstack/testing";
+import type { IHttpExchange } from "@fundusstack/testing";
 
 /** Request headers that carry a credential. */
 const CREDENTIAL_HEADERS = new Set(["authorization", "cookie"]);
@@ -7,7 +7,7 @@ const CREDENTIAL_HEADERS = new Set(["authorization", "cookie"]);
  * A copy of an exchange whose credential headers are replaced by
  * `[redacted]`, so the report of a failed scenario never prints a token.
  */
-export function withoutCredentials(exchange: HttpExchange): HttpExchange {
+export function withoutCredentials(exchange: IHttpExchange): IHttpExchange {
   const headers = Object.fromEntries(
     Object.entries(exchange.request.headers).map(([name, value]) => [
       name,

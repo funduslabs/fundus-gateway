@@ -78,7 +78,7 @@ export function approvalResourceOf(row: IApprovalRow): IApprovalResource {
         outcome: decision.outcome,
         reason: decision.reason ?? null,
         decidedAt: decision.decidedAt,
-        isByRequester: decision.byRequester,
+        isByRequester: decision.isByRequester,
       })),
       createdAt: row.createdAt.toISOString(),
       closedAt: row.closedAt?.toISOString() ?? null,

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -16,7 +16,7 @@ import type { serverOAuthUpdateSchema } from "../schemas/serverOAuthUpdateSchema
 export async function requestedOAuthConfigurationOf(
   context: IRequestContext,
   oauth: z.output<typeof serverOAuthUpdateSchema> | null,
-): Promise<IResult<IServerOAuthConfiguration, RequestError>> {
+): Promise<IResult<IServerOAuthConfiguration, IRequestError>> {
   const { clientId, clientSecret, issuer } = oauth ?? {};
   // The schema requires the issuer and the client id with a secret.
   const stored =
@@ -73,7 +73,7 @@ function clientOf(
 async function storedClientSecretOf(
   context: IRequestContext,
   input: { readonly issuer: string; readonly clientId: string; readonly clientSecret: string },
-): Promise<IResult<string, RequestError>> {
+): Promise<IResult<string, IRequestError>> {
   const tenantId = context.caller.tenantId;
   const oauth = await context.oauthConnections.clientOf(tenantId);
   if (!oauth.isOk) return oauth;

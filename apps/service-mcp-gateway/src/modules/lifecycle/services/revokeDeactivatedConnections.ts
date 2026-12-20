@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
@@ -20,11 +20,11 @@ import { recordDelivery } from "../repositories/recordDelivery.ts";
 export async function revokeDeactivatedConnections(
   context: IApplicationContext,
   input: { readonly event: IPlatformEvent; readonly userId: string },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { event, userId } = input;
   return withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction): Promise<IResult<void, RequestError>> => {
+    work: async (transaction): Promise<IResult<void, IRequestError>> => {
       if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
       const revoked = await context.lifecycle.revokeConnectionsOfPerson(context, transaction, { userId });
       if (!revoked.isOk) return revoked;

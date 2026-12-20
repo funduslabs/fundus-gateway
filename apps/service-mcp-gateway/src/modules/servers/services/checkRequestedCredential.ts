@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
 import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
@@ -25,7 +25,7 @@ import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
 export async function checkRequestedCredential(
   context: IRequestContext,
   input: { readonly current: IServerRow; readonly requested: IServerCredential | null },
-): Promise<IResult<IDiscovery | undefined, RequestError>> {
+): Promise<IResult<IDiscovery | undefined, IRequestError>> {
   const { current, requested } = input;
   if (requested === null) return ok(undefined);
   if (requested.reference !== null) {

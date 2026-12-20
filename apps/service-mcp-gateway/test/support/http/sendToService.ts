@@ -2,8 +2,8 @@ import { request as httpsRequest } from "node:https";
 import {
   sendHttpRequest,
   toReceivedResponse,
-  type HttpRequestInput,
-  type ReceivedResponse,
+  type ISendHttpRequestArgs,
+  type IReceivedResponse,
 } from "@fundusstack/testing";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 
@@ -13,11 +13,14 @@ import type { GatewayWorld } from "../GatewayWorld.ts";
  * mutual TLS: it accepts the gateway's certificate of the internal authority
  * only and presents the client certificate the scenario chose, if any.
  */
-export async function sendToService(world: GatewayWorld, input: HttpRequestInput): Promise<ReceivedResponse> {
+export async function sendToService(
+  world: GatewayWorld,
+  input: ISendHttpRequestArgs,
+): Promise<IReceivedResponse> {
   const client = world.tlsClient;
   if (client === undefined) return sendHttpRequest(input);
   const body = input.body === undefined ? undefined : Buffer.from(input.body);
-  return new Promise<ReceivedResponse>((resolve, reject) => {
+  return new Promise<IReceivedResponse>((resolve, reject) => {
     const outgoing = httpsRequest(
       {
         host: "127.0.0.1",

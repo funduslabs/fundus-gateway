@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ICallDecision } from "../../../interfaces/ICallDecision.ts";
 import type { ICallEnding } from "../../../interfaces/ICallEnding.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
@@ -29,7 +29,7 @@ import { refused } from "./refused.ts";
 export async function passedOn(
   context: IMcpRequestContext,
   args: IPassedOnArgs,
-): Promise<IResult<IMcpOutcome, RequestError>> {
+): Promise<IResult<IMcpOutcome, IRequestError>> {
   const { call, record, decision, upstreamDurationMs } = args;
   const final = await finalOutcomeOf(context, call, args.answer);
   if (!final.isOk) return final;

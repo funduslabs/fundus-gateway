@@ -1,5 +1,5 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { IGatewayDatabase } from "../interfaces/IGatewayDatabase.ts";
@@ -26,7 +26,7 @@ const IDLE_TIMEOUT_MS = 60_000;
  */
 export function openTenantSnapshot(
   context: ITenantTransactionContext & { readonly exportDatabase: IGatewayDatabase },
-): Promise<IResult<ITenantSnapshot, RequestError>> {
+): Promise<IResult<ITenantSnapshot, IRequestError>> {
   return new Promise((resolve) => {
     let close: () => void = () => {};
     const closed = new Promise<void>((resolveClosed) => {

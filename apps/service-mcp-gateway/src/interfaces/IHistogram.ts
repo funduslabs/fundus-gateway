@@ -1,4 +1,4 @@
-import type { Telemetry } from "@fundusstack/server";
+import type { ITelemetry } from "@fundusstack/server";
 
 /** A histogram of the service's meter, as `createHistogram` makes it. */
-export type IHistogram = ReturnType<Telemetry["meter"]["createHistogram"]>;
+export type IHistogram = ReturnType<ITelemetry["meter"]["createHistogram"]>;

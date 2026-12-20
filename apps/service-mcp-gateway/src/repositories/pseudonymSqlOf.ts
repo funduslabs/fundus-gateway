@@ -1,4 +1,4 @@
-import type { PseudonymSql } from "@fundusstack/pseudonymization";
+import type { IPseudonymSql } from "@fundusstack/pseudonymization";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { executeStatement } from "./executeStatement.ts";
 
@@ -10,7 +10,7 @@ import { executeStatement } from "./executeStatement.ts";
  * @param transaction - The tenant transaction the pseudonymisation's statements run in.
  * @returns The query runner of `@fundusstack/pseudonymization`.
  */
-export function pseudonymSqlOf(transaction: ITenantTransaction): PseudonymSql {
+export function pseudonymSqlOf(transaction: ITenantTransaction): IPseudonymSql {
   return {
     query: (text, values) =>
       executeStatement<Record<string, unknown>>(transaction.database, { text, values }),

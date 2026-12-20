@@ -1,8 +1,7 @@
 /**
  * @file The contract gate, run after Cucumber by
 ^ * `pnpm test:features`: every operation that addresses a tenant's resource
- * by path was probed from another tenant, and every operation that
- * declares events wrote one to the outbox. Catalog templates belong to no
+ * by path was probed from another tenant. Catalog templates belong to no
  * tenant.
  */
 import { checkContractCoverage } from "@fundusstack/testing";
@@ -23,4 +22,6 @@ function isTenantResourceOperation(operation: {
   );
 }
 
-if (!checkContractCoverage({ coverageDirectory, isTenantResourceOperation })) process.exitCode = 1;
+const gate = checkContractCoverage({ coverageDirectory, isTenantResourceOperation });
+console.log(gate.report);
+if (!gate.hasPassed) process.exitCode = 1;

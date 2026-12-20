@@ -1,6 +1,6 @@
 import { err } from "@fundusstack/core";
 import { rejectedValueOf } from "../services/rejectedValueOf.ts";
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 import { asc, desc, sql, type SQL } from "drizzle-orm";
 import type { ISortConditions } from "../interfaces/ISortConditions.ts";
 import { keysetCondition } from "./keysetCondition.ts";
@@ -15,7 +15,7 @@ const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
  */
 function timestampOf(value: string | undefined): string {
   const time = value === undefined || !CURSOR_TIME.test(value) ? Number.NaN : Date.parse(value);
-  if (Number.isNaN(time) || new Date(time).toISOString() !== value || value?.startsWith("0000") === true) {
+  if (Number.isNaN(time) || new Date(time).toISOString() !== value || value?.startsWith("0000")) {
     return rejectedValueOf(
       err({ code: "invalid_request", detail: "The page cursor is not one the gateway made." }),
     );
@@ -37,7 +37,7 @@ function timestampOf(value: string | undefined): string {
  * @returns The keyset condition, undefined without a cursor, and the `ORDER BY` expressions.
  */
 export function sortConditionsOf(
-  request: ListRowsRequest,
+  request: IListRowsRequest,
   columns: Readonly<Record<string, SQL>>,
   timestampFields: readonly string[],
 ): ISortConditions {

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * Refuses a filter value the operation does not declare (`invalid_request`
@@ -13,7 +13,7 @@ export function rejectUndeclared(
   parameter: string,
   values: readonly string[],
   allowed: readonly string[],
-): IResult<void, RequestError> {
+): IResult<void, IRequestError> {
   const undeclared = values.find((value) => !allowed.includes(value));
   if (undeclared === undefined) return ok(undefined);
   return err({

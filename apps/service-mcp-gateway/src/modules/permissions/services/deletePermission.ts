@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -32,7 +32,7 @@ import { queueGrantDeletion } from "./queueGrantDeletion.ts";
 export async function deletePermission(
   context: IRequestContext,
   input: { readonly permissionId: string; readonly ifMatch: string },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { permissionId } = input;
   const grant = await withTenantTransaction(context, async (transaction) =>
     ok(await findGrant(transaction, { permissionId })),

@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { and, eq, sql } from "drizzle-orm";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
@@ -17,7 +17,7 @@ import { gatewayTenant } from "../tables/gatewayTenant.ts";
 export async function updateGatewayZedToken(
   transaction: ITenantTransaction,
   input: IUpdateGatewayZedTokenArgs,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const updated = await transaction.database
     .update(gatewayTenant)
     .set({ zedToken: input.zedToken, updatedAt: sql`now()` })

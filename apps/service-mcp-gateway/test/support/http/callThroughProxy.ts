@@ -1,5 +1,5 @@
 import { createUuidV7 } from "@fundusstack/core";
-import { type HttpExchange, interpolate, sendHttpRequest } from "@fundusstack/testing";
+import { type IHttpExchange, interpolate, sendHttpRequest } from "@fundusstack/testing";
 import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
@@ -12,7 +12,7 @@ import { requirePrincipal } from "../requirePrincipal.ts";
  * (`recordApiCall`) unless the fake platform answered itself, and returns the exchange.
  * `{tenantOrigin}` is the origin the request reaches the fake platform at.
  */
-export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<HttpExchange> {
+export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<IHttpExchange> {
   const { fakePlatform } = world;
   world.values.set("tenantOrigin", new URL(fakePlatform.url).origin);
   const principal = requirePrincipal(world, input.name);

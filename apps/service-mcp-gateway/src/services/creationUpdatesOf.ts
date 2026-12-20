@@ -1,8 +1,8 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /** A relationship written with `create`, which fails when it exists already. */
-function create(resource: string, relation: string, subject: string): RelationshipUpdate {
+function create(resource: string, relation: string, subject: string): IRelationshipUpdate {
   return { operation: "create", relationship: { resource, relation, subject } };
 }
 
@@ -21,7 +21,7 @@ export function creationUpdatesOf(input: {
   readonly serverId: string;
   readonly shouldCreateServer: boolean;
   readonly toolIds: readonly string[];
-}): RelationshipUpdate[] {
+}): IRelationshipUpdate[] {
   const tenant = `tenant:${input.tenantId}`;
   const server = `${SCHEMA_TYPES.server}:${input.serverId}`;
   return [

@@ -1,4 +1,4 @@
-import { type LogFields } from "@fundusstack/core";
+import { type ILogFields } from "@fundusstack/core";
 import {
   authenticateProductRequest,
   describeOperation,
@@ -38,7 +38,7 @@ const authenticateCaller: Middleware = async (event, next) => {
 };
 
 /** The fields of the caller every log entry of an authenticated request carries. */
-function callerFieldsOf(caller: ICaller): LogFields {
+function callerFieldsOf(caller: ICaller): ILogFields {
   return {
     sub: caller.principal.id,
     tenantId: caller.tenantId,

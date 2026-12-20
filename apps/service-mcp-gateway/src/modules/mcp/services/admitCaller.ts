@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
@@ -22,7 +22,7 @@ import { measureAuthorization } from "./measureAuthorization.ts";
 export async function admitCaller(
   context: IRequestContext,
   method: string,
-): Promise<IResult<IJsonRpcErrorObject | undefined, RequestError>> {
+): Promise<IResult<IJsonRpcErrorObject | undefined, IRequestError>> {
   const admitted = await measureAuthorization(context.telemetry, method, () =>
     holdsObjectPermission(context, OBJECT_PERMISSIONS.gatewayAdmitted, context.caller.tenantId),
   );

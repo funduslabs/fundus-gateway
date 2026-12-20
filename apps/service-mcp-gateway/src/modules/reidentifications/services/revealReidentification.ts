@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
@@ -36,7 +36,7 @@ import { revealIdentity } from "./revealIdentity.ts";
 export async function revealReidentification(
   context: IRequestContext,
   reidentificationId: string,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireReidentificationAccess(context);
   if (!permitted.isOk) return permitted;
   const revealed = await withTenantTransaction(context, (transaction) =>

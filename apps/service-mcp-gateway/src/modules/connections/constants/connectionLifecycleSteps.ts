@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IModuleLifecycleSteps } from "../../../interfaces/IModuleLifecycleSteps.ts";
 import type { IPersonErasureOutcome } from "../../../interfaces/IPersonErasureOutcome.ts";
 import { purgeConnectionRows } from "../services/purgeConnectionRows.ts";
@@ -19,7 +19,7 @@ export const connectionLifecycleSteps: IModuleLifecycleSteps = {
       context,
       transaction,
       person,
-    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, IRequestError>> => {
       const revoked = await revokeConnectionsOfPerson(context, transaction, { userId: person.userId });
       if (!revoked.isOk) return revoked;
       return ok({ counts: { connectionCount: revoked.value }, messageIds: [] });

@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /** Why a re-identification cannot be revealed now. */
 const MESSAGES = {
@@ -15,6 +15,6 @@ const MESSAGES = {
  * @param code - Why the reveal is refused, which is also the error's code.
  * @returns The request error with the code and its detail.
  */
-export function revealRefused(code: keyof typeof MESSAGES): RequestError {
+export function revealRefused(code: keyof typeof MESSAGES): IRequestError {
   return { code, detail: MESSAGES[code] };
 }

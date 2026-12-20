@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
@@ -22,7 +22,7 @@ export async function pseudonymOfErasedUser(
   context: Pick<IApplicationContext, "pseudonymizer">,
   transaction: ITenantTransaction,
   userId: string,
-): Promise<IResult<string | undefined, RequestError>> {
+): Promise<IResult<string | undefined, IRequestError>> {
   const assigned = await context.pseudonymizer.assign({
     sql: pseudonymSqlOf(transaction),
     tenantId: transaction.tenantId,

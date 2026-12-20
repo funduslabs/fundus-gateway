@@ -1,4 +1,5 @@
-import { formatSecretReference, parseSecretReference } from "@fundusstack/secrets";
+import { formatGatewaySecretReference } from "./formatGatewaySecretReference.ts";
+import { parseGatewaySecretReference } from "./parseGatewaySecretReference.ts";
 
 /**
  * A secret reference in its one written form, so two spellings of the
@@ -8,6 +9,6 @@ import { formatSecretReference, parseSecretReference } from "@fundusstack/secret
  * @returns The reference formatted from its parsed parts, or the text unchanged.
  */
 export function normalizedReferenceOf(reference: string): string {
-  const parsed = parseSecretReference(reference);
-  return parsed === undefined ? reference : formatSecretReference(parsed);
+  const parsed = parseGatewaySecretReference(reference);
+  return parsed === undefined ? reference : formatGatewaySecretReference(parsed);
 }

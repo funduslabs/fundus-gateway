@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";
@@ -15,7 +15,7 @@ import { GRANT_RECORD_TYPE } from "../../../constants/GRANT_RECORD_TYPE.ts";
  * @param grant - The revoked grant.
  * @returns The ID of the one queued outbox message, to apply after the commit.
  */
-export async function queueGrantDeletion(outbox: OutboxTransaction, grant: IGrantRow): Promise<string[]> {
+export async function queueGrantDeletion(outbox: IOutboxTransaction, grant: IGrantRow): Promise<string[]> {
   const { resource, relation, subject } = grantRelationshipOf(grant);
   const separator = resource.lastIndexOf(":");
   return [

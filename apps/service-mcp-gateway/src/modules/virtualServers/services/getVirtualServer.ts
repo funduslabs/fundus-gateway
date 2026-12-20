@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -22,7 +22,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 export async function getVirtualServer(
   context: IRequestContext,
   virtualServerId: string,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const manages = await canManageVirtualServers(context);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(permissionMissingError([PERMISSIONS.manageServers]));

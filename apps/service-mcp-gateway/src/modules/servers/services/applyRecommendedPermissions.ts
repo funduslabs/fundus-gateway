@@ -1,6 +1,6 @@
 import { err, type IErrorCode, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -26,7 +26,7 @@ import { recommendationsOfServer } from "./recommendationsOfServer.ts";
 function conflict(
   code: Extract<IErrorCode, "server_tools_not_discovered" | "server_without_template">,
   detail: string,
-): RequestError {
+): IRequestError {
   return { code, detail };
 }
 
@@ -61,7 +61,7 @@ export async function applyRecommendedPermissions(
     readonly document: z.output<typeof recommendedPermissionApplicationsDocumentSchema>;
     readonly grantTools: IGrantTools;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { serverId } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
@@ -128,7 +128,7 @@ async function recommendationsToApply(
 ): Promise<
   IResult<
     { readonly server: IServerRow; readonly recommendations: readonly IRecommendedPermissionResource[] },
-    RequestError
+    IRequestError
   >
 > {
   const { serverId } = input;

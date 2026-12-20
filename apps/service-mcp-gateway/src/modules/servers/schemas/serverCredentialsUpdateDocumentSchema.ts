@@ -1,4 +1,4 @@
-import { parseSecretReference } from "@fundusstack/secrets";
+import { parseGatewaySecretReference } from "../../../services/parseGatewaySecretReference.ts";
 import { z } from "zod";
 import { CREDENTIAL_INJECTIONS } from "../../../constants/CREDENTIAL_INJECTIONS.ts";
 import { credentialHeaderNameSchema } from "./credentialHeaderNameSchema.ts";
@@ -32,7 +32,7 @@ export const serverCredentialsUpdateDocumentSchema = z.strictObject({
           .string()
           .max(1024)
           .refine(
-            (reference) => parseSecretReference(reference) !== undefined,
+            (reference) => parseGatewaySecretReference(reference) !== undefined,
             "Must be a secret reference: vault://<mount>/<path>[?version=<n>]#<field> or azkv://<vault>/<secret>[/<version>].",
           )
           .nullable()

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -24,7 +24,7 @@ import { virtualServerResourcesOf } from "../../../services/virtualServerResourc
 export async function deleteVirtualServer(
   context: IRequestContext,
   input: { readonly virtualServerId: string; readonly ifMatch: string },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { virtualServerId } = input;
   const manages = await canManageVirtualServers(context);
   if (!manages.isOk) return manages;

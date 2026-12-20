@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { type RequestError } from "@fundusstack/server";
+import { type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
@@ -26,7 +26,7 @@ export async function requestedCredentialOf(
     readonly current: IServerRow;
     readonly attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"];
   },
-): Promise<IResult<IServerCredential | null, RequestError>> {
+): Promise<IResult<IServerCredential | null, IRequestError>> {
   const { current, attributes } = input;
   // The document schema requires the injection with a reference or a secret, and the header name exactly with `header`.
   const injection = attributes.injection ?? "authorization_bearer";
@@ -56,7 +56,7 @@ async function storedCredentialOf(
     readonly injection: IServerCredential["injection"];
     readonly headerName: string | null;
   },
-): Promise<IResult<IServerCredential | null, RequestError>> {
+): Promise<IResult<IServerCredential | null, IRequestError>> {
   const { current, secret, injection, headerName } = input;
   if (current.credentialMode !== STORED_CREDENTIAL_MODE) {
     return err(credentialsNotConfigurable(current.credentialMode, "secret"));

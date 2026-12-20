@@ -1,4 +1,4 @@
-import type { TraceContext } from "@fundusstack/server";
+import type { ITraceContext } from "@fundusstack/server";
 
 /** Per-request input of the upstream client. */
 export interface IUpstreamRequestContext {
@@ -10,7 +10,7 @@ export interface IUpstreamRequestContext {
    */
   readonly headers?: Readonly<Record<string, string>>;
   /** The trace of the request that causes this one; the upstream request is a child span of it. */
-  readonly trace?: TraceContext;
+  readonly trace?: ITraceContext;
   /** Cancels the request: the connection to the upstream server is closed. */
   readonly signal?: AbortSignal;
 }

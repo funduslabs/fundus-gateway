@@ -2,9 +2,9 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -32,7 +32,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 export async function listServerTools(
   context: IRequestContext,
   input: { readonly serverId: string; readonly query: z.output<typeof listServerToolsQuerySchema> },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const readable = await canReadServers(context);
   if (!readable.isOk) return readable;
   if (!readable.value) {

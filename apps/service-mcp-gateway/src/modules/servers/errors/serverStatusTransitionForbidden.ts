@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `409` `server_status_transition_forbidden`: the server's status does not allow this change.
@@ -7,7 +7,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param to - The status the request asked for.
  * @returns The request error, pointing at `/data/attributes/status`.
  */
-export function serverStatusTransitionForbidden(from: string, to: string): RequestError {
+export function serverStatusTransitionForbidden(from: string, to: string): IRequestError {
   return {
     code: "server_status_transition_forbidden",
     detail: `A server that is ${from} cannot become ${to}.`,

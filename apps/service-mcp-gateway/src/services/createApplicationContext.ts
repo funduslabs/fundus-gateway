@@ -1,6 +1,6 @@
 import { type IError, type IResult, ok } from "@fundusstack/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import { createPlatformJwtVerifier, createTelemetry, type RequestError } from "@fundusstack/server";
+import { createPlatformJwtVerifier, createTelemetry, type IRequestError } from "@fundusstack/server";
 import { createCallerCredentials } from "./createCallerCredentials.ts";
 import { createContextFoundation } from "./createContextFoundation.ts";
 import { createContextStores } from "./createContextStores.ts";
@@ -29,7 +29,7 @@ function databasesOf(
   config: IGatewayConfig,
 ): IResult<
   Pick<IApplicationContext, "database" | "exportDatabase" | "erasureJournalDatabase">,
-  IError | RequestError
+  IError | IRequestError
 > {
   const database = createDatabase(config);
   if (!database.isOk) return database;
@@ -69,7 +69,7 @@ function platformPartsOf(
       logger: foundation.logger,
     }),
     server: {
-      validateResponses: config.http.shouldValidateResponses,
+      shouldValidateResponses: config.http.shouldValidateResponses,
       trustedProxies: config.http.trustedProxies,
     },
     platform,
@@ -96,7 +96,7 @@ function servicesOf(
     IApplicationContext,
     "config" | "build" | "wayOut" | "erasureJournalDatabase" | "storedSecrets"
   >,
-): IResult<Pick<IApplicationContext, "upstream" | "pseudonymizer">, IError | RequestError> {
+): IResult<Pick<IApplicationContext, "upstream" | "pseudonymizer">, IError | IRequestError> {
   const { config } = parts;
   const upstream = createUpstream({ config, build: parts.build, wayOut: parts.wayOut });
   if (!upstream.isOk) return upstream;
@@ -151,7 +151,7 @@ function readinessChecksOf(
  */
 export function createApplicationContext(
   input: ICreateApplicationContextArgs,
-): IResult<IApplicationContext, IError | RequestError> {
+): IResult<IApplicationContext, IError | IRequestError> {
   const founded = createContextFoundation();
   if (!founded.isOk) return founded;
   const foundation = founded.value;

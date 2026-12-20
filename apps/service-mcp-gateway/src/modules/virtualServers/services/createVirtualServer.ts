@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
@@ -27,7 +27,7 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
  * @param error - The error of the transaction.
  * @returns `virtual_server_slug_taken`, `exposed_name_taken` or the error itself.
  */
-function creationErrorOf(error: RequestError): RequestError {
+function creationErrorOf(error: IRequestError): IRequestError {
   if (isUniqueViolation(error.cause, "virtual_servers_server_slug")) return virtualServerSlugTaken();
   return isUniqueViolation(error.cause, "virtual_servers_tool_exposed_name") ? exposedNameTaken() : error;
 }
@@ -42,7 +42,7 @@ function creationErrorOf(error: RequestError): RequestError {
 async function readBack(
   transaction: ITenantTransaction,
   row: IVirtualServerRow,
-): Promise<IResult<IVirtualServerResource, RequestError>> {
+): Promise<IResult<IVirtualServerResource, IRequestError>> {
   const [resource] = await virtualServerResourcesOf(transaction, [row]);
   if (resource !== undefined) return ok(resource);
   return err({
@@ -70,7 +70,7 @@ async function readBack(
 export async function createVirtualServer(
   context: IRequestContext,
   document: z.output<typeof virtualServersCreateDocumentSchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   const { attributes } = document.data;

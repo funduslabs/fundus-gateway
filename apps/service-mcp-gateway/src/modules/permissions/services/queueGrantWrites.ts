@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
@@ -19,7 +19,7 @@ const BATCH_SIZE = 500;
  * @returns The IDs of the queued outbox messages, to apply after the commit.
  */
 export async function queueGrantWrites(
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   grants: readonly IGrantRow[],
 ): Promise<string[]> {
   const ids: string[] = [];

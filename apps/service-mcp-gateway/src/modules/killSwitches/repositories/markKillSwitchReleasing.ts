@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { and, eq } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
@@ -21,7 +21,7 @@ export async function markKillSwitchReleasing(
     readonly releasedByType: string;
     readonly releasedById: string;
   },
-): Promise<IResult<IKillSwitchRow, RequestError>> {
+): Promise<IResult<IKillSwitchRow, IRequestError>> {
   return rowOf(
     await transaction.database
       .update(killSwitchesSwitch)

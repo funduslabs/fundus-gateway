@@ -2,12 +2,12 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type ListPage,
-  type ListRowsRequest,
-  type OperationResult,
+  type IListPage,
+  type IListRowsRequest,
+  type IOperationResult,
   parseFilters,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -36,7 +36,7 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 export async function listServers(
   context: IRequestContext,
   query: z.output<typeof listServersQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
   const declared = rejectUndeclared("filter[status]", statuses, SERVER_STATUSES);
@@ -73,8 +73,8 @@ export async function listServers(
 function readServerPage(
   context: IRequestContext,
   query: z.output<typeof listServersQuerySchema>,
-  filters: Omit<IServerListFilters, keyof ListRowsRequest>,
-): Promise<IResult<ListPage<IServerRow>, RequestError>> {
+  filters: Omit<IServerListFilters, keyof IListRowsRequest>,
+): Promise<IResult<IListPage<IServerRow>, IRequestError>> {
   return withTenantTransaction(context, (transaction) =>
     readListPage({
       query,
@@ -93,7 +93,7 @@ function readServerPage(
  * @param context - The request, with the caller whose permissions are checked.
  * @returns Nothing, or the `403` or the error of the check.
  */
-async function checkReadable(context: IRequestContext): Promise<IResult<void, RequestError>> {
+async function checkReadable(context: IRequestContext): Promise<IResult<void, IRequestError>> {
   const readable = await canReadServers(context);
   if (!readable.isOk) return readable;
   if (readable.value) return ok(undefined);

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
-import type { OAuthClientCredentials, OAuthConnectionClient, OAuthTarget } from "@fundusstack/secrets";
+import type { IRequestError } from "@fundusstack/server";
+import type { IOAuthClientCredentials, IOAuthConnectionClient, IOAuthTarget } from "@fundusstack/secrets";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -22,9 +22,9 @@ import { storeTarget } from "../repositories/storeTarget.ts";
  * @returns The client's credentials, its secret as a reference or as ciphertext.
  */
 function configuredClientOf(
-  target: OAuthTarget,
+  target: IOAuthTarget,
   configured: NonNullable<IServerOAuthConfiguration["client"]>,
-): OAuthClientCredentials {
+): IOAuthClientCredentials {
   return {
     issuer: target.issuer,
     clientId: configured.clientId,
@@ -47,12 +47,12 @@ function configuredClientOf(
 async function clientAt(
   context: IRequestContext,
   input: {
-    readonly oauth: OAuthConnectionClient;
-    readonly target: OAuthTarget;
+    readonly oauth: IOAuthConnectionClient;
+    readonly target: IOAuthTarget;
     readonly configuration: IServerOAuthConfiguration;
     readonly redirectUri: string;
   },
-): Promise<IResult<OAuthClientCredentials, RequestError>> {
+): Promise<IResult<IOAuthClientCredentials, IRequestError>> {
   const { target, configuration } = input;
   const configured = configuration.client;
   // A pre-registered client is used only at the issuer it was configured with.
@@ -88,8 +88,8 @@ async function clientAt(
  */
 export async function resolveTarget(
   context: IRequestContext,
-  input: { readonly oauth: OAuthConnectionClient; readonly server: IServerRow },
-): Promise<IResult<IConnectionTarget, RequestError>> {
+  input: { readonly oauth: IOAuthConnectionClient; readonly server: IServerRow },
+): Promise<IResult<IConnectionTarget, IRequestError>> {
   const { oauth, server: row } = input;
   const server = { id: row.id, url: row.url, configuredAt: row.credentialUpdatedAt };
   const redirectUri = oauthRedirectUriOf(context, row.id);

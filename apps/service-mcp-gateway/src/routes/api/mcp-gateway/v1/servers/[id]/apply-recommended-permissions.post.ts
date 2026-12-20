@@ -1,5 +1,5 @@
 import {
-  jsonApiMediaType,
+  JSON_API_MEDIA_TYPE,
   readValidatedHeaders,
   readValidatedPath,
   readValidatedRequestBody,
@@ -85,7 +85,7 @@ export default defineHandler({
     exactIfMatch(),
     idempotency({ scopeHeader: "if-match" }),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: serversDocumentSchema, headers: ["ETag"] },
+      "200": { contentType: JSON_API_MEDIA_TYPE, schema: serversDocumentSchema, headers: ["ETag"] },
     }),
   ],
   handler: async (event) => {
@@ -96,7 +96,7 @@ export default defineHandler({
     const headers = readValidatedHeaders(event, ifMatchHeadersSchema);
     if (!headers.isOk) throw toHttpError(headers.error);
     const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
+      contentType: JSON_API_MEDIA_TYPE,
       schema: recommendedPermissionApplicationsDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);

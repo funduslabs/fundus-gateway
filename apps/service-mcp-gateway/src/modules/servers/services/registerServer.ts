@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
 import type { ICallerPrincipal } from "../../../interfaces/ICallerPrincipal.ts";
 import type { INewTool } from "../../../interfaces/INewTool.ts";
@@ -39,7 +39,7 @@ export async function registerServer(
   transaction: ITenantTransaction,
   context: IRequestContext,
   args: IRegisterServerArgs,
-): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, IRequestError>> {
   const { serverId, discovery } = args;
   const { caller } = context;
   const actor = { type: caller.principal.type, id: caller.principal.id };
@@ -80,7 +80,7 @@ async function insertRegistration(
   transaction: ITenantTransaction,
   context: IRequestContext,
   args: IRegisterServerArgs,
-): Promise<IResult<{ readonly row: IServerRow; readonly tools: readonly INewTool[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly tools: readonly INewTool[] }, IRequestError>> {
   const { serverId, discovery } = args;
   const { principal } = context.caller;
   const inserted = await insertServer(transaction, newServerOf(args, principal));
@@ -116,7 +116,7 @@ async function openRegistrationApproval(
     readonly actor: ICallerPrincipal;
     readonly canApprove: boolean;
   },
-): Promise<IResult<IServerRow | undefined, RequestError>> {
+): Promise<IResult<IServerRow | undefined, IRequestError>> {
   const { row, tools, actor } = input;
   const opened = await openApproval(transaction, {
     subjectType: "servers",
@@ -144,7 +144,7 @@ async function openRegistrationApproval(
     tools,
     actor,
     approvalId: approval.id,
-    isSelfApproved: change.decision?.byRequester === true,
+    isSelfApproved: change.decision?.isByRequester === true,
   });
 }
 
@@ -165,7 +165,7 @@ async function approveRegistered(
     readonly approvalId: string;
     readonly isSelfApproved: boolean;
   },
-): Promise<IResult<IServerRow, RequestError>> {
+): Promise<IResult<IServerRow, IRequestError>> {
   const { row, actor } = input;
   await pinTools(
     transaction,

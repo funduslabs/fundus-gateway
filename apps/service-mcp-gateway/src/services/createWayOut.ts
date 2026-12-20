@@ -1,6 +1,6 @@
-import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
+import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/core";
 import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
-import type { ServiceCredentials } from "@fundusstack/platform-sdk";
+import type { IServiceCredentials } from "@fundusstack/platform-sdk";
 import { createWayOutFetch, type IWayOutTransportInit, WAY_OUT_AUDIENCE } from "@fundusstack/server";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { rejectedValueOf } from "./rejectedValueOf.ts";
@@ -21,8 +21,8 @@ import type { IWayOut } from "../interfaces/IWayOut.ts";
  */
 export function createWayOut(input: {
   readonly config: IGatewayConfig;
-  readonly serviceCredentials: Pick<ServiceCredentials, "forTenant">;
-  readonly logger: Logger;
+  readonly serviceCredentials: Pick<IServiceCredentials, "forTenant">;
+  readonly logger: ILogger;
 }): IResult<IWayOut, IError<"invalid_config">> {
   const { config, serviceCredentials, logger } = input;
   const transport = transportOf(config, logger);
@@ -49,7 +49,7 @@ export function createWayOut(input: {
 /** The `fetch` to the way out: over mutual TLS for `https`, the global one for `http`. */
 function transportOf(
   config: IGatewayConfig,
-  logger: Logger,
+  logger: ILogger,
 ): IResult<
   {
     readonly fetch?: (url: string, init: IWayOutTransportInit) => Promise<Response>;

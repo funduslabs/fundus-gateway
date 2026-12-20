@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `422` `tool_not_selectable`: a tool the virtual server does not select yet
@@ -8,7 +8,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param index - The position of the tool in the request's `tools`.
  * @returns The request error, pointing at that tool's ID.
  */
-export function toolNotSelectable(index: number): RequestError {
+export function toolNotSelectable(index: number): IRequestError {
   return {
     code: "tool_not_selectable",
     detail:

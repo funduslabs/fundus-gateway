@@ -1,6 +1,6 @@
-import type { ApprovalOutcome } from "@fundusstack/approvals";
+import type { IApprovalOutcome } from "@fundusstack/approvals";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -37,7 +37,7 @@ async function lockForDecision(
   context: IRequestContext,
   transaction: ITenantTransaction,
   reidentificationId: string,
-): Promise<IResult<{ readonly view: IReidentificationView; readonly isMapped: boolean }, RequestError>> {
+): Promise<IResult<{ readonly view: IReidentificationView; readonly isMapped: boolean }, IRequestError>> {
   const foundRead = await readReidentification(transaction, { reidentificationId });
   if (!foundRead.isOk) return foundRead;
   const found = foundRead.value;
@@ -68,7 +68,7 @@ async function closeUndecidable(
   context: IRequestContext,
   transaction: ITenantTransaction,
   locked: { readonly view: IReidentificationView; readonly isMapped: boolean },
-): Promise<IResult<"erased" | "restored" | undefined, RequestError>> {
+): Promise<IResult<"erased" | "restored" | undefined, IRequestError>> {
   const { view } = locked;
   if (view.reidentification.status !== "requested") return ok(undefined);
   if (!locked.isMapped) {
@@ -94,8 +94,12 @@ async function closeUndecidable(
 async function applyDecision(
   context: IRequestContext,
   transaction: ITenantTransaction,
-  input: { readonly view: IReidentificationView; readonly outcome: ApprovalOutcome; readonly reason: string },
-): Promise<IResult<IReidentificationView, RequestError>> {
+  input: {
+    readonly view: IReidentificationView;
+    readonly outcome: IApprovalOutcome;
+    readonly reason: string;
+  },
+): Promise<IResult<IReidentificationView, IRequestError>> {
   const approver = { type: "user", id: context.caller.principal.id } as const;
   const revealWindowMs = context.config.audit.reidentification.revealWindowHours * 3_600_000;
   const reidentificationId = input.view.reidentification.id;
@@ -151,15 +155,15 @@ export async function decideReidentification(
   context: IRequestContext,
   input: {
     readonly reidentificationId: string;
-    readonly outcome: ApprovalOutcome;
+    readonly outcome: IApprovalOutcome;
     readonly reason: string;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireReidentificationAccess(context);
   if (!permitted.isOk) return permitted;
   const decided = await withTenantTransaction(
     context,
-    async (transaction): Promise<IResult<IReidentificationView | "erased" | "restored", RequestError>> => {
+    async (transaction): Promise<IResult<IReidentificationView | "erased" | "restored", IRequestError>> => {
       const locked = await lockForDecision(context, transaction, input.reidentificationId);
       if (!locked.isOk) return locked;
       const undecidable = await closeUndecidable(context, transaction, locked.value);

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { isSubjectInTenant } from "../../../services/isSubjectInTenant.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -39,8 +39,8 @@ const MISSING = { server: "The server", tool: "The tool", person: "The person" }
  */
 async function requirePersonStoppable(
   context: IRequestContext,
-  missing: RequestError,
-): Promise<IResult<void, RequestError>> {
+  missing: IRequestError,
+): Promise<IResult<void, IRequestError>> {
   const readable = await canReadKillSwitches(context);
   if (!readable.isOk) return readable;
   if (!readable.value) return err(missing);
@@ -62,8 +62,8 @@ async function requirePersonStoppable(
 async function stoppableTargetOf(
   context: IRequestContext,
   data: z.output<typeof killSwitchesCreateDocumentSchema>["data"],
-  missing: RequestError,
-): Promise<IResult<IKillSwitchTarget, RequestError>> {
+  missing: IRequestError,
+): Promise<IResult<IKillSwitchTarget, IRequestError>> {
   const resolved = await resolveKillSwitchTarget(context, data);
   if (!resolved.isOk) return resolved;
   const target = resolved.value;
@@ -88,7 +88,7 @@ async function stoppableTargetOf(
 async function trigger(
   context: IRequestContext,
   input: { readonly target: IKillSwitchTarget; readonly reason: string },
-): Promise<IResult<{ readonly row: IKillSwitchRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IKillSwitchRow; readonly messageIds: string[] }, IRequestError>> {
   const { target } = input;
   const { caller } = context;
   return withTenantTransaction(context, async (transaction) => {
@@ -138,7 +138,7 @@ async function trigger(
 export async function createKillSwitch(
   context: IRequestContext,
   document: z.output<typeof killSwitchesCreateDocumentSchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { attributes } = document.data;
   const missing = notFoundError(MISSING[attributes.scope]);
   if (attributes.scope === "person") {

@@ -1,6 +1,6 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 
 /** Updates per relationship write, below the platform's 1000 per batch. */
@@ -20,11 +20,11 @@ const BATCH_SIZE = 500;
  * @returns The IDs of the queued messages in the order they were queued.
  */
 export async function queueRelationshipChanges(
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   input: {
     readonly tenantId: string;
     readonly serverId: string;
-    readonly writes: readonly RelationshipUpdate[];
+    readonly writes: readonly IRelationshipUpdate[];
     readonly removedToolIds: readonly string[];
     readonly isServerRemoved: boolean;
     readonly isApprovalWithdrawn: boolean;

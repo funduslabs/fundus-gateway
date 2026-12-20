@@ -1,4 +1,5 @@
-import { parseSecretReference, type SecretScheme } from "@fundusstack/secrets";
+import type { ISecretScheme } from "../interfaces/ISecretScheme.ts";
+import { parseGatewaySecretReference } from "../services/parseGatewaySecretReference.ts";
 import type { z } from "zod";
 import type { IGatewayConfigFields } from "../interfaces/IGatewayConfigFields.ts";
 import { gatewayConfigFieldsSchema } from "./gatewayConfigFieldsSchema.ts";
@@ -23,12 +24,12 @@ function separatesTenants(tenants: "*" | readonly string[]): boolean {
  */
 function checkStaticShadowing(config: IGatewayConfigFields, context: z.RefinementCtx): void {
   const { secrets } = config;
-  const served = new Map<SecretScheme, string>([
+  const served = new Map<ISecretScheme, string>([
     ...(secrets.vault === undefined ? [] : [["vault", "secrets.vault"] as const]),
     ...(secrets.azureKeyVault === undefined ? [] : [["azkv", "secrets.azureKeyVault"] as const]),
   ]);
   secrets.static.forEach((entry, index) => {
-    const scheme = parseSecretReference(entry.reference)?.scheme;
+    const scheme = parseGatewaySecretReference(entry.reference)?.scheme;
     const provider = scheme === undefined ? undefined : served.get(scheme);
     if (provider === undefined) return;
     context.addIssue({

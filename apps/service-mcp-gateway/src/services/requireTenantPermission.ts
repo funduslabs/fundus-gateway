@@ -1,6 +1,6 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
@@ -20,7 +20,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 export async function requireTenantPermission(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permission: string,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const allowed = await callerPlatformClientOf(context).authz.check({
     resource: `tenant:${context.caller.tenantId}`,
     permission: spiceDbPermissionNameOf(permission),

@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { holdsUseAndAnyTenantPermission } from "../../../services/holdsUseAndAnyTenantPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 
@@ -13,7 +13,7 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
  * @param context - The request, with the caller whose permissions are checked.
  * @returns Whether the caller may read servers, or the error of the permission check.
  */
-export function canReadServers(context: IRequestContext): Promise<IResult<boolean, RequestError>> {
+export function canReadServers(context: IRequestContext): Promise<IResult<boolean, IRequestError>> {
   return holdsUseAndAnyTenantPermission(context, [
     PERMISSIONS.manageServers,
     PERMISSIONS.approveServers,

@@ -1,7 +1,7 @@
 import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { OAuthGrant } from "@fundusstack/secrets";
-import type { RequestError } from "@fundusstack/server";
+import type { IOAuthGrant } from "@fundusstack/secrets";
+import type { IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -56,7 +56,7 @@ function pageOf(
 export async function completeConnectionAuthorization(
   context: IRequestContext,
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
-): Promise<IResult<string, RequestError>> {
+): Promise<IResult<string, IRequestError>> {
   const { serverId } = input;
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
@@ -102,9 +102,9 @@ async function findServerAndTarget(context: IRequestContext, serverId: string) {
 async function discoverIfPending(
   context: IRequestContext,
   input: Pick<IExchangeAuthorizationCodeArgs, "oauth" | "server" | "owner" | "associatedData"> & {
-    readonly grant: OAuthGrant;
+    readonly grant: IOAuthGrant;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { server, owner } = input;
   if (server.status !== "discovery_pending" || server.registeredById !== owner.principalId)
     return ok(undefined);
@@ -138,7 +138,7 @@ async function discoverIfPending(
 async function complete(
   context: IRequestContext,
   input: { readonly serverId: string; readonly parameters: Readonly<Record<string, unknown>> },
-): Promise<IResult<string, RequestError>> {
+): Promise<IResult<string, IRequestError>> {
   const { serverId, parameters } = input;
   const { caller } = context;
   const fail = (code: string) => ok(pageOf(serverId, { error: code }));

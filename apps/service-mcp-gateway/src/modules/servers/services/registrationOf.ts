@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import { type RequestError } from "@fundusstack/server";
+import { type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IServerRegistration } from "../interfaces/IServerRegistration.ts";
@@ -16,7 +16,7 @@ import type { serversCreateDocumentSchema } from "../schemas/serversCreateDocume
 export function registrationOf(
   context: IRequestContext,
   requested: z.output<typeof serversCreateDocumentSchema>["data"]["attributes"],
-): IResult<IServerRegistration, RequestError> {
+): IResult<IServerRegistration, IRequestError> {
   if (requested.template === undefined) return ok(withoutTemplate(requested));
   const resolved = resolveTemplateRegistration(context.templates, requested.template);
   if (!resolved.isOk) return resolved;

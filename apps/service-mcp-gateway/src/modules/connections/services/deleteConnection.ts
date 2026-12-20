@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -37,7 +37,7 @@ import { revokeAtTarget } from "./revokeAtTarget.ts";
 export async function deleteConnection(
   context: IRequestContext,
   input: { readonly connectionId: string; readonly ifMatch: string | undefined },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const { connectionId } = input;

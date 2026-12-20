@@ -1,4 +1,4 @@
-import { type ResponseDefinition, respondToOperation, toHttpError } from "@fundusstack/server";
+import { type IResponseDefinition, respondToOperation, toHttpError } from "@fundusstack/server";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "./readApplicationContext.ts";
 import { withSparseFieldsets } from "./withSparseFieldsets.ts";
@@ -17,7 +17,7 @@ import { withSparseFieldsets } from "./withSparseFieldsets.ts";
  * @param responses - The successful responses of the operation by status, with their zod schemas.
  * @returns The route middleware.
  */
-export function operationResponses(responses: Readonly<Record<string, ResponseDefinition>>): Middleware {
+export function operationResponses(responses: Readonly<Record<string, IResponseDefinition>>): Middleware {
   return async (event, next) => {
     const result = await respondToOperation(event, next, {
       responses,

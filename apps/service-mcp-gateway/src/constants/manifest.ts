@@ -1,6 +1,6 @@
 import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import type { FundusManifestInput } from "@fundusstack/manifest";
+import type { IFundusManifestSource } from "@fundusstack/manifest";
 
 /**
  * The gateway's manifest, served at `/.well-known/fundus-manifest`: slug,
@@ -13,7 +13,7 @@ import type { FundusManifestInput } from "@fundusstack/manifest";
  * navigation and extension points are its module configuration
  * (`module-mcp-gateway`), which the platform loads from the module's files.
  */
-export const manifest: FundusManifestInput = {
+export const manifest: IFundusManifestSource = {
   slug: SLUG,
   name: { en: "MCP Gateway", de: "MCP-Gateway" },
   description: {

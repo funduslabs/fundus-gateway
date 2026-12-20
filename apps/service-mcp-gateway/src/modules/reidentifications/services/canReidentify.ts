@@ -1,6 +1,6 @@
 import { type IResult } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { holdsAllTenantPermissions } from "../../../services/holdsAllTenantPermissions.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 
@@ -14,6 +14,6 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
  * @param context - The request's context, whose caller is asked about.
  * @returns Whether the caller holds both permissions, or the error of a failed check.
  */
-export async function canReidentify(context: IRequestContext): Promise<IResult<boolean, RequestError>> {
+export async function canReidentify(context: IRequestContext): Promise<IResult<boolean, IRequestError>> {
   return holdsAllTenantPermissions(context, [PERMISSIONS.reidentifyAudit, PERMISSIONS.readAudit]);
 }

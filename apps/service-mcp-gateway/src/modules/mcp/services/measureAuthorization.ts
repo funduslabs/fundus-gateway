@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError, Telemetry } from "@fundusstack/server";
+import type { IRequestError, ITelemetry } from "@fundusstack/server";
 import type { IHistogram } from "../../../interfaces/IHistogram.ts";
 
 /** The histogram of each meter, created once: instruments are registered per meter, not per request. */
-const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
+const histograms = new WeakMap<ITelemetry["meter"], IHistogram>();
 
 /**
  * Runs one request to the platform's authorisation API on the call path
@@ -20,10 +20,10 @@ const histograms = new WeakMap<Telemetry["meter"], IHistogram>();
  * @returns The result of `work`, unchanged.
  */
 export async function measureAuthorization<TValue>(
-  telemetry: Telemetry,
+  telemetry: ITelemetry,
   method: string,
-  work: () => Promise<IResult<TValue, RequestError>>,
-): Promise<IResult<TValue, RequestError>> {
+  work: () => Promise<IResult<TValue, IRequestError>>,
+): Promise<IResult<TValue, IRequestError>> {
   let histogram = histograms.get(telemetry.meter);
   if (histogram === undefined) {
     histogram = telemetry.meter.createHistogram("fundus.mcp-gateway.authz.duration", {

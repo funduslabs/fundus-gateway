@@ -3,12 +3,12 @@ import {
   createPseudonymizer,
   createSqlErasureJournal,
   createSqlPseudonymKeys,
-  type Pseudonymizer,
+  type IPseudonymizer,
 } from "@fundusstack/pseudonymization";
 import type postgres from "postgres";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { TENANT_ID_SETTING } from "../constants/TENANT_ID_SETTING.ts";
-import type { DataKeys } from "@fundusstack/secrets";
+import type { IDataKeys } from "@fundusstack/secrets";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
@@ -27,8 +27,8 @@ import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
 export function createGatewayPseudonymizer(input: {
   readonly config: Pick<IGatewayConfig, "platform" | "audit">;
   readonly journalDatabase: postgres.Sql;
-  readonly dataKeys: DataKeys;
-}): IResult<Pseudonymizer, IError> {
+  readonly dataKeys: IDataKeys;
+}): IResult<IPseudonymizer, IError> {
   const { journalDatabase } = input;
   const tables = { schema: mcpGatewaySchema.schemaName, prefix: PSEUDONYM_TABLE_PREFIX };
   const keys = createSqlPseudonymKeys({ tables, dataKeys: input.dataKeys });

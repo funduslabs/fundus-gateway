@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -21,7 +21,7 @@ import { requireReidentificationAccess } from "./requireReidentificationAccess.t
 export async function getReidentification(
   context: IRequestContext,
   reidentificationId: string,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireReidentificationAccess(context);
   if (!permitted.isOk) return permitted;
   const view = await withTenantTransaction(context, async (transaction) => {

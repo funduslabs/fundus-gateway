@@ -1,9 +1,9 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 
 /** `413` `request_too_large`: the body exceeds the limit. */
-function tooLarge(limit: number): RequestError {
+function tooLarge(limit: number): IRequestError {
   return { code: "request_too_large", detail: `The request body exceeds ${limit} bytes.` };
 }
 
@@ -21,7 +21,7 @@ function tooLarge(limit: number): RequestError {
 export async function readLimitedBody(
   request: Request,
   input: { readonly contentType: string; readonly limit: number },
-): Promise<IResult<Uint8Array, RequestError>> {
+): Promise<IResult<Uint8Array, IRequestError>> {
   const mediaType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (mediaType !== input.contentType) {
     return err({

@@ -1,5 +1,5 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /**
  * The relationships of an approval: `approved` on the
@@ -18,13 +18,13 @@ export function approvalUpdatesOf(input: {
   readonly serverId?: string;
   readonly toolIds: readonly string[];
   readonly shouldWithdraw?: boolean;
-}): RelationshipUpdate[] {
+}): IRelationshipUpdate[] {
   const resources = [
     ...(input.serverId === undefined ? [] : [`${SCHEMA_TYPES.server}:${input.serverId}`]),
     ...input.toolIds.map((toolId) => `${SCHEMA_TYPES.tool}:${toolId}`),
   ];
   const subject = `${SCHEMA_TYPES.gateway}:${input.tenantId}`;
-  return resources.map((resource): RelationshipUpdate => ({
+  return resources.map((resource): IRelationshipUpdate => ({
     operation: input.shouldWithdraw === true ? "delete" : "touch",
     relationship: { resource, relation: "approved", subject },
   }));

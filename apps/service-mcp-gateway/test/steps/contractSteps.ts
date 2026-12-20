@@ -3,8 +3,14 @@
  * (see `cucumber.json`) with what they need to know about it. The
  * two-tenant probes are the gateway's own features.
  */
-import { createUuidV7, type EventEnvelope } from "@fundusstack/core";
-import { defineContractSteps, postgresUrl, useDatabase } from "@fundusstack/testing";
+import { createUuidV7, type IEventEnvelope } from "@fundusstack/core";
+import {
+  defineContractSteps,
+  defineDatabaseContractSteps,
+  type IContractSteps,
+  postgresUrl,
+  useDatabase,
+} from "@fundusstack/testing";
 import { coverageDirectory } from "../support/coverageDirectory.ts";
 import { insertTenantRows } from "../support/insertTenantRows.ts";
 import type { GatewayWorld } from "../support/GatewayWorld.ts";
@@ -16,7 +22,8 @@ import { testWebhookSecret } from "../support/testWebhookSecret.ts";
 /** The value under which the contract tests remember their organisation. */
 const CONTRACT_TENANT = "contractTenant";
 
-defineContractSteps({
+/** The gateway as the contract features see it. */
+const contract: IContractSteps = {
   coverageDirectory,
   recordApiCall,
   service: (world) => {
@@ -36,10 +43,6 @@ defineContractSteps({
       globalTables: ["__drizzle_migrations", "audit_pseudonym_key"],
     };
   },
-  outbox: (world) => ({
-    url: (world as GatewayWorld).environment.postgres.url,
-    table: "mcp_gateway.outbox_message",
-  }),
   // An organisation with the gateway enabled, whose platform.user.deleted the webhook feature delivers.
   prepare: async (world) => {
     const { tenantId } = await (world as GatewayWorld).fakePlatform.addOrganization(true);
@@ -55,7 +58,7 @@ defineContractSteps({
           type: "platform.user.deleted",
           tenantId: gateway.values.get(CONTRACT_TENANT) ?? "",
           data: { userId: createUuidV7() },
-        }) as unknown as EventEnvelope,
+        }) as unknown as IEventEnvelope,
       processedCount: async (webhookId) => {
         const [row] = await useDatabase(
           gateway.environment.postgres.url,
@@ -77,4 +80,8 @@ defineContractSteps({
       keptTables: ["outbox_message", "lifecycle_delivery"],
     };
   },
-});
+};
+
+// The gateway runs the database contract features, dataIsolation and deletion, in its one feature run.
+defineContractSteps(contract);
+defineDatabaseContractSteps(contract);

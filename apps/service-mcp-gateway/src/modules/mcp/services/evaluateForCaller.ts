@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import { MAX_CHECKS_PER_EVALUATION } from "../constants/MAX_CHECKS_PER_EVALUATION.ts";
@@ -26,7 +26,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 export async function evaluateForCaller(
   context: IMcpRequestContext,
   checks: readonly { readonly resource: string; readonly permission: string }[],
-): Promise<IResult<{ readonly isAdmitted: boolean; readonly results: readonly boolean[] }, RequestError>> {
+): Promise<IResult<{ readonly isAdmitted: boolean; readonly results: readonly boolean[] }, IRequestError>> {
   const authz = callerPlatformClientOf(context).authz;
   const evaluate = (batch: readonly { readonly resource: string; readonly permission: string }[]) =>
     measureAuthorization(context.telemetry, context.message.method, async () => {
@@ -45,7 +45,7 @@ export async function evaluateForCaller(
     if (!evaluated.isOk) return evaluated;
     const [admitted, ...answers] = evaluated.value;
     if (admitted !== true) return ok({ isAdmitted: false, results: [] });
-    results.push(...answers.map((answer) => answer === true));
+    results.push(...answers.map((answer) => answer));
     start += perEvaluation;
   } while (start < checks.length);
   return ok({ isAdmitted: true, results });

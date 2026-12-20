@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IDatabaseContext } from "./IDatabaseContext.ts";
 import type { IZedTokenArgs } from "./IZedTokenArgs.ts";
 
@@ -9,5 +9,5 @@ import type { IZedTokenArgs } from "./IZedTokenArgs.ts";
  * message's tenant.
  */
 export interface IZedTokenStore {
-  (context: IDatabaseContext, input: IZedTokenArgs): Promise<IResult<void, RequestError>>;
+  (context: IDatabaseContext, input: IZedTokenArgs): Promise<IResult<void, IRequestError>>;
 }

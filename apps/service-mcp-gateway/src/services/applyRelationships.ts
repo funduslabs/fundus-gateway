@@ -13,9 +13,9 @@ export async function applyRelationships(
   messageIds: readonly string[],
 ): Promise<void> {
   if (messageIds.length === 0) return;
-  const { applied } = await context.outboxDispatcher.applyQueuedRelationships({
+  const { isApplied } = await context.outboxDispatcher.applyQueuedRelationships({
     tenantId: context.caller.tenantId,
     messageIds,
   });
-  if (!applied) context.logger.warn("server relationships left to the outbox dispatcher");
+  if (!isApplied) context.logger.warn("server relationships left to the outbox dispatcher");
 }

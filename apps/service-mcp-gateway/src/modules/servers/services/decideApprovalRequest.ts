@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { OperationResult, RequestError } from "@fundusstack/server";
+import type { IOperationResult, IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IApprovalDecisionArgs } from "../../../interfaces/IApprovalDecisionArgs.ts";
@@ -20,7 +20,7 @@ import { decideToolApproval } from "./decideToolApproval.ts";
 export async function decideApprovalRequest(
   context: IRequestContext,
   input: IApprovalDecisionArgs,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const found = await withTenantTransaction(context, async (transaction) =>
     ok(await findApproval(transaction, { approvalId: input.approvalId })),
   );

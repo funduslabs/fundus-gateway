@@ -1,7 +1,7 @@
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listServerRows` with the filters of `listServers`. */
-export interface IServerListFilters extends ListRowsRequest {
+export interface IServerListFilters extends IListRowsRequest {
   /** Statuses, any of which matches; none filters nothing. */
   readonly statuses: readonly string[];
   /** Owner ids, any of which matches; none filters nothing. */

@@ -1,5 +1,5 @@
 import { attempt, err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * The outcome of the work, or `unavailable` once `timeoutMs` has passed, so
@@ -13,15 +13,15 @@ import type { RequestError } from "@fundusstack/server";
 export async function withTimeout<TValue>(
   work: Promise<TValue>,
   timeoutMs: number,
-): Promise<IResult<TValue, RequestError>> {
+): Promise<IResult<TValue, IRequestError>> {
   let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<IResult<TValue, RequestError>>((resolve) => {
+  const timeout = new Promise<IResult<TValue, IRequestError>>((resolve) => {
     timer = setTimeout(
       () => resolve(err({ code: "unavailable", detail: `No answer within ${timeoutMs} ms.` })),
       timeoutMs,
     );
   });
-  const done = attempt(() => work).then((outcome): IResult<TValue, RequestError> =>
+  const done = attempt(() => work).then((outcome): IResult<TValue, IRequestError> =>
     outcome.isOk
       ? outcome
       : err({ code: "internal", detail: "The dependency did not answer.", cause: outcome.error }),

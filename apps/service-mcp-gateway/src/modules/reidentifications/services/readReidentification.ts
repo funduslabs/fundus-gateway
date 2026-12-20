@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findApproval } from "../../../repositories/findApproval.ts";
 import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
@@ -18,7 +18,7 @@ import { findReidentification } from "../repositories/findReidentification.ts";
 export async function readReidentification(
   transaction: ITenantTransaction,
   input: { readonly reidentificationId: string; readonly lock?: "update" | "share" },
-): Promise<IResult<IReidentificationView | undefined, RequestError>> {
+): Promise<IResult<IReidentificationView | undefined, IRequestError>> {
   const found = await findReidentification(transaction, input);
   if (found === undefined) return ok(undefined);
   const approval = await findApproval(transaction, {

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -35,7 +35,7 @@ const NOT_FOUND = "The re-identification";
 async function closedAs(
   transaction: ITenantTransaction,
   input: { readonly reidentificationId: string; readonly reason: "restored" | "subject_erased" },
-): Promise<IResult<"erased" | "restored", RequestError>> {
+): Promise<IResult<"erased" | "restored", IRequestError>> {
   const { reidentificationId, reason } = input;
   const closingRead = await readReidentification(transaction, { reidentificationId, lock: "update" });
   if (!closingRead.isOk) return closingRead;
@@ -61,7 +61,7 @@ async function resolveIdentity(
   context: IRequestContext,
   transaction: ITenantTransaction,
   view: IReidentificationView,
-): Promise<IResult<{ readonly userId: string } | "erased" | "restored", RequestError>> {
+): Promise<IResult<{ readonly userId: string } | "erased" | "restored", IRequestError>> {
   const reidentified = await context.pseudonymizer.reidentify({
     sql: pseudonymSqlOf(transaction),
     tenantId: transaction.tenantId,
@@ -96,7 +96,7 @@ async function markRevealed(
   context: IRequestContext,
   transaction: ITenantTransaction,
   reidentificationId: string,
-): Promise<IResult<IReidentificationRow, RequestError>> {
+): Promise<IResult<IReidentificationRow, IRequestError>> {
   const requester = { type: "user", id: context.caller.principal.id } as const;
   const permittedNow = await canReidentify(context);
   if (!permittedNow.isOk) return permittedNow;
@@ -161,7 +161,7 @@ export async function revealIdentity(
   context: IRequestContext,
   transaction: ITenantTransaction,
   reidentificationId: string,
-): Promise<IResult<IRevealOutcome, RequestError>> {
+): Promise<IResult<IRevealOutcome, IRequestError>> {
   const viewRead = await readReidentification(transaction, { reidentificationId });
   if (!viewRead.isOk) return viewRead;
   const view = viewRead.value;

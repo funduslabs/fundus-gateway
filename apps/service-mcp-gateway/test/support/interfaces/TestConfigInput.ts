@@ -1,4 +1,9 @@
-import type { FakePlatform, PostgresEndpoint, ServiceDatabase, ValkeyEndpoint } from "@fundusstack/testing";
+import type {
+  IFakePlatform,
+  IPostgresEndpoint,
+  IServiceDatabase,
+  IValkeyEndpoint,
+} from "@fundusstack/testing";
 import type { TlsFiles } from "./TlsSetup.ts";
 import type { UnreachableDependency } from "./UnreachableDependency.ts";
 
@@ -9,13 +14,13 @@ export interface TestConfigInput {
   /** `platform.callerTokenCacheSize`, else the default. */
   readonly callerTokenCacheSize?: number;
   /** PostgreSQL with the gateway's database and roles. */
-  readonly postgres: PostgresEndpoint;
+  readonly postgres: IPostgresEndpoint;
   /** The erasure journal's database and roles, in the same PostgreSQL. */
-  readonly journal: ServiceDatabase;
+  readonly journal: IServiceDatabase;
   /** Valkey of the run. */
-  readonly valkey: ValkeyEndpoint;
+  readonly valkey: IValkeyEndpoint;
   /** The fake platform the gateway verifies JWTs with. */
-  readonly fakePlatform: FakePlatform;
+  readonly fakePlatform: IFakePlatform;
   /** Folder the file is written to. */
   readonly directory: string;
   /** Name of the file without extension; `fundus.config` when absent. */

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { parseFilters, type RequestError } from "@fundusstack/server";
+import { parseFilters, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { AUDIT_DECISIONS } from "../constants/AUDIT_DECISIONS.ts";
 import { AUDIT_OUTCOMES } from "../constants/AUDIT_OUTCOMES.ts";
@@ -25,7 +25,7 @@ const LIST_FILTERS = [
 const CLIENT_LABEL = /^Client ([1-9]\d{0,8})$/u;
 
 /** The numbers of client labels: `400` for a value that is not a label. */
-function clientNumbersOf(labels: readonly string[]): IResult<number[], RequestError> {
+function clientNumbersOf(labels: readonly string[]): IResult<number[], IRequestError> {
   const invalid = labels.filter((label) => !CLIENT_LABEL.test(label));
   if (invalid.length > 0) {
     return err(
@@ -66,7 +66,7 @@ function valuesOf(filters: Readonly<Record<string, readonly string[]>>, name: st
 function rejectEmpty(
   query: z.output<typeof auditRecordFilterQuerySchema>,
   filters: Readonly<Record<string, readonly string[]>>,
-): IResult<void, RequestError> {
+): IResult<void, IRequestError> {
   const empty = LIST_FILTERS.filter(
     (name) => query[`filter[${name}]`] !== undefined && valuesOf(filters, name).length === 0,
   );
@@ -86,7 +86,7 @@ function rejectEmpty(
  */
 function rejectUndeclaredFilters(
   filters: Readonly<Record<string, readonly string[]>>,
-): IResult<void, RequestError> {
+): IResult<void, IRequestError> {
   for (const { name, allowed } of DECLARED_FILTERS) {
     const declared = rejectUndeclared(`filter[${name}]`, valuesOf(filters, name), allowed);
     if (!declared.isOk) return declared;
@@ -102,7 +102,7 @@ function rejectUndeclaredFilters(
  */
 function rangeOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,
-): IResult<Pick<IAuditRecordFilters, "from" | "to">, RequestError> {
+): IResult<Pick<IAuditRecordFilters, "from" | "to">, IRequestError> {
   const fromValue = query["filter[from]"];
   const toValue = query["filter[to]"];
   const from = fromValue === undefined ? undefined : new Date(fromValue);
@@ -124,7 +124,7 @@ function rangeOf(
  */
 export function auditRecordFiltersOf(
   query: z.output<typeof auditRecordFilterQuerySchema>,
-): IResult<IAuditRecordFilters, RequestError> {
+): IResult<IAuditRecordFilters, IRequestError> {
   const filters = parseFilters(query);
   const notEmpty = rejectEmpty(query, filters);
   if (!notEmpty.isOk) return notEmpty;

@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "./IRequestContext.ts";
 
 /** Whether the caller may read a part of an overview; a module provides it in `IOverviewReads`. */
@@ -9,5 +9,5 @@ export interface IReadCheck {
    * @param context - The request, with the caller whose permission is checked.
    * @returns Whether the caller may read it, or why the check failed.
    */
-  (context: IRequestContext): Promise<IResult<boolean, RequestError>>;
+  (context: IRequestContext): Promise<IResult<boolean, IRequestError>>;
 }

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { handleDeletionEvent } from "@fundusstack/platform-sdk";
 import type { z } from "zod";
@@ -26,7 +26,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 function dataOf<TSchema extends z.ZodType>(
   event: IPlatformEvent,
   schema: TSchema,
-): IResult<z.infer<TSchema>, RequestError> {
+): IResult<z.infer<TSchema>, IRequestError> {
   const parsed = schema.safeParse(event.data);
   return parsed.success ? ok(parsed.data) : err(invalidPlatformEvent(`data of ${event.type}`));
 }
@@ -41,7 +41,7 @@ function dataOf<TSchema extends z.ZodType>(
 async function handleUserEvent(
   context: IApplicationContext,
   event: IPlatformEvent,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const data = dataOf(event, userEventDataSchema);
   if (!data.isOk) return data;
   const { userId } = data.value;
@@ -61,7 +61,7 @@ async function handleUserEvent(
 async function handleTenantUpdated(
   context: IApplicationContext,
   event: IPlatformEvent,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const data = dataOf(event, tenantUpdatedDataSchema);
   if (!data.isOk) return data;
   if (data.value.status === "being_deleted") return ok(undefined);
@@ -81,7 +81,7 @@ async function handleTenantUpdated(
 async function handleProductEvent(
   context: IApplicationContext,
   event: IPlatformEvent,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const data = dataOf(event, productEventDataSchema);
   if (!data.isOk) return data;
   if (data.value.productId !== SLUG) return ok(undefined);
@@ -108,7 +108,7 @@ async function handleProductEvent(
 async function handleDeletion(
   context: IApplicationContext,
   event: IPlatformEvent,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const outcome = await handleDeletionEvent({
     event: eventEnvelopeOf(event),
     platformUrl: context.platform.platformUrl,
@@ -138,7 +138,7 @@ async function handleDeletion(
 export async function handlePlatformEvent(
   context: IApplicationContext,
   event: IPlatformEvent,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   if (event.type === "platform.user.deleted" || event.type === "platform.user.deactivated") {
     return handleUserEvent(context, event);
   }

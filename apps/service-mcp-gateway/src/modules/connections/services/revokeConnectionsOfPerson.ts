@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
@@ -31,7 +31,7 @@ export async function revokeConnectionsOfPerson(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,
   transaction: ITenantTransaction,
   input: { readonly userId: string },
-): Promise<IResult<number, RequestError>> {
+): Promise<IResult<number, IRequestError>> {
   const rows = await findConnectionsOf(transaction, { principalId: input.userId, limit: PERSON_LIMIT });
   const outbox = outboxTransactionOf(transaction);
   for (const row of rows) {

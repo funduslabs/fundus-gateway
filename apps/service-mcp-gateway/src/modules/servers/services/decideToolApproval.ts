@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -45,7 +45,7 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 export async function decideToolApproval(
   context: IRequestContext,
   input: IApprovalDecisionArgs,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { approvalId } = input;
   const notFound = notFoundError("The approval");
   const read = await withTenantTransaction(context, async (transaction) =>
@@ -83,7 +83,7 @@ async function recordToolDecision(
   transaction: ITenantTransaction,
   context: IRequestContext,
   input: IApprovalDecisionArgs & { readonly serverId: string; readonly toolId: string },
-): Promise<IResult<{ readonly approval: IApprovalRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly approval: IApprovalRow; readonly messageIds: string[] }, IRequestError>> {
   const { approvalId, serverId, toolId } = input;
   const { principal } = context.caller;
   // Server, tool, request: the order every change of a tool locks them in.
@@ -137,7 +137,7 @@ async function applyToolDecision(
     readonly definitionHash: string;
     readonly isApproved: boolean;
   },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { approvalId, serverId, toolId, tool, isApproved } = input;
   const { caller } = context;
   if (isApproved && !isPinnableDefinition(tool.definition)) return err(toolSchemaTooLarge(tool.name));

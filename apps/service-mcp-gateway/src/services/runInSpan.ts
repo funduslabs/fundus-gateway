@@ -1,8 +1,8 @@
 import { attempt, err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { Logger } from "@fundusstack/core";
-import type { Telemetry, TraceContext } from "@fundusstack/server";
+import type { ILogger } from "@fundusstack/core";
+import type { ITelemetry, ITraceContext } from "@fundusstack/server";
 import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 
 /**
@@ -19,16 +19,16 @@ import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "
  * @param work - The work, given the logger that names the span.
  * @returns The work's result, or `internal` for what it threw.
  */
-export async function runInSpan<TValue, TError extends RequestError>(
-  context: { readonly telemetry: Telemetry; readonly logger: Logger },
+export async function runInSpan<TValue, TError extends IRequestError>(
+  context: { readonly telemetry: ITelemetry; readonly logger: ILogger },
   input: {
     readonly name: string;
     readonly kind?: "internal" | "consumer";
-    readonly parent?: TraceContext;
+    readonly parent?: ITraceContext;
     readonly attributes?: Attributes;
   },
-  work: (logger: Logger) => Promise<IResult<TValue, TError>>,
-): Promise<IResult<TValue, TError | RequestError>> {
+  work: (logger: ILogger) => Promise<IResult<TValue, TError>>,
+): Promise<IResult<TValue, TError | IRequestError>> {
   const parentContext =
     input.parent === undefined
       ? ROOT_CONTEXT

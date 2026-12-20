@@ -1,4 +1,4 @@
-import type { ServiceProcess } from "@fundusstack/testing";
+import type { IServiceProcess } from "@fundusstack/testing";
 
 /** An MCP message a principal sends to a virtual server through the fake platform's proxy. */
 export interface McpSendInput {
@@ -17,7 +17,7 @@ export interface McpSendInput {
   /** Straight to the gateway with a product JWT the fake platform mints, skipping the proxy's checks. */
   readonly direct?: boolean;
   /** With `direct`, the gateway container it goes to; the scenario's target when absent. */
-  readonly service?: ServiceProcess;
+  readonly service?: IServiceProcess;
   /** Closes the request through the proxy, as a client that goes away. */
   readonly signal?: AbortSignal;
 }

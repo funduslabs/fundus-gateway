@@ -18,7 +18,7 @@ export async function applyQueuedRelationships(
   const outcome = await attempt(() => context.outboxDispatcher.applyQueuedRelationships(input));
   if (!outcome.isOk) {
     context.logger.warn("relationships left to the outbox dispatcher", errorFieldsOf(outcome.error));
-  } else if (!outcome.value.applied) {
+  } else if (!outcome.value.isApplied) {
     context.logger.warn("relationships left to the outbox dispatcher");
   }
 }

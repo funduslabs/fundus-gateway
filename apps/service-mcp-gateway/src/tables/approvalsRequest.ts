@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import type { ApprovalDecision, ApprovalPolicy } from "@fundusstack/approvals";
+import type { IApprovalDecision, IApprovalPolicy } from "@fundusstack/approvals";
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
@@ -33,9 +33,9 @@ export const approvalsRequest = mcpGatewaySchema.table(
     /** Why the approval is asked for. */
     reason: text("reason").notNull(),
     /** The rules the request follows, fixed when it was created. */
-    policy: jsonb("policy").$type<ApprovalPolicy>().notNull(),
+    policy: jsonb("policy").$type<IApprovalPolicy>().notNull(),
     /** The decisions so far, oldest first. */
-    decisions: jsonb("decisions").$type<ApprovalDecision[]>().notNull(),
+    decisions: jsonb("decisions").$type<IApprovalDecision[]>().notNull(),
     /** What is approved, as it was when the request was created. */
     snapshot: jsonb("snapshot").$type<IApprovalSnapshot>().notNull(),
     /** What the approver should look at twice. */

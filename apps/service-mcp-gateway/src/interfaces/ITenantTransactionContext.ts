@@ -1,4 +1,4 @@
-import type { PlatformCaller } from "@fundusstack/server";
+import type { IPlatformCaller } from "@fundusstack/server";
 import type { IDatabaseContext } from "./IDatabaseContext.ts";
 
 /**
@@ -7,5 +7,5 @@ import type { IDatabaseContext } from "./IDatabaseContext.ts";
  */
 export interface ITenantTransactionContext extends IDatabaseContext {
   /** The caller; its `tenantId` becomes the tenant of the transaction. */
-  readonly caller: Pick<PlatformCaller, "tenantId">;
+  readonly caller: Pick<IPlatformCaller, "tenantId">;
 }

@@ -1,5 +1,5 @@
-import type { ApprovalPolicy } from "@fundusstack/approvals";
-import type { IdentifiedActor } from "@fundusstack/core";
+import type { IApprovalPolicy } from "@fundusstack/approvals";
+import type { IIdentifiedActor } from "@fundusstack/core";
 import type { APPROVAL_STORED_SUBJECT_TYPES } from "../constants/APPROVAL_STORED_SUBJECT_TYPES.ts";
 import type { APPROVAL_WARNINGS } from "../constants/APPROVAL_WARNINGS.ts";
 import type { IApprovalSnapshot } from "./IApprovalSnapshot.ts";
@@ -11,11 +11,11 @@ export interface IOpenApprovalArgs {
   /** The id of the resource to approve. */
   readonly subjectId: string;
   /** Who asks, from the verified product JWT. */
-  readonly requester: IdentifiedActor;
+  readonly requester: IIdentifiedActor;
   /** Why; must not be blank. */
   readonly reason: string;
   /** The rules of the subject's type. */
-  readonly policy: ApprovalPolicy;
+  readonly policy: IApprovalPolicy;
   /** What is approved, as it is now. */
   readonly snapshot: IApprovalSnapshot;
   /** What the approver should look at twice. */

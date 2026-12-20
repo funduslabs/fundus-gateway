@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedQuery, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, readValidatedQuery, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../services/authenticatedOperation.ts";
 import { operationResponses } from "../../../../services/operationResponses.ts";
@@ -78,7 +78,7 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("listWouldBeDenials"),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: wouldBeDenialsListDocumentSchema },
+      "200": { contentType: JSON_API_MEDIA_TYPE, schema: wouldBeDenialsListDocumentSchema },
     }),
   ],
   handler: async (event) => {

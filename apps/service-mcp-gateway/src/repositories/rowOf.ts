@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * The one row a statement with `returning` wrote, or `500` `internal` when it
@@ -9,7 +9,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param missing - What was not written, e.g. "The grant was not inserted."
  * @returns The first row.
  */
-export function rowOf<TRow>(rows: readonly TRow[], missing: string): IResult<TRow, RequestError> {
+export function rowOf<TRow>(rows: readonly TRow[], missing: string): IResult<TRow, IRequestError> {
   const [row] = rows;
   if (row !== undefined) return ok(row);
   return err({ code: "internal", detail: "The request could not be completed.", cause: new Error(missing) });

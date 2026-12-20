@@ -1,5 +1,5 @@
 import { attemptSync, err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError, TraceContext } from "@fundusstack/server";
+import type { IRequestError, ITraceContext } from "@fundusstack/server";
 import { verifyWebhookSignature } from "@fundusstack/events-server";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { runInSpan } from "../../../services/runInSpan.ts";
@@ -19,7 +19,7 @@ const HANDLED: ReadonlySet<string> = new Set([
 ]);
 
 /** `401` `unauthenticated`: the delivery is not signed with the configured secret, or not within five minutes. */
-function unsigned(): RequestError {
+function unsigned(): IRequestError {
   return { code: "unauthenticated", detail: "The delivery carries no valid Standard Webhooks signature." };
 }
 
@@ -49,9 +49,9 @@ export async function receivePlatformEvent(
   input: {
     readonly headers: Readonly<Record<string, string | undefined>>;
     readonly body: string;
-    readonly trace?: TraceContext;
+    readonly trace?: ITraceContext;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const secret = context.config.platform.webhookSecret;
   if (secret === undefined || !verifyWebhookSignature({ secret, headers: input.headers, body: input.body })) {
     return err(unsigned());

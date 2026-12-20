@@ -1,7 +1,7 @@
 import { rejectedValueOf } from "./rejectedValueOf.ts";
-import { err, type IError, type IResult, type Logger, ok } from "@fundusstack/core";
+import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/core";
 import { createMtlsFetch, type IMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
-import type { FetchFunction } from "@fundusstack/platform-sdk";
+import type { IFetchFunction } from "@fundusstack/platform-sdk";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
 
@@ -16,7 +16,7 @@ const JWKS_TIMEOUT_MS = 5000;
  * @param internalOrigin - The origin of `platform.internalUrl`.
  * @returns The fetch function.
  */
-function internalFetchOf(mtls: IMtlsFetch, internalOrigin: string): FetchFunction {
+function internalFetchOf(mtls: IMtlsFetch, internalOrigin: string): IFetchFunction {
   return async (request) => {
     const target = new URL(request.url);
     const body = request.body === null ? undefined : new Uint8Array(await request.arrayBuffer());
@@ -37,7 +37,7 @@ function internalFetchOf(mtls: IMtlsFetch, internalOrigin: string): FetchFunctio
  * @param fetch - The fetch function to the platform.
  * @returns The fetchJson function.
  */
-function fetchJsonOf(fetch: FetchFunction): (url: URL) => Promise<unknown> {
+function fetchJsonOf(fetch: IFetchFunction): (url: URL) => Promise<unknown> {
   return async (url) => {
     const response = await fetch(new Request(url, { signal: AbortSignal.timeout(JWKS_TIMEOUT_MS) }));
     if (!response.ok) {
@@ -71,7 +71,7 @@ function fetchJsonOf(fetch: FetchFunction): (url: URL) => Promise<unknown> {
  */
 export function createPlatformConnection(
   config: IGatewayConfig,
-  logger: Logger,
+  logger: ILogger,
 ): IResult<IPlatformConnection, IError<"invalid_config">> {
   const platformUrl = config.platform.url ?? config.platform.baseUrl;
   const { internalUrl } = config.platform;

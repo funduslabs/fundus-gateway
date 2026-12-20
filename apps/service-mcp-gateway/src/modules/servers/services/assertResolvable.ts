@@ -1,6 +1,6 @@
 import { err, type IResult } from "@fundusstack/core";
-import { parseSecretReference } from "@fundusstack/secrets";
-import { type RequestError } from "@fundusstack/server";
+import { parseGatewaySecretReference } from "../../../services/parseGatewaySecretReference.ts";
+import { type IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
 import { assertCredentialKind } from "../../../services/assertCredentialKind.ts";
@@ -22,9 +22,9 @@ export function assertResolvable(
   context: IRequestContext,
   mode: string,
   reference: string,
-): IResult<void, RequestError> {
+): IResult<void, IRequestError> {
   // The document schema accepts only references that parse.
-  const scheme = parseSecretReference(reference)?.scheme;
+  const scheme = parseGatewaySecretReference(reference)?.scheme;
   if (mode === "dynamic_secret" && scheme !== "vault") {
     return err(
       secretProviderMissing("A dynamic secret is a secret of HashiCorp Vault: use a vault:// reference."),

@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createCollectionDocument, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createCollectionDocument, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { publicUrlOf } from "../../../services/publicUrlOf.ts";
@@ -21,7 +21,7 @@ import type { listTemplatesQuerySchema } from "../schemas/listTemplatesQuerySche
 export async function listTemplates(
   context: IRequestContext,
   query: z.output<typeof listTemplatesQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   // Ordered as people read names; the cursor pages by the position in that order.

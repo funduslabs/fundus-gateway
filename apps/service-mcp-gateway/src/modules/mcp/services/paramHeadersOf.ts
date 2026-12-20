@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import type { IParamHeaderAnnotation } from "../interfaces/IParamHeaderAnnotation.ts";
@@ -31,7 +31,7 @@ export function paramHeadersOf(
   inputSchema: unknown,
   args: Readonly<Record<string, unknown>>,
   sent: Readonly<Record<string, string | null>>,
-): IResult<Record<string, string>, IMcpError | RequestError> {
+): IResult<Record<string, string>, IMcpError | IRequestError> {
   const annotations = paramHeaderAnnotationsOf(inputSchema);
   if (annotations === undefined) {
     return err({

@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { rowOf } from "./rowOf.ts";
 import { and, eq, sql } from "drizzle-orm";
 import { auditClientsLockKey } from "./auditClientsLockKey.ts";
@@ -32,7 +32,7 @@ async function findClientNumber(
 export async function clientNumberOf(
   transaction: ITenantTransaction,
   clientId: string,
-): Promise<IResult<number, RequestError>> {
+): Promise<IResult<number, IRequestError>> {
   const known = await findClientNumber(transaction, clientId);
   if (known !== undefined) return ok(known);
   await transaction.database.execute(

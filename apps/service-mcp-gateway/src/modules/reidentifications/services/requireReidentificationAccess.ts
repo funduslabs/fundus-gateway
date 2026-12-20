@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { canReidentify } from "./canReidentify.ts";
@@ -15,7 +15,7 @@ import { canReidentify } from "./canReidentify.ts";
  */
 export async function requireReidentificationAccess(
   context: IRequestContext,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const permitted = await canReidentify(context);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) {

@@ -1,4 +1,4 @@
-import type { Logger } from "@fundusstack/core";
+import type { ILogger } from "@fundusstack/core";
 import type { H3Event } from "nitro";
 import { readRequestFields } from "@fundusstack/server";
 
@@ -11,7 +11,7 @@ import { readRequestFields } from "@fundusstack/server";
  * @param event - The request.
  * @param logger - The logger every later entry of the request is written with.
  */
-export function setRequestLogger(event: H3Event, logger: Logger): void {
+export function setRequestLogger(event: H3Event, logger: ILogger): void {
   const fields = readRequestFields(event);
   // `RequestFields.logger` is read-only in its type only: the fields are a plain object of the request.
   if (fields.isOk) Object.assign(fields.value, { logger });

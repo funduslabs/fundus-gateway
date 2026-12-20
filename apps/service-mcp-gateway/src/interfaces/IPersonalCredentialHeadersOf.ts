@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "./IApplicationContext.ts";
 
 /**
@@ -17,5 +17,5 @@ export interface IPersonalCredentialHeadersOf {
       readonly server: { readonly id: string; readonly url: string; readonly configuredAt: Date | null };
       readonly signal: AbortSignal;
     },
-  ): Promise<IResult<Readonly<Record<string, string>> | undefined, RequestError>>;
+  ): Promise<IResult<Readonly<Record<string, string>> | undefined, IRequestError>>;
 }

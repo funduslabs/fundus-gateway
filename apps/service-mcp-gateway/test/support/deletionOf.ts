@@ -1,9 +1,9 @@
-import type { FakeDeletionEventType, FakeDeletionInput } from "@fundusstack/testing";
+import type { IFakeDeletionEventType, IDeletionEventOfArgs } from "@fundusstack/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 import { requireOrganization } from "./requireOrganization.ts";
 
 /** The deletion events by what a step calls them. */
-const DELETIONS: Readonly<Record<string, FakeDeletionEventType>> = {
+const DELETIONS: Readonly<Record<string, IFakeDeletionEventType>> = {
   "the tenant": "platform.tenant.purge_due",
   "the gateway's data": "platform.product.purge_due",
 };
@@ -13,7 +13,7 @@ const DELETIONS: Readonly<Record<string, FakeDeletionEventType>> = {
  * (`platform.tenant.purge_due`) or of `the gateway's data`
  * (`platform.product.purge_due`) of a named organisation.
  */
-export function deletionOf(world: GatewayWorld, what: string, organization: string): FakeDeletionInput {
+export function deletionOf(world: GatewayWorld, what: string, organization: string): IDeletionEventOfArgs {
   const eventType = DELETIONS[what];
   if (eventType === undefined) throw new Error(`Unknown deletion "${what}".`);
   return { tenantId: requireOrganization(world, organization).tenantId, eventType };

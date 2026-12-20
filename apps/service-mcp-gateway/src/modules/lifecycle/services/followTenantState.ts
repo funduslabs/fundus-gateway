@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";
@@ -24,11 +24,11 @@ import { saveTenantState } from "../repositories/saveTenantState.ts";
 export async function followTenantState(
   context: IApplicationContext,
   input: { readonly event: IPlatformEvent; readonly change: ITenantStateChange },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { event, change } = input;
   return withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction): Promise<IResult<void, RequestError>> => {
+    work: async (transaction): Promise<IResult<void, IRequestError>> => {
       if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
       const { isPaused } = await saveTenantState(transaction, change);
       // Paused again even without a change, for servers registered by a request still running at the change.

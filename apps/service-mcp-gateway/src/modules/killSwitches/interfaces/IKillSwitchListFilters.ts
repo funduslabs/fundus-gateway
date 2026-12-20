@@ -1,7 +1,7 @@
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listKillSwitchRows` with the filters of `listKillSwitches`; an empty list filters nothing. */
-export interface IKillSwitchListFilters extends ListRowsRequest {
+export interface IKillSwitchListFilters extends IListRowsRequest {
   /** Statuses: `active`, `releasing`, `released`. */
   readonly statuses: readonly string[];
   /** Scopes: `server`, `tool`, `person`. */

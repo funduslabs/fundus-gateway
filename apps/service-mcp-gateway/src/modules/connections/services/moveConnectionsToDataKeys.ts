@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
-import type { OAuthConnectionClient } from "@fundusstack/secrets";
+import type { IRequestError } from "@fundusstack/server";
+import type { IOAuthConnectionClient } from "@fundusstack/secrets";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
@@ -32,7 +32,7 @@ const TENANT_LIMIT = 100_000;
  */
 export async function moveConnectionsToDataKeys(
   context: Pick<IApplicationContext, "oauthConnections" | "database" | "start" | "logger">,
-): Promise<IResult<number, RequestError>> {
+): Promise<IResult<number, IRequestError>> {
   const connections = context.oauthConnections;
   if (connections === undefined || !connections.hasPreviousKeyRing) return ok(0);
   const tenants = await withConnectionKeyMoveTransaction(context, findConnectionTenants);
@@ -61,7 +61,7 @@ export async function moveConnectionsToDataKeys(
  */
 async function moveConnections(
   context: Pick<IApplicationContext, "logger">,
-  input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
+  input: { readonly oauth: IOAuthConnectionClient; readonly transaction: ITenantTransaction },
 ): Promise<number> {
   const { oauth, transaction } = input;
   const { tenantId } = transaction;
@@ -94,7 +94,7 @@ async function moveConnections(
  */
 async function moveTargets(
   context: Pick<IApplicationContext, "logger">,
-  input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
+  input: { readonly oauth: IOAuthConnectionClient; readonly transaction: ITenantTransaction },
 ): Promise<number> {
   const { oauth, transaction } = input;
   const { tenantId } = transaction;
@@ -129,8 +129,8 @@ async function moveTargets(
  */
 async function moveTenant(
   context: Pick<IApplicationContext, "logger">,
-  input: { readonly oauth: OAuthConnectionClient; readonly transaction: ITenantTransaction },
-): Promise<IResult<number, RequestError>> {
+  input: { readonly oauth: IOAuthConnectionClient; readonly transaction: ITenantTransaction },
+): Promise<IResult<number, IRequestError>> {
   const connections = await moveConnections(context, input);
   const targets = await moveTargets(context, input);
   return ok(connections + targets);

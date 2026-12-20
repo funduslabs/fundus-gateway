@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
@@ -15,7 +15,7 @@ import { admitCaller } from "./admitCaller.ts";
 export async function admittedOr(
   context: IMcpRequestContext,
   error: IJsonRpcErrorObject,
-): Promise<IResult<IMcpOutcome, RequestError>> {
+): Promise<IResult<IMcpOutcome, IRequestError>> {
   const refusal = await admitCaller(context, context.message.method);
   return refusal.isOk ? ok({ error: refusal.value ?? error }) : refusal;
 }

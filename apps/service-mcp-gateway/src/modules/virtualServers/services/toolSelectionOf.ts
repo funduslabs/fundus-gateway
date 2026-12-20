@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findToolReferences } from "../../../repositories/findToolReferences.ts";
 import { exposedNameTaken } from "../errors/exposedNameTaken.ts";
@@ -38,7 +38,7 @@ export async function toolSelectionOf(
     readonly stored: readonly IVirtualServerToolRow[];
     readonly requested: readonly { readonly toolId: string }[];
   },
-): Promise<IResult<IToolSelection, RequestError>> {
+): Promise<IResult<IToolSelection, IRequestError>> {
   const storedIds = new Set(input.stored.map((tool) => tool.toolId));
   const requestedIds = new Set(input.requested.map((tool) => tool.toolId));
   const references = await newReferencesOf(

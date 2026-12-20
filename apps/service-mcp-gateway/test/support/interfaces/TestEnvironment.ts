@@ -1,9 +1,9 @@
 import type {
-  FakePlatform,
-  PostgresEndpoint,
-  ServiceDatabase,
-  StartedContainer,
-  ValkeyEndpoint,
+  IFakePlatform,
+  IPostgresEndpoint,
+  IServiceDatabase,
+  IStartedContainer,
+  IValkeyEndpoint,
 } from "@fundusstack/testing";
 import type { GatewayContainer } from "./GatewayContainer.ts";
 import type { StubContainer } from "./StubContainer.ts";
@@ -16,19 +16,19 @@ import type { TestVault } from "../vault/TestVault.ts";
  */
 export interface TestEnvironment {
   /** PostgreSQL with the gateway's database and roles. */
-  readonly postgres: PostgresEndpoint;
+  readonly postgres: IPostgresEndpoint;
   /** The erasure journal's database and roles, in the same PostgreSQL. */
-  readonly journal: ServiceDatabase;
+  readonly journal: IServiceDatabase;
   /** Valkey for the shared `Idempotency-Key` records. */
-  readonly valkey: ValkeyEndpoint;
+  readonly valkey: IValkeyEndpoint;
   /** The containers, stopped at the end of the run. */
-  readonly containers: readonly StartedContainer<unknown>["container"][];
+  readonly containers: readonly IStartedContainer<unknown>["container"][];
   /** HashiCorp Vault in dev mode, set up for the gateway's Vault provider. */
   readonly vault: TestVault;
   /** The stub of Microsoft Entra ID and Azure Key Vault. */
   readonly azureKeyVault: AzureKeyVaultStub;
   /** The platform as the gateway sees it, with its own SpiceDB. */
-  readonly fakePlatform: FakePlatform;
+  readonly fakePlatform: IFakePlatform;
   /** The stub MCP servers and OAuth authorization servers the scenarios start. */
   readonly stubs: StubContainer;
   /** The gateway under test. */

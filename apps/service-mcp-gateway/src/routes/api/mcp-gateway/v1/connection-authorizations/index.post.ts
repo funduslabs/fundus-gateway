@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedRequestBody, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, readValidatedRequestBody, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../services/authenticatedOperation.ts";
 import { idempotency } from "../../../../../services/idempotency.ts";
@@ -84,7 +84,7 @@ export default defineHandler({
     idempotency(),
     operationResponses({
       "201": {
-        contentType: jsonApiMediaType,
+        contentType: JSON_API_MEDIA_TYPE,
         schema: connectionAuthorizationsDocumentSchema,
         headers: ["ETag"],
       },
@@ -94,7 +94,7 @@ export default defineHandler({
     const context = readRequestContext(event);
     if (!context.isOk) throw toHttpError(context.error);
     const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
+      contentType: JSON_API_MEDIA_TYPE,
       schema: connectionAuthorizationsCreateDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);

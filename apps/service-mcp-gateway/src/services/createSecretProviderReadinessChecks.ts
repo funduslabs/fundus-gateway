@@ -1,5 +1,5 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { ReadinessCheck, RequestError } from "@fundusstack/server";
+import type { IReadinessCheck, IRequestError } from "@fundusstack/server";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 
@@ -15,7 +15,7 @@ import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 async function statusOf(
   url: string,
   input: { readonly timeoutMs: number; readonly headers: Record<string, string>; readonly service: string },
-): Promise<IResult<number, RequestError>> {
+): Promise<IResult<number, IRequestError>> {
   const { timeoutMs } = input;
   const answered = await attempt(async () => {
     const response = await fetch(url, {
@@ -41,7 +41,7 @@ async function statusOf(
 function vaultHealthCheck(
   name: string,
   input: { readonly address: string; readonly service: string; readonly timeoutMs: number },
-): ReadinessCheck {
+): IReadinessCheck {
   const { service } = input;
   return readinessCheckOf(name, async () => {
     const status = await statusOf(
@@ -71,7 +71,7 @@ function vaultHealthCheck(
 function azureKeyVaultCheck(
   vaults: Readonly<Record<string, { readonly url: string }>>,
   timeoutMs: number,
-): ReadinessCheck {
+): IReadinessCheck {
   return readinessCheckOf("azure-key-vault:connection", async () => {
     const failing: string[] = [];
     await Promise.all(
@@ -106,11 +106,11 @@ function azureKeyVaultCheck(
  */
 export function createSecretProviderReadinessChecks(
   context: Pick<IApplicationContext, "config">,
-): ReadinessCheck[] {
+): IReadinessCheck[] {
   const { vault, azureKeyVault } = context.config.secrets;
   const { keyManagement } = context.config;
   const timeoutMs = context.config.durations.readinessTimeout;
-  const checks: ReadinessCheck[] = [];
+  const checks: IReadinessCheck[] = [];
   if (vault !== undefined) {
     checks.push(
       vaultHealthCheck("vault:connection", { address: vault.address, service: "Vault", timeoutMs }),

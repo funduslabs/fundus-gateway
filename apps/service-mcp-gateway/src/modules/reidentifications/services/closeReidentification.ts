@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
@@ -31,7 +31,7 @@ export async function closeReidentification(
     readonly view: IReidentificationView;
     readonly reason: (typeof REIDENTIFICATION_CLOSE_REASONS)[number];
   },
-): Promise<IResult<IReidentificationRow | undefined, RequestError>> {
+): Promise<IResult<IReidentificationRow | undefined, IRequestError>> {
   const { reidentification, approval } = input.view;
   if (approval.status === "pending") {
     // Past its expiry the approvals package only lets the request expire, whatever the

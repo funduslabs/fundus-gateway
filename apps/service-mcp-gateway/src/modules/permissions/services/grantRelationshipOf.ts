@@ -1,5 +1,5 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import type { INewGrant } from "../interfaces/INewGrant.ts";
 import { SERVER_GRANT_RELATIONS } from "../constants/SERVER_GRANT_RELATIONS.ts";
@@ -14,7 +14,7 @@ import { grantAccessSchema } from "../schemas/grantAccessSchema.ts";
  * @param grant - The stored or new grant.
  * @returns The relationship's resource, relation and subject, as SpiceDB writes or deletes it.
  */
-export function grantRelationshipOf(grant: IGrantRow | INewGrant): RelationshipUpdate["relationship"] {
+export function grantRelationshipOf(grant: IGrantRow | INewGrant): IRelationshipUpdate["relationship"] {
   const relation = SERVER_GRANT_RELATIONS[grantAccessSchema.parse(grant.access)];
   const subject = `${grant.subjectType}:${grant.subjectId}`;
   return {
@@ -25,7 +25,7 @@ export function grantRelationshipOf(grant: IGrantRow | INewGrant): RelationshipU
     relation: grant.toolId === null || grant.toolId === undefined ? relation : TOOL_GRANT_RELATION,
     subject:
       grant.subjectType === "team"
-        ? `${subject}#${grant.includeSubteams === true ? "all_members" : "member"}`
+        ? `${subject}#${grant.includeSubteams ? "all_members" : "member"}`
         : subject,
   };
 }

@@ -1,5 +1,5 @@
 import { request } from "node:http";
-import { type HttpRequestInput, type ReceivedResponse, toReceivedResponse } from "@fundusstack/testing";
+import { type ISendHttpRequestArgs, type IReceivedResponse, toReceivedResponse } from "@fundusstack/testing";
 
 /**
  * Sends one HTTP request to 127.0.0.1 like `sendHttpRequest` of
@@ -8,8 +8,10 @@ import { type HttpRequestInput, type ReceivedResponse, toReceivedResponse } from
  * stream began before its answer was ready. `signal` closes the connection,
  * as a client that goes away; the promise then fails.
  */
-export function sendTimedHttpRequest(input: HttpRequestInput & { readonly signal?: AbortSignal }): Promise<{
-  readonly response: ReceivedResponse;
+export function sendTimedHttpRequest(
+  input: ISendHttpRequestArgs & { readonly signal?: AbortSignal },
+): Promise<{
+  readonly response: IReceivedResponse;
   readonly headersAfterMs: number;
   readonly firstEventAfterMs: number | undefined;
   readonly endedAfterMs: number;

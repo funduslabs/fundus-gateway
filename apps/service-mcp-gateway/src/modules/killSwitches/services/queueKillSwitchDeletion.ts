@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { blockedFilterOf } from "./blockedFilterOf.ts";
@@ -14,7 +14,7 @@ import { KILL_SWITCH_RECORD_TYPE } from "../../../constants/KILL_SWITCH_RECORD_T
  * @returns The ID of the queued outbox message, as a list of one.
  */
 export async function queueKillSwitchDeletion(
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   row: IKillSwitchRow,
 ): Promise<string[]> {
   return [

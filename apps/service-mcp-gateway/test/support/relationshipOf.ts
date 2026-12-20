@@ -1,7 +1,7 @@
-import type { FakePlatform } from "@fundusstack/testing";
+import type { IFakePlatform } from "@fundusstack/testing";
 
 /** A relationship as the fake platform writes it. */
-export type TestRelationship = Parameters<FakePlatform["writeRelationships"]>[0][number];
+export type TestRelationship = Parameters<IFakePlatform["writeRelationships"]>[0][number];
 
 /** An object or subject reference, `<type>:<id>` or `<type>:<id>#<relation>`. */
 function referenceOf(text: string): { type: string; id: string; relation?: string } {
@@ -26,5 +26,5 @@ export function relationshipOf(text: string): TestRelationship {
     resource: { type, id },
     relation: resourceText.slice(hash + 1),
     subject: referenceOf(text.slice(at + 1)),
-  } as TestRelationship;
+  };
 }

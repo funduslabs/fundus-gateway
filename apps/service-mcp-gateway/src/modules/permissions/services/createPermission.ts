@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -37,7 +37,7 @@ function grant(
     readonly target: IGrantTarget;
     readonly attributes: z.output<typeof permissionsCreateDocumentSchema>["data"]["attributes"];
   },
-): Promise<IResult<{ readonly row: IGrantRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IGrantRow; readonly messageIds: string[] }, IRequestError>> {
   const { attributes } = input;
   const { subject } = attributes;
   const { caller } = context;
@@ -74,7 +74,7 @@ function grant(
  * @param missing - The `404` of the server or tool.
  * @returns The refusal, or the error itself.
  */
-function grantErrorOf(error: RequestError, missing: RequestError): RequestError {
+function grantErrorOf(error: IRequestError, missing: IRequestError): IRequestError {
   if (isUniqueViolation(error.cause, "permissions_grant_relationship")) return permissionExists();
   return isForeignKeyViolation(error.cause) ? missing : error;
 }
@@ -91,8 +91,8 @@ function grantErrorOf(error: RequestError, missing: RequestError): RequestError 
 async function manageableTargetOf(
   context: IRequestContext,
   relationships: z.output<typeof permissionsCreateDocumentSchema>["data"]["relationships"],
-  missing: RequestError,
-): Promise<IResult<IGrantTarget, RequestError>> {
+  missing: IRequestError,
+): Promise<IResult<IGrantTarget, IRequestError>> {
   const target = await resolveGrantTarget(context, {
     serverId: relationships.server?.data.id,
     toolId: relationships.tool?.data.id,
@@ -126,7 +126,7 @@ async function manageableTargetOf(
 export async function createPermission(
   context: IRequestContext,
   document: z.output<typeof permissionsCreateDocumentSchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { attributes, relationships } = document.data;
   const missing = notFoundError(relationships.tool === undefined ? "The server" : "The tool");
   const target = await manageableTargetOf(context, relationships, missing);

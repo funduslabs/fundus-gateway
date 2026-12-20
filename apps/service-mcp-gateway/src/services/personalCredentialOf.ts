@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITransact } from "../interfaces/ITransact.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { LAST_USE_RESOLUTION_MS } from "../constants/LAST_USE_RESOLUTION_MS.ts";
@@ -33,7 +33,7 @@ const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/u;
 async function currentConnectionOf(
   context: Pick<IApplicationContext, "logger">,
   input: IRenewConnectionArgs,
-): Promise<IResult<IConnectionRow | IPersonalCredential, RequestError>> {
+): Promise<IResult<IConnectionRow | IPersonalCredential, IRequestError>> {
   if (!isTokenExpiring(input.seen)) return ok(input.seen);
   if (input.seen.refreshToken === null) return ok({ missing: "connection_expired" });
   return renewConnection(context, input);
@@ -51,7 +51,7 @@ async function bearerOf(
   input: Pick<IRenewConnectionArgs, "oauth" | "server" | "owner" | "transact"> & {
     readonly row: IConnectionRow;
   },
-): Promise<IResult<IRejectableCredential, RequestError>> {
+): Promise<IResult<IRejectableCredential, IRequestError>> {
   const { row, owner, transact } = input;
   const token = input.oauth.accessTokenOf({
     grant: grantOf(row),
@@ -104,7 +104,7 @@ export async function personalCredentialOf(
     readonly server: IConnectionServer;
     readonly transact: ITransact;
   },
-): Promise<IResult<IRejectableCredential, RequestError>> {
+): Promise<IResult<IRejectableCredential, IRequestError>> {
   const oauthRead = await context.oauthConnections.clientOf(input.tenantId);
   if (!oauthRead.isOk) return oauthRead;
   const oauth = oauthRead.value;

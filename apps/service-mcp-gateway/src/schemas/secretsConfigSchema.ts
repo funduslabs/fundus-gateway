@@ -1,4 +1,4 @@
-import { parseSecretReference } from "@fundusstack/secrets";
+import { parseGatewaySecretReference } from "../services/parseGatewaySecretReference.ts";
 import { azureKeyVaultConfigSchema } from "@fundusstack/secrets-azure-key-vault";
 import { vaultConfigSchema } from "@fundusstack/secrets-vault";
 import { z } from "zod";
@@ -35,7 +35,7 @@ export const secretsConfigSchema = z
           reference: z
             .string()
             .refine(
-              (reference) => parseSecretReference(reference) !== undefined,
+              (reference) => parseGatewaySecretReference(reference) !== undefined,
               "Must be a secret reference: vault://<mount>/<path>#<field> or azkv://<vault>/<secret>.",
             ),
           value: z.string().min(1),

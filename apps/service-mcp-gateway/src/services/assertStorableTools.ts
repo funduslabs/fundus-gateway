@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { isUnstorableText } from "./isUnstorableText.ts";
 import { discoveryFailed } from "../errors/discoveryFailed.ts";
 
@@ -55,7 +55,7 @@ function holdsUnstorable(root: unknown): boolean {
  * @param tools - The tools the upstream server listed.
  * @returns Ok when every tool can be stored, the `discovery_failed` error for the first that cannot.
  */
-export function assertStorableTools(tools: readonly IUpstreamTool[]): IResult<void, RequestError> {
+export function assertStorableTools(tools: readonly IUpstreamTool[]): IResult<void, IRequestError> {
   for (const tool of tools) {
     if (Buffer.byteLength(tool.name, "utf8") > MAX_NAME_BYTES || holdsUnstorable(tool)) {
       return err(discoveryFailed("upstream_tool_unstorable"));

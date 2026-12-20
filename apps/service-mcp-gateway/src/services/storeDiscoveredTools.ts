@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { openApproval } from "./openApproval.ts";
 import type { IServerRow } from "../interfaces/IServerRow.ts";
@@ -34,7 +34,7 @@ export async function storeDiscoveredTools(
     readonly reason: string;
     readonly intervalMs: number;
   },
-): Promise<IResult<{ readonly row: IServerRow; readonly toolIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly toolIds: string[] }, IRequestError>> {
   const serverId = input.row.id;
   const stored = await findServerTools(transaction, serverId);
   const tools = newToolsOf(input.row, input.tools, new Set(stored.map((tool) => tool.exposedName)));

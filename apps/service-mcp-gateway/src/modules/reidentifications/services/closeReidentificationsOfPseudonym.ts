@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { findOpenReidentificationIds } from "../repositories/findOpenReidentificationIds.ts";
 import { closeReidentification } from "./closeReidentification.ts";
@@ -19,7 +19,7 @@ import { readReidentification } from "./readReidentification.ts";
 export async function closeReidentificationsOfPseudonym(
   transaction: ITenantTransaction,
   pseudonym: string,
-): Promise<IResult<number, RequestError>> {
+): Promise<IResult<number, IRequestError>> {
   let closed = 0;
   for (const reidentificationId of await findOpenReidentificationIds(transaction, pseudonym)) {
     const viewRead = await readReidentification(transaction, { reidentificationId, lock: "update" });

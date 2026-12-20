@@ -1,5 +1,5 @@
 import { ok } from "@fundusstack/core";
-import type { PollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/events-server";
 import { sql } from "drizzle-orm";
 import { withAuditSweeperTransaction } from "../../../repositories/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
@@ -61,7 +61,7 @@ async function sweepRecord(
  * @param context - The application's context, with the sweeper's poll interval and batch size.
  * @returns The running worker, which the caller stops on shutdown.
  */
-export function startAuditSweeper(context: IApplicationContext): PollingWorker {
+export function startAuditSweeper(context: IApplicationContext): IPollingWorker {
   const { poll, batchSize } = context.config.audit.sweeper;
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.audit_sweep.round",
