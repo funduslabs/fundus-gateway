@@ -13,7 +13,7 @@ import type { McpServerStub } from "./interfaces/McpServerStub.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import type { GatewayContainer } from "./interfaces/GatewayContainer.ts";
 import type { InternalPlatform } from "./interfaces/InternalPlatform.ts";
-import type { RealOrganization, RealUser } from "./interfaces/RealPlatform.ts";
+import type { RealOrganization, RealPrincipal } from "./interfaces/RealPlatform.ts";
 import type { TlsClient } from "./interfaces/TlsClient.ts";
 import type { TlsSetup } from "./interfaces/TlsSetup.ts";
 import { testEnvironment } from "./testEnvironment.ts";
@@ -73,8 +73,8 @@ export class GatewayWorld extends World implements IFakePlatformWorld {
   isRealPlatform = false;
   /** The tenants the scenario created at the real platform, by tenant id. */
   readonly realOrganizations = new Map<string, RealOrganization>();
-  /** The users the scenario created at the real platform, signed in, by their id. */
-  readonly realUsers = new Map<string, RealUser>();
+  /** The users and service accounts the scenario created at the real platform, by their id. */
+  readonly realPrincipals = new Map<string, RealPrincipal>();
 
   /** The environment of the run. */
   get environment(): TestEnvironment {

@@ -25,24 +25,24 @@ export interface ProxyRouteInput {
  * How a principal of the scenario calls the gateway through the platform's
  * proxy. On the fake platform: its proxy with the principal's bearer
  * token, or one issued for an application. On the real platform
- * (`@platform`): `service-gateway` with the user's signed-in session at
- * their tenant's host. Sets `{tenantOrigin}`, the origin the request
+ * (`@platform`): `service-gateway` at the tenant's host, with a user's
+ * signed-in session or a service account's access token. Sets `{tenantOrigin}`, the origin the request
  * reaches the platform at.
  */
 export function proxyRouteOf(world: GatewayWorld, input: ProxyRouteInput): ProxyRoute {
   const principal = requirePrincipal(world, input.name);
   if (world.isRealPlatform) {
-    const user = world.realUsers.get(principal.id);
+    const realPrincipal = world.realPrincipals.get(principal.id);
     const organization = world.realOrganizations.get(principal.tenantId);
-    if (user === undefined || organization === undefined)
-      throw new Error(`${input.name} is not a user of the real platform.`);
+    if (realPrincipal === undefined || organization === undefined)
+      throw new Error(`${input.name} is not a principal of the real platform.`);
     if (input.application !== undefined)
       throw new Error("Applications are not set up on the real platform yet.");
     world.values.set("tenantOrigin", `https://${organization.host}`);
     return {
       port: world.environment.platform.stack.publicPort,
       host: organization.host,
-      headers: user.session.headersOf(organization.host, input.method),
+      headers: realPrincipal.headersOf(organization.host, input.method),
     };
   }
   const { fakePlatform } = world;

@@ -3,8 +3,9 @@ Feature: The gateway behind the real platform
   These scenarios run against the published images of `service-platform`
   and `service-gateway` with their SpiceDB, not the fake platform: every
   organisation is a fresh tenant the operator creates, every person a user
-  its owner creates and who signs in, and every call goes through
-  `service-gateway` with the person's session, which the platform turns into
+  its owner creates and who signs in, every service account one the owner
+  creates with an access token, and every call goes through
+  `service-gateway` with the session or token, which the platform turns into
   the product's JWT. The platform answers every permission check, so the
   arrows of the gateway's schema fragment are tested as installed.
 
@@ -73,3 +74,13 @@ Feature: The gateway behind the real platform
     Given the relationship "mcp_gateway/server:{acmeServer}#approved@mcp_gateway/gateway:{globex}" exists
     When "alice" calls GET "/v1/tools/{acmeTool}/permission-check?subjectType=user&subjectId={alice}" on "mcp-gateway"
     Then the response value "/data/attributes/isAllowed" is "false"
+
+  @operation:getMe:200
+  Scenario: A service account reaches the gateway with its access token
+    Given "robot" is a service account of "acme"
+    And "robot" holds the permission "mcp-gateway.use"
+    When "robot" calls GET "/v1/me" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/id" is "{robot}"
+    And the response value "/data/attributes/principalType" is "service_account"
+    And the response matches the documented schema

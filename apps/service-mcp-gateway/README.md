@@ -538,13 +538,15 @@ The platform's steps (`test/steps/platformSteps.ts`) keep the texts of
 `defineFakePlatformSteps` and pick the platform by the tag. On the real
 platform, the operator creates a fresh tenant per organisation and enables
 the product, its owner accepts the mailed invitation, creates the users and
-grants their permissions, and each user signs in with the mailed code. Calls
-go through `service-gateway` with the user's session at the tenant's host,
-as a browser behind TLS termination sends them (`Origin` and
-`X-Forwarded-Proto` `https`), and the platform mints the product JWT and
-answers every permission check, so the scenarios test the whole chain. Not
-yet set up there: service accounts, applications, direct calls with a
-minted JWT and the events the platform received.
+service accounts and grants their permissions. Each user signs in with the
+mailed code; each service account gets a client secret and, with the grant
+`client_credentials`, an access token (`fcat_…`) for the product. Calls go
+through `service-gateway` at the tenant's host, with the user's session as
+a browser behind TLS termination sends it (`Origin` and `X-Forwarded-Proto`
+`https`) or with the service account's token, and the platform mints the
+product JWT and answers every permission check, so the scenarios test the
+whole chain. Not yet set up there: applications, direct calls with a minted
+JWT and the events the platform received.
 
 ### The stub servers
 

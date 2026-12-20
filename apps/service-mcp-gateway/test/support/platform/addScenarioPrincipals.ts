@@ -49,8 +49,8 @@ export interface ScenarioPrincipalInput {
 
 /**
  * Creates a named user or service account of a named organisation. On the
- * real platform, a user the owner creates and who signs in; service
- * accounts are not set up there yet.
+ * real platform, the owner creates it: a user signs in, a service account
+ * takes an access token for the product.
  */
 export async function addScenarioPrincipal(
   world: GatewayWorld,
@@ -63,12 +63,14 @@ export async function addScenarioPrincipal(
     return;
   }
   const organization = world.realOrganizations.get(tenantId);
-  if (organization === undefined || input.type !== "user")
-    throw new Error(`The real platform has no ${input.type} for ${input.name} yet.`);
-  const user = await world.environment.platform.client.addUser(organization);
-  world.realUsers.set(user.id, user);
-  world.principals.set(input.name, { id: user.id, type: "user", tenantId, token: "" });
-  world.values.set(input.name, user.id);
+  if (organization === undefined)
+    throw new Error(`${input.organization} is not a tenant of the real platform.`);
+  const { client } = world.environment.platform;
+  const principal =
+    input.type === "user" ? await client.addUser(organization) : await client.addServiceAccount(organization);
+  world.realPrincipals.set(principal.id, principal);
+  world.principals.set(input.name, { id: principal.id, type: input.type, tenantId, token: "" });
+  world.values.set(input.name, principal.id);
 }
 
 /** Grants a named principal a permission of its organisation (`mcp-gateway.use`, …). */
@@ -83,6 +85,8 @@ export async function grantScenarioPermission(
     return;
   }
   const organization = world.realOrganizations.get(principal.tenantId);
-  if (organization === undefined) throw new Error(`${name} is not a principal of the real platform.`);
-  await world.environment.platform.client.grantPermission(organization, principal.id, permission);
+  const realPrincipal = world.realPrincipals.get(principal.id);
+  if (organization === undefined || realPrincipal === undefined)
+    throw new Error(`${name} is not a principal of the real platform.`);
+  await world.environment.platform.client.grantPermission(organization, realPrincipal, permission);
 }
