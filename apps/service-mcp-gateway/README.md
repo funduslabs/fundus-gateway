@@ -545,8 +545,11 @@ through `service-gateway` at the tenant's host, with the user's session as
 a browser behind TLS termination sends it (`Origin` and `X-Forwarded-Proto`
 `https`) or with the service account's token, and the platform mints the
 product JWT and answers every permission check, so the scenarios test the
-whole chain. Not yet set up there: applications, direct calls with a minted
-JWT and the events the platform received.
+whole chain. A call through an application carries the OAuth access token
+(`foat_…`) the user gave it: the application registers itself as a public
+client, the user authorizes it with PKCE and approves the consent, and it
+exchanges the code, once per scenario. Not yet set up there: direct calls
+with a minted JWT and the events the platform received.
 
 ### The stub servers
 

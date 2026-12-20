@@ -1,6 +1,7 @@
 import { createUuidV7 } from "@fundusstack/core";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import { requirePrincipal } from "../requirePrincipal.ts";
+import { realProxyRouteOf } from "./realProxyRouteOf.ts";
 
 /** How a principal's request reaches the gateway through the platform's proxy. */
 export interface ProxyRoute {
@@ -17,7 +18,7 @@ export interface ProxyRouteInput {
   /** The principal's name in the scenario. */
   readonly name: string;
   readonly method: string;
-  /** An application the principal acts through (`act`), by the name of its remembered id; fake platform only. */
+  /** An application the principal acts through, by the name of its remembered id. */
   readonly application?: string;
 }
 
@@ -25,26 +26,13 @@ export interface ProxyRouteInput {
  * How a principal of the scenario calls the gateway through the platform's
  * proxy. On the fake platform: its proxy with the principal's bearer
  * token, or one issued for an application. On the real platform
- * (`@platform`): `service-gateway` at the tenant's host, with a user's
- * signed-in session or a service account's access token. Sets `{tenantOrigin}`, the origin the request
+ * (`@platform`): `service-gateway` at the tenant's host
+ * (`realProxyRouteOf`). Sets `{tenantOrigin}`, the origin the request
  * reaches the platform at.
  */
-export function proxyRouteOf(world: GatewayWorld, input: ProxyRouteInput): ProxyRoute {
+export async function proxyRouteOf(world: GatewayWorld, input: ProxyRouteInput): Promise<ProxyRoute> {
+  if (world.isRealPlatform) return realProxyRouteOf(world, input);
   const principal = requirePrincipal(world, input.name);
-  if (world.isRealPlatform) {
-    const realPrincipal = world.realPrincipals.get(principal.id);
-    const organization = world.realOrganizations.get(principal.tenantId);
-    if (realPrincipal === undefined || organization === undefined)
-      throw new Error(`${input.name} is not a principal of the real platform.`);
-    if (input.application !== undefined)
-      throw new Error("Applications are not set up on the real platform yet.");
-    world.values.set("tenantOrigin", `https://${organization.host}`);
-    return {
-      port: world.environment.platform.stack.publicPort,
-      host: organization.host,
-      headers: realPrincipal.headersOf(organization.host, input.method),
-    };
-  }
   const { fakePlatform } = world;
   world.values.set("tenantOrigin", new URL(fakePlatform.url).origin);
   let token = principal.token;

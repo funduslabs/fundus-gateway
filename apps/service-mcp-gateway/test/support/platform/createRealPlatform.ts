@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { waitForMail } from "@fundusstack/testing";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import type { RealOrganization, RealPlatform, RealPrincipal } from "../interfaces/RealPlatform.ts";
+import { authorizeApplication, registerApplication } from "./authorizeApplication.ts";
 import { createServiceAccount } from "./createServiceAccount.ts";
 import { PlatformSession } from "./PlatformSession.ts";
 import { platformBaseHost } from "./platformBaseHost.ts";
@@ -17,7 +18,8 @@ const API = "/api/platform/v1";
  * (06 Testing § 6.3 (1)): the operator, signed in once, creates a fresh tenant
  * per organisation with the product enabled or not; its owner accepts the
  * invitation and creates the tenant's users, who sign in with the mailed code,
- * and service accounts, and grants them permissions.
+ * and service accounts, and grants them permissions; users authorize
+ * OAuth applications.
  */
 export function createRealPlatform(stack: PlatformStack): RealPlatform {
   const baseHost = `${platformBaseHost}:${stack.publicPort}`;
@@ -62,6 +64,9 @@ export function createRealPlatform(stack: PlatformStack): RealPlatform {
     },
     addUser: (organization) => createUser(organization, { stack, newSession }),
     addServiceAccount: (organization) => createServiceAccount(organization, newSession),
+    registerApplication: (organization) => registerApplication(organization, newSession()),
+    authorizeApplication: (organization, user, clientId) =>
+      authorizeApplication({ organization, user, client: newSession(), clientId }),
     grantPermission: async (organization, principal, permission) => {
       const collection = principal.type === "user" ? "users" : "service-accounts";
       await organization.owner.expect({
@@ -131,5 +136,10 @@ async function createUser(organization: RealOrganization, access: PlatformAccess
   });
   const session = access.newSession();
   await signInToPlatform({ session, mailpit: access.stack.mailpit, host: organization.host, email });
-  return { id: created.data.id, type: "user", headersOf: (host, method) => session.headersOf(host, method) };
+  return {
+    id: created.data.id,
+    type: "user",
+    session,
+    headersOf: (host, method) => session.headersOf(host, method),
+  };
 }
