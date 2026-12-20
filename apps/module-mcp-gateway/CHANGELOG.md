@@ -1,5 +1,13 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.9.2
+
+### Patch Changes
+
+- 979d7b2: The console builds with `@fundusstack/platform-sdk` 0.30, on `@fundusstack/core` 0.11.
+- Updated dependencies [979d7b2]
+  - @fundusstack/mcp-gateway-sdk@0.13.0
+
 ## 0.9.1
 
 ### Patch Changes
