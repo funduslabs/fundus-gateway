@@ -149,14 +149,19 @@ const mariaId = await createUser(MARIA, "Maria Keller", userRole.id, [team.id]);
 await createUser(JONAS, "Jonas Weber", userRole.id, [team.id]);
 
 // 3. Servers in every state.
-step("The owner provisions the gateway");
-await expectApi(owner, "POST", `${GATEWAY}/gateway`, 201, "Provisioning the gateway", {});
 const sam = await signIn(SAM);
 
-const register = async (jar: CookieJar, what: string, attributes: Record<string, unknown>, by = ownerId) =>
-  expectApi(jar, "POST", `${GATEWAY}/servers`, 201, `Registering ${what}`, {
-    data: { type: "servers", attributes: { ...attributes, owner: { type: "user", id: by } } },
+// The gateway provisions itself when the platform enables it for the tenant;
+// until that delivery has arrived, a registration answers `409`
+// `gateway_not_provisioned`.
+const register = async (jar: CookieJar, what: string, attributes: Record<string, unknown>, by = ownerId) => {
+  const body = { data: { type: "servers", attributes: { ...attributes, owner: { type: "user", id: by } } } };
+  const response = await waitFor("the gateway to provision itself", 60, async () => {
+    const answer = await api(jar, "POST", `${GATEWAY}/servers`, body);
+    return answer.status === 409 && answer.text.includes("gateway_not_provisioned") ? undefined : answer;
   });
+  return expectStatus<{ data: Resource }>(response, 201, `Registering ${what}`).data;
+};
 
 step("Sam registers the CRM and the finance ledger: both wait for an approver");
 const crm = await register(

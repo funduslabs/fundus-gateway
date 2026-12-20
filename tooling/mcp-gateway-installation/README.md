@@ -11,7 +11,7 @@ MCP client reach it. The benchmark of the call path
 | `environment`    | The installation's URL, Mailpit's and the e-mail address of the tenant's owner                |
 | `sendRequest`    | One HTTP request to the installation, and only there, with `Origin` on a browser's writes     |
 | `callApi`        | A JSON call of an API through the installation's origin, with a console session (`CookieJar`) |
-| `signIn`         | Signs a person in with the mailed code (and the operator's authenticator code)                |
+| `signIn`         | Signs a person in with the mailed code (and an authenticator code where the tenant asks)      |
 | `readMail`       | The text of the next mail to an address in Mailpit; `skipMails` marks older ones as read      |
 | `connectClient`  | An MCP client's connection: the `401`, registration (RFC 7591), PKCE and consent              |
 | `sendMcpRequest` | One MCP request with an access token                                                          |

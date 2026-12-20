@@ -91,7 +91,7 @@ export async function readMail(to: string, subject: string): Promise<string> {
  * kept in `deploy/demo/.generated/seed-state.json` (`pnpm demo:code` prints its
  * current code).
  */
-export async function signIn(email: string, principalType?: "operator"): Promise<CookieJar> {
+export async function signIn(email: string): Promise<CookieJar> {
   const jar = new CookieJar();
   await skipMails(email);
   const started = expectStatus<{ data: Resource }>(
@@ -102,7 +102,7 @@ export async function signIn(email: string, principalType?: "operator"): Promise
       body: {
         data: {
           type: "sign-ins",
-          attributes: { email, ...(principalType === undefined ? {} : { principalType }) },
+          attributes: { email },
         },
       },
     }),
