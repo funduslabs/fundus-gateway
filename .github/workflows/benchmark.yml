@@ -24,10 +24,11 @@ permissions:
 
 jobs:
   benchmark:
-    # The self-hosted runner of fundus-iac (04 Continuous integration § 4.6),
-    # with CPUs shared with other jobs, so it cannot reach the target and its
-    # results are not comparable with earlier runs on larger runners.
-    runs-on: [self-hosted, fundus-hetzner]
+    # A Blacksmith runner of its own, as for every job of a private
+    # repository (04 Continuous integration § 4.6 (1)); no job runs on a
+    # self-hosted runner (§ 4.6 (3)). Eight vCPUs for the bundle and the
+    # load generator; results are comparable only with runs of the same size.
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     permissions:
       contents: read
       # Earlier runs and their results, for the skip and the trend.
