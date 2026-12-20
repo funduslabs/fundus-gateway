@@ -102,7 +102,15 @@ while the images are private.
 | Development | Node.js 24 and pnpm 10 ([README](../README.md#development))                                                                                                                                                                                                                                                           |
 
 **Upstream MCP servers** must speak MCP over Streamable HTTP at an `https`
-URL. `http` URLs are refused unless `upstream.isHttpAllowed` is on (for tests).
+URL, in version `2026-07-28` or in one of the earlier versions `2025-11-25`,
+`2025-06-18` and `2025-03-26`. The gateway asks every server in
+`2026-07-28` first. A server that refuses with a `400` that is not an error
+of `2026-07-28` gets an `initialize` handshake, and the gateway keeps
+talking to it in its session, as the specification's backward
+compatibility rules describe. Sessions are kept per tenant, server and
+credential, and are opened again when the server forgets one. The
+deprecated HTTP+SSE transport (`2024-11-05`) is not supported.
+`http` URLs are refused unless `upstream.isHttpAllowed` is on (for tests).
 stdio servers are not hosted by the gateway; run them behind an HTTP
 bridge of your own if you need one.
 

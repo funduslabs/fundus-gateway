@@ -61,7 +61,8 @@ First release:
 
 - Gateway for MCP 2026-07-28 over Streamable HTTP (remote servers) that serves tools: `server/discover`,
   `tools/list` and `tools/call`; virtual servers that bundle tools of several servers; a person sees only
-  what they may use
+  what they may use; upstream servers may speak 2026-07-28 or, after an `initialize`, 2025-03-26
+  to 2025-11-25
 - Catalog with an approval process and templates for vendor MCP servers (Microsoft 365, Jira, Confluence,
   ServiceNow)
 - Permissions per tool, checked on every call without a cache; observe mode per server; kill switch for a

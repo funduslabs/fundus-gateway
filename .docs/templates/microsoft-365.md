@@ -162,7 +162,7 @@ Entra's tenant metadata passes every check of the gateway's OAuth client
 but the PKCE one (see the blocker above). Not checked yet, because it needs
 that fix and a Microsoft 365 tenant with Work IQ: the sign-in through the
 gateway, a token refresh, the negotiated protocol version (Microsoft's tool
-reference cites MCP 2025-11-25, and the gateway speaks 2026-07-28 only),
+reference cites MCP 2025-11-25, which the gateway speaks after an `initialize`),
 `tools/list` and one reading call.
 
 ## Sources (read 2026-12-02)
