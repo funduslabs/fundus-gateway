@@ -116,7 +116,7 @@ jobs:
           BENCH_RATE: ${{ inputs.rate || '500' }}
           BENCH_DURATION: ${{ inputs.duration || '30' }}
           BENCH_RESULTS_DIR: ${{ env.RESULTS }}
-          BENCH_RUNNER: fundus-hetzner
+          BENCH_RUNNER: blacksmith-8vcpu-ubuntu-2404
       # The results of the last runs on main, for the trend.
       - name: Trend
         if: always() && steps.changed.outputs.run == 'true'
