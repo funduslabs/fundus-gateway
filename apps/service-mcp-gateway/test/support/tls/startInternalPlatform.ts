@@ -10,7 +10,9 @@ import { exposeHostPort } from "../service/hostPorts.ts";
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "host", "content-length"]);
 
 /**
- * The platform's internal address, as `platform.internalAddress` serves it:
+ * The platform's internal address, as `platform.internalAddress` serves it
+ * (or, with the secret provider's files and address, the provider's inside
+ * an installation with mutual TLS):
  * HTTPS with the files of `files`, refusing in the handshake every client
  * without a certificate of their authority. It records every call with the
  * common name of the client certificate, its `Authorization` and, at the

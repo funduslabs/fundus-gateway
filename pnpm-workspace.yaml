@@ -23,11 +23,11 @@ catalog:
   "@fundusstack/events-server": ^0.10.22
   "@fundusstack/manifest": ^0.10.3
   "@fundusstack/mtls": ^0.6.1
-  "@fundusstack/pseudonymization": ^0.6.8
+  "@fundusstack/pseudonymization": ^0.6.9
   "@fundusstack/server": ^0.27.1
   "@fundusstack/static-server": ^0.1.13
   "@fundusstack/core": ^0.12.0
-  "@fundusstack/secrets": ^0.12.0
+  "@fundusstack/secrets": ^0.13.0
   "@fundusstack/module-sdk": 0.62.0
   "@fundusstack/platform-sdk": ^0.33.2
   "@fundusstack/testing": ^0.33.0

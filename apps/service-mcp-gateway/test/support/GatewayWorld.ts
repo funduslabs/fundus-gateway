@@ -64,6 +64,8 @@ export class GatewayWorld extends World implements IFakePlatformWorld {
   tlsClient: TlsClient | undefined;
   /** The platform's internal address of the scenario, if it has one; closed after it. */
   internalPlatform: InternalPlatform | undefined;
+  /** The secret provider's internal address of the scenario, if it has one; closed after it. */
+  internalSecretProvider: InternalPlatform | undefined;
 
   /** The environment of the run. */
   get environment(): TestEnvironment {

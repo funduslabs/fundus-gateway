@@ -136,6 +136,7 @@ async function stopService(application: IApplicationContext, running: IRunningAp
       application.valkey.quit(),
       application.platform.close(),
       application.wayOut.close(),
+      application.secretResolver.close(),
     ]);
   } finally {
     await application.telemetry.shutdown();

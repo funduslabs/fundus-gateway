@@ -55,6 +55,23 @@ When(
 );
 
 When(
+  "{string} calls {word} {string} on the gateway directly with the header {string} {string} and:",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    path: string,
+    header: string,
+    value: string,
+    body: string,
+  ) {
+    const principal = requirePrincipal(this, name);
+    const bearerToken = await this.fakePlatform.mintProductJwt({ principalId: principal.id });
+    await sendToGateway(this, { method, path, bearerToken, headers: { [header]: value }, body });
+  },
+);
+
+When(
   /^"([^"]*)" calls (\w+) "([^"]*)" on the gateway directly with (?:her|his|their) platform token$/,
   async function (this: GatewayWorld, name: string, method: string, path: string) {
     await sendToGateway(this, { method, path, bearerToken: requirePrincipal(this, name).token });

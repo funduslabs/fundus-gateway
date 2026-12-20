@@ -49,11 +49,11 @@ catalogs:
       specifier: ^0.33.2
       version: 0.33.2
     '@fundusstack/pseudonymization':
-      specifier: ^0.6.8
-      version: 0.6.8
+      specifier: ^0.6.9
+      version: 0.6.9
     '@fundusstack/secrets':
-      specifier: ^0.12.0
-      version: 0.12.0
+      specifier: ^0.13.0
+      version: 0.13.0
     '@fundusstack/server':
       specifier: ^0.27.1
       version: 0.27.1
@@ -371,10 +371,10 @@ importers:
         version: 0.33.2(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@fundusstack/pseudonymization':
         specifier: 'catalog:'
-        version: 0.6.8
+        version: 0.6.9
       '@fundusstack/secrets':
         specifier: 'catalog:'
-        version: 0.12.0
+        version: 0.13.0
       '@fundusstack/server':
         specifier: 'catalog:'
         version: 0.27.1(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
@@ -1469,11 +1469,11 @@ packages:
       react:
         optional: true
 
-  '@fundusstack/pseudonymization@0.6.8':
-    resolution: {integrity: sha512-NA6jaUEyFyXZwbIr2OIBuk8ssLfwC7rpis/AjbCk8abSIlBoSD22v/qejb92n8RPRbTenTenh3iOSgtbUek4UA==}
+  '@fundusstack/pseudonymization@0.6.9':
+    resolution: {integrity: sha512-nXF0g39WooOptZSu+1h6hlabN+G8M3iw+6ssxMUk714L8JQMCidntbyQswdUPS2AgRGME/CAUC/5SG11sEEG6g==}
 
-  '@fundusstack/secrets@0.12.0':
-    resolution: {integrity: sha512-pF/9KVxHnwV0PziKEam4ux2hivUzlucL7vDM7zx55xoAuAvqC3OrE4y+X1qwXO8JMCQad8LMH8+mNXLUDDKnDQ==}
+  '@fundusstack/secrets@0.13.0':
+    resolution: {integrity: sha512-FeUNxoj0pe0Lh1nj0ovM+wGvB8D8EALTT/wsVEg64CWHhba00cFVRXWvBJcMy/3JOGOw1Pe7bFjBKIJMctu7/A==}
 
   '@fundusstack/server@0.27.1':
     resolution: {integrity: sha512-LyPJ7QzGsCmlRER6DC2x26KZWAaez33tLiAA+IIyZHpubfVFTy0Ws+NzJA2wg2xVCkUd0NTuBSydDBIDRZnjXQ==}
@@ -7226,13 +7226,13 @@ snapshots:
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
       react: 19.3.1
 
-  '@fundusstack/pseudonymization@0.6.8':
+  '@fundusstack/pseudonymization@0.6.9':
     dependencies:
       '@fundusstack/approvals': 0.6.1
       '@fundusstack/core': 0.12.0
-      '@fundusstack/secrets': 0.12.0
+      '@fundusstack/secrets': 0.13.0
 
-  '@fundusstack/secrets@0.12.0':
+  '@fundusstack/secrets@0.13.0':
     dependencies:
       '@fundusstack/core': 0.12.0
       zod: 4.6.7

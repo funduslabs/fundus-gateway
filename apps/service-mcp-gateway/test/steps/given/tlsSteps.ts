@@ -18,6 +18,14 @@ Given(
 );
 
 Given(
+  "a gateway that serves mutual TLS and reaches the platform and the secret provider at their internal addresses",
+  { timeout: 90_000 },
+  async function (this: GatewayWorld) {
+    await startMutualTlsGateway(this, { hasInternalSecretProvider: true });
+  },
+);
+
+Given(
   "a gateway that serves mutual TLS, reaches the platform at its internal address and keeps the tokens of at most {int} callers",
   { timeout: 90_000 },
   async function (this: GatewayWorld, callerTokenCacheSize: number) {
@@ -25,26 +33,38 @@ Given(
   },
 );
 
-/** Starts a gateway that serves mutual TLS and reaches the platform at a recording internal address. */
+/**
+ * Starts a gateway that serves mutual TLS and reaches the platform at a
+ * recording internal address; with `hasInternalSecretProvider` also the
+ * secret provider, behind an internal address of its own that requires a
+ * client certificate of the internal authority, as in Fundus Cloud.
+ */
 async function startMutualTlsGateway(
   world: GatewayWorld,
-  input: { readonly callerTokenCacheSize?: number },
+  input: { readonly callerTokenCacheSize?: number; readonly hasInternalSecretProvider?: boolean },
 ): Promise<void> {
+  const { hasInternalSecretProvider, ...options } = input;
   const { environment } = world;
   const name = `mutual-tls-${world.replicas.length + 1}`;
   const tls = await createTlsSetup(join(environment.runDirectory, `${name}-${Date.now()}`));
   world.tls = tls;
   world.internalPlatform = await startInternalPlatform(tls.platform, world.fakePlatform.url);
+  if (hasInternalSecretProvider === true) {
+    world.internalSecretProvider = await startInternalPlatform(
+      tls.secretProvider,
+      environment.secretProvider.address,
+    );
+  }
   const configFile = writeTestConfig({
     postgres: environment.postgres,
     journal: environment.journal,
     valkey: environment.valkey,
     fakePlatform: environment.fakePlatform,
-    secretProvider: environment.secretProvider.address,
+    secretProvider: world.internalSecretProvider?.url ?? environment.secretProvider.address,
     directory: environment.runDirectory,
     name,
     tls: { files: tls.gateway, internalUrl: world.internalPlatform.url },
-    ...input,
+    ...options,
   });
   const gateway = await startGateway({
     configFile,
