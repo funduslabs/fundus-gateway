@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.12.6
+
+### Patch Changes
+
+- d46bdf9: "Open My connections" on a server waiting for the registering person's account now opens My connections for that server, so they can connect it. A target system that refuses the gateway as a client (such as one that registers only known redirect URIs) now says that an administrator has to configure an OAuth client there, instead of that it was unreachable.
+
 ## 0.12.5
 
 ### Patch Changes
