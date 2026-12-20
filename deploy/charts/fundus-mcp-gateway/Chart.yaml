@@ -43,5 +43,5 @@ dependencies:
     version: 0.28.0
     repository: file://../service-mcp-gateway
   - name: module-mcp-gateway
-    version: 0.12.5
+    version: 0.12.6
     repository: file://../module-mcp-gateway
