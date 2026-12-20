@@ -1,5 +1,16 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.12.0
+
+### Minor Changes
+
+- 75ef9b8: The registration offers only the credential modes the installation serves: without a secret provider no secret reference. A secret reference is `vault://` only; `azkv://` is no longer accepted.
+
+### Patch Changes
+
+- Updated dependencies [75ef9b8]
+  - @fundusstack/mcp-gateway-sdk@0.16.0
+
 ## 0.11.0
 
 ### Minor Changes

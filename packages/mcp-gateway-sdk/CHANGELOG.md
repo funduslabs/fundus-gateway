@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.16.0
+
+### Minor Changes
+
+- 75ef9b8: New: `credentialModes.list()` and the hook `useCredentialModes` read `GET /v1/credential-modes`, the credential modes the installation offers. BREAKING: a secret reference is `vault://` only; the gateway no longer accepts `azkv://`.
+
 ## 0.15.0
 
 ### Minor Changes
