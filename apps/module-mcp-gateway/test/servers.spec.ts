@@ -193,6 +193,18 @@ test.describe("server credentials in the console", () => {
     await expect(page.getByText("vault://secret/wiki#token")).toBeVisible();
   });
 
+  test("leads the registering person to connecting their account for the waiting server", async ({
+    page,
+  }) => {
+    await openStory(page, "routes-server--waiting-for-account");
+
+    await page.getByRole("link", { name: "Open My connections" }).click();
+
+    await expect
+      .poll(async () => consoleLocationOf(page))
+      .toEqual({ pathname: "/mcp-gateway/connections", search: { server: fixtureId("srv", 5) } });
+  });
+
   test("stores the secret of a waiting stored_secret server, which is never shown again", async ({
     page,
   }) => {

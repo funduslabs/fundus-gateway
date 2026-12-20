@@ -2,8 +2,8 @@ import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { connectFailureKeyOf } from "../../../services/connectFailureKeyOf.ts";
 import type { ICatalogConnectAccountsProps } from "../interfaces/ICatalogConnectAccountsProps.ts";
-import { catalogConnectFailureOf } from "../services/catalogConnectFailureOf.ts";
 import { serversToConnectOf } from "../services/serversToConnectOf.ts";
 
 /** Texts of `pages.catalog.detail`. */
@@ -45,7 +45,7 @@ function ConnectAccount({
       <Text>{i18n.t(`${DETAIL}.connectServer`, { name: serverName })}</Text>
       {connect.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.connectFailedTitle`)}>
-          {i18n.t(catalogConnectFailureOf(connect.error))}
+          {i18n.t(connectFailureKeyOf(connect.error, DETAIL))}
         </Alert>
       ) : null}
       <Button
