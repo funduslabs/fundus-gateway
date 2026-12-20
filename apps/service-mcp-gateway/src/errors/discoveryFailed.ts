@@ -20,7 +20,7 @@ export function discoveryFailed(reason: string): IRequestError {
           ? "The server refused the configured credential (upstream_unauthorized): check the secret its reference names."
           : reason === "credential_echoed"
             ? "The server's tool list repeated the credential it was sent, so it is not stored."
-            : `The server did not list its tools over MCP 2026-07-28 with Streamable HTTP (${reason}); check the URL and that the server is up.`,
+            : `The server did not list its tools over Streamable HTTP, neither as MCP 2026-07-28 nor after an initialize with 2025-03-26 to 2025-11-25 (${reason}); check the URL and that the server is up.`,
     source: { pointer: "/data/attributes/url" },
   };
 }

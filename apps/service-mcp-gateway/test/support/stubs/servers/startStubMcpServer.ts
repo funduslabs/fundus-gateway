@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
+import { createLegacyGate } from "./createLegacyGate.ts";
 import { decodeHeaderValue } from "./decodeHeaderValue.ts";
 import type { StubAnswer } from "./interfaces/StubAnswer.ts";
 import type { StubMcpServer } from "./interfaces/StubMcpServer.ts";
@@ -26,7 +27,8 @@ const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
  * compressed or as an HTTP error. Tools can change while it runs, every
  * request is recorded, and with `requiredToken` or `authorizationServer` it
  * answers `401` with Protected Resource Metadata naming that server. It checks the protocol headers like a strict
- * server: `MCP-Protocol-Version` and `Mcp-Method` must match the body.
+ * server: `MCP-Protocol-Version` and `Mcp-Method` must match the body. With `legacy` it speaks a legacy version
+ * instead, `initialize` and sessions included (`createLegacyGate`).
  */
 export async function startStubMcpServer(input: StubMcpServerInput = {}): Promise<StubMcpServer> {
   let tools: readonly StubTool[] = input.tools ?? [];
@@ -34,6 +36,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
   let closedEarly = 0;
   const requests: StubRequest[] = [];
   let origin = "";
+  const legacy = input.legacy === undefined ? undefined : createLegacyGate(input.legacy);
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const path = new URL(request.url ?? "/", origin).pathname;
@@ -66,22 +69,10 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     const id = body["id"] ?? null;
     const method = body["method"];
     const params = (body["params"] ?? {}) as Record<string, unknown>;
-    const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
-    if (request.headers["mcp-protocol-version"] !== protocolVersion) {
-      return json(
-        response,
-        400,
-        rpcError(id, -32022, `Unsupported protocol version; supported: ${protocolVersion}.`, {
-          supported: [protocolVersion],
-          requested: request.headers["mcp-protocol-version"],
-        }),
-      );
-    }
-    if (
-      meta["io.modelcontextprotocol/protocolVersion"] !== protocolVersion ||
-      request.headers["mcp-method"] !== method
-    ) {
-      return json(response, 400, rpcError(id, -32020, "Header mismatch."));
+    if (legacy !== undefined) {
+      if (legacy.gate(request, body, response)) return;
+    } else if (refuseModern(request, response, body)) {
+      return;
     }
     if (method === "tools/list") {
       if (input.listDelayMs !== undefined) await delay(input.listDelayMs);
@@ -89,7 +80,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     }
     if (method === "tools/call") {
       const name = request.headers["mcp-name"];
-      if (typeof name !== "string" || decodeHeaderValue(name) !== params["name"]) {
+      if (legacy === undefined && (typeof name !== "string" || decodeHeaderValue(name) !== params["name"])) {
         return json(response, 400, rpcError(id, -32020, "Header mismatch."));
       }
       const tool = tools.find((entry) => entry.definition.name === params["name"]);
@@ -202,6 +193,9 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     setTools(next) {
       tools = next;
     },
+    endSessions() {
+      legacy?.end();
+    },
     setRedirect(next) {
       redirect = next === undefined ? undefined : { ...next, count: next.count ?? Number.POSITIVE_INFINITY };
     },
@@ -211,6 +205,40 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
         server.close(() => resolve());
       }),
   };
+}
+
+/**
+ * Refuses a request as a strict MCP 2026-07-28 server does: another
+ * `MCP-Protocol-Version` (`400` `-32022`), or a version in `_meta` or an
+ * `Mcp-Method` that does not match the body (`400` `-32020`).
+ */
+function refuseModern(
+  request: IncomingMessage,
+  response: ServerResponse,
+  body: Record<string, unknown>,
+): boolean {
+  const id = body["id"] ?? null;
+  const params = (body["params"] ?? {}) as Record<string, unknown>;
+  const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
+  if (request.headers["mcp-protocol-version"] !== protocolVersion) {
+    json(
+      response,
+      400,
+      rpcError(id, -32022, `Unsupported protocol version; supported: ${protocolVersion}.`, {
+        supported: [protocolVersion],
+        requested: request.headers["mcp-protocol-version"],
+      }),
+    );
+    return true;
+  }
+  if (
+    meta["io.modelcontextprotocol/protocolVersion"] !== protocolVersion ||
+    request.headers["mcp-method"] !== body["method"]
+  ) {
+    json(response, 400, rpcError(id, -32020, "Header mismatch."));
+    return true;
+  }
+  return false;
 }
 
 /** The parsed JSON body of a request; `{}` when it is not a JSON object. */
