@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ICallerPrincipal } from "../../../interfaces/ICallerPrincipal.ts";
 import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -41,7 +41,7 @@ export async function followNewServerUrl(
     readonly discovery: IDiscovery | undefined;
     readonly actor: ICallerPrincipal;
   },
-): Promise<IResult<IToolSnapshotChanges | undefined, RequestError>> {
+): Promise<IResult<IToolSnapshotChanges | undefined, IRequestError>> {
   const { locked, discovery, actor } = input;
   if (discovery === undefined) return ok(undefined);
   const serverId = locked.id;
@@ -81,7 +81,7 @@ export async function followNewServerUrl(
 async function followToolSnapshot(
   transaction: ITenantTransaction,
   input: { readonly snapshot: IToolSnapshotChanges; readonly actor: ICallerPrincipal },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { snapshot, actor } = input;
   // The new server request covers every tool; what was asked for a single tool no longer applies.
   for (const tool of [...snapshot.removed, ...snapshot.kept]) {

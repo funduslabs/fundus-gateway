@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
@@ -26,7 +26,7 @@ import { createUuidV7 } from "../../../services/createUuidV7.ts";
 export async function recordToolGrants(
   transaction: ITenantTransaction,
   input: IRecordToolGrantsArgs,
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const rows = await insertNewGrants(
     transaction,
     input.grants.map(({ toolId, subject }) => ({

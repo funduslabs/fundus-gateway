@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { type RequestError } from "@fundusstack/server";
+import { type IRequestError } from "@fundusstack/server";
 import type { H3Event } from "nitro";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import { CALLER_KEY } from "../constants/CALLER_KEY.ts";
@@ -11,7 +11,7 @@ import { isCaller } from "./isCaller.ts";
  * @returns The caller, which `authenticatedOperation(...)` verified, or a
  *   `500` when it did not run for the request.
  */
-export function readCaller(event: H3Event): IResult<ICaller, RequestError> {
+export function readCaller(event: H3Event): IResult<ICaller, IRequestError> {
   const caller = event.context[CALLER_KEY];
   if (isCaller(caller)) return ok(caller);
   return err({

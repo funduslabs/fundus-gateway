@@ -4,7 +4,7 @@ import {
   type IUpstreamTool,
   UPSTREAM_ERROR_CODES,
 } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { requestErrorOfUpstream } from "../errors/requestErrorOfUpstream.ts";
 import { discoveryFailed } from "../errors/discoveryFailed.ts";
@@ -32,7 +32,7 @@ const REFUSED_URL: readonly string[] = [
 function discoveredOf(
   tools: readonly IUpstreamTool[],
   credentialHeaders: Readonly<Record<string, string>> | undefined,
-): IResult<IDiscovery, RequestError> {
+): IResult<IDiscovery, IRequestError> {
   const storable = assertStorableTools(tools);
   if (!storable.isOk) return storable;
   if (repeatsCredential(tools, echoesOf(credentialHeaders ?? {}))) {
@@ -48,7 +48,7 @@ function discoveredOf(
  * @param input - The server's credential mode and the credential headers sent, if any.
  * @returns The pending discovery, or `credential_rejected`; `undefined` for a mode without a credential.
  */
-function unauthorizedOf(input: IDiscoverToolsArgs): IResult<IDiscovery, RequestError> | undefined {
+function unauthorizedOf(input: IDiscoverToolsArgs): IResult<IDiscovery, IRequestError> | undefined {
   if (input.credentialHeaders !== undefined) return err(discoveryFailed("credential_rejected"));
   if (input.credentialMode === "none") return undefined;
   return ok({
@@ -69,7 +69,7 @@ function failedOf(
   context: IRequestContext,
   input: IDiscoverToolsArgs,
   failure: { readonly error: IUpstreamError; readonly deadline: AbortSignal },
-): IResult<IDiscovery, RequestError> {
+): IResult<IDiscovery, IRequestError> {
   const { error } = failure;
   if (error.code === "internal" || error.code === UPSTREAM_ERROR_CODES.guardUnavailable) {
     return err(requestErrorOfUpstream(error));
@@ -101,7 +101,7 @@ function failedOf(
 export async function discoverTools(
   context: IRequestContext,
   input: IDiscoverToolsArgs,
-): Promise<IResult<IDiscovery, RequestError>> {
+): Promise<IResult<IDiscovery, IRequestError>> {
   const deadline = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
   const listed = await context.upstream.listTools(
     { url: input.url, tenantId: context.caller.tenantId },

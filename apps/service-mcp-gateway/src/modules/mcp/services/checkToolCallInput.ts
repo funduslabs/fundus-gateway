@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
@@ -29,7 +29,7 @@ export async function checkToolCallInput(
   context: IMcpRequestContext,
   call: IToolCallRequest,
   decision: IToolCallDecision,
-): Promise<IResult<{ readonly paramHeaders: Record<string, string> } | IToolCallRefusal, RequestError>> {
+): Promise<IResult<{ readonly paramHeaders: Record<string, string> } | IToolCallRefusal, IRequestError>> {
   const { tool, exposedName } = call;
   const inputSchema = tool.approvedDefinition?.["inputSchema"];
   const paramHeaders = paramHeadersOf(inputSchema, call.arguments, context.paramHeaders);

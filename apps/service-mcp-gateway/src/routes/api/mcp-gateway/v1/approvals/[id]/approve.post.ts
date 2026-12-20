@@ -1,5 +1,5 @@
 import {
-  jsonApiMediaType,
+  JSON_API_MEDIA_TYPE,
   readValidatedPath,
   readValidatedRequestBody,
   toHttpError,
@@ -64,7 +64,7 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("approveApproval"),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: approvalsDocumentSchema, headers: ["ETag"] },
+      "200": { contentType: JSON_API_MEDIA_TYPE, schema: approvalsDocumentSchema, headers: ["ETag"] },
     }),
   ],
   handler: async (event) => {
@@ -73,7 +73,7 @@ export default defineHandler({
     const path = await readValidatedPath(event, approvalPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
+      contentType: JSON_API_MEDIA_TYPE,
       schema: approveApprovalDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);

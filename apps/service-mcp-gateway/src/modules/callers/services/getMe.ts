@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { callerResourceOf } from "./callerResourceOf.ts";
@@ -17,7 +17,7 @@ import { callerResourceOf } from "./callerResourceOf.ts";
  */
 export async function getMe(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   return ok({

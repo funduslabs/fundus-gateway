@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IAcquiredSecret } from "../interfaces/IAcquiredSecret.ts";
 import { credentialUnavailable } from "../errors/credentialUnavailable.ts";
@@ -16,7 +16,7 @@ const keep = async (): Promise<void> => {};
 
 /** The `credential_unavailable` of a secret provider's or the stored secrets' failure, naming only its code. */
 /** The provider's code of a failed secret, or `secret_provider_failed` for one that failed without a code of its own. */
-function reasonOf(error: RequestError): string {
+function reasonOf(error: IRequestError): string {
   return error.code === "internal" ? "secret_provider_failed" : error.code;
 }
 
@@ -49,7 +49,7 @@ export async function credentialHeadersOf(
     readonly credential: IServerCredential;
     readonly signal?: AbortSignal;
   },
-): Promise<IResult<ICredentialHeaders, RequestError>> {
+): Promise<IResult<ICredentialHeaders, IRequestError>> {
   const acquired = await acquire(context, input);
   if (!acquired.isOk) return acquired;
   const { value, release } = acquired.value;
@@ -68,7 +68,7 @@ export async function credentialHeadersOf(
 async function acquire(
   context: Pick<IApplicationContext, "config" | "secrets" | "storedSecrets">,
   input: Parameters<typeof credentialHeadersOf>[1],
-): Promise<IResult<IAcquiredSecret, RequestError>> {
+): Promise<IResult<IAcquiredSecret, IRequestError>> {
   const { credential } = input;
   const { ciphertext } = credential;
   if (ciphertext !== null) {

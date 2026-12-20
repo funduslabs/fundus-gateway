@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { createLogger, type IError, type IResult, ok } from "@fundusstack/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { createServiceCredentials } from "@fundusstack/platform-sdk";
@@ -20,7 +20,7 @@ const SERVICE_NAME = "service-mcp-gateway";
  */
 export function createContextFoundation(): IResult<
   Pick<IApplicationContext, "config" | "build" | "logger" | "platform" | "serviceCredentials" | "wayOut">,
-  IError | RequestError
+  IError | IRequestError
 > {
   const loaded = loadGatewayConfig();
   if (!loaded.isOk) return loaded;

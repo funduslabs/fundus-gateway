@@ -4,8 +4,8 @@ import {
   checkIfMatch,
   computeEtag,
   createResourceResult,
-  type OperationResult,
-  type RequestError,
+  type IOperationResult,
+  type IRequestError,
 } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -41,7 +41,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
 export async function changeObserveMode(
   context: IRequestContext,
   input: { readonly serverId: string; readonly ifMatch: string; readonly isObserved: boolean },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { serverId } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
@@ -68,7 +68,7 @@ async function writeObserveMode(
   transaction: ITenantTransaction,
   caller: ICaller,
   input: { readonly serverId: string; readonly ifMatch: string; readonly isObserved: boolean },
-): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, IRequestError>> {
   const { serverId, isObserved } = input;
   const current = await findServer(transaction, { serverId, shouldLock: true });
   if (current === undefined) return err(notFoundError("The server"));

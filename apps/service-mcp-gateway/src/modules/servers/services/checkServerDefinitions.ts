@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
@@ -46,7 +46,7 @@ export async function checkServerDefinitions(
   context: IApplicationContext,
   claim: IDefinitionCheckClaim,
   personalCredentialHeadersOf?: IPersonalCredentialHeadersOf,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { tenantId, serverId } = claim;
   const found = await withBackgroundTenantTransaction(context, {
     tenantId,
@@ -72,8 +72,8 @@ export async function checkServerDefinitions(
   if (!queued.isOk) return queued;
   const messageIds = queued.value;
   if (messageIds.length === 0) return ok(undefined);
-  const { applied } = await context.outboxDispatcher.applyQueuedRelationships({ tenantId, messageIds });
-  if (!applied)
+  const { isApplied } = await context.outboxDispatcher.applyQueuedRelationships({ tenantId, messageIds });
+  if (!isApplied)
     context.logger.warn("tool relationships left to the outbox dispatcher", { tenantId, serverId });
   return ok(undefined);
 }
@@ -95,7 +95,7 @@ async function followListedTools(
     readonly server: IServerRow;
     readonly listed: readonly IUpstreamTool[];
   },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { tenantId, serverId, leaseToken } = input.claim;
   const intervalMs = context.config.definitionChecks.interval;
   // The server first, then its schedule row, as every change of a server locks them.
@@ -136,7 +136,7 @@ async function followListedTools(
 async function rescheduleCheck(
   context: IApplicationContext,
   claim: IDefinitionCheckClaim,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { tenantId, serverId, leaseToken } = claim;
   const intervalMs = context.config.definitionChecks.interval;
   const scheduled = await withBackgroundTenantTransaction(context, {

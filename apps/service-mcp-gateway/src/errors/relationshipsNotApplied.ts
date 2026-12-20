@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `503` `relationships_not_applied`: the change is stored and its event
@@ -7,7 +7,7 @@ import type { RequestError } from "@fundusstack/server";
  *
  * @returns The `relationships_not_applied` request error.
  */
-export function relationshipsNotApplied(): RequestError {
+export function relationshipsNotApplied(): IRequestError {
   return {
     code: "relationships_not_applied",
     detail:

@@ -1,6 +1,7 @@
 import type { ApiError } from "@fundusstack/api-client";
-import { attempt, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import { gatewayError } from "../errors/gatewayError.ts";
+import { isApiErrorCode } from "./isApiErrorCode.ts";
 import type { IBearerTokenTransport } from "../interfaces/IBearerTokenTransport.ts";
 
 /**
@@ -31,7 +32,7 @@ export function bearerToken(
 
 /** The error of a token that could not be read: its code and status when it has them, else `unauthenticated`. */
 function failureOfToken(error: unknown): ApiError {
-  if (error instanceof Error && "code" in error && isErrorCode(error.code)) {
+  if (error instanceof Error && "code" in error && isApiErrorCode(error.code)) {
     const coded = gatewayError(error.code, error.message);
     const status = "status" in error && typeof error.status === "number" ? error.status : coded.status;
     return { ...coded, status, cause: error };

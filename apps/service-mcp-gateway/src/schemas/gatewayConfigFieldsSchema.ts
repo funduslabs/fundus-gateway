@@ -10,7 +10,7 @@ import { upstreamConfigSchema } from "./upstreamConfigSchema.ts";
 import { secretsConfigSchema } from "./secretsConfigSchema.ts";
 import { auditConfigSchema } from "./auditConfigSchema.ts";
 
-/** The Prometheus endpoint without `telemetry.prometheus`: loopback, as the stack's own defaults. */
+/** The Prometheus endpoint without `telemetry.prometheus`: loopback, unlike the stack's `0.0.0.0` (the chart sets that). */
 const DEFAULT_PROMETHEUS = { host: "127.0.0.1", port: 9464 } as const;
 
 /**
@@ -189,7 +189,7 @@ export const gatewayConfigFieldsSchema = z.object({
   /**
    * Traces and metrics: OTLP export, off until configured, and the
    * Prometheus endpoint `GET /metrics` on a port of its own, on loopback
-   * port 9464 unless `prometheus` says otherwise.
+   * port 9464 unless `prometheus` says otherwise; a taken port stops the start.
    */
   telemetry: telemetryConfigSchema.transform((telemetry) => ({
     ...telemetry,

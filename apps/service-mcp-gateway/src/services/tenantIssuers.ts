@@ -1,4 +1,4 @@
-import type { PlatformIssuers } from "@fundusstack/server";
+import type { IPlatformIssuers } from "@fundusstack/server";
 import { requestOrigin } from "../constants/requestOrigin.ts";
 
 /**
@@ -7,7 +7,7 @@ import { requestOrigin } from "../constants/requestOrigin.ts";
  * proxy forwarded the request from. So a JWT is accepted only on the host of
  * its own tenant; there is no tenancy mode.
  */
-export const tenantIssuers: PlatformIssuers = {
+export const tenantIssuers: IPlatformIssuers = {
   issuerOf: () => {
     const origin = requestOrigin.getStore();
     return origin === undefined ? undefined : `${origin}/`;

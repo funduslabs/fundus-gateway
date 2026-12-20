@@ -1,4 +1,4 @@
-import { jsonApiMediaType, readValidatedPath, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, readValidatedPath, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../../services/authenticatedOperation.ts";
 import { operationResponses } from "../../../../../../services/operationResponses.ts";
@@ -63,7 +63,7 @@ export default defineHandler({
     ...authenticatedOperation("revealReidentification"),
     operationResponses({
       "200": {
-        contentType: jsonApiMediaType,
+        contentType: JSON_API_MEDIA_TYPE,
         schema: revealedReidentificationDocumentSchema,
         headers: ["ETag", "Cache-Control"],
       },

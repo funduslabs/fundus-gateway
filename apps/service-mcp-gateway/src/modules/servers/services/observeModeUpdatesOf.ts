@@ -1,5 +1,5 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /**
  * The relationship of observe mode: `observed` on the
@@ -15,7 +15,7 @@ export function observeModeUpdatesOf(input: {
   readonly tenantId: string;
   readonly serverId: string;
   readonly isObserved: boolean;
-}): RelationshipUpdate[] {
+}): IRelationshipUpdate[] {
   return [
     {
       operation: input.isObserved ? "touch" : "delete",

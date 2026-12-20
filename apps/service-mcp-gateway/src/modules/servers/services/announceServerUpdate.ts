@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { RequestError } from "@fundusstack/server";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";
@@ -27,7 +27,7 @@ export async function announceServerUpdate(
     readonly changedFields: readonly string[];
     readonly snapshot: IToolSnapshotChanges | undefined;
   },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { serverId, snapshot } = input;
   const { caller } = context;
   const outbox = outboxTransactionOf(transaction);
@@ -72,7 +72,7 @@ function toolWritesOf(
   tenantId: string,
   serverId: string,
   snapshot: IToolSnapshotChanges | undefined,
-): RelationshipUpdate[] {
+): IRelationshipUpdate[] {
   return [
     ...creationUpdatesOf({
       tenantId,

@@ -1,6 +1,6 @@
 import { ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
-import type { DataKeyStore } from "@fundusstack/secrets";
+import type { IRequestError } from "@fundusstack/server";
+import type { IDataKeyStore } from "@fundusstack/secrets";
 import { and, eq } from "drizzle-orm";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
@@ -17,7 +17,7 @@ import { secretsDataKey } from "../tables/secretsDataKey.ts";
  */
 function replaceDataKey(
   context: IDatabaseContext,
-  input: Parameters<DataKeyStore["replace"]>[0],
+  input: Parameters<IDataKeyStore["replace"]>[0],
 ): Promise<void> {
   const { owner, version, from, to } = input;
   return runDataKeyTransaction(context, {
@@ -42,13 +42,13 @@ function replaceDataKey(
  * The data keys in `secrets_data_key`. Every call runs in a transaction of
  * its owner, a tenant, so row-level security admits only that tenant's keys.
  * It is not refused while the tenant is purged: the purge removes the keys
- * last. `DataKeyStore` rejects on a failure, so a failed transaction is
+ * last. `IDataKeyStore` rejects on a failure, so a failed transaction is
  * thrown.
  *
  * @param context - The database context whose pool runs each call's tenant transaction.
  * @returns The store that lists, inserts, replaces and removes a tenant's data keys.
  */
-export function createDataKeyStore(context: IDatabaseContext): DataKeyStore {
+export function createDataKeyStore(context: IDatabaseContext): IDataKeyStore {
   return {
     list: (owner) =>
       runDataKeyTransaction(context, {
@@ -82,12 +82,12 @@ export function createDataKeyStore(context: IDatabaseContext): DataKeyStore {
 }
 
 /**
- * `runTenantTransaction` for `DataKeyStore` of `@fundusstack/secrets`, whose
+ * `runTenantTransaction` for `IDataKeyStore` of `@fundusstack/secrets`, whose
  * methods reject on a failure: the failure is thrown as it was (`rejectedValueOf`).
  */
 async function runDataKeyTransaction<TValue>(
   context: IDatabaseContext,
-  input: IBackgroundTenantTransactionArgs<TValue, RequestError>,
+  input: IBackgroundTenantTransactionArgs<TValue, IRequestError>,
 ): Promise<TValue> {
   return rejectedValueOf(await runTenantTransaction(context, input));
 }

@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";
@@ -24,7 +24,7 @@ export async function insertReidentification(
     readonly createdAt: Date;
     readonly dueAt: Date;
   },
-): Promise<IResult<IReidentificationRow, RequestError>> {
+): Promise<IResult<IReidentificationRow, IRequestError>> {
   const { tenantId, database } = transaction;
   const row = rowOf(
     await database

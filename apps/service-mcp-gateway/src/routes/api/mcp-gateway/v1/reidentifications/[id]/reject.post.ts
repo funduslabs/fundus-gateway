@@ -1,5 +1,5 @@
 import {
-  jsonApiMediaType,
+  JSON_API_MEDIA_TYPE,
   readValidatedPath,
   readValidatedRequestBody,
   toHttpError,
@@ -60,7 +60,7 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("rejectReidentification"),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: reidentificationsDocumentSchema, headers: ["ETag"] },
+      "200": { contentType: JSON_API_MEDIA_TYPE, schema: reidentificationsDocumentSchema, headers: ["ETag"] },
     }),
   ],
   handler: async (event) => {
@@ -69,7 +69,7 @@ export default defineHandler({
     const path = await readValidatedPath(event, reidentificationPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
+      contentType: JSON_API_MEDIA_TYPE,
       schema: reidentificationDecisionDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);

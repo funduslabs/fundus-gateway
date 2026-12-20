@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
@@ -24,9 +24,9 @@ import { deleteKillSwitchesOfPerson } from "../repositories/deleteKillSwitchesOf
  */
 async function endKillSwitch(
   transaction: ITenantTransaction,
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   row: IKillSwitchRow,
-): Promise<IResult<{ readonly isActive: boolean; readonly messageId: string } | undefined, RequestError>> {
+): Promise<IResult<{ readonly isActive: boolean; readonly messageId: string } | undefined, IRequestError>> {
   const status = killSwitchStatusOf(row);
   if (status === "released") return ok(undefined);
   if (status === "active") {
@@ -61,7 +61,7 @@ async function endKillSwitch(
 export async function endKillSwitchesOfPerson(
   transaction: ITenantTransaction,
   input: { readonly userId: string },
-): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, RequestError>> {
+): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, IRequestError>> {
   const rows = await deleteKillSwitchesOfPerson(transaction, { type: "user", id: input.userId });
   const outbox = outboxTransactionOf(transaction);
   const messageIds: string[] = [];

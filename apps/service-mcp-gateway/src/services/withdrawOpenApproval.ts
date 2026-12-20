@@ -1,6 +1,6 @@
 import { withdrawApprovalRequest } from "@fundusstack/approvals";
-import { err, type IdentifiedActor, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import { err, type IIdentifiedActor, type IResult, ok } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -22,10 +22,10 @@ export async function withdrawOpenApproval(
   input: {
     readonly subjectType: string;
     readonly subjectId: string;
-    readonly actor: IdentifiedActor;
+    readonly actor: IIdentifiedActor;
     readonly reason: string;
   },
-): Promise<IResult<IApprovalRow | undefined, RequestError>> {
+): Promise<IResult<IApprovalRow | undefined, IRequestError>> {
   const open = await findOpenApproval(transaction, { type: input.subjectType, id: input.subjectId });
   if (open === undefined) return ok(undefined);
   const withdrawn = withdrawApprovalRequest({

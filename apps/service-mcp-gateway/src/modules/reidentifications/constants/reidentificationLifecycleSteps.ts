@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IModuleLifecycleSteps } from "../../../interfaces/IModuleLifecycleSteps.ts";
 import type { IPersonErasureOutcome } from "../../../interfaces/IPersonErasureOutcome.ts";
 import { PURGE_BATCH_SIZE } from "../../../constants/PURGE_BATCH_SIZE.ts";
@@ -20,7 +20,7 @@ export const reidentificationLifecycleSteps: IModuleLifecycleSteps = {
       _context,
       transaction,
       person,
-    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, IRequestError>> => {
       if (person.pseudonym === undefined) return ok({ counts: { reidentificationCount: 0 }, messageIds: [] });
       const closed = await closeReidentificationsOfPseudonym(transaction, person.pseudonym);
       if (!closed.isOk) return closed;

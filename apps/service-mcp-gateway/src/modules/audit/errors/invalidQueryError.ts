@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * The `400` `invalid_request` of query parameters that match their schema but
@@ -9,7 +9,7 @@ import type { RequestError } from "@fundusstack/server";
  */
 export function invalidQueryError(
   issues: readonly { readonly parameter: string; readonly detail: string }[],
-): RequestError {
+): IRequestError {
   return {
     code: "invalid_request",
     detail: "The request does not match the API document.",

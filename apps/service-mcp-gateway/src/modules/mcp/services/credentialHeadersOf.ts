@@ -1,6 +1,6 @@
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { attempt, err, type IResult } from "@fundusstack/core";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { IPersonalCredential } from "../../../interfaces/IPersonalCredential.ts";
@@ -113,7 +113,7 @@ async function personalCredentialHeadersOf(
 async function callerCredentialOf(
   context: IMcpRequestContext,
   call: IToolCallRequest,
-): Promise<IPersonalCredential & { readonly rejected?: () => Promise<IResult<void, RequestError>> }> {
+): Promise<IPersonalCredential & { readonly rejected?: () => Promise<IResult<void, IRequestError>> }> {
   const { tool } = call;
   // The OAuth connections client still throws (FUN-261).
   const attempted = await attempt(() =>

@@ -1,5 +1,5 @@
-import { attempt, attemptSync, type Logger } from "@fundusstack/core";
-import type { OperationResult } from "@fundusstack/server";
+import { attempt, attemptSync, type ILogger } from "@fundusstack/core";
+import type { IOperationResult } from "@fundusstack/server";
 import { jsonRpcErrorOf } from "./jsonRpcErrorOf.ts";
 import type { IMcpReply } from "../interfaces/IMcpReply.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
@@ -31,8 +31,8 @@ const STREAM_HEADERS = {
 export function writeMcpReply(
   reply: IMcpReply,
   format: "json" | "stream",
-  options: { readonly signal: AbortSignal; readonly heartbeatMs: number; readonly logger: Logger },
-): OperationResult | Response {
+  options: { readonly signal: AbortSignal; readonly heartbeatMs: number; readonly logger: ILogger },
+): IOperationResult | Response {
   if (reply.kind === "accepted") return { status: 202 };
   if (reply.kind === "stream") return streamOf(reply, options);
   if (format === "json") return { status: 200, document: reply.response };
@@ -50,7 +50,7 @@ export function writeMcpReply(
  */
 async function lastEventOf(
   reply: Extract<IMcpReply, { readonly kind: "stream" }>,
-  input: { readonly signal: AbortSignal; readonly write: (text: string) => void; readonly logger: Logger },
+  input: { readonly signal: AbortSignal; readonly write: (text: string) => void; readonly logger: ILogger },
 ): Promise<string> {
   const { signal, write } = input;
   const answered = await attempt(async () =>
@@ -64,7 +64,7 @@ async function lastEventOf(
 /** The event stream of a forwarded request. */
 function streamOf(
   reply: Extract<IMcpReply, { readonly kind: "stream" }>,
-  options: { readonly signal: AbortSignal; readonly heartbeatMs: number; readonly logger: Logger },
+  options: { readonly signal: AbortSignal; readonly heartbeatMs: number; readonly logger: ILogger },
 ): Response {
   const encoder = new TextEncoder();
   const cancelled = new AbortController();

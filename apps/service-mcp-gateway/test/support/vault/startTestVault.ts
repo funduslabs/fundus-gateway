@@ -1,4 +1,4 @@
-import type { PostgresEndpoint, StartedContainer } from "@fundusstack/testing";
+import type { IPostgresEndpoint, IStartedContainer } from "@fundusstack/testing";
 import { startVault } from "@fundusstack/testing";
 import { callVaultAsRoot } from "./callVaultAsRoot.ts";
 import type { TestVault } from "./TestVault.ts";
@@ -20,8 +20,8 @@ path "sys/leases/revoke" { capabilities = ["update"] }
  * and drops it when the lease is revoked.
  */
 export async function startTestVault(
-  postgres: StartedContainer<PostgresEndpoint>,
-): Promise<{ readonly vault: TestVault; readonly container: StartedContainer<unknown>["container"] }> {
+  postgres: IStartedContainer<IPostgresEndpoint>,
+): Promise<{ readonly vault: TestVault; readonly container: IStartedContainer<unknown>["container"] }> {
   const started = await startVault();
   const { endpoint } = started;
   const root = (method: string, path: string, body?: unknown) =>

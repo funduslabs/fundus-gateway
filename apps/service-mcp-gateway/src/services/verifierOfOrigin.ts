@@ -1,4 +1,4 @@
-import type { PlatformJwtVerifier } from "@fundusstack/server";
+import type { IPlatformJwtVerifier } from "@fundusstack/server";
 import { requestOrigin } from "../constants/requestOrigin.ts";
 
 /**
@@ -9,8 +9,8 @@ import { requestOrigin } from "../constants/requestOrigin.ts";
  * @returns The verifier of the request.
  */
 export function verifierOfOrigin(
-  verifier: PlatformJwtVerifier,
+  verifier: IPlatformJwtVerifier,
   origin: string | undefined,
-): PlatformJwtVerifier {
+): IPlatformJwtVerifier {
   return (token) => requestOrigin.run(origin, () => verifier(token));
 }

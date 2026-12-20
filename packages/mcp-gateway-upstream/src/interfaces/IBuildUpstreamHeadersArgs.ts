@@ -1,4 +1,4 @@
-import type { TraceContext } from "@fundusstack/server";
+import type { ITraceContext } from "@fundusstack/server";
 
 /** Input of `buildUpstreamHeaders`. */
 export interface IBuildUpstreamHeadersArgs {
@@ -11,5 +11,5 @@ export interface IBuildUpstreamHeadersArgs {
   /** The caller's credential headers. */
   readonly credentialHeaders?: Readonly<Record<string, string>>;
   /** The caller's trace. */
-  readonly trace?: TraceContext;
+  readonly trace?: ITraceContext;
 }

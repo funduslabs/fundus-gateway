@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `409` `credentials_not_configurable`: the server's credential mode has
@@ -13,7 +13,7 @@ import type { RequestError } from "@fundusstack/server";
 export function credentialsNotConfigurable(
   mode: string,
   what: "reference" | "secret" | "oauth",
-): RequestError {
+): IRequestError {
   const messages = {
     reference: `A server with the credential mode ${mode} has no secret reference to configure.`,
     secret: `A server with the credential mode ${mode} has no stored secret; only stored_secret has.`,

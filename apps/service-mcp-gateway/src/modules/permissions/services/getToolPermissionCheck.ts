@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { OperationResult, RequestError } from "@fundusstack/server";
+import type { IOperationResult, IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";
@@ -30,7 +30,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 async function evaluateChecks(
   context: IRequestContext,
   input: { readonly toolId: string; readonly serverId: string; readonly subject: string },
-): Promise<IResult<readonly boolean[], RequestError>> {
+): Promise<IResult<readonly boolean[], IRequestError>> {
   const { subject } = input;
   const toolObject = `${SCHEMA_TYPES.tool}:${input.toolId}`;
   const evaluated = await productPlatformClientOf(context).authz.evaluate({
@@ -100,7 +100,7 @@ function attributesOf(
 export async function getToolPermissionCheck(
   context: IRequestContext,
   input: { readonly toolId: string; readonly query: z.output<typeof getToolPermissionCheckQuerySchema> },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const readable = await canReadPermissions(context);
   if (!readable.isOk) return readable;
   if (!readable.value) return err(permissionMissingError([PERMISSIONS.manageServers]));

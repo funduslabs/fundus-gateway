@@ -1,7 +1,7 @@
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listApprovalRows` with the filters of `listApprovals`. */
-export interface IApprovalListFilters extends ListRowsRequest {
+export interface IApprovalListFilters extends IListRowsRequest {
   /** Statuses, any of which matches; none filters nothing. */
   readonly statuses: readonly string[];
   /** Subject types, any of which matches; none filters nothing. */

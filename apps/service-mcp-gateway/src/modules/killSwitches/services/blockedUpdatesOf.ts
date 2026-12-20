@@ -1,5 +1,5 @@
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RelationshipUpdate } from "@fundusstack/platform-sdk";
+import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { BLOCKED_RELATION } from "../constants/BLOCKED_RELATION.ts";
 import { blockedResourceOf } from "./blockedResourceOf.ts";
@@ -14,7 +14,7 @@ import { blockedResourceOf } from "./blockedResourceOf.ts";
  * @param row - The kill switch whose relationship is written.
  * @returns The one `touch` update of the `blocked` relationship.
  */
-export function blockedUpdatesOf(row: IKillSwitchRow): RelationshipUpdate[] {
+export function blockedUpdatesOf(row: IKillSwitchRow): IRelationshipUpdate[] {
   const { type, id } = blockedResourceOf(row);
   const subject =
     row.personType === null || row.personId === null

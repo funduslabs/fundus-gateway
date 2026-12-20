@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IModuleLifecycleSteps } from "../../../interfaces/IModuleLifecycleSteps.ts";
 import type { IPersonErasureOutcome } from "../../../interfaces/IPersonErasureOutcome.ts";
 import { PURGE_BATCH_SIZE } from "../../../constants/PURGE_BATCH_SIZE.ts";
@@ -19,7 +19,7 @@ export const permissionLifecycleSteps: IModuleLifecycleSteps = {
       _context,
       transaction,
       person,
-    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, IRequestError>> => {
       await lockGrantsOfPerson(transaction, { userId: person.userId });
       return ok({ counts: {}, messageIds: [] });
     },
@@ -27,7 +27,7 @@ export const permissionLifecycleSteps: IModuleLifecycleSteps = {
       _context,
       transaction,
       person,
-    ): Promise<IResult<IPersonErasureOutcome, RequestError>> => {
+    ): Promise<IResult<IPersonErasureOutcome, IRequestError>> => {
       const revoked = await revokeGrantsOfPerson(transaction, { userId: person.userId });
       if (!revoked.isOk) return revoked;
       return ok({ counts: { grantCount: revoked.value.count }, messageIds: revoked.value.messageIds });

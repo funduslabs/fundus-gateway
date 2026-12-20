@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { checkIfMatch, computeEtag, type RequestError } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { openApproval } from "../../../services/openApproval.ts";
@@ -47,7 +47,7 @@ export async function writeServerUpdate(
   context: IRequestContext,
   transaction: ITenantTransaction,
   input: IWriteServerUpdateArgs,
-): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: readonly string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: readonly string[] }, IRequestError>> {
   const { serverId, discovery } = input;
   const { caller } = context;
   const relocked = await lockedChangesOf(transaction, input);
@@ -88,7 +88,7 @@ async function lockedChangesOf(
 ): Promise<
   IResult<
     { readonly locked: IServerRow; readonly locking: ReturnType<typeof requestedChangesOf> },
-    RequestError
+    IRequestError
   >
 > {
   const { requested, discovery } = input;
@@ -130,7 +130,7 @@ async function renewServerApproval(
     readonly discovery: IDiscovery | undefined;
     readonly actor: ICallerPrincipal;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { row, discovery, actor } = input;
   if (discovery === undefined) return ok(undefined);
   // What an open request asked to approve no longer exists; the new snapshot needs its own.

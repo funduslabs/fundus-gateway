@@ -1,7 +1,7 @@
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listGrantRows` with the filters of `listPermissions`; an empty list filters nothing. */
-export interface IGrantListFilters extends ListRowsRequest {
+export interface IGrantListFilters extends IListRowsRequest {
   /** Server ids: grants on the server and on its tools. */
   readonly serverIds: readonly string[];
   /** Tool ids: grants on the tool. */

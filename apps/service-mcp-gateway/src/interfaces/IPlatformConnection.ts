@@ -1,4 +1,4 @@
-import type { FetchFunction } from "@fundusstack/platform-sdk";
+import type { IFetchFunction } from "@fundusstack/platform-sdk";
 
 /**
  * How the gateway reaches the platform (`createPlatformConnection`): the
@@ -16,7 +16,7 @@ export interface IPlatformConnection {
    * address whatever origin a request names. Absent without `internalUrl`
    * (the global `fetch`).
    */
-  readonly fetch?: FetchFunction;
+  readonly fetch?: IFetchFunction;
   /** Where the JWT verifier reads the platform's JWKS. */
   readonly jwksUrl: string;
   /** Reads the JWKS over `fetch`; absent without `internalUrl` (the verifier's own). */

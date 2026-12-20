@@ -1,5 +1,5 @@
 import {
-  jsonApiMediaType,
+  JSON_API_MEDIA_TYPE,
   readValidatedPath,
   readValidatedRequestBody,
   toHttpError,
@@ -63,7 +63,7 @@ export default defineHandler({
   middleware: [
     ...authenticatedOperation("releaseKillSwitch"),
     operationResponses({
-      "200": { contentType: jsonApiMediaType, schema: killSwitchesDocumentSchema, headers: ["ETag"] },
+      "200": { contentType: JSON_API_MEDIA_TYPE, schema: killSwitchesDocumentSchema, headers: ["ETag"] },
     }),
   ],
   handler: async (event) => {
@@ -72,7 +72,7 @@ export default defineHandler({
     const path = await readValidatedPath(event, killSwitchPathSchema);
     if (!path.isOk) throw toHttpError(path.error);
     const document = await readValidatedRequestBody(event, {
-      contentType: jsonApiMediaType,
+      contentType: JSON_API_MEDIA_TYPE,
       schema: releaseKillSwitchDocumentSchema,
     });
     if (!document.isOk) throw toHttpError(document.error);

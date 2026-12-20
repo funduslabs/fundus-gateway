@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -16,7 +16,7 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 export function mayStop(
   context: IRequestContext,
   target: { readonly serverId: string | null },
-): Promise<IResult<boolean, RequestError>> {
+): Promise<IResult<boolean, IRequestError>> {
   return target.serverId === null
     ? holdsObjectPermission(context, OBJECT_PERMISSIONS.gatewayStop, context.caller.tenantId)
     : holdsObjectPermission(context, OBJECT_PERMISSIONS.serverStop, target.serverId);

@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { Worker } from "node:worker_threads";
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { ARGUMENT_VALIDATOR_SOURCE } from "../constants/ARGUMENT_VALIDATOR_SOURCE.ts";
 import { ARGUMENT_VALIDATOR_POOL_SIZE } from "../constants/ARGUMENT_VALIDATOR_POOL_SIZE.ts";
@@ -44,7 +44,7 @@ export async function argumentErrorsOf(
 ): Promise<
   IResult<
     { readonly paths: readonly string[] } | { readonly isTimedOut: true } | { readonly unusable: string },
-    RequestError
+    IRequestError
   >
 > {
   // A worker that cannot start, fails or exits rejects its validations.

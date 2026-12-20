@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -21,7 +21,7 @@ import type { killSwitchesCreateDocumentSchema } from "../schemas/killSwitchesCr
 export async function resolveKillSwitchTarget(
   context: IRequestContext,
   data: z.output<typeof killSwitchesCreateDocumentSchema>["data"],
-): Promise<IResult<IKillSwitchTarget | undefined, RequestError>> {
+): Promise<IResult<IKillSwitchTarget | undefined, IRequestError>> {
   const { person } = data.attributes;
   const { server, tool } = data.relationships ?? {};
   if (person !== undefined) return ok({ scope: "person", person });

@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "./rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IAuditRecordRow } from "../interfaces/IAuditRecordRow.ts";
 import { auditRecord } from "../tables/auditRecord.ts";
@@ -15,7 +15,7 @@ import { auditRecord } from "../tables/auditRecord.ts";
 export async function insertAuditRecord(
   transaction: ITenantTransaction,
   values: Omit<typeof auditRecord.$inferInsert, "tenantId">,
-): Promise<IResult<IAuditRecordRow, RequestError>> {
+): Promise<IResult<IAuditRecordRow, IRequestError>> {
   return rowOf(
     await transaction.database
       .insert(auditRecord)

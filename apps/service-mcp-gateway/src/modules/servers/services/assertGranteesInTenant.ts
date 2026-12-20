@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";
 import type { IGrantee } from "../interfaces/IGrantee.ts";
@@ -23,7 +23,7 @@ const CHECKS_PER_REQUEST = 500;
 export async function assertGranteesInTenant(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "serviceCredentials">,
   grantees: readonly { readonly grantee: IGrantee; readonly pointer: string }[],
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { authz } = productPlatformClientOf(context);
   for (let start = 0; start < grantees.length; start += CHECKS_PER_REQUEST) {
     const batch = grantees.slice(start, start + CHECKS_PER_REQUEST);

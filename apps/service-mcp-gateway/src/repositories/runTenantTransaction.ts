@@ -1,5 +1,5 @@
 import { err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
 import type { IBackgroundTenantTransactionArgs } from "../interfaces/IBackgroundTenantTransactionArgs.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
@@ -24,10 +24,10 @@ import { tenantWritersLockKey } from "./tenantWritersLockKey.ts";
  * @param input - The tenant's ID, the work, whether to read on one snapshot and whether to refuse a purging tenant.
  * @returns The work's result, or the error of the transaction, of the work or of a refusal.
  */
-export async function runTenantTransaction<TValue, TError extends RequestError>(
+export async function runTenantTransaction<TValue, TError extends IRequestError>(
   context: IDatabaseContext,
   input: IBackgroundTenantTransactionArgs<TValue, TError> & { readonly shouldRefusePurging?: boolean },
-): Promise<IResult<TValue, TError | RequestError>> {
+): Promise<IResult<TValue, TError | IRequestError>> {
   if (input.tenantId === "") {
     return err({
       code: "internal",
@@ -40,7 +40,7 @@ export async function runTenantTransaction<TValue, TError extends RequestError>(
   }
   return runTransaction(
     context.database,
-    async (database): Promise<IResult<TValue, TError | RequestError>> => {
+    async (database): Promise<IResult<TValue, TError | IRequestError>> => {
       if (input.shouldRefusePurging !== true) {
         await database.execute(sql`select set_config(${TENANT_ID_SETTING}, ${input.tenantId}, true)`);
         return input.work({ tenantId: input.tenantId, database });

@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
@@ -46,10 +46,10 @@ function closeReasonOf(
 export function closeDueReidentification(
   context: IApplicationContext,
   deadline: IReidentificationDeadline,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   return withBackgroundTenantTransaction(context, {
     tenantId: deadline.tenantId,
-    work: async (transaction): Promise<IResult<void, RequestError>> => {
+    work: async (transaction): Promise<IResult<void, IRequestError>> => {
       // A request a reveal or a decision holds is left for a later round, not waited for, so
       // one busy row never holds back the deadlines of other tenants.
       await transaction.database.execute(sql`set local lock_timeout = '2s'`);

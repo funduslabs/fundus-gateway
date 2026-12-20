@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findConnectedServerIds } from "../../../repositories/findConnectedServerIds.ts";
@@ -28,7 +28,7 @@ const mcpBasePath = `/api/${SLUG}/v1/mcp`;
 async function connectedServerIdsOf(
   context: IRequestContext,
   entries: readonly { readonly tools: readonly ICatalogToolRow[] }[],
-): Promise<IResult<ReadonlySet<string>, RequestError>> {
+): Promise<IResult<ReadonlySet<string>, IRequestError>> {
   const personal = new Set(
     entries.flatMap((entry) =>
       entry.tools.filter((tool) => tool.credentialMode === "oauth_per_person").map((tool) => tool.serverId),
@@ -62,7 +62,7 @@ export async function catalogResourcesOf(
   context: IRequestContext,
   entries: readonly { readonly row: IVirtualServerRow; readonly tools: readonly ICatalogToolRow[] }[],
   isUsable?: boolean,
-): Promise<IResult<ICatalogVirtualServerResource[], RequestError>> {
+): Promise<IResult<ICatalogVirtualServerResource[], IRequestError>> {
   const checked = await toolAccessOf(
     context,
     entries.flatMap((entry) => entry.tools),

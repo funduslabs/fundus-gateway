@@ -1,4 +1,4 @@
-import type { PlatformTransport, ReceiverOptions, ServiceCredentials } from "@fundusstack/platform-sdk";
+import type { IPlatformTransport, IReceiver, IServiceCredentials } from "@fundusstack/platform-sdk";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import type { ICallerCredentials } from "../interfaces/ICallerCredentials.ts";
 import type { ISubjectToken } from "../interfaces/ISubjectToken.ts";
@@ -29,7 +29,7 @@ const PLATFORM = "platform";
  * @returns The credentials of callers.
  */
 export function createCallerCredentials(
-  serviceCredentials: Pick<ServiceCredentials, "exchange">,
+  serviceCredentials: Pick<IServiceCredentials, "exchange">,
   maxCallers: number,
 ): ICallerCredentials {
   const subjects = new Map<string, ISubjectToken>();
@@ -51,7 +51,7 @@ export function createCallerCredentials(
     return subject;
   };
   return {
-    transportOf: (caller: ICaller, options?: ReceiverOptions): PlatformTransport => {
+    transportOf: (caller: ICaller, options?: IReceiver): IPlatformTransport => {
       const audience = options?.audience ?? PLATFORM;
       const key = JSON.stringify([audience, caller.identity]);
       const subject = subjectOf(key, caller);

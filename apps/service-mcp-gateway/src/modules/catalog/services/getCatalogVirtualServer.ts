@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
@@ -21,7 +21,7 @@ import { catalogResourcesOf } from "./catalogResourcesOf.ts";
 export async function getCatalogVirtualServer(
   context: IRequestContext,
   virtualServerId: string,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const entry = await withTenantTransaction(context, async (transaction) => {

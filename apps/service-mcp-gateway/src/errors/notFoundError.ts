@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * The `404` `not_found` of a resource that is missing, of another tenant or
@@ -7,6 +7,6 @@ import type { RequestError } from "@fundusstack/server";
  * @param description - The resource as the detail's subject, such as "The approval".
  * @returns The `not_found` request error.
  */
-export function notFoundError(description: string): RequestError {
+export function notFoundError(description: string): IRequestError {
   return { code: "not_found", detail: `${description} does not exist.` };
 }

@@ -2,10 +2,10 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   parseFilters,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -34,7 +34,7 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
 export async function listPermissions(
   context: IRequestContext,
   query: z.output<typeof listPermissionsQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const filters = parseFilters(query);
   const accessFilter = filters["access"] ?? [];
   const declared = rejectUndeclared("filter[access]", accessFilter, ACCESSES);

@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";
 import { EXPORT_BATCH_SIZE } from "../constants/EXPORT_BATCH_SIZE.ts";
@@ -23,7 +23,7 @@ const EXPORT_ORDER = [
 async function readBatch(
   input: IStreamAuditRecordsArgs,
   cursor: readonly string[] | undefined,
-): Promise<IResult<IAuditRecordRow[], RequestError>> {
+): Promise<IResult<IAuditRecordRow[], IRequestError>> {
   return input.snapshot.read((transaction) =>
     listAuditRecordRows(transaction, {
       ...input.filters,

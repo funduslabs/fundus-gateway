@@ -2,11 +2,11 @@ import {
   createFileKeyManagement,
   createKeyRing,
   createOAuthConnectionClient,
-  type OAuthClientCredentials,
-  type OAuthConnectionClient,
-  type OAuthGrant,
+  type IOAuthClientCredentials,
+  type IOAuthConnectionClient,
+  type IOAuthGrant,
 } from "@fundusstack/secrets";
-import type { IError, IResult } from "@fundusstack/core";
+import { err, type IError, type IResult } from "@fundusstack/core";
 import { useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 import { writeMasterKeyFiles } from "./service/writeMasterKeyFiles.ts";
@@ -19,8 +19,8 @@ export interface StoredConnection {
   readonly id: string;
   readonly principalId: string;
   readonly serverId: string;
-  readonly grant: OAuthGrant;
-  readonly client: OAuthClientCredentials;
+  readonly grant: IOAuthGrant;
+  readonly client: IOAuthClientCredentials;
 }
 
 /** The connection of a person to a server and the target's client, read past row-level security. */
@@ -40,7 +40,7 @@ export async function storedConnectionOf(
         clientId: string;
         accessToken: string;
         refreshToken: string | null;
-        client: OAuthClientCredentials;
+        client: IOAuthClientCredentials;
       }[]
     >`
       select c.tenant_id as "tenantId", c.id, c.issuer, c.client_id as "clientId",
@@ -75,7 +75,7 @@ export async function storedConnectionOf(
 export async function testOAuthClientOf(
   world: GatewayWorld,
   input: { readonly tenantId: string; readonly installation?: boolean },
-): Promise<OAuthConnectionClient> {
+): Promise<IOAuthConnectionClient> {
   const keyManagement = valueOf(
     createFileKeyManagement({
       active: "k1",
@@ -101,6 +101,8 @@ export async function testOAuthClientOf(
     createOAuthConnectionClient({
       keyRing: input.installation === true ? installationKeys : dataKeys,
       ...(input.installation === true ? { previousKeyRings: [dataKeys] } : {}),
+      // The client only decrypts here; it calls no target.
+      wayOut: async () => err({ code: "internal", detail: "The test client calls no target." }),
       isAllowedUrl: () => true,
     }),
   );

@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { checkIfMatch, computeEtag, type RequestError } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
@@ -40,7 +40,7 @@ export async function writeServerCredential(
   transaction: ITenantTransaction,
   context: IRequestContext,
   args: IWriteServerCredentialArgs,
-): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, IRequestError>> {
   const { current, requested } = args;
   const serverId = current.id;
   const locked = await lockedServerOf(transaction, args);
@@ -84,7 +84,7 @@ async function announceCredential(
   transaction: ITenantTransaction,
   context: IRequestContext,
   input: { readonly serverId: string; readonly isRemoved: boolean; readonly toolIds: readonly string[] },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { serverId, toolIds } = input;
   const { caller } = context;
   const outbox = outboxTransactionOf(transaction);
@@ -116,7 +116,7 @@ async function announceCredential(
 async function lockedServerOf(
   transaction: ITenantTransaction,
   args: IWriteServerCredentialArgs,
-): Promise<IResult<IServerRow, RequestError>> {
+): Promise<IResult<IServerRow, IRequestError>> {
   const locked = await findServer(transaction, { serverId: args.current.id, shouldLock: true });
   if (locked === undefined) return err(notFoundError("The server"));
   // Another change committed meanwhile: this one is based on an old version.
@@ -140,7 +140,7 @@ async function storeOrRecheck(
   transaction: ITenantTransaction,
   context: IRequestContext,
   input: { readonly row: IServerRow; readonly discovery: IWriteServerCredentialArgs["discovery"] },
-): Promise<IResult<{ readonly row: IServerRow; readonly toolIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly toolIds: string[] }, IRequestError>> {
   const { row, discovery } = input;
   if (discovery?.kind !== "discovered") {
     // A check in flight listed with the old credential: this takes its claim over and checks again now.

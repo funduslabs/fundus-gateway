@@ -1,4 +1,4 @@
-import type { OAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/secrets";
 import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 
 /**
@@ -7,7 +7,7 @@ import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
  * @param row - The stored connection.
  * @returns The grant, without the refresh token, expiry or scopes the row holds as `null`.
  */
-export function grantOf(row: IConnectionRow): OAuthGrant {
+export function grantOf(row: IConnectionRow): IOAuthGrant {
   return {
     issuer: row.issuer,
     clientId: row.clientId,

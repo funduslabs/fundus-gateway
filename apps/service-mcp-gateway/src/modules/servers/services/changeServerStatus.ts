@@ -4,8 +4,8 @@ import {
   checkIfMatch,
   computeEtag,
   createResourceResult,
-  type OperationResult,
-  type RequestError,
+  type IOperationResult,
+  type IRequestError,
 } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
@@ -56,7 +56,7 @@ export async function changeServerStatus(
     readonly status: (typeof SETTABLE_SERVER_STATUSES)[number];
     readonly reason: string | undefined;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { serverId } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverApprove, serverId);
   if (!permitted.isOk) return permitted;
@@ -88,7 +88,7 @@ async function writeServerStatus(
     readonly status: (typeof SETTABLE_SERVER_STATUSES)[number];
     readonly reason: string | undefined;
   },
-): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, RequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, IRequestError>> {
   const { serverId, status } = input;
   const current = await findServer(transaction, { serverId, shouldLock: true });
   if (current === undefined) return err(notFoundError("The server"));
@@ -124,7 +124,7 @@ async function announceStatus(
   transaction: ITenantTransaction,
   caller: ICaller,
   input: { readonly serverId: string; readonly isBlocked: boolean },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { serverId, isBlocked } = input;
   const outbox = outboxTransactionOf(transaction);
   const emitted = await gatewayOutbox.emitEvent(outbox, {

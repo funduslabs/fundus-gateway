@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -27,7 +27,7 @@ import { insertGateway } from "../repositories/insertGateway.ts";
  */
 export async function createGateway(
   context: IRequestContext,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
   const { caller } = context;
@@ -55,10 +55,10 @@ export async function createGateway(
   if (!provisioned.isOk) {
     return isUniqueViolation(provisioned.error.cause) ? err(gatewayExists()) : provisioned;
   }
-  const { applied } = await context.outboxDispatcher.applyQueuedRelationships({
+  const { isApplied } = await context.outboxDispatcher.applyQueuedRelationships({
     tenantId: caller.tenantId,
     messageIds: provisioned.value.messageId === undefined ? [] : [provisioned.value.messageId],
   });
-  if (!applied) context.logger.warn("gateway relationships left to the outbox dispatcher");
+  if (!isApplied) context.logger.warn("gateway relationships left to the outbox dispatcher");
   return ok(createResourceResult({ status: 201, resource: gatewayResourceOf(provisioned.value.row) }));
 }

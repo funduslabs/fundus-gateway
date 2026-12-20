@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -26,7 +26,7 @@ import { queueKillSwitchDeletion } from "./queueKillSwitchDeletion.ts";
 function queueRelease(
   context: IRequestContext,
   input: { readonly killSwitchId: string; readonly reason: string },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { killSwitchId } = input;
   const { caller } = context;
   return withTenantTransaction(context, async (transaction) => {
@@ -73,7 +73,7 @@ function queueRelease(
 export async function releaseKillSwitch(
   context: IRequestContext,
   input: { readonly killSwitchId: string; readonly reason: string },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { killSwitchId } = input;
   const found = await withTenantTransaction(context, async (transaction) =>
     ok(await findKillSwitch(transaction, { killSwitchId })),

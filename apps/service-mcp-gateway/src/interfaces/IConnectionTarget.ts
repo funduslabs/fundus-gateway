@@ -1,11 +1,11 @@
-import type { OAuthClientCredentials, OAuthTarget } from "@fundusstack/secrets";
+import type { IOAuthClientCredentials, IOAuthTarget } from "@fundusstack/secrets";
 
 /** The target system of a server as the gateway found it. */
 export interface IConnectionTarget {
   /** Its authorization server. */
-  readonly target: OAuthTarget;
+  readonly target: IOAuthTarget;
   /** The gateway's client there. */
-  readonly client: OAuthClientCredentials;
+  readonly client: IOAuthClientCredentials;
   /** The callback URL of its authorizations. */
   readonly redirectUri: string;
 }

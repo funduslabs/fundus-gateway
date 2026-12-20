@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
@@ -50,7 +50,7 @@ const INVALID_CURSOR: IJsonRpcErrorObject = {
  * @param context - The MCP request's context with the message's cursor, virtual server, caller and configuration.
  * @returns The page of tools, a refusal of the caller or of an invalid cursor, or an error.
  */
-export async function listTools(context: IMcpRequestContext): Promise<IResult<IMcpOutcome, RequestError>> {
+export async function listTools(context: IMcpRequestContext): Promise<IResult<IMcpOutcome, IRequestError>> {
   const cursor = context.message.params["cursor"];
   const after = cursor === undefined ? undefined : toolsCursorPosition(cursor);
   if (after === null) {
@@ -90,7 +90,7 @@ export async function listTools(context: IMcpRequestContext): Promise<IResult<IM
 function readListedTools(
   context: IMcpRequestContext,
   toolIds?: readonly string[],
-): Promise<IResult<readonly IListedToolRow[], RequestError>> {
+): Promise<IResult<readonly IListedToolRow[], IRequestError>> {
   return withTenantTransaction(context, async (transaction) =>
     ok(
       await findListedTools(transaction, {
@@ -129,7 +129,7 @@ async function admittedToolIdsOf(
   context: IMcpRequestContext,
   remaining: readonly IListedToolRow[],
 ): Promise<
-  IResult<{ readonly toolIds: ReadonlySet<string> } | { readonly error: IJsonRpcErrorObject }, RequestError>
+  IResult<{ readonly toolIds: ReadonlySet<string> } | { readonly error: IJsonRpcErrorObject }, IRequestError>
 > {
   const evaluated = remaining.filter((row) => row.servingForMs > 0);
   // `tool#admit` where PostgreSQL has the server in observe mode, `tool#call` elsewhere, as a call

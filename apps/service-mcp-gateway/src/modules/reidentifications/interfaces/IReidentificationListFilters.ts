@@ -1,7 +1,7 @@
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 
 /** A page request of `listReidentificationViews` with the filters of `listReidentifications`. */
-export interface IReidentificationListFilters extends ListRowsRequest {
+export interface IReidentificationListFilters extends IListRowsRequest {
   /** Statuses, any of which matches; none filters nothing. */
   readonly statuses: readonly string[];
 }

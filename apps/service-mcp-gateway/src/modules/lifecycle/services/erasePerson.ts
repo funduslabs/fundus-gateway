@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
@@ -30,7 +30,7 @@ async function runErasureSteps(
   context: IApplicationContext,
   transaction: ITenantTransaction,
   person: IErasedPerson,
-): Promise<IResult<IPersonErasureOutcome, RequestError>> {
+): Promise<IResult<IPersonErasureOutcome, IRequestError>> {
   let counts: Partial<IPersonErasureCounts> = {};
   const messageIds: string[] = [];
   for (const step of context.lifecycle.personErasure) {
@@ -60,7 +60,7 @@ async function forgetPerson(
     readonly userId: string;
     readonly counts: Partial<IPersonErasureCounts>;
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { event, counts } = input;
   const forgotten = await context.pseudonymizer.forget({
     sql: pseudonymSqlOf(transaction),
@@ -105,13 +105,13 @@ async function forgetPerson(
 export async function erasePerson(
   context: IApplicationContext,
   input: { readonly event: IPlatformEvent; readonly userId: string },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { event, userId } = input;
   // First, in a transaction of its own, so the erasure below takes its locks in the order of a
   // reveal and of a person's own revocation: the mapping row or connection, then the subject lock.
   const found = await withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction): Promise<IResult<string | undefined, RequestError>> =>
+    work: async (transaction): Promise<IResult<string | undefined, IRequestError>> =>
       (await isDeliveryHandled(transaction, event.id))
         ? ok(undefined)
         : pseudonymOfErasedUser(context, transaction, userId),
@@ -120,7 +120,7 @@ export async function erasePerson(
   const pseudonym = found.value;
   const erased = await withPlatformEventTransaction(context, {
     tenantId: event.tenantId,
-    work: async (transaction): Promise<IResult<readonly string[], RequestError>> => {
+    work: async (transaction): Promise<IResult<readonly string[], IRequestError>> => {
       if (await isDeliveryHandled(transaction, event.id)) return ok([]);
       const locked =
         pseudonym !== undefined && (await lockPseudonymMapping(transaction, pseudonym, "update"));

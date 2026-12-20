@@ -1,4 +1,4 @@
-import type { ListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { sortConditionsOf } from "../../../repositories/sortConditionsOf.ts";
@@ -23,7 +23,7 @@ import { currentTargetCondition } from "../../../repositories/currentTargetCondi
  */
 export async function listConnectionRows(
   transaction: ITenantTransaction,
-  input: ListRowsRequest & {
+  input: IListRowsRequest & {
     readonly principalId: string;
     readonly serverIds: readonly string[];
     readonly connectionId?: string;

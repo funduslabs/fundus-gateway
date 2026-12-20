@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { CONCURRENT_EVALUATIONS } from "../constants/CONCURRENT_EVALUATIONS.ts";
@@ -63,7 +63,7 @@ async function evaluateChunks(
   context: IRequestContext,
   chunks: readonly (readonly string[])[],
   observed: ReadonlySet<string>,
-): Promise<IResult<(readonly boolean[])[], RequestError>> {
+): Promise<IResult<(readonly boolean[])[], IRequestError>> {
   const gateway = `${SCHEMA_TYPES.gateway}:${context.caller.tenantId}`;
   const authz = callerPlatformClientOf(context).authz;
   const evaluate = (chunk: readonly string[]) =>
@@ -142,7 +142,7 @@ function accessByToolOf(
 export async function toolAccessOf(
   context: IRequestContext,
   tools: readonly IToolAccessFacts[],
-): Promise<IResult<ReadonlyMap<string, IToolAccess>, RequestError>> {
+): Promise<IResult<ReadonlyMap<string, IToolAccess>, IRequestError>> {
   const toolIds = [...new Set(tools.map((tool) => tool.toolId))];
   if (toolIds.length === 0) return ok(new Map<string, IToolAccess>());
   const perEvaluation = Math.floor((MAX_CHECKS_PER_EVALUATION - 1) / 2);

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { OAuthGrant } from "@fundusstack/secrets";
-import type { RequestError } from "@fundusstack/server";
+import type { IOAuthGrant } from "@fundusstack/secrets";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -21,7 +21,7 @@ import { sessionBindingOf } from "./sessionBindingOf.ts";
 export async function exchangeAuthorizationCode(
   context: IRequestContext,
   input: IExchangeAuthorizationCodeArgs,
-): Promise<IResult<OAuthGrant, RequestError>> {
+): Promise<IResult<IOAuthGrant, IRequestError>> {
   const { target, owner, server } = input;
   const completed = await input.oauth.completeAuthorization({
     target: target.target,

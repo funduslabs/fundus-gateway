@@ -1,11 +1,11 @@
-import type { VaultEndpoint } from "@fundusstack/testing";
+import type { IVaultEndpoint } from "@fundusstack/testing";
 
 /**
  * Calls Vault's HTTP API with the root token, to set it up or look into
  * it; returns the JSON body (`{}` when empty), or `undefined` for `404`.
  */
 export async function callVaultAsRoot(
-  vault: VaultEndpoint,
+  vault: IVaultEndpoint,
   method: string,
   path: string,
   body?: unknown,

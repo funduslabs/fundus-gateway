@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import {
   PERMISSIONS as gatewayPermissions,
   spiceDbPermissionNameOf,
@@ -22,7 +22,7 @@ import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";
 export async function holdsUseAndAnyTenantPermission(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "callerCredentials">,
   permissions: readonly string[],
-): Promise<IResult<boolean, RequestError>> {
+): Promise<IResult<boolean, IRequestError>> {
   const resource = `tenant:${context.caller.tenantId}`;
   const allowed = await callerPlatformClientOf(context).authz.evaluate({
     checks: [gatewayPermissions.use, ...permissions].map((permission) => ({

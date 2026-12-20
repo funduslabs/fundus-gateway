@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { pseudonymSqlOf } from "../repositories/pseudonymSqlOf.ts";
 import { clientNumberOf } from "../repositories/clientNumberOf.ts";
@@ -21,7 +21,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 export async function principalOf(
   context: Pick<IAuditContext, "caller" | "pseudonymizer">,
   transaction: ITenantTransaction,
-): Promise<IResult<ICallPrincipal, RequestError>> {
+): Promise<IResult<ICallPrincipal, IRequestError>> {
   const { caller } = context;
   const clientNumber =
     caller.actingClientId === undefined

@@ -1,6 +1,6 @@
 import { expireApprovalRequest } from "@fundusstack/approvals";
-import { type Actor, err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import { type IActor, err, type IResult } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -18,8 +18,8 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  */
 export async function expireApproval(
   transaction: ITenantTransaction,
-  input: { readonly row: IApprovalRow; readonly actor: Actor; readonly now?: Date },
-): Promise<IResult<IApprovalRow, RequestError>> {
+  input: { readonly row: IApprovalRow; readonly actor: IActor; readonly now?: Date },
+): Promise<IResult<IApprovalRow, IRequestError>> {
   const expired = expireApprovalRequest({
     request: approvalRequestOf(input.row),
     tenantId: transaction.tenantId,

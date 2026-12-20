@@ -1,8 +1,8 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
-import type { AuthorizationRequest } from "@fundusstack/secrets";
-import type { OAuthConnectionClient } from "@fundusstack/secrets";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import type { IAuthorizationRequest } from "@fundusstack/secrets";
+import type { IOAuthConnectionClient } from "@fundusstack/secrets";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -32,11 +32,11 @@ function mayConnect(row: IServerRow, principalId: string): boolean {
 async function authorizationOf(
   context: IRequestContext,
   input: {
-    readonly oauth: OAuthConnectionClient;
+    readonly oauth: IOAuthConnectionClient;
     readonly server: IServerRow;
     readonly owner: { readonly tenantId: string; readonly principalId: string };
   },
-): Promise<IResult<AuthorizationRequest, RequestError>> {
+): Promise<IResult<IAuthorizationRequest, IRequestError>> {
   const { oauth, server, owner } = input;
   const resolved = await resolveTarget(context, { oauth, server });
   if (!resolved.isOk) return resolved;
@@ -64,7 +64,7 @@ async function authorizationOf(
 async function connectableServerOf(
   context: IRequestContext,
   serverId: string,
-): Promise<IResult<IServerRow, RequestError>> {
+): Promise<IResult<IServerRow, IRequestError>> {
   const found = await withTenantTransaction(context, async (transaction) =>
     ok(await findServer(transaction, { serverId })),
   );
@@ -86,8 +86,8 @@ async function connectableServerOf(
  */
 async function storeAuthorization(
   context: IRequestContext,
-  input: { readonly server: IServerRow; readonly authorization: AuthorizationRequest },
-): Promise<IResult<string, RequestError>> {
+  input: { readonly server: IServerRow; readonly authorization: IAuthorizationRequest },
+): Promise<IResult<string, IRequestError>> {
   const { server, authorization } = input;
   const id = createUuidV7();
   const stored = await withTenantTransaction(context, async (transaction) => {
@@ -128,7 +128,7 @@ async function storeAuthorization(
 export async function createConnectionAuthorization(
   context: IRequestContext,
   document: z.output<typeof connectionAuthorizationsCreateDocumentSchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { caller } = context;
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;

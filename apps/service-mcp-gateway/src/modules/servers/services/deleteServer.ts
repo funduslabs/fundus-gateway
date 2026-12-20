@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { checkIfMatch, computeEtag, type OperationResult, type RequestError } from "@fundusstack/server";
+import { checkIfMatch, computeEtag, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -34,7 +34,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
 export async function deleteServer(
   context: IRequestContext,
   input: { readonly serverId: string; readonly ifMatch: string },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { serverId } = input;
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
@@ -60,7 +60,7 @@ async function removeServer(
   transaction: ITenantTransaction,
   caller: ICaller,
   input: { readonly serverId: string; readonly ifMatch: string },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { serverId } = input;
   const current = await findServer(transaction, { serverId, shouldLock: true });
   if (current === undefined) return err(notFoundError("The server"));
@@ -108,7 +108,7 @@ async function withdrawApprovals(
   transaction: ITenantTransaction,
   actor: ICallerPrincipal,
   input: { readonly serverId: string; readonly toolIds: readonly string[] },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const subjects = [
     { subjectType: "servers", subjectId: input.serverId },
     ...input.toolIds.map((toolId) => ({ subjectType: "tools", subjectId: toolId })),

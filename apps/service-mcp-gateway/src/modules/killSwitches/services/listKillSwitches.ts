@@ -2,11 +2,11 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type ListRowsRequest,
-  type OperationResult,
+  type IListRowsRequest,
+  type IOperationResult,
   parseFilters,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -31,7 +31,7 @@ import { rejectUndeclared } from "../../../services/rejectUndeclared.ts";
  */
 function listFiltersOf(
   query: z.output<typeof listKillSwitchesQuerySchema>,
-): IResult<Omit<IKillSwitchListFilters, keyof ListRowsRequest>, RequestError> {
+): IResult<Omit<IKillSwitchListFilters, keyof IListRowsRequest>, IRequestError> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
   const statusesDeclared = rejectUndeclared("filter[status]", statuses, KILL_SWITCH_STATUSES);
@@ -62,7 +62,7 @@ function listFiltersOf(
 export async function listKillSwitches(
   context: IRequestContext,
   query: z.output<typeof listKillSwitchesQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const listFilters = listFiltersOf(query);
   if (!listFilters.isOk) return listFilters;
   const readable = await canReadKillSwitches(context);

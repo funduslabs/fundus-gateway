@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
@@ -24,7 +24,7 @@ import { queueGrantDeletion } from "./queueGrantDeletion.ts";
 export async function revokeGrantsOfPerson(
   transaction: ITenantTransaction,
   input: { readonly userId: string },
-): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, RequestError>> {
+): Promise<IResult<{ readonly count: number; readonly messageIds: readonly string[] }, IRequestError>> {
   const grants = await findGrantsOfSubject(transaction, { subjectType: "user", subjectId: input.userId });
   const outbox = outboxTransactionOf(transaction);
   const messageIds: string[] = [];

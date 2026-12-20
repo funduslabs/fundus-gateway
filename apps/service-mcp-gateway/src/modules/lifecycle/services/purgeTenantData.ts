@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
@@ -26,7 +26,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
  *
  * @returns The request error.
  */
-function purgeRunning(): RequestError {
+function purgeRunning(): IRequestError {
   return { code: "purge_running", detail: "The data of this organization is being deleted already." };
 }
 
@@ -53,12 +53,12 @@ async function newPurgeStart(transaction: ITenantTransaction): Promise<Date> {
 function takePurge(
   run: ITenantPurgeRun,
   event: IPlatformEvent,
-): Promise<IResult<Date | undefined, RequestError>> {
+): Promise<IResult<Date | undefined, IRequestError>> {
   const { context, tenantId, leaseToken } = run;
   return withPlatformEventTransaction(context, {
     tenantId,
     isPurge: true,
-    work: async (transaction): Promise<IResult<Date | undefined, RequestError>> => {
+    work: async (transaction): Promise<IResult<Date | undefined, IRequestError>> => {
       await lockTenantPurge(transaction);
       if (await isDeliveryHandled(transaction, event.id)) return ok(undefined);
       const started = await findTenantPurge(transaction);
@@ -79,7 +79,7 @@ function takePurge(
  * @param run - The context, the tenant and the delivery's lease token.
  * @returns Nothing, or the error of a batch.
  */
-async function purgeModules(run: ITenantPurgeRun): Promise<IResult<void, RequestError>> {
+async function purgeModules(run: ITenantPurgeRun): Promise<IResult<void, IRequestError>> {
   for (const purge of run.context.lifecycle.tenantPurge) {
     let purged = await inPurgeLease(run, (transaction) => purge(run.context, transaction));
     while (purged.isOk && purged.value !== 0) {
@@ -100,9 +100,9 @@ async function purgeModules(run: ITenantPurgeRun): Promise<IResult<void, Request
 function finishPurge(
   run: ITenantPurgeRun,
   input: { readonly event: IPlatformEvent; readonly retainedUntil: Date },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { event } = input;
-  return inPurgeLease(run, async (transaction): Promise<IResult<void, RequestError>> => {
+  return inPurgeLease(run, async (transaction): Promise<IResult<void, IRequestError>> => {
     await lockTenantPurge(transaction);
     const outbox = outboxTransactionOf(transaction);
     const emitted = await gatewayOutbox.emitEvent(outbox, {
@@ -142,7 +142,7 @@ function finishPurge(
 export async function purgeTenantData(
   context: IApplicationContext,
   input: { readonly event: IPlatformEvent; readonly tenantId: string },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { event, tenantId } = input;
   const run = { context, tenantId, leaseToken: randomUUID() };
   const leased = await takePurge(run, event);
@@ -157,7 +157,7 @@ export async function purgeTenantData(
   const journalPurged = await withPlatformEventTransaction(context, {
     tenantId,
     isPurge: true,
-    work: async (transaction): Promise<IResult<void, RequestError>> => {
+    work: async (transaction): Promise<IResult<void, IRequestError>> => {
       const purged = await context.pseudonymizer.finishTenantPurge({
         sql: pseudonymSqlOf(transaction),
         tenantId,

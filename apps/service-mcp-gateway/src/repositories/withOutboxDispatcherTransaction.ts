@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { sql } from "drizzle-orm";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import type { IGatewayTransaction } from "../interfaces/IGatewayTransaction.ts";
@@ -17,10 +17,10 @@ import { OUTBOX_DISPATCHER_SETTING } from "../constants/OUTBOX_DISPATCHER_SETTIN
  * @param work - The dispatcher's work, given the marked transaction.
  * @returns The work's result, or the error of the work or of the transaction.
  */
-export function withOutboxDispatcherTransaction<TValue, TError extends RequestError>(
+export function withOutboxDispatcherTransaction<TValue, TError extends IRequestError>(
   context: IDatabaseContext,
   work: (database: IGatewayTransaction) => Promise<IResult<TValue, TError>>,
-): Promise<IResult<TValue, TError | RequestError>> {
+): Promise<IResult<TValue, TError | IRequestError>> {
   return runTransaction(context.database, async (database) => {
     await database.execute(sql`select set_config(${OUTBOX_DISPATCHER_SETTING}, 'on', true)`);
     return work(database);

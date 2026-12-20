@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -20,7 +20,7 @@ import { measureAuthorization } from "./measureAuthorization.ts";
 export async function admissionRefusalOf(
   context: Pick<IRequestContext, "config" | "platform" | "caller" | "telemetry" | "callerCredentials">,
   method: string,
-): Promise<IResult<IJsonRpcErrorObject, RequestError>> {
+): Promise<IResult<IJsonRpcErrorObject, IRequestError>> {
   const holdsUse = await measureAuthorization(context.telemetry, method, () =>
     holdsAnyTenantPermission(context, [PERMISSIONS.use]),
   );

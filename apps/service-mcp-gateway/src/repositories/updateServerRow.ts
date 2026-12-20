@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "./rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IServerChanges } from "../interfaces/IServerChanges.ts";
@@ -19,7 +19,7 @@ import { serversServer } from "../tables/serversServer.ts";
 export async function updateServerRow(
   transaction: ITenantTransaction,
   input: { readonly serverId: string; readonly changes: IServerChanges },
-): Promise<IResult<IServerRow, RequestError>> {
+): Promise<IResult<IServerRow, IRequestError>> {
   const { owner, ...changes } = input.changes;
   return rowOf(
     await transaction.database

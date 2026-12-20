@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { INewVirtualServer } from "../interfaces/INewVirtualServer.ts";
 import type { IVirtualServerRow } from "../../../interfaces/IVirtualServerRow.ts";
@@ -19,7 +19,7 @@ import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 export async function insertVirtualServer(
   transaction: ITenantTransaction,
   virtualServer: INewVirtualServer,
-): Promise<IResult<IVirtualServerRow, RequestError>> {
+): Promise<IResult<IVirtualServerRow, IRequestError>> {
   return rowOf(
     await transaction.database
       .insert(virtualServersServer)

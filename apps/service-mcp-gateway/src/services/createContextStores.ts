@@ -1,6 +1,6 @@
 import { type IError, type IResult, ok } from "@fundusstack/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import { createValkeyIdempotencyStore, type RequestError } from "@fundusstack/server";
+import { createValkeyIdempotencyStore, type IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";
 import { createValkeyConnection } from "./createValkeyConnection.ts";
@@ -31,7 +31,7 @@ export function createContextStores(
     | "idempotencyStore"
     | "templates"
   >,
-  IError | RequestError
+  IError | IRequestError
 > {
   const { config, logger } = foundation;
   const valkey = createValkeyConnection(config);

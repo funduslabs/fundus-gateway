@@ -1,11 +1,11 @@
 import type { IResult } from "@fundusstack/core";
 import {
-  type ListPage,
-  type ListQuery,
+  type IListPage,
+  type IListQuery,
   pageRowsInMemory,
   readListPage,
-  type RequestError,
-  type SortField,
+  type IRequestError,
+  type ISortField,
 } from "@fundusstack/server";
 
 /**
@@ -20,11 +20,11 @@ import {
  * @returns The page with its rows and cursors, or the error of an invalid query.
  */
 export function readInMemoryListPage<TRow>(input: {
-  readonly query: ListQuery;
+  readonly query: IListQuery;
   readonly rows: readonly TRow[];
-  readonly defaultSort: readonly SortField[];
+  readonly defaultSort: readonly ISortField[];
   readonly valueOf: (row: TRow, field: string) => string;
-}): Promise<IResult<ListPage<TRow>, RequestError>> {
+}): Promise<IResult<IListPage<TRow>, IRequestError>> {
   const { rows, valueOf } = input;
   return readListPage({
     query: input.query,

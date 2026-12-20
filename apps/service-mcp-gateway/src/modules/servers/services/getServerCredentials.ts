@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -23,7 +23,7 @@ import { findServer } from "../../../repositories/findServer.ts";
 export async function getServerCredentials(
   context: IRequestContext,
   serverId: string,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFoundError("The server"));

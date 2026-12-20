@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { openCallRecord } from "../../../services/openCallRecord.ts";
 import type { IMcpForward } from "../interfaces/IMcpForward.ts";
@@ -54,7 +54,7 @@ import { unknownTool } from "./unknownTool.ts";
  */
 export async function callTool(
   context: IMcpRequestContext,
-): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>> {
+): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, IRequestError>> {
   const params = toolCallParamsSchema.safeParse(context.message.params);
   if (!params.success) {
     return admittedOr(context, {
@@ -91,7 +91,7 @@ async function callSelectedTool(
   context: IMcpRequestContext,
   call: IToolCallRequest,
   selected: { readonly toolId: string; readonly serverId: string },
-): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>> {
+): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, IRequestError>> {
   const { exposedName, tool } = call;
   const audited = auditedToolCallOf(context, { exposedName, selected, tool });
   // 1. Authorisation. A server's tools are served while its last full listing is at most two check intervals old.

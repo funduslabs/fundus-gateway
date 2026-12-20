@@ -6,8 +6,8 @@ import {
   checkIfMatch,
   computeEtag,
   createResourceResult,
-  type OperationResult,
-  type RequestError,
+  type IOperationResult,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -58,7 +58,7 @@ export async function updateServer(
     readonly ifMatch: string;
     readonly document: z.output<typeof serversUpdateDocumentSchema>;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const used = await requireTenantPermission(context, PERMISSIONS.use);
   if (!used.isOk) return used;
   const { serverId } = input;
@@ -87,7 +87,7 @@ async function updateAttributes(
     readonly ifMatch: string;
     readonly document: z.output<typeof serversUpdateDocumentSchema>;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { serverId } = input;
   const manages = await checkManages(context, serverId);
   if (!manages.isOk) return manages;
@@ -130,7 +130,7 @@ async function updateAttributes(
 async function discoveryOf(
   context: IRequestContext,
   input: { readonly current: IServerRow; readonly url: string | undefined },
-): Promise<IResult<IDiscovery | undefined, RequestError>> {
+): Promise<IResult<IDiscovery | undefined, IRequestError>> {
   const { current, url } = input;
   if (url === undefined) return ok(undefined);
   const discovered = await discoverTools(context, {
@@ -153,7 +153,7 @@ async function discoveryOf(
 async function checkManages(
   context: IRequestContext,
   serverId: string,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!manages.isOk) return manages;
   return manages.value ? ok(undefined) : err(notFoundError("The server"));
@@ -169,7 +169,7 @@ async function checkManages(
 async function matchingServerOf(
   context: IRequestContext,
   input: { readonly serverId: string; readonly ifMatch: string },
-): Promise<IResult<IServerRow, RequestError>> {
+): Promise<IResult<IServerRow, IRequestError>> {
   const found = await withTenantTransaction(context, async (transaction) => {
     const row = await findServer(transaction, { serverId: input.serverId });
     return row === undefined ? err(notFoundError("The server")) : ok(row);

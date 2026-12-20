@@ -1,5 +1,5 @@
 import { ok } from "@fundusstack/core";
-import type { PollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/events-server";
 import { withReidentificationSweeperTransaction } from "../../../repositories/withReidentificationSweeperTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
@@ -27,7 +27,7 @@ const RETRY_ROUNDS = 10;
  * @param context - The application's context, with the sweep interval and the recorded restore time.
  * @returns The running worker, which the caller stops on shutdown.
  */
-export function startReidentificationSweeper(context: IApplicationContext): PollingWorker {
+export function startReidentificationSweeper(context: IApplicationContext): IPollingWorker {
   const { sweepInterval, restoredAt } = context.config.audit.reidentification;
   const retryAt = new Map<string, number>();
   return startTracedPollingWorker(context, {

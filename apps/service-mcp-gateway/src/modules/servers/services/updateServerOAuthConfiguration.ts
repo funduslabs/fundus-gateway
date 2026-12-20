@@ -4,8 +4,8 @@ import {
   checkIfMatch,
   computeEtag,
   createResourceResult,
-  type OperationResult,
-  type RequestError,
+  type IOperationResult,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -58,7 +58,7 @@ export async function updateServerOAuthConfiguration(
     readonly ifMatch: string;
     readonly oauth: z.output<typeof serverOAuthUpdateSchema> | null;
   },
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { current } = input;
   const serverId = current.id;
   const redirectUri = oauthRedirectUriOf(context, serverId);
@@ -110,7 +110,7 @@ async function writeOAuthConfiguration(
     readonly redirectUri: string | undefined;
     readonly requested: IServerOAuthConfiguration;
   },
-): Promise<IResult<IServerRow, RequestError>> {
+): Promise<IResult<IServerRow, IRequestError>> {
   const { serverId, requested } = input;
   const locked = await findServer(transaction, { serverId, shouldLock: true });
   if (locked === undefined) return err(notFoundError("The server"));

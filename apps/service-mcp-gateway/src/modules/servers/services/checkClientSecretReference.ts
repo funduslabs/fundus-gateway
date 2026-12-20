@@ -1,6 +1,6 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import { parseSecretReference } from "@fundusstack/secrets";
-import type { RequestError } from "@fundusstack/server";
+import { parseGatewaySecretReference } from "../../../services/parseGatewaySecretReference.ts";
+import type { IRequestError } from "@fundusstack/server";
 import { credentialUnavailable } from "../../../errors/credentialUnavailable.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -19,8 +19,8 @@ import { secretProviderMissing } from "../errors/secretProviderMissing.ts";
 export async function checkClientSecretReference(
   context: IRequestContext,
   reference: string,
-): Promise<IResult<void, RequestError>> {
-  const scheme = parseSecretReference(reference)?.scheme;
+): Promise<IResult<void, IRequestError>> {
+  const scheme = parseGatewaySecretReference(reference)?.scheme;
   if (scheme === undefined || !context.secretSchemes.includes(scheme)) {
     return err(
       secretProviderMissing(`No secret provider of the gateway resolves ${scheme ?? "this"}:// references.`),

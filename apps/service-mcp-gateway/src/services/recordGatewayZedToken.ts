@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { updateGatewayZedToken } from "../repositories/updateGatewayZedToken.ts";
 
@@ -15,6 +15,6 @@ import { updateGatewayZedToken } from "../repositories/updateGatewayZedToken.ts"
 export function recordGatewayZedToken(
   transaction: ITenantTransaction,
   zedToken: string,
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   return updateGatewayZedToken(transaction, { id: transaction.tenantId, zedToken });
 }

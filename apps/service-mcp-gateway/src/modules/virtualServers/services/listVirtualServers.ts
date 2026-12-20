@@ -2,9 +2,9 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -30,7 +30,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 export async function listVirtualServers(
   context: IRequestContext,
   query: z.output<typeof listVirtualServersQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const search = query["filter[search]"]?.trim();
   const manages = await canManageVirtualServers(context);
   if (!manages.isOk) return manages;

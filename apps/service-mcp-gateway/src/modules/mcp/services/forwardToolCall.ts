@@ -1,6 +1,6 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamError, IUpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { UPSTREAM_ERROR_CODES } from "@fundusstack/mcp-gateway-upstream";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
@@ -81,7 +81,7 @@ async function answeredOutcomeOf(
     readonly stream: IMcpStream;
     readonly asked: IUpstreamToolAnswer;
   },
-): Promise<IResult<IMcpOutcome, RequestError>> {
+): Promise<IResult<IMcpOutcome, IRequestError>> {
   const { forwarding, stream } = input;
   const { answered, upstreamDurationMs } = input.asked;
   if (!answered.isOk) return answered;
@@ -121,7 +121,7 @@ async function failureOutcomeOf(
   context: IMcpRequestContext,
   forwarding: IToolCallForwarding,
   failure: IUpstreamError,
-): Promise<IResult<{ readonly error: IJsonRpcErrorObject }, RequestError>> {
+): Promise<IResult<{ readonly error: IJsonRpcErrorObject }, IRequestError>> {
   // A request the upstream client could not build is a failure of the gateway.
   if (failure.code === "internal") return err(requestErrorOfUpstream(failure));
   const { call, credential } = forwarding;

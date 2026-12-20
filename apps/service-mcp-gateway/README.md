@@ -194,7 +194,7 @@ products:
       poll: 10s # pause of a replica's checker when nothing was due
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
-    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464), see @fundusstack/server
+    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464; a taken port stops the start), see @fundusstack/server
     wayOut: # required: every call to a URL a tenant entered leaves through the platform's gateway
       url: https://fundus-service-gateway-way-out:3001 # its way out; https is called over mutual TLS with http.tls
     upstream: # requests to upstream MCP servers
@@ -593,13 +593,12 @@ webhook of a third party and exposes no MCP tool of its own, so it has no
 The contract suite of `@fundusstack/testing` runs with
 them: `authentication`, `dataIsolation`, `deletion`, `events`, `manifest`,
 `system` and `webhooks` from
-`node_modules/@fundusstack/testing/src/contract/features/` (`cucumber.json`),
-configured in `test/steps/contractSteps.ts`. With the
-`outbox` option, a step that calls an operation which declares events records
-whether one of them reached the outbox. After the run,
-`scripts/checkContractCoverage.ts` fails unless every operation that
-addresses a tenant's resource by path was probed from another tenant and
-every operation that declares events wrote one to the outbox. `webhooks` runs
+`node_modules/@fundusstack/testing/features/contract/` (`cucumber.json`),
+configured in `test/steps/contractSteps.ts`, which registers the database
+features `dataIsolation` and `deletion` with `defineDatabaseContractSteps` in
+the same run. After the run, `scripts/checkContractCoverage.ts` fails unless
+every operation that addresses a tenant's resource by path was probed from
+another tenant. `webhooks` runs
 against `POST /api/mcp-gateway/v1/webhooks/platform`; `deletion` delivers
 `platform.tenant.purge_due` and `platform.product.purge_due` there after
 `createData` put a row of the tenant into every tenant table;

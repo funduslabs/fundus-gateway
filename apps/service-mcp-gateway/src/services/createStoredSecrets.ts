@@ -4,9 +4,9 @@ import {
   createKeyManagement,
   decryptSecret,
   encryptSecret,
-  type DataKeys,
+  type IDataKeys,
 } from "@fundusstack/secrets";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
@@ -24,9 +24,9 @@ import { secretsDataKey } from "../tables/secretsDataKey.ts";
  * @returns The ciphertext, or the error with the code `@fundusstack/secrets` gave it.
  */
 async function encryptWith(
-  dataKeys: DataKeys,
+  dataKeys: IDataKeys,
   input: IStoredSecretArgs & { readonly plaintext: string },
-): Promise<IResult<string, RequestError>> {
+): Promise<IResult<string, IRequestError>> {
   const keyRing = await dataKeys.keyRingOf(input.tenantId);
   if (!keyRing.isOk) return err(requestErrorOfStack(keyRing.error));
   const encrypted = encryptSecret({
@@ -45,9 +45,9 @@ async function encryptWith(
  * @returns The plaintext, or the error with the code `@fundusstack/secrets` gave it.
  */
 async function decryptWith(
-  dataKeys: DataKeys,
+  dataKeys: IDataKeys,
   input: IStoredSecretArgs & { readonly ciphertext: string },
-): Promise<IResult<string, RequestError>> {
+): Promise<IResult<string, IRequestError>> {
   const keyRing = await dataKeys.keyRingOf(input.tenantId);
   if (!keyRing.isOk) return err(requestErrorOfStack(keyRing.error));
   const decrypted = decryptSecret({
@@ -67,8 +67,8 @@ async function decryptWith(
  */
 async function rewrapAll(
   context: IDatabaseContext,
-  dataKeys: DataKeys,
-): Promise<IResult<number, RequestError>> {
+  dataKeys: IDataKeys,
+): Promise<IResult<number, IRequestError>> {
   const owners = await withDataKeyRewrapTransaction(context, async (database) => {
     const rows = await database.selectDistinct({ tenantId: secretsDataKey.tenantId }).from(secretsDataKey);
     return ok(rows.map((row) => row.tenantId));
@@ -96,7 +96,7 @@ export function createStoredSecrets(
 ): IResult<IStoredSecrets, IError> {
   const keyManagement = createKeyManagement(config.keyManagement);
   if (!keyManagement.isOk) return keyManagement;
-  const dataKeys: DataKeys = createDataKeys({
+  const dataKeys: IDataKeys = createDataKeys({
     keyManagement: keyManagement.value,
     store: createDataKeyStore(context),
     cacheTtlMs: config.durations.dataKeyCache,

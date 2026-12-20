@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { and, eq, sql } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IVirtualServerChanges } from "../interfaces/IVirtualServerChanges.ts";
@@ -19,7 +19,7 @@ import { virtualServersServer } from "../../../tables/virtualServersServer.ts";
 export async function updateVirtualServerRow(
   transaction: ITenantTransaction,
   input: { readonly virtualServerId: string; readonly changes: IVirtualServerChanges },
-): Promise<IResult<IVirtualServerRow, RequestError>> {
+): Promise<IResult<IVirtualServerRow, IRequestError>> {
   return rowOf(
     await transaction.database
       .update(virtualServersServer)

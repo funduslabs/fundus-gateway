@@ -1,11 +1,11 @@
 import type { IResult } from "@fundusstack/core";
 import type { IUpstreamError, IUpstreamOutcome } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /** The upstream server's answer to a forwarded call, once its credential was released. */
 export interface IUpstreamToolAnswer {
   /** The upstream client's outcome or error; an error when the request threw or the credential could not be released. */
-  readonly answered: IResult<IResult<IUpstreamOutcome, IUpstreamError>, RequestError>;
+  readonly answered: IResult<IResult<IUpstreamOutcome, IUpstreamError>, IRequestError>;
   /** How long the upstream server took, the release of the credential included, in milliseconds. */
   readonly upstreamDurationMs: number;
 }

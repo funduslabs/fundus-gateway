@@ -3,10 +3,10 @@ import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
 import { type IResult, ok } from "@fundusstack/core";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   parseFilters,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -70,7 +70,7 @@ async function readViews(
 export async function listReidentifications(
   context: IRequestContext,
   query: z.output<typeof listReidentificationsQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const filters = parseFilters(query);
   const statuses = filters["status"] ?? [];
   const declared = rejectUndeclared("filter[status]", statuses, REIDENTIFICATION_STATUSES);

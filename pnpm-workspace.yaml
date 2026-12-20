@@ -17,22 +17,22 @@ catalog:
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
   "@fundusstack/api-client": ^0.3.5
-  "@fundusstack/authz": ^0.5.0
-  "@fundusstack/approvals": ^0.4.1
-  "@fundusstack/config": ^0.3.1
-  "@fundusstack/events-server": ^0.6.1
-  "@fundusstack/manifest": ^0.9.0
-  "@fundusstack/mtls": ^0.3.0
-  "@fundusstack/pseudonymization": ^0.5.1
-  "@fundusstack/secrets-azure-key-vault": ^0.2.5
-  "@fundusstack/secrets-vault": ^0.2.5
-  "@fundusstack/server": ^0.18.0
+  "@fundusstack/authz": ^0.11.1
+  "@fundusstack/approvals": ^0.6.0
+  "@fundusstack/config": ^0.4.4
+  "@fundusstack/events-server": ^0.10.17
+  "@fundusstack/manifest": ^0.10.2
+  "@fundusstack/mtls": ^0.5.2
+  "@fundusstack/pseudonymization": ^0.6.6
+  "@fundusstack/secrets-azure-key-vault": ^0.3.1
+  "@fundusstack/secrets-vault": ^0.3.1
+  "@fundusstack/server": ^0.26.1
   "@fundusstack/static-server": ^0.1.1
-  "@fundusstack/core": ^0.9.0
-  "@fundusstack/secrets": ^0.8.0
+  "@fundusstack/core": ^0.11.0
+  "@fundusstack/secrets": ^0.11.1
   "@fundusstack/module-sdk": 0.36.0
-  "@fundusstack/platform-sdk": ^0.12.0
-  "@fundusstack/testing": ^0.18.0
+  "@fundusstack/platform-sdk": ^0.30.0
+  "@fundusstack/testing": ^0.30.3
   "@fundusstack/tsconfig": ^0.2.0
   "@fundusstack/ui": 3.1.5
   "@opentelemetry/api": ^1.10.0

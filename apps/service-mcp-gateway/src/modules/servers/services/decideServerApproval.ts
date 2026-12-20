@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type OperationResult, type RequestError } from "@fundusstack/server";
+import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -44,7 +44,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
 export async function decideServerApproval(
   context: IRequestContext,
   input: IApprovalDecisionArgs,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const { approvalId } = input;
   const notFound = notFoundError("The approval");
   const read = await withTenantTransaction(context, async (transaction) =>
@@ -80,7 +80,7 @@ async function recordServerDecision(
   context: IRequestContext,
   input: IApprovalDecisionArgs & { readonly serverId: string },
 ): Promise<
-  IResult<{ readonly approval: IApprovalRow; readonly messageIds: string[] } | undefined, RequestError>
+  IResult<{ readonly approval: IApprovalRow; readonly messageIds: string[] } | undefined, IRequestError>
 > {
   const { approvalId, serverId } = input;
   const { principal } = context.caller;
@@ -103,7 +103,7 @@ async function recordServerDecision(
   }
   // With more than one required approval, a recorded approval changes nothing of the server yet.
   if (change.kind !== "approved" && change.kind !== "rejected") return ok({ approval, messageIds: [] });
-  const isSelfApproved = change.decision?.byRequester === true;
+  const isSelfApproved = change.decision?.isByRequester === true;
   const messageIds = await applyServerDecision(transaction, context, {
     serverId,
     approvalId,
@@ -128,7 +128,7 @@ async function applyServerDecision(
   transaction: ITenantTransaction,
   context: IRequestContext,
   input: IServerDecision,
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const { serverId, approvalId, approval, kind } = input;
   const { caller } = context;
   const isApproved = kind === "approved";
@@ -173,7 +173,7 @@ async function pinnedToolIdsOf(
   transaction: ITenantTransaction,
   serverId: string,
   approval: IApprovalRow,
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   // Only what the approver saw is pinned: a tool whose definition differs from the request's stays unapproved.
   const seen = new Map(
     "tools" in approval.snapshot

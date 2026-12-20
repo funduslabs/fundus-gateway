@@ -1,4 +1,4 @@
-import type { ApprovalRequest } from "@fundusstack/approvals";
+import type { IApprovalRequest } from "@fundusstack/approvals";
 import type { IApprovalChanges } from "../interfaces/IApprovalChanges.ts";
 
 /**
@@ -9,7 +9,7 @@ import type { IApprovalChanges } from "../interfaces/IApprovalChanges.ts";
  * @param request - The request as `@fundusstack/approvals` changed it.
  * @returns The columns to update; `null` for a request that is still open or was not withdrawn.
  */
-export function approvalChangesOf(request: ApprovalRequest): IApprovalChanges {
+export function approvalChangesOf(request: IApprovalRequest): IApprovalChanges {
   return {
     status: request.status,
     decisions: request.decisions.map((decision) => ({
@@ -17,7 +17,7 @@ export function approvalChangesOf(request: ApprovalRequest): IApprovalChanges {
       outcome: decision.outcome,
       ...(decision.reason === undefined ? {} : { reason: decision.reason }),
       decidedAt: decision.decidedAt,
-      byRequester: decision.byRequester,
+      isByRequester: decision.isByRequester,
     })),
     closedAt: request.closedAt === undefined ? null : new Date(request.closedAt),
     closedByType: request.closedBy?.type ?? null,

@@ -1,6 +1,6 @@
 import { createApprovalRequest } from "@fundusstack/approvals";
 import { err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -21,7 +21,7 @@ import { createUuidV7 } from "./createUuidV7.ts";
 export async function openApproval(
   transaction: ITenantTransaction,
   input: IOpenApprovalArgs,
-): Promise<IResult<IApprovalRow, RequestError>> {
+): Promise<IResult<IApprovalRow, IRequestError>> {
   const created = createApprovalRequest({
     id: createUuidV7(),
     tenantId: transaction.tenantId,
@@ -36,6 +36,7 @@ export async function openApproval(
   }
   return insertApproval(transaction, {
     request: created.value.request,
+    requester: input.requester,
     snapshot: input.snapshot,
     warnings: input.warnings,
   });

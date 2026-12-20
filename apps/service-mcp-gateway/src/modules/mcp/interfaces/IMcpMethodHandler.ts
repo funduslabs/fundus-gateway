@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IMcpForward } from "./IMcpForward.ts";
 import type { IMcpOutcome } from "./IMcpOutcome.ts";
 import type { IMcpRequestContext } from "./IMcpRequestContext.ts";
@@ -13,5 +13,5 @@ import type { IMcpRequestContext } from "./IMcpRequestContext.ts";
 export interface IMcpMethodHandler {
   (
     context: IMcpRequestContext,
-  ): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, RequestError>>;
+  ): Promise<IResult<IMcpOutcome | { readonly forward: IMcpForward }, IRequestError>>;
 }

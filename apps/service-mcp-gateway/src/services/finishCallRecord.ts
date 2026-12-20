@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
 import type { IAuditContext } from "../interfaces/IAuditContext.ts";
 import type { ICallDecision } from "../interfaces/ICallDecision.ts";
@@ -24,7 +24,7 @@ import { finalValuesOf } from "./finalValuesOf.ts";
 export async function finishCallRecord(
   context: IAuditContext,
   input: { readonly record: IOpenCallRecord; readonly decision: ICallDecision; readonly ending: ICallEnding },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { record, decision, ending } = input;
   return withTenantTransaction(context, async (transaction) => {
     const row = await finishAuditRecord(transaction, record.id, finalValuesOf(record.call, decision, ending));

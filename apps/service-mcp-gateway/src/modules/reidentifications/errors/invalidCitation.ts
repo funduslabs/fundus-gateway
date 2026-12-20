@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `400` `invalid_request` for cited audit records that name no single
@@ -7,7 +7,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param detail - What is wrong with the cited records, in words.
  * @returns The request error, pointing at the cited audit records in the request document.
  */
-export function invalidCitation(detail: string): RequestError {
+export function invalidCitation(detail: string): IRequestError {
   return {
     code: "invalid_request",
     detail,

@@ -1,7 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { OperationResult } from "@fundusstack/server";
+import type { IOperationResult } from "@fundusstack/server";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -112,7 +112,7 @@ function attributesOf(
 export async function getDenialsOverview(
   context: IRequestContext,
   query: z.output<typeof overviewRangeQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const ranged = auditTimeRangeOf(query, {
     defaultMs: defaultOverviewRangeMs,
     maxDays: MAX_DENIALS_RANGE_DAYS,

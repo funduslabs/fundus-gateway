@@ -1,4 +1,4 @@
-import type { FakePlatform } from "@fundusstack/testing";
+import type { IFakePlatform } from "@fundusstack/testing";
 
 /**
  * The headers the platform proxy adds to every request it forwards: the
@@ -9,7 +9,7 @@ import type { FakePlatform } from "@fundusstack/testing";
  * unless `origin` names another tenant's.
  */
 export function forwardedHeadersOf(
-  fakePlatform: Pick<FakePlatform, "url">,
+  fakePlatform: Pick<IFakePlatform, "url">,
   origin: string = fakePlatform.url,
 ): Record<string, string> {
   const url = new URL(origin);

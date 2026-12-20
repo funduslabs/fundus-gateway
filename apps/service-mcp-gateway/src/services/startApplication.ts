@@ -1,6 +1,6 @@
 import { attempt, err, type IError, type IResult } from "@fundusstack/core";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { PollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/events-server";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../repositories/assertApplicationRole.ts";
 import { migrateDatabase } from "../repositories/migrateDatabase.ts";
@@ -36,12 +36,12 @@ const MAX_RETRY_MS = 30_000;
  */
 export function startApplication(
   context: IApplicationContext,
-  workers: readonly ((context: IApplicationContext) => PollingWorker)[] = [],
+  workers: readonly ((context: IApplicationContext) => IPollingWorker)[] = [],
   tasks: readonly IStartTask[] = [],
 ): IRunningApplication {
   const controller = new AbortController();
-  let dispatcher: PollingWorker | undefined;
-  let started: PollingWorker[] = [];
+  let dispatcher: IPollingWorker | undefined;
+  let started: IPollingWorker[] = [];
   const database = migrateUntilDone(context, controller.signal).then(() => {
     if (controller.signal.aborted) return;
     dispatcher = context.outboxDispatcher.start();

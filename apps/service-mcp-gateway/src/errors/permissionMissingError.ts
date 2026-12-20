@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * The `403` `permission_missing` of an operation whose check failed
@@ -7,7 +7,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param permissions - The permissions of which the caller needs one.
  * @returns The `permission_missing` request error naming the permissions.
  */
-export function permissionMissingError(permissions: readonly string[]): RequestError {
+export function permissionMissingError(permissions: readonly string[]): IRequestError {
   const detail =
     permissions.length === 1
       ? `The permission ${permissions[0]} is missing.`

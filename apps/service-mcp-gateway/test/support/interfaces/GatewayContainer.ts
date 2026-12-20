@@ -1,7 +1,7 @@
-import type { ServiceProcess } from "@fundusstack/testing";
+import type { IServiceProcess } from "@fundusstack/testing";
 
 /** A running gateway container (`startGateway`), reached on the test machine. */
-export interface GatewayContainer extends ServiceProcess {
+export interface GatewayContainer extends IServiceProcess {
   /** Port of its Prometheus endpoint, when its configuration opens one. */
   readonly prometheusPort: number;
   /** A URL of the test machine that answers as `url` answers inside the gateway's container, e.g. on its loopback. */

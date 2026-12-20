@@ -1,5 +1,5 @@
 import { err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { productPlatformClientOf } from "./productPlatformClientOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
@@ -18,7 +18,7 @@ import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 export async function isSubjectInTenant(
   context: IRequestContext,
   subject: { readonly type: string; readonly id: string },
-): Promise<IResult<boolean, RequestError>> {
+): Promise<IResult<boolean, IRequestError>> {
   const inTenant = await productPlatformClientOf(context).authz.check({
     resource: `${subject.type}:${subject.id}`,
     permission: "tenant",

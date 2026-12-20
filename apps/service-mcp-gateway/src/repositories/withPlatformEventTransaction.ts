@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IBackgroundTenantTransactionArgs } from "../interfaces/IBackgroundTenantTransactionArgs.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
@@ -16,9 +16,9 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * @param input - The event's tenant ID, the work and whether the event is the tenant purge.
  * @returns The work's result, or the error of the work, of the transaction or of a refusal.
  */
-export function withPlatformEventTransaction<TValue, TError extends RequestError>(
+export function withPlatformEventTransaction<TValue, TError extends IRequestError>(
   context: IDatabaseContext,
   input: IBackgroundTenantTransactionArgs<TValue, TError> & { readonly isPurge?: boolean },
-): Promise<IResult<TValue, TError | RequestError>> {
+): Promise<IResult<TValue, TError | IRequestError>> {
   return runTenantTransaction(context, { ...input, shouldRefusePurging: input.isPurge !== true });
 }

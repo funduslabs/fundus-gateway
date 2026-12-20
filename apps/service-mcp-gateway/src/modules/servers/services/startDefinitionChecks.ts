@@ -1,5 +1,5 @@
 import { ok } from "@fundusstack/core";
-import type { PollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/events-server";
 import { withDefinitionCheckerTransaction } from "../../../repositories/withDefinitionCheckerTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
@@ -25,7 +25,7 @@ import { checkServerDefinitions } from "./checkServerDefinitions.ts";
 export function startDefinitionChecks(
   context: IApplicationContext,
   personalCredentialHeadersOf?: IPersonalCredentialHeadersOf,
-): PollingWorker {
+): IPollingWorker {
   const { batchSize, lease } = context.config.definitionChecks;
   return startTracedPollingWorker(context, {
     spanName: "fundus.mcp-gateway.definition_checks.round",

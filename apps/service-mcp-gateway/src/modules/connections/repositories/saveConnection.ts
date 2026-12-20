@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { OAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/secrets";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { grantColumnsOf } from "../../../services/grantColumnsOf.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";
@@ -21,7 +21,7 @@ export async function saveConnection(
     readonly principalId: string;
     readonly serverId: string;
     readonly serverUrl: string;
-    readonly grant: OAuthGrant;
+    readonly grant: IOAuthGrant;
   },
 ): Promise<void> {
   const grant = grantColumnsOf(input.grant);

@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import type { IToolCallRequest } from "../interfaces/IToolCallRequest.ts";
@@ -32,7 +32,7 @@ export async function finalOutcomeOf(
   context: IMcpRequestContext,
   call: IToolCallRequest,
   outcome: IMcpOutcome,
-): Promise<IResult<IMcpOutcome, RequestError>> {
+): Promise<IResult<IMcpOutcome, IRequestError>> {
   const found = await selectedToolOf(context, call.exposedName);
   if (!found.isOk) return found;
   const now = currentToolOf(call, found.value);

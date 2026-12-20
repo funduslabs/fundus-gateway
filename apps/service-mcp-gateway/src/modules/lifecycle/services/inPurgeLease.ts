@@ -1,5 +1,5 @@
 import { err, type IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import { PURGE_LEASE_MS } from "../constants/PURGE_LEASE_MS.ts";
@@ -11,7 +11,7 @@ import { renewTenantPurge } from "../repositories/renewTenantPurge.ts";
  *
  * @returns The request error.
  */
-function purgeLeaseLost(): RequestError {
+function purgeLeaseLost(): IRequestError {
   return {
     code: "purge_lease_lost",
     detail: "Another delivery continues deleting this organization's data.",
@@ -28,12 +28,12 @@ function purgeLeaseLost(): RequestError {
  */
 export function inPurgeLease<TValue>(
   run: ITenantPurgeRun,
-  work: (transaction: ITenantTransaction) => Promise<IResult<TValue, RequestError>>,
-): Promise<IResult<TValue, RequestError>> {
+  work: (transaction: ITenantTransaction) => Promise<IResult<TValue, IRequestError>>,
+): Promise<IResult<TValue, IRequestError>> {
   return withPlatformEventTransaction(run.context, {
     tenantId: run.tenantId,
     isPurge: true,
-    work: async (transaction): Promise<IResult<TValue, RequestError>> => {
+    work: async (transaction): Promise<IResult<TValue, IRequestError>> => {
       if (!(await renewTenantPurge(transaction, { leaseToken: run.leaseToken, leaseMs: PURGE_LEASE_MS })))
         return err(purgeLeaseLost());
       return work(transaction);

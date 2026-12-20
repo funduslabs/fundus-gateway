@@ -17,7 +17,7 @@ import type { ILifecycleOperations } from "../interfaces/ILifecycleOperations.ts
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IRunningApplication } from "../interfaces/IRunningApplication.ts";
 import type { IStartTask } from "../interfaces/IStartTask.ts";
-import type { PollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/events-server";
 import { dataKeyLifecycleSteps } from "../constants/dataKeyLifecycleSteps.ts";
 import { approvalLifecycleSteps } from "../modules/approvals/constants/approvalLifecycleSteps.ts";
 import { auditLifecycleSteps } from "../modules/audit/constants/auditLifecycleSteps.ts";
@@ -89,7 +89,7 @@ function lifecycleOperations(): ILifecycleOperations {
 }
 
 /** The modules' background workers, started once the database is migrated. */
-const WORKERS: readonly ((context: IApplicationContext) => PollingWorker)[] = [
+const WORKERS: readonly ((context: IApplicationContext) => IPollingWorker)[] = [
   (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
   startAuditSweeper,
   startReidentificationSweeper,

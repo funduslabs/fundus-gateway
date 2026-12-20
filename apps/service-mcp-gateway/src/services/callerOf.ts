@@ -1,4 +1,4 @@
-import type { PlatformCaller } from "@fundusstack/server";
+import type { IPlatformCaller } from "@fundusstack/server";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import type { ITokenClaims } from "../interfaces/ITokenClaims.ts";
 
@@ -14,7 +14,7 @@ const SESSION_CLIENT_ID = "platform";
  * @param token - The received JWT, already verified.
  * @returns The caller.
  */
-export function callerOf(caller: PlatformCaller, token: string): ICaller {
+export function callerOf(caller: IPlatformCaller, token: string): ICaller {
   const isServiceAccount = caller.sub === caller.clientId && caller.act === undefined;
   const acting = !isServiceAccount && caller.clientId !== SESSION_CLIENT_ID;
   const claims = claimsOf(token);

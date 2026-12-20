@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS, SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
@@ -44,7 +44,7 @@ export async function authorizeToolCall(
   context: IMcpRequestContext,
   call: IToolCallRequest,
   refusal: IJsonRpcErrorObject | undefined,
-): Promise<IResult<IToolCallAuthorization, RequestError>> {
+): Promise<IResult<IToolCallAuthorization, IRequestError>> {
   const { method } = context.message;
   if (refusal !== undefined) return refusedByState(context, refusal);
   const tool = `${SCHEMA_TYPES.tool}:${call.tool.toolId}`;
@@ -71,7 +71,7 @@ export async function authorizeToolCall(
 async function refusedByState(
   context: IMcpRequestContext,
   refusal: IJsonRpcErrorObject,
-): Promise<IResult<IToolCallAuthorization, RequestError>> {
+): Promise<IResult<IToolCallAuthorization, IRequestError>> {
   const admission = await admitCaller(context, context.message.method);
   if (!admission.isOk) return admission;
   if (admission.value !== undefined) return ok(admissionDenied(admission.value));

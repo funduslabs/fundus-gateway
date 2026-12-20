@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { executeStatement } from "./executeStatement.ts";
 
@@ -9,7 +9,7 @@ import { executeStatement } from "./executeStatement.ts";
  * @param transaction - The tenant transaction the outbox writes its messages in.
  * @returns The outbox transaction with the tenant's ID and a statement runner.
  */
-export function outboxTransactionOf(transaction: ITenantTransaction): OutboxTransaction {
+export function outboxTransactionOf(transaction: ITenantTransaction): IOutboxTransaction {
   return {
     tenantId: transaction.tenantId,
     execute: (statement) => executeStatement(transaction.database, statement),

@@ -1,4 +1,4 @@
-import { jsonApiMediaType, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../services/authenticatedOperation.ts";
 import { idempotency } from "../../../../services/idempotency.ts";
@@ -70,7 +70,7 @@ export default defineHandler({
     ...authenticatedOperation("createGateway"),
     idempotency(),
     operationResponses({
-      "201": { contentType: jsonApiMediaType, schema: gatewaysDocumentSchema, headers: ["ETag"] },
+      "201": { contentType: JSON_API_MEDIA_TYPE, schema: gatewaysDocumentSchema, headers: ["ETag"] },
     }),
   ],
   handler: async (event) => {

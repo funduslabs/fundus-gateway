@@ -1,4 +1,4 @@
-import type { OutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
@@ -15,7 +15,7 @@ import { blockedUpdatesOf } from "./blockedUpdatesOf.ts";
  * @returns The ID of the queued outbox message, or none if nothing was queued.
  */
 export async function queueKillSwitchWrite(
-  outbox: OutboxTransaction,
+  outbox: IOutboxTransaction,
   row: IKillSwitchRow,
 ): Promise<string[]> {
   const id = await gatewayOutbox.enqueueRelationshipWrite(outbox, {

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
@@ -29,7 +29,7 @@ export async function definitionCheckToolsOf(
     readonly server: IServerRow;
     readonly personalCredentialHeadersOf: IPersonalCredentialHeadersOf | undefined;
   },
-): Promise<IResult<readonly IUpstreamTool[], RequestError>> {
+): Promise<IResult<readonly IUpstreamTool[], IRequestError>> {
   const { server } = input;
   const signal = AbortSignal.timeout(context.config.upstream.discoveryTimeout);
   const credential = await checkHeadersOf(context, { ...input, signal });
@@ -62,7 +62,7 @@ async function checkHeadersOf(
     readonly signal: AbortSignal;
     readonly personalCredentialHeadersOf: IPersonalCredentialHeadersOf | undefined;
   },
-): Promise<IResult<ICredentialHeaders | undefined, RequestError>> {
+): Promise<IResult<ICredentialHeaders | undefined, IRequestError>> {
   const { server, signal } = input;
   if (server.credentialMode === "oauth_per_person") {
     const headers = await input.personalCredentialHeadersOf?.(context, {

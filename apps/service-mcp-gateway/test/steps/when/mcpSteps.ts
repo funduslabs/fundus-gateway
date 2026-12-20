@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import type { ServiceProcess } from "@fundusstack/testing";
+import type { IServiceProcess } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendMcpMessage } from "../../support/http/sendMcpMessage.ts";
 import { mcpRequestOf } from "../../support/mcpRequestOf.ts";
@@ -287,7 +287,7 @@ function toolCallOf(tool: string, args: string, meta: Readonly<Record<string, un
 }
 
 /** The gateway container `Given a second gateway` started. */
-function requireSecondGateway(world: GatewayWorld): ServiceProcess {
+function requireSecondGateway(world: GatewayWorld): IServiceProcess {
   const [replica] = world.replicas;
   if (replica === undefined) throw new Error('No second gateway: add "Given a second gateway".');
   return replica;

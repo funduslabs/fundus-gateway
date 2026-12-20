@@ -1,4 +1,4 @@
-import type { LogFields } from "@fundusstack/core";
+import type { ILogFields } from "@fundusstack/core";
 import { createErrorHandler } from "@fundusstack/server";
 import type { H3Event } from "nitro";
 import { findRequestLogger } from "./findRequestLogger.ts";
@@ -32,7 +32,7 @@ function handleErrorWithoutMessages(error: unknown, event: H3Event): Response | 
 }
 
 /** The fields of the entry of a server error: its code, the operation, and the cause without its message. */
-function serverErrorFieldsOf(fields: LogFields | undefined): LogFields {
+function serverErrorFieldsOf(fields: ILogFields | undefined): ILogFields {
   return {
     ...(typeof fields?.["code"] === "string" ? { code: fields["code"] } : {}),
     ...(typeof fields?.["operationId"] === "string" ? { operationId: fields["operationId"] } : {}),
@@ -45,8 +45,7 @@ function serverErrorFieldsOf(fields: LogFields | undefined): LogFields {
  * middleware and Nitro middleware, Nitro's own `404` and `405` included, as
  * JSON:API error documents; errors of the MCP endpoint as JSON-RPC error
  * objects with the same status and headers. Only a server error is logged,
- * once; no response carries `X-Request-Id`, the trace ID is the only
- * correlation ID.
+ * once; the trace ID is the only correlation ID.
  *
  * @param error - The error a route, a middleware or Nitro itself threw.
  * @param event - The request the error belongs to.
@@ -54,7 +53,6 @@ function serverErrorFieldsOf(fields: LogFields | undefined): LogFields {
  */
 export function answerError(error: unknown, event: H3Event): Response | undefined {
   const response = handleErrorWithoutMessages(error, event);
-  response?.headers.delete("x-request-id");
   const jsonRpc = jsonRpcIdOf(event);
   if (response === undefined || jsonRpc === undefined) return response;
   const headers = new Headers(response.headers);

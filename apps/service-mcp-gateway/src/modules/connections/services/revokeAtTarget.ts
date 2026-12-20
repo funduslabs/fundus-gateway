@@ -1,5 +1,5 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -50,7 +50,7 @@ async function issuingTargetOf(
 export async function revokeAtTarget(
   context: Pick<IApplicationContext, "oauthConnections" | "logger">,
   input: { readonly transaction: ITenantTransaction; readonly row: IConnectionRow },
-): Promise<IResult<boolean, RequestError>> {
+): Promise<IResult<boolean, IRequestError>> {
   const { transaction, row } = input;
   const found = await issuingTargetOf(transaction, row);
   if (found === undefined) return ok(false);
@@ -71,7 +71,7 @@ export async function revokeAtTarget(
       );
   // The deadline ends the request with the signal's own reason, not an error with a code.
   if (!result.isOk && !signal.aborted) return err(requestErrorOf(result.error));
-  if (result.isOk && result.value.isOk) return ok(result.value.value.revoked);
+  if (result.isOk && result.value.isOk) return ok(result.value.value.isRevoked);
   context.logger.warn("connection not revoked at the target", {
     serverId: row.serverId,
     reason: result.isOk && !result.value.isOk ? result.value.error.code : "oauth_target_timeout",

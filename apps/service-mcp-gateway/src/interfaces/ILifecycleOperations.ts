@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "./IApplicationContext.ts";
 import type { IPersonErasureStep } from "./IPersonErasureStep.ts";
 import type { ITenantPurgeStep } from "./ITenantPurgeStep.ts";
@@ -21,7 +21,7 @@ export interface ILifecycleOperations {
     context: IApplicationContext,
     transaction: ITenantTransaction,
     input: { readonly userId: string },
-  ) => Promise<IResult<number, RequestError>>;
+  ) => Promise<IResult<number, IRequestError>>;
   /** Pauses or resumes the tenant's definition checks and returns how many changed; servers'. */
   readonly pauseDefinitionChecks: (
     transaction: ITenantTransaction,

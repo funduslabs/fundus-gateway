@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import { findSelectedTool } from "../repositories/findSelectedTool.ts";
@@ -14,7 +14,7 @@ import { findSelectedTool } from "../repositories/findSelectedTool.ts";
 export function selectedToolOf(
   context: IMcpRequestContext,
   exposedName: string,
-): Promise<IResult<Awaited<ReturnType<typeof findSelectedTool>>, RequestError>> {
+): Promise<IResult<Awaited<ReturnType<typeof findSelectedTool>>, IRequestError>> {
   return withTenantTransaction(context, async (transaction) =>
     ok(await findSelectedTool(transaction, { virtualServerId: context.virtualServer.id, exposedName })),
   );

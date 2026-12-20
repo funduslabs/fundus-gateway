@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `409` `connections_unavailable`: the gateway cannot connect accounts,
@@ -7,7 +7,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param reason - Why connecting is unavailable, logged but not shown to the caller.
  * @returns The error.
  */
-export function connectionsUnavailable(reason: "tenant_origin_unknown"): RequestError {
+export function connectionsUnavailable(reason: "tenant_origin_unknown"): IRequestError {
   return {
     code: "connections_unavailable",
     detail: "The MCP gateway cannot connect accounts: it does not know the tenant origin of this request.",

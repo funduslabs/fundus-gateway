@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { ReadinessCheck, RequestError } from "@fundusstack/server";
+import type { IReadinessCheck, IRequestError } from "@fundusstack/server";
 import type { Valkey } from "iovalkey";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
@@ -11,7 +11,7 @@ import { withTimeout } from "./withTimeout.ts";
  * connection that is still being made, e.g. right after start, and removes
  * its listener when it ends, so probes during an outage leave none behind.
  */
-async function pingWhenReady(valkey: Valkey, timeoutMs: number): Promise<IResult<void, RequestError>> {
+async function pingWhenReady(valkey: Valkey, timeoutMs: number): Promise<IResult<void, IRequestError>> {
   let onReady: (() => void) | undefined;
   const ready =
     valkey.status === "ready"
@@ -36,7 +36,7 @@ async function pingWhenReady(valkey: Valkey, timeoutMs: number): Promise<IResult
  */
 export function createValkeyReadinessCheck(
   context: Pick<IApplicationContext, "valkey" | "config">,
-): ReadinessCheck {
+): IReadinessCheck {
   return readinessCheckOf("valkey:connection", () =>
     pingWhenReady(context.valkey, context.config.durations.readinessTimeout),
   );

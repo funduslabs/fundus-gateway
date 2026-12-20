@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { OutboxTransaction } from "@fundusstack/events-server";
-import type { RequestError } from "@fundusstack/server";
+import type { IOutboxTransaction } from "@fundusstack/events-server";
+import type { IRequestError } from "@fundusstack/server";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
 import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
@@ -27,12 +27,12 @@ import { toolApprovalSnapshotOf } from "./toolApprovalSnapshotOf.ts";
 export async function followChangedTools(
   transaction: ITenantTransaction,
   input: {
-    readonly outbox: OutboxTransaction;
+    readonly outbox: IOutboxTransaction;
     readonly serverId: string;
     readonly stored: readonly IToolRow[];
     readonly kept: IToolSnapshotChanges["kept"];
   },
-): Promise<IResult<string[], RequestError>> {
+): Promise<IResult<string[], IRequestError>> {
   const byId = new Map(input.stored.map((tool) => [tool.id, tool]));
   const withdrawn: string[] = [];
   for (const kept of input.kept) {
@@ -56,12 +56,12 @@ export async function followChangedTools(
 async function followChangedTool(
   transaction: ITenantTransaction,
   input: {
-    readonly outbox: OutboxTransaction;
+    readonly outbox: IOutboxTransaction;
     readonly serverId: string;
     readonly row: IToolRow;
     readonly kept: IToolSnapshotChanges["kept"][number];
   },
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   const { row, kept } = input;
   const pinned = pinnedOf(row);
   await updateToolDefinition(transaction, {

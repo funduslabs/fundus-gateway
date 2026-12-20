@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "./IApplicationContext.ts";
 import type { ITenantTransaction } from "./ITenantTransaction.ts";
 
@@ -10,5 +10,5 @@ import type { ITenantTransaction } from "./ITenantTransaction.ts";
  * own until it returns `0`, in the order of `lifecycleOrder`.
  */
 export interface ITenantPurgeStep {
-  (context: IApplicationContext, transaction: ITenantTransaction): Promise<IResult<number, RequestError>>;
+  (context: IApplicationContext, transaction: ITenantTransaction): Promise<IResult<number, IRequestError>>;
 }

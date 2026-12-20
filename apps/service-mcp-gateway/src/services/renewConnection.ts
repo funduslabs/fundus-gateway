@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 import type { IPersonalCredential } from "../interfaces/IPersonalCredential.ts";
@@ -75,7 +75,7 @@ async function refreshLocked(
   context: Pick<IApplicationContext, "logger">,
   transaction: ITenantTransaction,
   input: IRenewConnectionArgs & { readonly locked: IConnectionRow },
-): Promise<IResult<IConnectionRow | IPersonalCredential, RequestError>> {
+): Promise<IResult<IConnectionRow | IPersonalCredential, IRequestError>> {
   const { locked, target, server } = input;
   const refreshed = await input.oauth.refreshGrant({
     target: target.target,
@@ -115,9 +115,9 @@ async function refreshLocked(
 export function renewConnection(
   context: Pick<IApplicationContext, "logger">,
   input: IRenewConnectionArgs,
-): Promise<IResult<IConnectionRow | IPersonalCredential, RequestError>> {
+): Promise<IResult<IConnectionRow | IPersonalCredential, IRequestError>> {
   return input.transact(
-    async (transaction): Promise<IResult<IConnectionRow | IPersonalCredential, RequestError>> => {
+    async (transaction): Promise<IResult<IConnectionRow | IPersonalCredential, IRequestError>> => {
       const locked = await lockUsable(transaction, input);
       if (!("accessToken" in locked)) return ok(locked);
       // Another request renewed it, or the person connected again, while this one waited for the lock.

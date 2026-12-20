@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { ITenantTransactionContext } from "../interfaces/ITenantTransactionContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
@@ -13,9 +13,9 @@ import { runTenantTransaction } from "./runTenantTransaction.ts";
  * @param work - The reads, given the tenant transaction.
  * @returns The work's result, or the error of the work or of the transaction.
  */
-export function withTenantSnapshot<TValue, TError extends RequestError>(
+export function withTenantSnapshot<TValue, TError extends IRequestError>(
   context: ITenantTransactionContext,
   work: (transaction: ITenantTransaction) => Promise<IResult<TValue, TError>>,
-): Promise<IResult<TValue, TError | RequestError>> {
+): Promise<IResult<TValue, TError | IRequestError>> {
   return runTenantTransaction(context, { tenantId: context.caller.tenantId, work, isSnapshot: true });
 }

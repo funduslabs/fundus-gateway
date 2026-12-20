@@ -2,10 +2,10 @@ import { type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   parseFilters,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -35,7 +35,7 @@ import type { listConnectionsQuerySchema } from "../schemas/listConnectionsQuery
 export async function listConnections(
   context: IRequestContext,
   query: z.output<typeof listConnectionsQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.use);
   if (!permitted.isOk) return permitted;
   const filters = parseFilters(query);

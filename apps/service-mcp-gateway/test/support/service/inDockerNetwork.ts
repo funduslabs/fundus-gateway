@@ -1,4 +1,4 @@
-import type { PostgresEndpoint, ValkeyEndpoint } from "@fundusstack/testing";
+import type { IPostgresEndpoint, IValkeyEndpoint } from "@fundusstack/testing";
 import { containerTargetOf } from "./hostPorts.ts";
 
 /**
@@ -6,13 +6,13 @@ import { containerTargetOf } from "./hostPorts.ts";
  * container's address on the Docker network (`exposeContainerPort`), so the
  * gateway's queries take no detour through its loopback forwarder.
  */
-export function postgresInDockerNetwork(endpoint: PostgresEndpoint): PostgresEndpoint {
+export function postgresInDockerNetwork(endpoint: IPostgresEndpoint): IPostgresEndpoint {
   const target = containerTargetOf(endpoint.port);
   return target === undefined ? endpoint : { ...endpoint, host: target.host, port: target.port };
 }
 
 /** Valkey's endpoint as a gateway container reaches it, as `postgresInDockerNetwork`. */
-export function valkeyInDockerNetwork(endpoint: ValkeyEndpoint): ValkeyEndpoint {
+export function valkeyInDockerNetwork(endpoint: IValkeyEndpoint): IValkeyEndpoint {
   const url = new URL(endpoint.url);
   const target = containerTargetOf(Number(url.port));
   if (target === undefined) return endpoint;

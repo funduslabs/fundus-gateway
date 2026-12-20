@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { relationshipsNotApplied } from "../errors/relationshipsNotApplied.ts";
 
@@ -25,13 +25,13 @@ const APPLY_ATTEMPTS = 3;
 export async function applyRelationshipsInEffect(
   context: IRequestContext,
   messageIds: readonly string[],
-): Promise<IResult<void, RequestError>> {
+): Promise<IResult<void, IRequestError>> {
   for (let attempt = 1; attempt <= APPLY_ATTEMPTS; attempt += 1) {
-    const { applied } = await context.outboxDispatcher.applyQueuedRelationships({
+    const { isApplied } = await context.outboxDispatcher.applyQueuedRelationships({
       tenantId: context.caller.tenantId,
       messageIds,
     });
-    if (applied) return ok(undefined);
+    if (isApplied) return ok(undefined);
   }
   return err(relationshipsNotApplied());
 }

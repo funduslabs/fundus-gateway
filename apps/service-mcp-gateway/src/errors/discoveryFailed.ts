@@ -1,4 +1,4 @@
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 
 /**
  * `422` `discovery_failed`: the server at the URL did not list its tools,
@@ -10,7 +10,7 @@ import type { RequestError } from "@fundusstack/server";
  * @param reason - The upstream client's error code, such as `upstream_unreachable`.
  * @returns The `discovery_failed` request error, pointing at the URL attribute.
  */
-export function discoveryFailed(reason: string): RequestError {
+export function discoveryFailed(reason: string): IRequestError {
   return {
     code: "discovery_failed",
     detail:

@@ -2,9 +2,9 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import {
   createCollectionDocument,
-  type OperationResult,
+  type IOperationResult,
   readListPage,
-  type RequestError,
+  type IRequestError,
 } from "@fundusstack/server";
 import type { z } from "zod";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -32,7 +32,7 @@ import { permissionMissingError } from "../../../errors/permissionMissingError.t
 export async function listAuditRecords(
   context: IRequestContext,
   query: z.output<typeof listAuditRecordsQuerySchema>,
-): Promise<IResult<OperationResult, RequestError>> {
+): Promise<IResult<IOperationResult, IRequestError>> {
   const filters = auditRecordFiltersOf(query);
   if (!filters.isOk) return filters;
   const readable = await canReadAudit(context);

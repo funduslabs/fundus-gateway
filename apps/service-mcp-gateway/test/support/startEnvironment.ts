@@ -1,6 +1,6 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import {
-  type FakePlatform,
+  type IFakePlatform,
   createServiceDatabase,
   saveOpenApiDocument,
   startFakePlatform,
@@ -89,7 +89,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
  * the one of `@fundusstack/testing` 0.5 turns only the dot into `_` (FUN-279 moves to a version that
  * translates the slug's `-` as well).
  */
-function withSpiceDbPermissionNames(fakePlatform: FakePlatform): FakePlatform {
+function withSpiceDbPermissionNames(fakePlatform: IFakePlatform): IFakePlatform {
   const { grantPermission } = fakePlatform;
   return {
     ...fakePlatform,

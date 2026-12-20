@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/core";
-import type { RequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server";
 import { resolveVirtualServer } from "../../../services/resolveVirtualServer.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -51,7 +51,7 @@ export async function answerMcpMessage(
     readonly message: IMcpMessage;
     readonly requestBytes: number;
   },
-): Promise<IResult<IMcpReply, RequestError>> {
+): Promise<IResult<IMcpReply, IRequestError>> {
   const { headers, message } = input;
   const checked = checkMcpHeaders(headers, message);
   if (!checked.isOk) return checked;
@@ -89,7 +89,7 @@ export async function answerMcpMessage(
 async function answerNotification(
   context: IRequestContext,
   input: { readonly slug: string; readonly message: IMcpMessage },
-): Promise<IResult<IMcpReply, RequestError>> {
+): Promise<IResult<IMcpReply, IRequestError>> {
   const { message } = input;
   if (!acceptedNotifications.includes(message.method)) return err(methodNotFound());
   const resolved = await resolveVirtualServer(context, input.slug);
@@ -117,7 +117,7 @@ async function admittedVirtualServerOf(
 ): Promise<
   IResult<
     { readonly virtualServer: IVirtualServerResource } | { readonly refusal: IJsonRpcErrorObject },
-    RequestError
+    IRequestError
   >
 > {
   const resolved = await resolveVirtualServer(context, slug);

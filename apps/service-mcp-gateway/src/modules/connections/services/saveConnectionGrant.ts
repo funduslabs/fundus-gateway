@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
-import type { OAuthGrant } from "@fundusstack/secrets";
-import type { RequestError } from "@fundusstack/server";
+import type { IOAuthGrant } from "@fundusstack/secrets";
+import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
@@ -34,8 +34,8 @@ function sameIdentity(left: IConnectionServer, right: IConnectionServer): boolea
  */
 export async function saveConnectionGrant(
   context: IRequestContext,
-  input: { readonly server: IServerRow; readonly connectionId: string; readonly grant: OAuthGrant },
-): Promise<IResult<boolean, RequestError>> {
+  input: { readonly server: IServerRow; readonly connectionId: string; readonly grant: IOAuthGrant },
+): Promise<IResult<boolean, IRequestError>> {
   const { server } = input;
   const serverId = server.id;
   return withTenantTransaction(context, async (transaction) => {

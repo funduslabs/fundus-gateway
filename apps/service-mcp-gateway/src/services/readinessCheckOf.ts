@@ -1,9 +1,9 @@
 import type { IResult } from "@fundusstack/core";
-import type { ReadinessCheck, RequestError } from "@fundusstack/server";
+import type { IReadinessCheck, IRequestError } from "@fundusstack/server";
 import { rejectedValueOf } from "./rejectedValueOf.ts";
 
 /**
- * The `ReadinessCheck` of `@fundusstack/server` of a check that returns a
+ * The `IReadinessCheck` of `@fundusstack/server` of a check that returns a
  * result. The stack's check rejects on a failure and shows the message of
  * what it rejects with, so a failed result is thrown: what a library threw
  * as it was, any other failure with its detail as the message.
@@ -13,7 +13,7 @@ import { rejectedValueOf } from "./rejectedValueOf.ts";
  */
 export function readinessCheckOf(
   name: string,
-  check: () => Promise<IResult<void, RequestError>>,
-): ReadinessCheck {
+  check: () => Promise<IResult<void, IRequestError>>,
+): IReadinessCheck {
   return { name, check: async () => rejectedValueOf(await check()) };
 }

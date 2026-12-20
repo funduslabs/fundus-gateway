@@ -1,4 +1,4 @@
-import { jsonApiMediaType, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, toHttpError } from "@fundusstack/server";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../services/authenticatedOperation.ts";
 import { operationResponses } from "../../../../services/operationResponses.ts";
@@ -81,7 +81,7 @@ export default defineHandler({
     ...authenticatedOperation("getMe"),
     operationResponses({
       "200": {
-        contentType: jsonApiMediaType,
+        contentType: JSON_API_MEDIA_TYPE,
         schema: callersDocumentSchema,
         headers: ["ETag", "Cache-Control"],
       },

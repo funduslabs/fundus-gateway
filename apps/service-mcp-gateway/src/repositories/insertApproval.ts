@@ -1,7 +1,7 @@
-import type { IResult } from "@fundusstack/core";
+import type { IIdentifiedActor, IResult } from "@fundusstack/core";
 import { rowOf } from "./rowOf.ts";
-import type { RequestError } from "@fundusstack/server";
-import type { ApprovalRequest } from "@fundusstack/approvals";
+import type { IRequestError } from "@fundusstack/server";
+import type { IApprovalRequest } from "@fundusstack/approvals";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
@@ -14,17 +14,18 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * subject has an open request already.
  *
  * @param transaction - The tenant transaction to write in.
- * @param input - The request of `@fundusstack/approvals`, the snapshot of its subject and its warnings.
+ * @param input - The request of `@fundusstack/approvals`, its identified requester, the snapshot of its subject and its warnings.
  * @returns The inserted row, or `internal` when no row was returned.
  */
 export async function insertApproval(
   transaction: ITenantTransaction,
   input: {
-    readonly request: ApprovalRequest;
+    readonly request: IApprovalRequest;
+    readonly requester: IIdentifiedActor;
     readonly snapshot: IApprovalSnapshot;
     readonly warnings: readonly string[];
   },
-): Promise<IResult<IApprovalRow, RequestError>> {
+): Promise<IResult<IApprovalRow, IRequestError>> {
   const { request } = input;
   return rowOf(
     await transaction.database
@@ -34,8 +35,8 @@ export async function insertApproval(
         id: request.id,
         subjectType: request.subject.type,
         subjectId: request.subject.id,
-        requesterType: request.requester.type,
-        requesterId: request.requester.id,
+        requesterType: input.requester.type,
+        requesterId: input.requester.id,
         reason: request.reason,
         policy: request.policy,
         snapshot: input.snapshot,
