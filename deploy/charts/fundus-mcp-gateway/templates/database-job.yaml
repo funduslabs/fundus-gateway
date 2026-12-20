@@ -6,7 +6,7 @@
 {{- $script := include "fundus-mcp-gateway.databaseScript" . }}
 {{- $image := printf "%s:%s" .Values.databaseInit.image.repository .Values.databaseInit.image.tag }}
 {{- $template := include "fundus-mcp-gateway.databaseJobTemplate" (dict "root" . "script" $script "image" $image "secret" $secret "postgres" $postgres "platformSecret" $platformSecret "ctx" $ctx) }}
-# Evaluation only: creates the gateway's two roles in the database `fundus`
+# Evaluation only: creates the gateway's roles in the database `fundus`
 # of the platform's bundled PostgreSQL, as deploy/postgres/init/
 # 20-mcp-gateway.sh does for the compose bundle, and sets their passwords from the gateway's Secret. Named after
 # its pod template, so a changed Job replaces the old one instead of

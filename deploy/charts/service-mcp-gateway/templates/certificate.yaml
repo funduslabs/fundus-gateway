@@ -1,9 +1,6 @@
 {{- if and .Values.tls.enabled (not .Values.tls.existingSecret) }}
-{{- $fullname := include "fundus-mcp-gateway.fullname" . }}
-{{- $issuerRef := .Values.tls.issuerRef }}
-{{- if not $issuerRef.name }}
-{{- $issuerRef = (include "fundus-mcp-gateway.globalFundus" . | fromJson).mtls.issuerRef }}
-{{- end }}
+{{- $fullname := include "service-mcp-gateway.fullname" . }}
+{{- $issuerRef := include "service-mcp-gateway.issuerRef" . | fromJson }}
 # The gateway's certificate of the internal authority, for its server (the
 # platform and its gateway reach it at the product's origin) and for its
 # calls to the platform's internal address. cert-manager renews it
@@ -12,11 +9,11 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: {{ include "fundus-mcp-gateway.tlsSecretName" . }}
+  name: {{ include "service-mcp-gateway.tlsSecretName" . }}
   labels:
-    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+    {{- include "service-mcp-gateway.labels" . | nindent 4 }}
 spec:
-  secretName: {{ include "fundus-mcp-gateway.tlsSecretName" . }}
+  secretName: {{ include "service-mcp-gateway.tlsSecretName" . }}
   commonName: mcp-gateway
   dnsNames:
     - {{ $fullname }}

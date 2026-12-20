@@ -1,5 +1,5 @@
 # A production-like install: external PostgreSQL, SpiceDB and Valkey, the
-# operator's Secrets, many tenants created by operators, mutual TLS with
+# operator's Secrets, the one tenant of the platform's `setup`, mutual TLS with
 # the installation's own authority (a cert-manager ClusterIssuer), three
 # replicas of the gateway and its module spread over nodes and of each
 # deployable of the platform, an Ingress to the platform's gateway, Prometheus allowed to
@@ -14,53 +14,70 @@ global:
       issuerRef:
         kind: ClusterIssuer
         name: fundus-internal
-replicaCount: 3
-podAntiAffinity: hard
-imagePullSecrets:
-  - name: ghcr
-secrets:
-  existingSecret: fundus-mcp-gateway
-tls:
-  enabled: true
-  issuerRef:
-    kind: ClusterIssuer
-    name: fundus-internal
-networkPolicy:
-  metricsFrom:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: monitoring
-  # The external PostgreSQL and Valkey, and the OTLP collector: the gateway
-  # reaches nothing else outside the release.
-  egress:
-    - to:
-        - ipBlock:
-            cidr: 10.20.0.0/24
-      ports:
-        - port: 5432
-        - port: 6379
-    - to:
-        - ipBlock:
-            cidr: 10.30.0.10/32
-      ports:
-        - port: 443
-extraEnv:
-  - name: MCP_GATEWAY_OTLP_AUTHORIZATION
-    valueFrom:
-      secretKeyRef:
-        name: fundus-otlp
-        key: authorization
-extraVolumes:
-  - name: vault
-    csi:
-      driver: secrets-store.csi.k8s.io
+service-mcp-gateway:
+  replicaCount: 3
+  podAntiAffinity: hard
+  imagePullSecrets:
+    - name: ghcr
+  secrets:
+    existingSecret: fundus-mcp-gateway
+  tls:
+    enabled: true
+    issuerRef:
+      kind: ClusterIssuer
+      name: fundus-internal
+  networkPolicy:
+    metricsFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+    # The external PostgreSQL and Valkey, and the OTLP collector: the gateway
+    # reaches nothing else outside the release.
+    egress:
+      - to:
+          - ipBlock:
+              cidr: 10.20.0.0/24
+        ports:
+          - port: 5432
+          - port: 6379
+      - to:
+          - ipBlock:
+              cidr: 10.30.0.10/32
+        ports:
+          - port: 443
+  extraEnv:
+    - name: MCP_GATEWAY_OTLP_AUTHORIZATION
+      valueFrom:
+        secretKeyRef:
+          name: fundus-otlp
+          key: authorization
+  extraVolumes:
+    - name: vault
+      csi:
+        driver: secrets-store.csi.k8s.io
+        readOnly: true
+        volumeAttributes:
+          secretProviderClass: fundus-mcp-gateway
+  extraVolumeMounts:
+    - name: vault
+      mountPath: /etc/fundus-secrets
       readOnly: true
-      volumeAttributes:
-        secretProviderClass: fundus-mcp-gateway
-extraVolumeMounts:
-  - name: vault
-    mountPath: /etc/fundus-secrets
-    readOnly: true
+  config:
+    platform:
+      baseUrl: https://acme.fundus.example.com
+    database:
+      # From Vault, through the CSI driver's volume.
+      ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
+      poolSize: 20
+    durations:
+      idempotencyRetention: 12h
+    telemetry:
+      otlp:
+        endpoint: https://otel.example.com
+        headers:
+          authorization: ${env:MCP_GATEWAY_OTLP_AUTHORIZATION}
+    upstream:
+      timeout: 30s
 module-mcp-gateway:
   replicaCount: 3
   imagePullSecrets:
@@ -90,6 +107,11 @@ fundus-platform:
     replicaCount: 3
     imagePullSecrets:
       - name: ghcr
+    products:
+      mcp-gateway:
+        secretRef:
+          name: fundus-mcp-gateway
+          key: platform-client-secret
     internalSubscribers:
       mcp-gateway:
         secretRef:
@@ -97,31 +119,14 @@ fundus-platform:
           key: webhook-secret
     config:
       platform:
-        operatorAddress: operator.fundus-ops.example.com
         baseDomain: fundus.example.com
-        operators:
-          - operator@example.com
+        setup:
+          address: acme.fundus.example.com
+          organisation: Acme
+          ownerEmail: owner@example.com
         spiceDb:
           url: http://spicedb.authz.svc:8443
         mail:
           from: Fundus <no-reply@example.com>
           smtp:
             host: smtp.example.com
-      sections:
-        products:
-          mcp-gateway:
-            platform:
-              baseUrl: https://fundus.example.com
-            database:
-              # From Vault, through the CSI driver's volume.
-              ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
-              poolSize: 20
-            durations:
-              idempotencyRetention: 12h
-            telemetry:
-              otlp:
-                endpoint: https://otel.example.com
-                headers:
-                  authorization: ${env:MCP_GATEWAY_OTLP_AUTHORIZATION}
-            upstream:
-              timeout: 30s

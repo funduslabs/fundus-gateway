@@ -4,13 +4,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "fundus-mcp-gateway.fullname" . }}
+  name: {{ include "service-mcp-gateway.fullname" . }}
   labels:
-    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+    {{- include "service-mcp-gateway.labels" . | nindent 4 }}
 spec:
   type: ClusterIP
   selector:
-    {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 4 }}
+    {{- include "service-mcp-gateway.selectorLabels" . | nindent 4 }}
   ports:
     - name: http
       port: {{ .Values.service.port }}
@@ -22,13 +22,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "metrics") }}
+  name: {{ include "service-mcp-gateway.suffixed" (dict "root" . "suffix" "metrics") }}
   labels:
-    {{- include "fundus-mcp-gateway.labels" . | replace "app.kubernetes.io/component: gateway" "app.kubernetes.io/component: gateway-metrics" | nindent 4 }}
+    {{- include "service-mcp-gateway.labels" . | replace "app.kubernetes.io/component: gateway" "app.kubernetes.io/component: gateway-metrics" | nindent 4 }}
 spec:
   type: ClusterIP
   selector:
-    {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 4 }}
+    {{- include "service-mcp-gateway.selectorLabels" . | nindent 4 }}
   ports:
     - name: metrics
       port: {{ .Values.metrics.port }}

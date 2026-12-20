@@ -1,9 +1,11 @@
 #!/bin/sh
-# Checks an evaluation install of the chart with fundus-platform (CI runs it
-# on kind after `helm install -f
+# Checks an evaluation install of the umbrella chart fundus-mcp-gateway (CI
+# runs it on kind after `helm install -f
 # deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml`): every replica
 # of the platform, its gateway, its host app, the MCP gateway and its module
-# is ready; the tenant's sign-in page (the host page of app-platform) is
+# is ready; the gateway's ACL user in the platform's bundled Valkey reaches
+# only keys `mcp-gateway:*`, and Valkey refuses a client without a user; the
+# tenant's sign-in page (the host page of app-platform) is
 # served through the platform's gateway; every module replica serves the
 # console module over mutual TLS to the platform's gateway and refuses a
 # client without a certificate; every MCP gateway replica reaches the
@@ -37,7 +39,7 @@ shared="$release-fundus-platform"
 platform="$release-service-platform"
 platform_gateway="$release-service-gateway"
 host_app="$release-app-platform"
-gateway="$release-fundus-mcp-gateway"
+gateway="$release-service-mcp-gateway"
 module="$release-module-mcp-gateway"
 base="http://fundus.localhost:3000"
 platform_port=${PLATFORM_PORT:-3000}
@@ -113,7 +115,7 @@ k exec "$module_pod" -c module -- node -e "$refused" || {
 }
 echo "The console module is served over mutual TLS to the platform's gateway only."
 # Running pods only: those of a replaced ReplicaSet may still be listed.
-for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=fundus-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
   jwks() { run node -e "$get" "https://$platform:3000/api/platform/v1/auth/oauth/jwks" > /dev/null; }
   retry 60 jwks || {
     echo "$pod does not reach the platform's JWKS at its internal address." >&2
@@ -122,6 +124,27 @@ for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.i
   run wget -q -O /dev/null http://127.0.0.1:9464/metrics || { echo "$pod serves no /metrics." >&2; exit 1; }
   echo "$pod serves $(run node -e "$get" https://127.0.0.1:3000/api/mcp-gateway/v1/version "$gateway")"
 done
+
+# The gateway shares the platform's bundled Valkey as the ACL user
+# `mcp-gateway`, which reaches only keys `mcp-gateway:*`; Valkey has no user
+# without a password.
+valkey_answer() {
+  k exec "deployment/$shared-valkey" -- sh -c "valkey-cli --no-auth-warning $1" 2>&1
+}
+valkey_password=$(k get secret "$release-fundus-mcp-gateway-secrets" -o jsonpath='{.data.valkey-password}' | base64 -d)
+case "$(valkey_answer 'GET platform-key')" in
+  *NOAUTH*) ;;
+  *) echo "Valkey answers without a password." >&2 && exit 1 ;;
+esac
+case "$(valkey_answer "--user mcp-gateway --pass '$valkey_password' GET platform-key")" in
+  *NOPERM*) ;;
+  *) echo "The gateway's Valkey user reaches keys outside mcp-gateway:*." >&2 && exit 1 ;;
+esac
+case "$(valkey_answer "--user mcp-gateway --pass '$valkey_password' GET mcp-gateway:smoke")" in
+  *NOPERM* | *NOAUTH* | *WRONGPASS*) echo "The gateway's Valkey user cannot read its own keys." >&2 && exit 1 ;;
+  *) ;;
+esac
+echo "The gateway reaches only its own keys in the shared Valkey."
 
 tmp=$(mktemp -d)
 # kubectl itself in the background, so that the trap stops it.

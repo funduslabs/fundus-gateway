@@ -3,12 +3,12 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "fundus-mcp-gateway.fullname" . }}
+  name: {{ include "service-mcp-gateway.fullname" . }}
   labels:
-    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+    {{- include "service-mcp-gateway.labels" . | nindent 4 }}
 spec:
   maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
   selector:
     matchLabels:
-      {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 6 }}
+      {{- include "service-mcp-gateway.selectorLabels" . | nindent 6 }}
 {{- end }}

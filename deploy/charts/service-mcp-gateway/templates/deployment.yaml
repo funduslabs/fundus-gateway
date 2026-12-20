@@ -1,8 +1,6 @@
-{{- include "fundus-mcp-gateway.validate" . }}
-{{- $secret := include "fundus-mcp-gateway.secretName" . }}
-{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
-{{- $referenced := include "fundus-mcp-gateway.referencedEnv" . | fromJsonArray }}
-{{- $masterKeys := include "fundus-mcp-gateway.masterKeyItems" . | fromJsonArray }}
+{{- $secret := include "service-mcp-gateway.secretName" . }}
+{{- $referenced := include "service-mcp-gateway.referencedEnv" . | fromJsonArray }}
+{{- $masterKeys := include "service-mcp-gateway.masterKeyItems" . | fromJsonArray }}
 {{- $secretEnv := list
   (list "MCP_GATEWAY_PLATFORM_SECRET" "platform-client-secret")
   (list "MCP_GATEWAY_WEBHOOK_SECRET" "webhook-secret")
@@ -17,9 +15,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "fundus-mcp-gateway.fullname" . }}
+  name: {{ include "service-mcp-gateway.fullname" . }}
   labels:
-    {{- include "fundus-mcp-gateway.labels" . | nindent 4 }}
+    {{- include "service-mcp-gateway.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   {{- if eq .Values.podAntiAffinity "hard" }}
@@ -33,23 +31,17 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 6 }}
+      {{- include "service-mcp-gateway.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       annotations:
-        # A changed configuration rolls the replicas (service-platform rolls
-        # its own on the same change). A bundle that has the platform once
-        # passes its checksum as configChecksum.
-        {{- if dig "enabled" false $platform }}
-        checksum/config: {{ pick (get $platform "service-platform" | default dict) "config" "products" "internalSubscribers" | toJson | sha256sum }}
-        {{- else if .Values.configChecksum }}
-        checksum/config: {{ .Values.configChecksum | quote }}
-        {{- end }}
+        # A changed section rolls the replicas.
+        checksum/config: {{ include "service-mcp-gateway.section" . | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 8 }}
+        {{- include "service-mcp-gateway.selectorLabels" . | nindent 8 }}
         # A pod of the installation, which the NetworkPolicies of the
         # platform and of its gateway's way out let in.
         app.kubernetes.io/part-of: fundus
@@ -57,7 +49,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
-      serviceAccountName: {{ include "fundus-mcp-gateway.serviceAccountName" . }}
+      serviceAccountName: {{ include "service-mcp-gateway.serviceAccountName" . }}
       # The gateway never calls the Kubernetes API.
       automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
@@ -70,12 +62,12 @@ spec:
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      {{- if include "fundus-mcp-gateway.bundledDatabase" . }}
-      # Evaluation: waits until the database Job has created the gateway's
-      # roles, instead of restarting until then.
+      {{- if .Values.waitForDatabase.enabled }}
+      # Evaluation: waits until the umbrella chart's database Job has created
+      # the gateway's roles, instead of restarting until then.
       initContainers:
         - name: wait-for-database
-          image: {{ printf "%s:%s" .Values.databaseInit.image.repository .Values.databaseInit.image.tag }}
+          image: {{ printf "%s:%s" .Values.waitForDatabase.image.repository .Values.waitForDatabase.image.tag }}
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -90,7 +82,7 @@ spec:
       {{- end }}
       containers:
         - name: gateway
-          image: {{ include "fundus-mcp-gateway.image" . }}
+          image: {{ include "service-mcp-gateway.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
@@ -108,11 +100,11 @@ spec:
               value: "3000"
             - name: FUNDUS_CONFIG
               value: /etc/fundus/fundus.config.yaml
-            # Referenced by products.mcp-gateway of fundus.config.yaml
-            # (README: Secrets); a key the section takes elsewhere (e.g. as
-            # a file from Vault) is not read from the Secret.
+            # Referenced by the section `config` (README: Secrets); a key the
+            # section takes elsewhere (e.g. as a file from Vault) is not read
+            # from the Secret.
             {{- range $secretEnv }}
-            {{- if or (not (dig "enabled" false $platform)) (has (index . 0) $referenced) }}
+            {{- if has (index . 0) $referenced }}
             - name: {{ index . 0 }}
               valueFrom:
                 secretKeyRef: { name: {{ $secret | quote }}, key: {{ index . 1 }} }
@@ -163,16 +155,16 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
       volumes:
-        # The installation's one fundus.config.yaml, rendered by fundus-platform.
+        # The gateway's fundus.config.yaml (configmap.yaml).
         - name: config
           configMap:
-            name: {{ include "fundus-mcp-gateway.configMapName" . }}
+            name: {{ include "service-mcp-gateway.suffixed" (dict "root" . "suffix" "config") }}
         - name: tmp
           emptyDir: {}
         {{- if .Values.tls.enabled }}
         - name: tls
           secret:
-            secretName: {{ include "fundus-mcp-gateway.tlsSecretName" . | quote }}
+            secretName: {{ include "service-mcp-gateway.tlsSecretName" . | quote }}
             defaultMode: 0440
         {{- end }}
         {{- if $masterKeys }}
@@ -201,7 +193,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
                 labelSelector:
                   matchLabels:
-                    {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 20 }}
+                    {{- include "service-mcp-gateway.selectorLabels" . | nindent 20 }}
       {{- else if eq .Values.podAntiAffinity "hard" }}
       affinity:
         podAntiAffinity:
@@ -209,7 +201,7 @@ spec:
             - topologyKey: kubernetes.io/hostname
               labelSelector:
                 matchLabels:
-                  {{- include "fundus-mcp-gateway.selectorLabels" . | nindent 18 }}
+                  {{- include "service-mcp-gateway.selectorLabels" . | nindent 18 }}
       {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

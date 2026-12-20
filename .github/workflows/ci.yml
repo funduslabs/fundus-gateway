@@ -165,8 +165,8 @@ jobs:
           COMPOSE_FILE: compose.yaml:demo/compose.yaml
           COMPOSE_PROJECT_NAME: fundus-mcp-gateway-demo
 
-  # The Helm chart fundus-mcp-gateway (§ 4.5 (2)): its version follows the
-  # service, the platform chart it pulls is the pinned one, it lints and
+  # The umbrella Helm chart fundus-mcp-gateway (§ 4.5 (2)): its charts follow the
+  # deployables, the platform chart it pulls is the pinned one, it lints and
   # renders a valid gateway section with every values file in ci/, its
   # production-like manifests pass the API server, and an evaluation install
   # with the published fundus-platform 0.62.0 on kind (service-platform,
@@ -215,17 +215,17 @@ jobs:
             echo "fundus-platform is not the chart of digest ${pinned:-?} that Chart.yaml pins." >&2
             exit 1
           }
-      # Lints the chart and checks the gateway's section of the
-      # fundus.config.yaml it renders against the gateway's schema, with the
-      # variables its Deployment sets, for every values file in ci/.
+      # Lints the umbrella chart and checks the gateway's fundus.config.yaml
+      # that service-mcp-gateway renders against the gateway's schema, with
+      # the variables its Deployment sets, for every values file in ci/.
       - name: Lint
         run: |
           for values in "$CHART"/ci/*-values.yaml; do
             helm lint --strict "$CHART" --values "$values"
             config="$RUNNER_TEMP/$(basename "$values" -values.yaml).config.yaml"
-            helm template fundus "$CHART" --values "$values" --show-only charts/fundus-platform/charts/service-platform/templates/configmap.yaml |
-              yq '.data["fundus.config.yaml"] | from_yaml | {"products": .products}' > "$config"
-            env=$(helm template fundus "$CHART" --values "$values" --show-only templates/deployment.yaml |
+            helm template fundus "$CHART" --values "$values" --show-only charts/service-mcp-gateway/templates/configmap.yaml |
+              yq '.data["fundus.config.yaml"] | from_yaml' > "$config"
+            env=$(helm template fundus "$CHART" --values "$values" --show-only charts/service-mcp-gateway/templates/deployment.yaml |
               yq '[.spec.template.spec.containers[0].env[].name] | join(",")')
             pnpm --filter @fundusstack/service-mcp-gateway config:check "$config" "$env"
           done
@@ -267,7 +267,8 @@ jobs:
       - name: Install
         run: |
           helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
-            --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+            --set service-mcp-gateway.image.repository=fundus-mcp-gateway --set service-mcp-gateway.image.tag=ci \
+            --set service-mcp-gateway.image.pullPolicy=Never \
             --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
             --set module-mcp-gateway.image.pullPolicy=Never \
             --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
@@ -297,12 +298,14 @@ jobs:
       - name: Upgrade to three replicas
         run: |
           helm upgrade fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
-            --set image.repository=fundus-mcp-gateway --set image.tag=ci --set image.pullPolicy=Never \
+            --set service-mcp-gateway.image.repository=fundus-mcp-gateway --set service-mcp-gateway.image.tag=ci \
+            --set service-mcp-gateway.image.pullPolicy=Never \
             --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
             --set module-mcp-gateway.image.pullPolicy=Never \
             --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --set replicaCount=3 --wait --timeout 6m
+            --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --set service-mcp-gateway.replicaCount=3 \
+            --wait --timeout 6m
       - run: scripts/smoke-test/chart.sh fundus
       - name: State and logs
         if: failure()
