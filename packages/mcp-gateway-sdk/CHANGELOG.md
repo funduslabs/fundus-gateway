@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.16.1
+
+### Patch Changes
+
+- 6cfe78b: The descriptions of `createGateway` and `receivePlatformEvent` say that the gateway provisions itself when the platform enables it.
+
 ## 0.16.0
 
 ### Minor Changes

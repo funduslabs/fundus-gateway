@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.12.0
+
+### Minor Changes
+
+- 6cfe78b: `mcp-gateway.gateway.provisioned` may also have the gateway itself (`system`) as its actor: the gateway provisions itself when the platform enables it for a tenant.
+
 ## 0.11.1
 
 ### Patch Changes
