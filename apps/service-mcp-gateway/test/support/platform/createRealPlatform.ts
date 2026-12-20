@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { waitForMail } from "@fundusstack/testing";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
-import type { RealOrganization, RealPlatform, RealUser } from "../interfaces/RealPlatform.ts";
+import type { RealOrganization, RealPlatform, RealPrincipal } from "../interfaces/RealPlatform.ts";
+import { createServiceAccount } from "./createServiceAccount.ts";
 import { PlatformSession } from "./PlatformSession.ts";
 import { platformBaseHost } from "./platformBaseHost.ts";
 import { platformOperatorEmail } from "./platformOperatorEmail.ts";
@@ -16,7 +17,7 @@ const API = "/api/platform/v1";
  * (06 Testing § 6.3 (1)): the operator, signed in once, creates a fresh tenant
  * per organisation with the product enabled or not; its owner accepts the
  * invitation and creates the tenant's users, who sign in with the mailed code,
- * and grants them permissions.
+ * and service accounts, and grants them permissions.
  */
 export function createRealPlatform(stack: PlatformStack): RealPlatform {
   const baseHost = `${platformBaseHost}:${stack.publicPort}`;
@@ -60,11 +61,13 @@ export function createRealPlatform(stack: PlatformStack): RealPlatform {
       return organization;
     },
     addUser: (organization) => createUser(organization, { stack, newSession }),
-    grantPermission: async (organization, userId, permission) => {
+    addServiceAccount: (organization) => createServiceAccount(organization, newSession),
+    grantPermission: async (organization, principal, permission) => {
+      const collection = principal.type === "user" ? "users" : "service-accounts";
       await organization.owner.expect({
         host: organization.host,
         method: "POST",
-        path: `${API}/organization/users/${userId}/relationships/permissions`,
+        path: `${API}/organization/${collection}/${principal.id}/relationships/permissions`,
         body: JSON.stringify({ data: [{ type: "permissions", id: permission }] }),
         status: 204,
       });
@@ -117,7 +120,7 @@ async function createTenant(operator: PlatformSession, access: PlatformAccess): 
 }
 
 /** Creates a user of the tenant and signs them in with the mailed code. */
-async function createUser(organization: RealOrganization, access: PlatformAccess): Promise<RealUser> {
+async function createUser(organization: RealOrganization, access: PlatformAccess): Promise<RealPrincipal> {
   const email = `user-${randomBytes(6).toString("hex")}@${organization.host.split(":")[0] ?? ""}`;
   const created = await organization.owner.expect<{ data: { id: string } }>({
     host: organization.host,
@@ -128,5 +131,5 @@ async function createUser(organization: RealOrganization, access: PlatformAccess
   });
   const session = access.newSession();
   await signInToPlatform({ session, mailpit: access.stack.mailpit, host: organization.host, email });
-  return { id: created.data.id, session };
+  return { id: created.data.id, type: "user", headersOf: (host, method) => session.headersOf(host, method) };
 }

@@ -10,10 +10,12 @@ export interface RealOrganization {
   readonly owner: PlatformSession;
 }
 
-/** A user of a tenant of the real platform, signed in. */
-export interface RealUser {
+/** A user or service account of a tenant of the real platform, with its credentials. */
+export interface RealPrincipal {
   readonly id: string;
-  readonly session: PlatformSession;
+  readonly type: "user" | "service_account";
+  /** The headers that make a request one of the principal: a signed-in session's, or its access token. */
+  readonly headersOf: (host: string, method: string) => Record<string, string>;
 }
 
 /** The client of the real platform of a run (`createRealPlatform`). */
@@ -26,11 +28,13 @@ export interface RealPlatform {
   /** Enables or disables the product `mcp-gateway` for a tenant, as its operator does. */
   readonly setProductEnabled: (tenantId: string, isEnabled: boolean) => Promise<void>;
   /** Creates a user of the tenant and signs them in. */
-  readonly addUser: (organization: RealOrganization) => Promise<RealUser>;
-  /** Gives a user a permission of the tenant, as its owner does (`mcp-gateway.use`, …). */
+  readonly addUser: (organization: RealOrganization) => Promise<RealPrincipal>;
+  /** Creates a service account of the tenant with an access token for the product `mcp-gateway`. */
+  readonly addServiceAccount: (organization: RealOrganization) => Promise<RealPrincipal>;
+  /** Gives a principal a permission of the tenant, as its owner does (`mcp-gateway.use`, …). */
   readonly grantPermission: (
     organization: RealOrganization,
-    userId: string,
+    principal: RealPrincipal,
     permission: string,
   ) => Promise<void>;
 }
