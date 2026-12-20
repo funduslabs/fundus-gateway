@@ -1,5 +1,12 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.25.0
+
+### Minor Changes
+
+- ea29030: Needs the platform 0.62 (`requiredPlatformVersion` `^0.62`): upgrade the platform first. The Compose bundle and the chart run the platform 0.62.0 (app-platform 0.23.3), whose chart gives the bundled Valkey ACL users.
+- 380ba2e: The Helm chart `fundus-mcp-gateway` is now the umbrella of the installation: it installs the platform chart `fundus-platform` 0.62.0, the new chart `service-mcp-gateway` of the gateway and the chart `module-mcp-gateway` of its console, two replicas of each by default. The gateway's section moves from `fundus-platform.service-platform.config.sections.products.mcp-gateway` to `service-mcp-gateway.config`, in a fundus.config.yaml of its own whose checksum rolls the replicas when it changes; the chart derives the platform's internal address, the way out, the certificate files and the secret references. The gateway's own Valkey is gone: it shares the installation's Valkey as the ACL user `mcp-gateway`, limited to keys `mcp-gateway:*` (`fundus-platform.valkey.users`), and the generated Secret's `valkey-url` names that user. The Deployment is now `<release>-service-mcp-gateway`. The production-like values use the platform's `setup` instead of operators.
+
 ## 0.24.0
 
 ### Minor Changes

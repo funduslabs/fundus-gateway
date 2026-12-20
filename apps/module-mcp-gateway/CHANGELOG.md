@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.12.3
+
+### Patch Changes
+
+- ea29030: Built with `@fundusstack/module-sdk` 0.62.0, which the host page app-platform 0.23.3 shares.
+
 ## 0.12.2
 
 ### Patch Changes
