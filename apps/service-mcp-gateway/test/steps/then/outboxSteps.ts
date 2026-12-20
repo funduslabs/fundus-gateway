@@ -19,7 +19,7 @@ async function lastOutboxEventOf(
 ): Promise<Record<string, unknown>> {
   const tenantId = requireOrganization(world, name).tenantId;
   const [row] = await useDatabase(
-    world.environment.postgres.url,
+    world.databaseUrl,
     (sql) => sql<{ event: Record<string, unknown> }[]>`
       select payload->'event' as event from mcp_gateway.outbox_message
       where tenant_id = ${tenantId} and payload->>'kind' = 'event' and payload->'event'->>'type' = ${type}
@@ -58,7 +58,7 @@ Then(
   async function (this: GatewayWorld, count: number, type: string, name: string) {
     const tenantId = requireOrganization(this, name).tenantId;
     const rows = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ count: number }[]>`
         select count(*)::int as count from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and payload->>'kind' = 'event' and payload->'event'->>'type' = ${type}`,
@@ -72,7 +72,7 @@ Then(
   async function (this: GatewayWorld, count: number, name: string) {
     const tenantId = requireOrganization(this, name).tenantId;
     const rows = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ count: number }[]>`
         select count(*)::int as count from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and payload->>'kind' = 'relationshipWrite'`,
@@ -89,7 +89,7 @@ Then(
     await waitUntil(
       async () => {
         const rows = await useDatabase(
-          this.environment.postgres.url,
+          this.databaseUrl,
           (sql) => sql<{ count: number }[]>`
             select count(*)::int as count from mcp_gateway.outbox_message
             where tenant_id = ${tenantId} and status <> 'processed'`,
@@ -110,7 +110,7 @@ function outboxMarkOf(name: string): string {
 async function lastOutboxPositionOf(world: GatewayWorld, name: string): Promise<number> {
   const tenantId = requireOrganization(world, name).tenantId;
   const rows = await useDatabase(
-    world.environment.postgres.url,
+    world.databaseUrl,
     (sql) => sql<{ position: number }[]>`
       select coalesce(max(position), 0)::int as position from mcp_gateway.outbox_message
       where tenant_id = ${tenantId}`,
@@ -127,7 +127,7 @@ Then("the outbox of {string} holds no row after the mark", async function (this:
   ok(mark !== undefined, `The end of the outbox of ${name} was not marked.`);
   const tenantId = requireOrganization(this, name).tenantId;
   const rows = await useDatabase(
-    this.environment.postgres.url,
+    this.databaseUrl,
     (sql) => sql<{ type: string | null }[]>`
         select coalesce(payload->'event'->>'type', payload->>'kind') as type from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and position > ${Number(mark)}`,

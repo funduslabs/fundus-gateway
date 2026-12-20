@@ -14,7 +14,7 @@ Given(
   async function (this: GatewayWorld, name: string, key: string) {
     const tenantId = requireOrganization(this, name).tenantId;
     const [record] = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ id: string }[]>`
         select id from mcp_gateway.audit_record where tenant_id = ${tenantId}
         order by started_at desc, id desc limit 1`,
@@ -70,7 +70,7 @@ Given(
     const tenantId = requireOrganization(this, name).tenantId;
     const value = this.values.get(pseudonym) ?? pseudonym;
     const deleted = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         delete from mcp_gateway.audit_pseudonym_mapping
         where tenant_id = ${tenantId} and pseudonym = ${value} returning pseudonym`,
@@ -89,7 +89,7 @@ Given(
   async function (this: GatewayWorld, key: string, name: string) {
     const tenantId = requireOrganization(this, name).tenantId;
     const id = this.values.get(key) ?? key;
-    await useDatabase(this.environment.postgres.url, async (sql) => {
+    await useDatabase(this.databaseUrl, async (sql) => {
       await sql`
         update mcp_gateway.reidentifications_deadline set due_at = now() - interval '1 second'
         where tenant_id = ${tenantId} and reidentification_id = ${id}`;
@@ -112,7 +112,7 @@ Then(
     let row: { status: string; close_reason: string | null } | undefined;
     do {
       [row] = await useDatabase(
-        this.environment.postgres.url,
+        this.databaseUrl,
         (sql) => sql<{ status: string; close_reason: string | null }[]>`
           select status, close_reason from mcp_gateway.reidentifications_request
           where tenant_id = ${tenantId} and id = ${id}`,
@@ -131,7 +131,7 @@ Then(
     const tenantId = requireOrganization(this, name).tenantId;
     const value = interpolate(text, this.values);
     const rows = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ payload: unknown }[]>`
         select payload from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and payload->>'kind' = 'event'

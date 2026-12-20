@@ -282,7 +282,7 @@ Given(
   async function (this: GatewayWorld, valueName: string) {
     // The test provider cannot change at runtime: the stored reference now names a secret it does not hold.
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         update mcp_gateway.servers_server set credential_reference = 'vault://secret/mcp/removed#token'
         where id = ${this.values.get(valueName) ?? ""}`,

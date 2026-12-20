@@ -21,7 +21,7 @@ interface AuditRecordView {
 async function auditRecordsOf(world: GatewayWorld, name: string): Promise<AuditRecordView[]> {
   const tenantId = requireOrganization(world, name).tenantId;
   return useDatabase(
-    world.environment.postgres.url,
+    world.databaseUrl,
     (sql) => sql<AuditRecordView[]>`
       select id, tenant_id as "tenantId", state, principal_type as "principalType", principal,
         client_id as "clientId", client_number as "clientNumber", virtual_server_id as "virtualServerId", server_id as "serverId",
@@ -162,7 +162,7 @@ Then(
   async function (this: GatewayWorld, _name: string) {
     // audit_pseudonym_key is exempt from the contract's key check only (contractSteps.ts); its isolation is checked here.
     const [table] = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ forced: boolean; policies: string[] }[]>`
         select c.relforcerowsecurity as forced,
           array(select pg_get_expr(p.polqual, p.polrelid) from pg_policy p where p.polrelid = c.oid) as policies
@@ -181,7 +181,7 @@ When(
     const tenantId = requireOrganization(this, name).tenantId;
     const id = randomResourceId();
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, principal_type, principal,
           virtual_server_id, server_id, method, item_type, item_id, exposed_name, decision, reason, permission,
@@ -192,7 +192,7 @@ When(
           'mcp_gateway/tool#call', 2, ${"0".repeat(32)})`,
     );
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         insert into mcp_gateway.audit_in_flight (tenant_id, record_id, expires_at)
         values (${tenantId}, ${id}, now() - interval '1 minute')`,
@@ -230,7 +230,7 @@ async function seedCalls(
   const reason = input.reason ?? (observed ? "permission_missing" : "granted");
   for (let index = 0; index < input.count; index += 1) {
     await useDatabase(
-      world.environment.postgres.url,
+      world.databaseUrl,
       (sql) => sql`
         insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
           principal, virtual_server_id, server_id, method, item_type, item_id, exposed_name, upstream_name,
@@ -300,7 +300,7 @@ When(
     // Moves the calls so far back in time, as if they had been made then.
     const tenantId = requireOrganization(this, name).tenantId;
     await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql`
         update mcp_gateway.audit_record
         set started_at = started_at - make_interval(days => ${days}),

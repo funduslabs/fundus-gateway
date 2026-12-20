@@ -1,5 +1,6 @@
 import { World } from "@cucumber/cucumber";
 import type {
+  ISpiceDbEndpoint,
   IFakeOrganization,
   IFakePlatform,
   IFakePlatformWorld,
@@ -12,6 +13,7 @@ import type { McpServerStub } from "./interfaces/McpServerStub.ts";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 import type { GatewayContainer } from "./interfaces/GatewayContainer.ts";
 import type { InternalPlatform } from "./interfaces/InternalPlatform.ts";
+import type { RealOrganization, RealUser } from "./interfaces/RealPlatform.ts";
 import type { TlsClient } from "./interfaces/TlsClient.ts";
 import type { TlsSetup } from "./interfaces/TlsSetup.ts";
 import { testEnvironment } from "./testEnvironment.ts";
@@ -67,6 +69,13 @@ export class GatewayWorld extends World implements IFakePlatformWorld {
   /** The secret provider's internal address of the scenario, if it has one; closed after it. */
   internalSecretProvider: InternalPlatform | undefined;
 
+  /** Whether the scenario runs against the real platform (`@platform`) instead of the fake one. */
+  isRealPlatform = false;
+  /** The tenants the scenario created at the real platform, by tenant id. */
+  readonly realOrganizations = new Map<string, RealOrganization>();
+  /** The users the scenario created at the real platform, signed in, by their id. */
+  readonly realUsers = new Map<string, RealUser>();
+
   /** The environment of the run. */
   get environment(): TestEnvironment {
     return testEnvironment.require();
@@ -75,6 +84,21 @@ export class GatewayWorld extends World implements IFakePlatformWorld {
   /** The fake platform of the run. */
   get fakePlatform(): IFakePlatform {
     return this.environment.fakePlatform;
+  }
+
+  /** The gateway under test of the scenario: the real platform's product, or the fake platform's. */
+  get service(): GatewayContainer {
+    return this.isRealPlatform ? this.environment.platform.service : this.environment.service;
+  }
+
+  /** The superuser's URL of the database of the scenario's gateway. */
+  get databaseUrl(): string {
+    return this.isRealPlatform ? this.environment.platform.postgres.url : this.environment.postgres.url;
+  }
+
+  /** The SpiceDB of the scenario's platform. */
+  get spiceDb(): ISpiceDbEndpoint {
+    return this.isRealPlatform ? this.environment.platform.stack.spiceDb : this.fakePlatform.spiceDb;
   }
 
   /**

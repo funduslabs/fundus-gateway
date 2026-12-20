@@ -8,6 +8,8 @@ import type {
   IVaultEndpoint,
 } from "@fundusstack/testing";
 import type { GatewayContainer } from "./GatewayContainer.ts";
+import type { StartedNetwork } from "testcontainers";
+import type { RealPlatformEnvironment } from "./RealPlatformEnvironment.ts";
 import type { StubContainer } from "./StubContainer.ts";
 
 /**
@@ -33,6 +35,10 @@ export interface TestEnvironment {
   readonly stubs: StubContainer;
   /** The gateway under test. */
   readonly service: GatewayContainer;
+  /** The run's network of the real platform. */
+  readonly network: StartedNetwork;
+  /** The real platform and the gateway behind it, for the scenarios tagged `@platform`. */
+  readonly platform: RealPlatformEnvironment;
   /** The metrics of the gateway under test, in the Prometheus text format. */
   readonly prometheusUrl: string;
   /** Folder of the run's files (configurations, logs). */

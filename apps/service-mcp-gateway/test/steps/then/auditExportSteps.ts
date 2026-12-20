@@ -82,7 +82,7 @@ Then(
   async function (this: GatewayWorld, text: string, type: string, name: string) {
     const tenantId = requireOrganization(this, name).tenantId;
     const rows = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ payload: unknown }[]>`
         select payload from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and payload->>'kind' = 'event' and payload->'event'->>'type' = ${type}`,

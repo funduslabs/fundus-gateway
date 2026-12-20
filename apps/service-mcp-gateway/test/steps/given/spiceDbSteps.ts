@@ -10,7 +10,7 @@ import { relationshipOf } from "../../support/relationshipOf.ts";
  */
 Given("SpiceDB lost the relationship {string}", async function (this: GatewayWorld, text: string) {
   const { resource, relation, subject } = relationshipOf(interpolate(text, this.values));
-  const { url, presharedKey } = this.fakePlatform.spiceDb;
+  const { url, presharedKey } = this.spiceDb;
   const response = await fetch(`${url}/v1/relationships/delete`, {
     method: "POST",
     headers: { authorization: `Bearer ${presharedKey}`, "content-type": "application/json" },

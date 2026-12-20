@@ -31,7 +31,7 @@ const LIVE_TIMEOUT_MS = 60_000;
  */
 export async function startGateway(input: GatewayProcessInput): Promise<GatewayContainer> {
   const name = input.name ?? "service";
-  const forwarder = await new ForwarderContainer()
+  const forwarderContainer = new ForwarderContainer()
     .withCopyFilesToContainer([
       { source: join(import.meta.dirname, "forwardLoopback.ts"), target: FORWARDER_SCRIPT },
     ])
@@ -39,8 +39,11 @@ export async function startGateway(input: GatewayProcessInput): Promise<GatewayC
     .withExposedPorts(gatewayPorts.http, gatewayPorts.prometheus, gatewayPorts.control)
     .withCommand(["node", FORWARDER_SCRIPT])
     // The gateway's ports open only once it runs in this namespace.
-    .withWaitStrategy(Wait.forHttp("/", gatewayPorts.control).forStatusCode(404))
-    .start();
+    .withWaitStrategy(Wait.forHttp("/", gatewayPorts.control).forStatusCode(404));
+  if (input.network !== undefined) {
+    forwarderContainer.withNetwork(input.network.network).withNetworkAliases(input.network.alias);
+  }
+  const forwarder = await forwarderContainer.start();
   const controlUrl = `http://${forwarder.getHost()}:${forwarder.getMappedPort(gatewayPorts.control)}`;
   const forward = async (port: number, target: PortTarget): Promise<void> => {
     const response = await fetch(`${controlUrl}/ports/${port}?to=${target.host}:${target.port}`, {

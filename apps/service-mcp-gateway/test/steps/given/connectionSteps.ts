@@ -263,7 +263,7 @@ Then(
     if (tokens.length === 0) throw new Error(`${name} issued no token.`);
     const log = readFileSync((this.target ?? this.environment.service).logFile, "utf8");
     const outbox = await useDatabase(
-      this.environment.postgres.url,
+      this.databaseUrl,
       (sql) => sql<{ payload: string }[]>`select payload::text as payload from mcp_gateway.outbox_message`,
     );
     const places = [

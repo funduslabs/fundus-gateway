@@ -57,7 +57,7 @@ export function writeTestConfig(input: TestConfigInput): string {
       "mcp-gateway": {
         logLevel: "debug",
         platform: {
-          baseUrl: input.fakePlatform.url,
+          baseUrl: input.platformBaseUrl ?? input.fakePlatform.url,
           ...(input.unreachable === "platform" ? { url: `http://${unreachableAddress}` } : {}),
           clientSecret: `\${env:${clientSecretVariable}}`,
           webhookSecret: testWebhookSecret,

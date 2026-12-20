@@ -1,0 +1,19 @@
+import type { IMailpitEndpoint, ISpiceDbEndpoint } from "@fundusstack/testing";
+import type { PlatformTls } from "./PlatformTls.ts";
+
+/** The real platform of a run (`startPlatformStack`): its services and data stores on the run's network. */
+export interface PlatformStack {
+  /** `service-gateway`'s public port on 127.0.0.1; requests name the tenant in `Host`. */
+  readonly publicPort: number;
+  /** `service-platform`'s port on the run's network, where its internal address `platform:<port>` is. */
+  readonly platformPort: number;
+  /** The internal authority's files of the platform's services and of the gateway under test. */
+  readonly tls: PlatformTls;
+  /** The platform's SpiceDB, which answers every permission check. */
+  readonly spiceDb: ISpiceDbEndpoint;
+  /** Mailpit, where the platform's sign-in codes and invitations arrive. */
+  readonly mailpit: IMailpitEndpoint;
+  /** The log of `service-platform`. */
+  readonly platformLogFile: string;
+  readonly stop: () => Promise<void>;
+}

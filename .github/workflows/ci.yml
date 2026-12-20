@@ -15,6 +15,9 @@ permissions:
 jobs:
   check:
     runs-on: blacksmith-4vcpu-ubuntu-2404
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -53,6 +56,15 @@ jobs:
       - name: Install Chromium for the module tests
         if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
         run: pnpm --filter @fundusstack/module-mcp-gateway exec playwright install --with-deps chromium
+      # The @platform features run the platform's images, which are private
+      # on ghcr.io: GITHUB_TOKEN pulls them, as the repository has read
+      # access to each package.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       # The Cucumber features build the image from the Dockerfile and run
       # against it (06 Testing § 6.3 (1)); then the module tests.
       - name: Full checks
