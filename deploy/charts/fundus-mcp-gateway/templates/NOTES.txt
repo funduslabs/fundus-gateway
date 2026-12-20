@@ -1,19 +1,18 @@
-The MCP Gateway runs as {{ .Values.replicaCount }} replicas of {{ include "fundus-mcp-gateway.image" . }}
-behind the Service {{ include "fundus-mcp-gateway.fullname" . }}, which only the platform and its gateway reach
-{{- if .Values.tls.enabled }}, over mutual TLS{{ end }}.
-
-{{- $platform := include "fundus-mcp-gateway.platformValues" . | fromJson }}
-{{- if dig "enabled" false $platform }}
-
-Through the platform's gateway, the Service {{ include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-gateway") }}:
+The Fundus MCP Gateway runs with the platform: {{ include "fundus-mcp-gateway.subchartName" (dict "root" . "name" "service-mcp-gateway") }} (the gateway) and
+{{ include "fundus-mcp-gateway.subchartName" (dict "root" . "name" "module-mcp-gateway") }} (its console module), reached only through the platform's gateway,
+the Service {{ include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-gateway") }}:
   console   <tenant origin>/mcp-gateway
   API       <tenant origin>/api/mcp-gateway/v1/…
   MCP       <tenant origin>/api/mcp-gateway/v1/mcp/<virtual server>
+{{- with dig "service-platform" "config" "platform" "setup" dict (include "fundus-mcp-gateway.platformValues" . | fromJson) }}
+
+The first start creates the tenant at {{ .address }} and invites {{ .ownerEmail }} as its owner.
+The gateway provisions itself for the tenant once the platform enables it.
+{{- end }}
 
 The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
 checks that the platform's gateway is ready, and that the MCP gateway is ready and refuses a
 caller without a credential.
-{{- end }}
 {{- if .Values.secrets.generate }}
 
 Evaluation: the Secret {{ include "fundus-mcp-gateway.secretName" . }} outlives `helm uninstall`, like

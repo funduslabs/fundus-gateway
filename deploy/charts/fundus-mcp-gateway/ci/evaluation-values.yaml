@@ -23,20 +23,21 @@ global:
       - 172.16.0.0/12
 secrets:
   generate: true
-valkey:
-  enabled: true
+service-mcp-gateway:
+  # Waits for the database Job's roles, and reaches the bundled PostgreSQL
+  # and Valkey of the platform.
+  waitForDatabase:
+    enabled: true
+  networkPolicy:
+    bundledServices: [postgresql, valkey]
+  config:
+    platform:
+      baseUrl: http://fundus.localhost:3000
+    upstream:
+      # The stub MCP server of the first run speaks plain HTTP.
+      isHttpAllowed: true
 fundus-platform:
   service-platform:
-    products:
-      mcp-gateway:
-        secretRef:
-          name: fundus-fundus-mcp-gateway-secrets
-          key: platform-client-secret
-    internalSubscribers:
-      mcp-gateway:
-        secretRef:
-          name: fundus-fundus-mcp-gateway-secrets
-          key: webhook-secret
     config:
       platform:
         setup:
@@ -52,28 +53,15 @@ fundus-platform:
           smtp:
             host: "{{ .Release.Name }}-fundus-platform-mailpit"
             port: 1025
-        # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml),
-        # on plain HTTP at the fixed address of its Service.
+        # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml)
+        # speaks plain HTTP; the way out reaches its address, which
+        # global.fundus.clusterNetworks leaves out.
         webhooks:
           isHttpAllowed: true
-          allowedPrivateAddresses:
-            - 10.96.200.10
-      sections:
-        products:
-          mcp-gateway:
-            platform:
-              baseUrl: http://fundus.localhost:3000
-            upstream:
-              # The stub MCP server of the first run speaks plain HTTP.
-              isHttpAllowed: true
   secrets:
     generate: true
   postgresql:
     enabled: true
-    # The gateway's pods and its database Job.
-    clientPodLabels:
-      app.kubernetes.io/name: fundus-mcp-gateway
-      app.kubernetes.io/instance: fundus
   spicedb:
     enabled: true
   valkey:

@@ -235,7 +235,9 @@ jobs:
         include:
           - chart: module-mcp-gateway
             deployable: module-mcp-gateway
-          # Versioned with service-mcp-gateway.
+          - chart: service-mcp-gateway
+            deployable: service-mcp-gateway
+          # The umbrella chart, versioned with service-mcp-gateway.
           - chart: fundus-mcp-gateway
             deployable: service-mcp-gateway
     env:
@@ -300,7 +302,8 @@ jobs:
       # GITHUB_TOKEN reads the dependency fundus-platform (a package of
       # fundusstack the repository has read access to), which must be the
       # chart of the digest Chart.yaml names, and pushes the chart. The
-      # chart fundus-mcp-gateway carries module-mcp-gateway of this commit.
+      # chart fundus-mcp-gateway carries service-mcp-gateway and
+      # module-mcp-gateway of this commit.
       - name: Package and push the version
         if: steps.version.outputs.published == 'false'
         env:

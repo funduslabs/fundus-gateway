@@ -1,210 +1,29 @@
-# Values of the fundus-mcp-gateway chart. README.md describes every key. The defaults are for production with the
-# release name `fundus`: the operator brings PostgreSQL, Valkey, cert-manager
-# and a Secret with the gateway's secrets, and those of the platform
-# (fundus-platform's README), and sets `global.fundus.clusterNetworks`.
+# Values of the fundus-mcp-gateway chart, the umbrella of the installation:
+# the platform (fundus-platform), the gateway (service-mcp-gateway) and its
+# console module (module-mcp-gateway). README.md describes every key. The
+# defaults are for production with the release name `fundus`: the operator
+# brings PostgreSQL, Valkey, cert-manager and a Secret with the gateway's
+# secrets, and those of the platform (fundus-platform's README), and sets
+# `global.fundus.clusterNetworks` and the platform's `setup`.
 # ci/evaluation-values.yaml runs everything in the cluster instead.
 
 # Settings every chart of the platform reads (fundus-platform's README,
 # "Global values"): `secretName` (the platform's Secret), `clusterNetworks`
-# (the pod, service and node networks of the cluster, required while
-# fundus-platform is enabled here) and `mtls`, which this chart reads too.
+# (the pod, service and node networks of the cluster, required) and `mtls`,
+# which the charts of the gateway and its module read too.
 # global:
 #   fundus:
 #     clusterNetworks: [10.0.0.0/16, 10.96.0.0/12, 192.168.0.0/24]
 
-# Overrides the chart name in resource names.
-nameOverride: ""
-# Overrides `<release>-fundus-mcp-gateway` as the name of the gateway's resources.
-fullnameOverride: ""
-
-image:
-  repository: ghcr.io/funduslabs/service-mcp-gateway
-  # Defaults to the chart's appVersion.
-  tag: ""
-  # `sha256:…`; when set, the image is pulled by digest.
-  digest: ""
-  pullPolicy: IfNotPresent
-# The image is private until the move to public registries:
-# a docker-registry Secret for ghcr.io with a token that has `read:packages`.
-imagePullSecrets: []
-
-# Several replicas by default; the gateway is stateless.
-replicaCount: 2
-
 secrets:
-  # Secret with the gateway's secrets by key (README: Secrets). Required
-  # unless `generate` is on.
-  existingSecret: ""
-  # Evaluation only: the chart creates the Secret with random values, keeps
-  # them on upgrades and creates the gateway's roles in the platform's
-  # bundled PostgreSQL. Needs fundus-platform's bundled PostgreSQL and
-  # `valkey.enabled`.
+  # Evaluation only: the chart creates the gateway's Secret
+  # `<release>-fundus-mcp-gateway-secrets` with random values, keeps them on
+  # upgrades, creates the gateway's roles in the platform's bundled
+  # PostgreSQL and gives its ACL user in the bundled Valkey a password.
+  # Needs fundus-platform's bundled PostgreSQL and Valkey and its generated
+  # secrets. Otherwise service-mcp-gateway.secrets.existingSecret names the
+  # operator's Secret (README: Secrets).
   generate: false
-
-# Extra environment of the gateway containers, e.g. secrets referenced in its
-# section of fundus.config.yaml as `${env:NAME}`:
-#   - name: MCP_GATEWAY_OTLP_TOKEN
-#     valueFrom:
-#       secretKeyRef: { name: otlp, key: token }
-extraEnv: []
-extraEnvFrom: []
-# Extra volumes, e.g. Secrets mounted as files (a Vault or Azure Key Vault
-# CSI driver) and referenced as `${file:/path}`.
-extraVolumes: []
-extraVolumeMounts: []
-
-# The gateway's API and MCP endpoint, reached by the platform and its
-# gateway only (networkPolicy). Always ClusterIP: the
-# platform's gateway is the one entry point.
-service:
-  port: 3000
-
-# Mutual TLS inside the installation (README: Mutual TLS), as the platform
-# and its gateway reach every product over mutual TLS only: the gateway
-# serves HTTPS with its certificate of the internal authority, mounted at
-# /etc/fundus-tls, and calls the platform at its internal address with it.
-# The section of fundus.config.yaml names the files (`http.tls`) and the
-# internal address (`platform.internalUrl`); the product's origin is
-# `https://`. On like the platform's `global.fundus.mtls.enabled`, which it
-# must match.
-tls:
-  enabled: true
-  # A Secret with `tls.crt`, `tls.key` and `ca.crt` of the internal
-  # authority, for server and client and for this chart's Service names.
-  # Empty: a cert-manager Certificate from `issuerRef`.
-  existingSecret: ""
-  # The cert-manager issuer of the internal authority. Empty: the platform's,
-  # `global.fundus.mtls.issuerRef` (by default the Issuer
-  # `<release>-fundus-platform-internal` that fundus-platform creates).
-  issuerRef: {}
-  # How long the certificate is valid, and how long before its end
-  # cert-manager renews it; the gateway reads renewed files without a restart.
-  duration: 2160h
-  renewBefore: 720h
-
-# The Prometheus endpoint `GET /metrics` on a port of its own (the section's
-# `telemetry.prometheus` must match). It has no authentication: it listens
-# on the pod's addresses, behind a ClusterIP Service `<fullname>-metrics`.
-metrics:
-  enabled: true
-  port: 9464
-  serviceMonitor:
-    # Needs the Prometheus Operator's CRDs.
-    enabled: false
-    interval: 30s
-    labels: {}
-
-podDisruptionBudget:
-  enabled: true
-  maxUnavailable: 1
-
-# Replicas on different nodes: `soft` (preferred), `hard` (required), or
-# `none`. `affinity` replaces it when set.
-podAntiAffinity: soft
-
-serviceAccount:
-  create: true
-  name: ""
-  annotations: {}
-
-# E.g. the annotations of a Vault Agent injector.
-podAnnotations: {}
-# With fundus-platform off here (a bundle that has it once): a checksum of
-# the installation's fundus.config.yaml, which the bundle passes so that a
-# changed configuration rolls the gateway's replicas.
-configChecksum: ""
-podLabels: {}
-
-podSecurityContext:
-  runAsNonRoot: true
-  runAsUser: 1000
-  runAsGroup: 1000
-  fsGroup: 1000
-  seccompProfile:
-    type: RuntimeDefault
-
-securityContext:
-  allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: true
-  capabilities:
-    drop: ["ALL"]
-
-resources:
-  requests:
-    cpu: 100m
-    memory: 256Mi
-  limits:
-    memory: 512Mi
-
-# The gateway is ready once migrated and connected to PostgreSQL and Valkey
-# (/api/mcp-gateway/v1/health/ready); …/health/live checks only the process.
-startupProbe:
-  httpGet:
-    path: /api/mcp-gateway/v1/health/live
-    port: http
-  periodSeconds: 2
-  failureThreshold: 30
-livenessProbe:
-  httpGet:
-    path: /api/mcp-gateway/v1/health/live
-    port: http
-  periodSeconds: 10
-  timeoutSeconds: 3
-  failureThreshold: 3
-readinessProbe:
-  httpGet:
-    path: /api/mcp-gateway/v1/health/ready
-    port: http
-  periodSeconds: 5
-  timeoutSeconds: 3
-  failureThreshold: 3
-
-nodeSelector: {}
-tolerations: []
-affinity: {}
-priorityClassName: ""
-terminationGracePeriodSeconds: 30
-
-# A NetworkPolicy that admits only the platform's pods and its gateway's to
-# the gateway's port, and only `metricsFrom` to its metrics port;
-# enforced where the network plugin supports it.
-networkPolicy:
-  enabled: true
-  # The pods of service-platform; those of this release when empty.
-  platformPodLabels: {}
-  # The pods of the platform's gateway, service-gateway, which forwards every
-  # request of a client; those of this release when empty.
-  gatewayPodLabels: {}
-  # NetworkPolicy peers that may scrape /metrics, e.g. Prometheus:
-  #   - namespaceSelector:
-  #       matchLabels: { kubernetes.io/metadata.name: monitoring }
-  metricsFrom: []
-  # Where the gateway resolves names: the cluster's DNS. Its egress allows
-  # nothing else outside the release but `egress`: every call to an MCP
-  # server or its sign-in server leaves through the way out of the platform's
-  # gateway (README: Configuration).
-  dnsTo:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: kube-system
-      podSelector:
-        matchLabels:
-          k8s-app: kube-dns
-  # Further egress rules of the gateway: an external PostgreSQL, Valkey,
-  # secret provider or OTLP collector, e.g.
-  #   - to: [{ ipBlock: { cidr: 10.20.0.5/32 } }]
-  #     ports: [{ port: 5432 }]
-  egress: []
-
-# Evaluation only: the gateway's own Valkey for `Idempotency-Key` records,
-# one instance with a password, without persistence. Production
-# installations bring their own (README: External services).
-valkey:
-  enabled: false
-  image:
-    repository: valkey/valkey
-    tag: 9.2.1-alpine
-  resources: {}
 
 # Evaluation only: the image of the Job that creates the gateway's roles in
 # the platform's bundled PostgreSQL, and of the gateway's wait for them.
@@ -213,20 +32,19 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.61.0 (its README describes every key): the
+# The fundus-platform chart 0.62.0 (its README describes every key): the
 # charts of service-platform, service-gateway and app-platform, each under
-# its own name. Values are not templated: names below are those of the
-# release `fundus`; set them for yours (the chart fails to render when they
-# do not match).
+# its own name, and for evaluation the bundled services. Values are not
+# templated: names below are those of the release `fundus`; set them for
+# yours (the chart fails to render when they do not match).
 fundus-platform:
-  enabled: true
-  # The images of the platform 0.61.0 (app-platform 0.23.2), by version and digest: the chart's
+  # The images of the platform, by version and digest: the chart's
   # defaults, pinned to what the gateway is tested with.
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.61.0"
-      digest: sha256:68fef4e7d61b1a054a73104527d22ad7ef49cdb2c8c4466d4d4f827b3ded1ee1
+      tag: "0.62.0"
+      digest: sha256:04d4c6d46dc252fa3bd839fa22a49cba558412ed961257e824112da417a97561
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -237,8 +55,8 @@ fundus-platform:
     # enabled for the tenant of a platform without operators.
     products:
       mcp-gateway:
-        # This chart's Service; `http://` without tls.enabled.
-        origin: https://fundus-fundus-mcp-gateway:3000
+        # The Service of service-mcp-gateway; `http://` without tls.enabled.
+        origin: https://fundus-service-mcp-gateway:3000
         # The console module: the Service of the chart module-mcp-gateway
         # below, over mutual TLS; `http://` without global.fundus.mtls.enabled.
         module:
@@ -246,86 +64,65 @@ fundus-platform:
         # The secret of the gateway's service account; the same value as
         # `platform-client-secret` of the gateway's Secret.
         secretRef:
-          name: fundus-mcp-gateway
+          name: fundus-fundus-mcp-gateway-secrets
           key: platform-client-secret
     # The platform events the gateway handles, posted straight to its origin
     # and signed with `webhook-secret` of the gateway's Secret.
     internalSubscribers:
       mcp-gateway:
-        url: https://fundus-fundus-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
+        url: https://fundus-service-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
         eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
         secretRef:
-          name: fundus-mcp-gateway
+          name: fundus-fundus-mcp-gateway-secrets
           key: webhook-secret
-    config:
-      sections:
-        products:
-          # The gateway's section of fundus.config.yaml
-          # (apps/service-mcp-gateway/README.md, "Configuration"). The
-          # references below are the variables of the gateway's Deployment.
-          mcp-gateway:
-            logLevel: info
-            platform:
-              # The public address of the tenant, `<publicScheme>://<setup.address>`
-              # (README: Platform address), whose issuer signs the JWTs the gateway sends.
-              baseUrl: ""
-              # The platform's internal address with tls.enabled:
-              # https://<release>-service-platform:<port>.
-              internalUrl: https://fundus-service-platform:3000
-              clientSecret: ${env:MCP_GATEWAY_PLATFORM_SECRET}
-              webhookSecret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
-            # The files of the gateway's certificate, with tls.enabled.
-            http:
-              tls:
-                certificateFile: /etc/fundus-tls/tls.crt
-                privateKeyFile: /etc/fundus-tls/tls.key
-                authorityFile: /etc/fundus-tls/ca.crt
-            database:
-              url: ${env:MCP_GATEWAY_DATABASE_URL}
-              ownerUrl: ${env:MCP_GATEWAY_DATABASE_OWNER_URL}
-            valkey:
-              url: ${env:MCP_GATEWAY_VALKEY_URL}
-            # The audit log's erasure journal, a database of its own outside
-            # the backups of the gateway's (README: Secrets). Each tenant's
-            # pseudonym key is generated and stored under its data key.
-            audit:
-              erasureJournal:
-                url: ${env:MCP_GATEWAY_JOURNAL_URL}
-                ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
-            # The master key of the stored secrets, a file of the Secret's
-            # `master-key-k1` (README: Secrets). Rotate it by adding
-            # `master-key-k2` to the Secret and here, then making it active.
-            keyManagement:
-              type: file
-              active: k1
-              keys:
-                k1: /var/run/secrets/fundus-mcp-gateway/master-keys/master-key-k1
-            telemetry:
-              prometheus:
-                host: 0.0.0.0
-                port: 9464
-            # The secret provider that resolves the vault:// references of
-            # server credentials (README: Configuration). Without it the
-            # gateway accepts no reference: credentials are stored in it.
-            # secretProvider:
-            #   address: https://secret-provider.example.com
-            # Every call to a URL a tenant entered, an MCP server or its
-            # sign-in server, leaves through the way out of the platform's
-            # gateway: https://<release>-service-gateway-way-out:3001 with
-            # tls.enabled, http:// without (README: Way out). The
-            # NetworkPolicy lets the gateway reach nothing else outside.
-            wayOut:
-              url: https://fundus-service-gateway-way-out:3001
   service-gateway:
     image:
       repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.61.0"
-      digest: sha256:4cdcc63a6f75af91338a8f67488630fb9d8f5ec6f5f5f21574847a10df8b36b5
+      tag: "0.62.0"
+      digest: sha256:f8efeee3eebd9c3646f25ffbf47da74d777e11e2a37b844ea49bef4f4045b0cf
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.23.2"
-      digest: sha256:dca4913c79442f5395d7eb7033a209846ff7688c2e1fd22604dd4bfa1323eaca
+      tag: "0.23.3"
+      digest: sha256:6f7f2104af2d636e4c1d1cdeeccce6ded04c827fda14fbcd70ad9da78afaa76d
+  # The installation's one Valkey (evaluation: the bundled one; README:
+  # Valkey). The gateway signs in as the ACL user `mcp-gateway`, which
+  # touches only keys `mcp-gateway:*` and no pub/sub channel; its password
+  # is `valkey-password` of the gateway's Secret.
+  valkey:
+    users:
+      - name: mcp-gateway
+        passwordSecret:
+          name: fundus-fundus-mcp-gateway-secrets
+          key: valkey-password
+        keyPattern: "mcp-gateway:*"
+        commands: ["+@read", "+@write", "+@connection", "+@transaction", "-@dangerous", "+info"]
+    # The gateway's replicas and its database Job.
+    clientPodLabels:
+      app.kubernetes.io/name: service-mcp-gateway
+      app.kubernetes.io/instance: fundus
+  # With the bundled PostgreSQL, the gateway's replicas and its database Job.
+  postgresql:
+    clientPodLabels:
+      app.kubernetes.io/name: service-mcp-gateway
+      app.kubernetes.io/instance: fundus
+
+# The chart service-mcp-gateway (its README describes every key): the
+# gateway, two replicas by default, and its section of fundus.config.yaml.
+service-mcp-gateway:
+  replicaCount: 2
+  # The operator's Secret; the generated one with secrets.generate.
+  secrets:
+    existingSecret: "{{ .Release.Name }}-fundus-mcp-gateway-secrets"
+  # The gateway's section `products.mcp-gateway` (apps/service-mcp-gateway/README.md,
+  # "Configuration"); the chart derives the connections, secrets and
+  # addresses inside the release.
+  config:
+    platform:
+      # The public address of the tenant, `<publicScheme>://<setup.address>`
+      # of fundus-platform.service-platform.config.platform (README:
+      # Platform address), whose issuer signs the JWTs the gateway sends.
+      baseUrl: ""
 
 # The chart module-mcp-gateway (README.md: Console module): the console
 # module, its build served as static files over mutual TLS with the

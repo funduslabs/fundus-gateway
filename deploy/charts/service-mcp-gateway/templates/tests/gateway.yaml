@@ -8,9 +8,9 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: {{ include "fundus-mcp-gateway.suffixed" (dict "root" . "suffix" "test") }}
+  name: {{ include "service-mcp-gateway.suffixed" (dict "root" . "suffix" "test") }}
   labels:
-    {{- include "fundus-mcp-gateway.componentLabels" (dict "root" . "component" "test") | nindent 4 }}
+    {{- include "service-mcp-gateway.componentLabels" (dict "root" . "component" "test") | nindent 4 }}
   annotations:
     helm.sh/hook: test
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
@@ -36,7 +36,7 @@ spec:
           echo "$out" | grep -q " $REFUSED "
       env:
         - name: GATEWAY
-          value: {{ printf "%s://%s:%v" $scheme (include "fundus-mcp-gateway.fullname" .) .Values.service.port | quote }}
+          value: {{ printf "%s://%s:%v" $scheme (include "service-mcp-gateway.fullname" .) .Values.service.port | quote }}
         - name: REFUSED
           value: {{ ternary "403" "401" .Values.tls.enabled | quote }}
       securityContext:

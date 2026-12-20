@@ -172,13 +172,15 @@ and variable of the bundle.
 
 ## 4. Install on Kubernetes with Helm
 
-The chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
-installs the gateway with several replicas, its console module with the
-chart `module-mcp-gateway`, and depends on the platform
-chart `fundus-platform` 0.62.0 (with `service-platform`, `service-gateway`
-and `app-platform`), so one release installs both. Its README is the
-reference for every value; the short path. Before you install a released
-version, verify the signatures of its image and chart
+The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
+installs the whole installation in one release: the platform chart
+`fundus-platform` 0.62.0 (with `service-platform`, `service-gateway` and
+`app-platform`), the gateway with the chart
+[`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
+its console module with the chart `module-mcp-gateway`, two replicas of each
+by default. Their READMEs are the reference for every value; the short path.
+Before you install a released version, verify the signatures of its images
+and charts
 ([Verify the signatures](../deploy/charts/fundus-mcp-gateway/README.md#verify-the-signatures)).
 
 1. **Evaluation** (everything in the cluster, random secrets): follow
@@ -190,19 +192,23 @@ version, verify the signatures of its image and chart
      (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/service-mcp-gateway:<tag> .`,
      and the same with `apps/module-mcp-gateway/Dockerfile` for
      `module-mcp-gateway`), push them where the cluster can pull them (or
-     `kind load docker-image`), and set `image.repository` and `image.tag`,
-     and `module-mcp-gateway.image.repository` and `.tag`; the charts' default
+     `kind load docker-image`), and set `service-mcp-gateway.image.repository`
+     and `.tag`, and `module-mcp-gateway.image.repository` and `.tag`; the charts' default
      tags are the unreleased versions.
    - **CI fixtures.** It allows plain HTTP for CI's stub servers and names
      kind's networks in `global.fundus.clusterNetworks`, leaving out the
      addresses of the fixtures in `scripts/smoke-test/fixtures.yaml`. Remove
      both `isHttpAllowed` in a copy of the file and set your cluster's networks.
+   - **Valkey.** The gateway shares the platform's bundled Valkey as the ACL
+     user `mcp-gateway`, limited to keys `mcp-gateway:*`
+     ([Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)).
    - **cert-manager.** Mutual TLS, on by default, needs cert-manager.
      Clients reach the installation at the platform's gateway, the Service
      `<release>-service-gateway`.
 2. **Production:** bring PostgreSQL (with the roles of
-   [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey, SpiceDB and
-   SMTP, create the platform's and the gateway's Secrets
+   [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey (with the
+   gateway's ACL user, [Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)),
+   SpiceDB and SMTP, create the platform's and the gateway's Secrets
    ([Secrets](../deploy/charts/fundus-mcp-gateway/README.md#secrets)), and
    install with your values
    ([Production](../deploy/charts/fundus-mcp-gateway/README.md#production),
@@ -214,16 +220,17 @@ version, verify the signatures of its image and chart
 Three things trip up most installations:
 
 - **Release name.** The defaults name the resources of a release called
-  `fundus`; for another name set `origin`, `module`, `secretRef`, the
-  internal subscriber, `internalUrl` and `wayOut.url` for yours (the chart
-  refuses to render otherwise).
-- **Mutual TLS.** On by default (`tls.enabled`, which must match the
+  `fundus`; for another name set `origin`, `module`, the `secretRef`s, the
+  internal subscriber and the `clientPodLabels` for yours (the chart
+  refuses to render otherwise). The gateway's own addresses follow the
+  release name.
+- **Mutual TLS.** On by default (`service-mcp-gateway.tls.enabled`, which must match the
   platform's `global.fundus.mtls.enabled`): the gateway calls the platform
   at its internal address (`platform.internalUrl`,
   `https://<release>-service-platform:3000`) with its certificate, and the
   platform trusts the internal authority for its deliveries to the
   gateway (`NODE_EXTRA_CA_CERTS` in the defaults,
-  [Mutual TLS](../deploy/charts/fundus-mcp-gateway/README.md#mutual-tls)).
+  [Mutual TLS](../deploy/charts/service-mcp-gateway/README.md#mutual-tls)).
 - **Cluster networks.** `global.fundus.clusterNetworks` is required: the
   pod, service and node networks, which the way out of the platform's
   gateway never reaches with a tenant's webhook, MCP server or sign-in
@@ -243,8 +250,8 @@ the same through the API and is what CI runs.
 1. **The tenant exists.** The platform's first start created the tenant of
    `platform.setup` and invited its owner by mail; every product of
    `platform.products`, the MCP Gateway among them, is enabled for it.
-   There is no licence to acquire. (With operators instead of `setup`, an
-   operator creates tenants.)
+   The gateway provisions itself for the tenant when the platform enables
+   it, so the owner needs no manual step before registering servers.
 2. **Accept the invitation (owner).** The owner opens the invitation link,
    which signs them in. If it did not arrive or has expired, send it again
    (compose: `docker compose exec platform node .output/commands/index.mjs send-owner-invitation`).
@@ -479,8 +486,8 @@ of each.
   `--scale`). The platform reaches every
   replica at `http://mcp-gateway:3000`, which Docker's DNS answers with all
   of them; the proxy finds new platform replicas within 5 seconds.
-- **Helm:** `replicaCount` (default 2, on different nodes, with a
-  PodDisruptionBudget of one).
+- **Helm:** `service-mcp-gateway.replicaCount` (default 2, on different
+  nodes, with a PodDisruptionBudget of one).
 - **Sizing.** The target of 1.0 is under 20 ms p95 and 50 ms p99 added
   latency at 500 calls/s per gateway instance. The platform needs about
   5 ms CPU per checked call, and SpiceDB should have its own PostgreSQL at
@@ -630,7 +637,7 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
 
 Then `docker compose up -d` and `./check-health.sh`. With Helm the same
 applies to your PostgreSQL service; the setting is
-`fundus-platform.service-platform.config.sections.products.mcp-gateway.audit.reidentification.restoredAt`
+`service-mcp-gateway.config.audit.reidentification.restoredAt`
 in the chart's values.
 
 **Retention of backups** bounds how long deleted data survives: a deleted

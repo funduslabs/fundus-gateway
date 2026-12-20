@@ -1,11 +1,11 @@
 /**
  * @file Runs after `changeset version`. Every chart is released with the
  * image of the same version, so the `version` and `appVersion` of the chart
- * of a deployable follow the version of the deployable: fundus-mcp-gateway,
- * the chart of service-mcp-gateway that also installs the rest, follows
- * service-mcp-gateway, module-mcp-gateway follows module-mcp-gateway, and
- * the dependency of fundus-mcp-gateway on module-mcp-gateway follows that
- * chart. `--check` only reports a mismatch (CI).
+ * of a deployable follow the version of the deployable: service-mcp-gateway
+ * and module-mcp-gateway follow their apps, the umbrella chart
+ * fundus-mcp-gateway, which installs them with the platform, follows
+ * service-mcp-gateway, and its dependencies on the two charts follow them.
+ * `--check` only reports a mismatch (CI).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -27,14 +27,23 @@ function chartAt(chart: string, version: string): string {
     .replace(/^appVersion: .*$/mu, `appVersion: "${version}"`);
 }
 
-/** Sets the `version` of the dependency on module-mcp-gateway. */
-function moduleDependencyAt(chart: string): string {
-  return chart.replace(/^(\s+- name: module-mcp-gateway\n\s+version: ).*$/mu, `$1${module}`);
+/** Sets the `version` of the dependency on the chart `name`. */
+function dependencyAt(chart: string, name: string, version: string): string {
+  return chart.replace(new RegExp(`^(\\s+- name: ${name}\\n\\s+version: ).*$`, "mu"), `$1${version}`);
 }
 
 const files: ReadonlyArray<readonly [string, (content: string) => string]> = [
   ["deploy/charts/module-mcp-gateway/Chart.yaml", (chart) => chartAt(chart, module)],
-  ["deploy/charts/fundus-mcp-gateway/Chart.yaml", (chart) => moduleDependencyAt(chartAt(chart, service))],
+  ["deploy/charts/service-mcp-gateway/Chart.yaml", (chart) => chartAt(chart, service)],
+  [
+    "deploy/charts/fundus-mcp-gateway/Chart.yaml",
+    (chart) =>
+      dependencyAt(
+        dependencyAt(chartAt(chart, service), "service-mcp-gateway", service),
+        "module-mcp-gateway",
+        module,
+      ),
+  ],
 ];
 
 for (const [file, sync] of files) {

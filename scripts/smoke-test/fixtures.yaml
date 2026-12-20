@@ -5,8 +5,7 @@
 # /24 that `global.fundus.clusterNetworks` of
 # deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml leave out, so
 # that the way out of the platform's gateway reaches them as it would a
-# tenant's systems; the receiver's is the one `webhooks.allowedPrivateAddresses`
-# lets the platform post to.
+# tenant's systems, the platform's webhook deliveries among them.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

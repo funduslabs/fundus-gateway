@@ -128,20 +128,21 @@ The gateway is a product of the Fundus platform: the platform provides sign-in, 
 authorisation (SpiceDB) and navigation, and it is the single entry point for every request, MCP clients
 included. It forwards each request with a short-lived product JWT, the only credential the service accepts.
 
-| Path                               | What                                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `apps/module-mcp-gateway`          | Console, a module of the platform ([README](./apps/module-mcp-gateway/README.md))                                            |
-| `apps/service-mcp-gateway`         | API and MCP proxy in one service ([README](./apps/service-mcp-gateway/README.md))                                            |
-| `packages/mcp-gateway-contracts`   | Events, permissions, extension points ([README](./packages/mcp-gateway-contracts/README.md))                                 |
-| `packages/mcp-gateway-authz`       | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                           |
-| `packages/mcp-gateway-sdk`         | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                  |
-| `packages/mcp-gateway-upstream`    | Internal: client for upstream MCP servers ([README](./packages/mcp-gateway-upstream/README.md))                              |
-| `deploy/`                          | Compose bundle: the platform 0.62.0 (its three images) and two replicas of each gateway image ([README](./deploy/README.md)) |
-| `deploy/charts/fundus-mcp-gateway` | Helm chart of the service on top of `fundus-platform` 0.62.0 ([README](./deploy/charts/fundus-mcp-gateway/README.md))        |
-| `deploy/charts/module-mcp-gateway` | Helm chart of the console module, a dependency of `fundus-mcp-gateway`                                                       |
-| `tooling/mcp-gateway-installation` | Internal: client of a running installation for the benchmark and the demo's seed                                             |
-| `scripts/smoke-test`               | Smoke tests of the Compose bundle and the chart                                                                              |
-| `scripts/demo`                     | The local demo's scripts, seed and stub servers ([guide](./.docs/demo.md))                                                   |
+| Path                                | What                                                                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/module-mcp-gateway`           | Console, a module of the platform ([README](./apps/module-mcp-gateway/README.md))                                                  |
+| `apps/service-mcp-gateway`          | API and MCP proxy in one service ([README](./apps/service-mcp-gateway/README.md))                                                  |
+| `packages/mcp-gateway-contracts`    | Events, permissions, extension points ([README](./packages/mcp-gateway-contracts/README.md))                                       |
+| `packages/mcp-gateway-authz`        | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                                 |
+| `packages/mcp-gateway-sdk`          | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                        |
+| `packages/mcp-gateway-upstream`     | Internal: client for upstream MCP servers ([README](./packages/mcp-gateway-upstream/README.md))                                    |
+| `deploy/`                           | Compose bundle: the platform 0.62.0 (its three images) and two replicas of each gateway image ([README](./deploy/README.md))       |
+| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.62.0, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
+| `deploy/charts/service-mcp-gateway` | Helm chart of the service, a dependency of `fundus-mcp-gateway` ([README](./deploy/charts/service-mcp-gateway/README.md))          |
+| `deploy/charts/module-mcp-gateway`  | Helm chart of the console module, a dependency of `fundus-mcp-gateway`                                                             |
+| `tooling/mcp-gateway-installation`  | Internal: client of a running installation for the benchmark and the demo's seed                                                   |
+| `scripts/smoke-test`                | Smoke tests of the Compose bundle and the chart                                                                                    |
+| `scripts/demo`                      | The local demo's scripts, seed and stub servers ([guide](./.docs/demo.md))                                                         |
 
 - Every `tools/call` is checked in SpiceDB without a cache, and every list is filtered the same way.
 - A call is no event: its audit record is committed in one transaction and goes only to the audit log.
@@ -196,8 +197,9 @@ publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.
 Merging it publishes the new versions. A new version of
 `@fundusstack/service-mcp-gateway` (private, versioned by Changesets too)
-publishes the image `ghcr.io/funduslabs/service-mcp-gateway` and the chart
-`oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway`. A new version of
+publishes the image `ghcr.io/funduslabs/service-mcp-gateway` and the charts
+`oci://ghcr.io/funduslabs/charts/service-mcp-gateway` and
+`oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway`, the umbrella. A new version of
 `@fundusstack/module-mcp-gateway` publishes the image
 `ghcr.io/funduslabs/module-mcp-gateway` and the chart
 `oci://ghcr.io/funduslabs/charts/module-mcp-gateway`. Each image is scanned with

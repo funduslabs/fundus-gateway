@@ -17,7 +17,7 @@ compose setup (`deploy/compose` of `fundusstack`).
 
 PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services
-and run on Kubernetes with the [Helm chart](./charts/fundus-mcp-gateway/README.md).
+and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-mcp-gateway/README.md).
 
 | Service              | What it is                                                                                                                                                                     | Reached at                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
@@ -288,8 +288,8 @@ arrive in Mailpit (`http://localhost:8025`).
    them in. If the invitation did not arrive or has expired, send it again:
    `docker compose exec platform node .output/commands/index.mjs send-owner-invitation`.
    Every product of `platform.products`, the MCP Gateway among them, is
-   enabled for the tenant at each start (`GET P/organization/products`);
-   there is no licence to acquire. Enabling the MCP Gateway provisions its
+   enabled for the tenant at each start (`GET P/organization/products`).
+   Enabling the MCP Gateway provisions its
    gateway for the tenant (`platform.product.enabled`), so the console is
    ready at the first sign-in. The built-in `owner` role holds every
    permission, `mcp-gateway.use` and the console permissions
