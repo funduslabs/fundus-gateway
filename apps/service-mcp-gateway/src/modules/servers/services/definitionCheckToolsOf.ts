@@ -19,7 +19,7 @@ import { credentialHeadersOf } from "../../../services/credentialHeadersOf.ts";
  * cannot store, or that repeats the credential, is a failure like one that
  * was not answered.
  *
- * @param context - The application, with its configuration, upstream client and secret providers.
+ * @param context - The application, with its configuration, upstream client and secret provider.
  * @param input - The server's row and what gives the registrant's connection for `oauth_per_person`.
  * @returns The listed tools, or the error of the credential, the listing or the check of the list.
  */

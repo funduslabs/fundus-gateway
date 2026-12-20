@@ -2,7 +2,7 @@ import type { CREDENTIAL_INJECTIONS } from "../constants/CREDENTIAL_INJECTIONS.t
 
 /** The configured credential of a server: where its secret is and how to send it, never a value. */
 export interface IServerCredential {
-  /** The secret reference (`vault://…`, `azkv://…`) of a `secret_reference` server; `null` for a stored secret. */
+  /** The secret reference (`vault://…`) of a `secret_reference` server; `null` for a stored secret. */
   readonly reference: string | null;
   /**
    * The secret of a `stored_secret` server, encrypted with the data key of

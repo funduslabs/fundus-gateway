@@ -2,7 +2,7 @@ import type { IServerOAuthChanges } from "./IServerOAuthChanges.ts";
 
 /**
  * A server's whole new credential configuration for
- * `servers.updateCredentials`: a secret reference (`vault://…`, `azkv://…`)
+ * `servers.updateCredentials`: a secret reference (`vault://…`)
  * sent as `Authorization: Bearer`, or in a named header, or
  * `{ reference: null }`, which removes it; for a `stored_secret` server the
  * secret itself in the same way, or `{ secret: null }` (the gateway stores it

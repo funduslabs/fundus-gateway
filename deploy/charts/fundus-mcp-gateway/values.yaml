@@ -191,7 +191,7 @@ networkPolicy:
         matchLabels:
           k8s-app: kube-dns
   # Further egress rules of the gateway: an external PostgreSQL, Valkey,
-  # vault or OTLP collector, e.g.
+  # secret provider or OTLP collector, e.g.
   #   - to: [{ ipBlock: { cidr: 10.20.0.5/32 } }]
   #     ports: [{ port: 5432 }]
   egress: []
@@ -304,6 +304,11 @@ fundus-platform:
               prometheus:
                 host: 0.0.0.0
                 port: 9464
+            # The secret provider that resolves the vault:// references of
+            # server credentials (README: Configuration). Without it the
+            # gateway accepts no reference: credentials are stored in it.
+            # secretProvider:
+            #   address: https://secret-provider.example.com
             # Every call to a URL a tenant entered, an MCP server or its
             # sign-in server, leaves through the way out of the platform's
             # gateway: https://<release>-service-gateway-way-out:3001 with

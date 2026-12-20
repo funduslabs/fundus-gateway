@@ -1428,6 +1428,74 @@
         "x-fundus-events": []
       }
     },
+    "/api/mcp-gateway/v1/credential-modes": {
+      "get": {
+        "tags": ["servers"],
+        "parameters": [
+          {
+            "name": "fields[credential-modes]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes and relationships of `credential-modes` to return; the others are left out."
+          },
+          {
+            "$ref": "#/components/parameters/PageSize"
+          },
+          {
+            "$ref": "#/components/parameters/PageAfter"
+          },
+          {
+            "$ref": "#/components/parameters/PageBefore"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialModesListDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "operationId": "listCredentialModes",
+        "summary": "List the credential modes",
+        "description": "The credential modes a server can be registered with on this installation, the same for every tenant: `none`, `secret_reference`, `stored_secret` and `oauth_per_person`. `secret_reference` is left out when the installation has no secret provider (`secretProvider`), which would refuse every secret reference. Needs `mcp-gateway.manage_servers`.",
+        "servers": [
+          {
+            "url": "https://{tenantHost}",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp-gateway.manage_servers",
+        "x-fundus-events": []
+      }
+    },
     "/api/mcp-gateway/v1/gateway": {
       "post": {
         "tags": ["gateway"],
@@ -1691,7 +1759,7 @@
         },
         "operationId": "getReadiness",
         "summary": "Readiness of the service",
-        "description": "Readiness for probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.",
+        "description": "Readiness for probes: runs every readiness check (PostgreSQL, Valkey and, with a transit server in `keyManagement`, `key-management:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.",
         "servers": [
           {
             "url": "http://{serviceHost}",
@@ -3959,7 +4027,7 @@
         },
         "operationId": "getServerCredentials",
         "summary": "Get the credential configuration of a server",
-        "description": "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+        "description": "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the secret reference (`vault://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -4045,7 +4113,7 @@
         },
         "operationId": "updateServerCredentials",
         "summary": "Configure the credential of a server",
-        "description": "Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret providers of the gateway's configuration for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
+        "description": "Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret provider of the gateway's configuration (`secretProvider`) for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`), and a gateway without a secret provider accepts none (`422` `secret_provider_missing`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -6859,6 +6927,42 @@
           }
         }
       },
+      "CredentialModes": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "credential-modes"
+          },
+          "id": {
+            "type": "string",
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
+            "description": "The credential mode, as `credentialMode` of a server names it."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "description": "None: the mode is its id."
+          }
+        }
+      },
+      "CredentialModesListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CredentialModes"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
       "DenialsOverviewsDocument": {
         "type": "object",
         "required": ["data"],
@@ -8369,8 +8473,8 @@
       "SecretReference": {
         "type": "string",
         "maxLength": 1024,
-        "pattern": "^(vault|azkv)://",
-        "description": "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`."
+        "pattern": "^vault://",
+        "description": "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved by the gateway's secret provider."
       },
       "ServerCredentials": {
         "type": "object",
@@ -8402,7 +8506,7 @@
           "reference": {
             "type": ["string", "null"],
             "maxLength": 1024,
-            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
+            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved for the tenant by the gateway's secret provider on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
           },
           "isSecretStored": {
             "type": "boolean",

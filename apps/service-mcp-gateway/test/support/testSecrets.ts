@@ -1,20 +1,20 @@
 /**
- * The secrets of the gateway's `static` provider in the tests: the token a
- * stub MCP server `<name>` wants (`token-of-<name>`) behind Vault and Azure
- * Key Vault references, a value no header can carry, the
- * secret of a client registered at a stub authorization server, and one
- * secret of another tenant.
+ * The secrets the fake secret provider holds for every organisation of the
+ * tests, by reference: the token a stub MCP server `<name>` wants
+ * (`token-of-<name>`), a value no header can carry, and the secret of a
+ * client registered at a stub authorization server.
  */
-export const testSecrets = [
-  { reference: "vault://secret/mcp/vault#token", value: "token-of-vault" },
-  { reference: "azkv://fundus-test/vault-token", value: "token-of-vault" },
-  { reference: "vault://secret/mcp/vault-next#token", value: "token-of-vault-next" },
-  { reference: "vault://secret/mcp/jira#token", value: "token-of-jira" },
-  { reference: "vault://secret/mcp/broken#token", value: "two\nlines" },
-  { reference: "vault://secret/oauth/atlas#client_secret", value: "secret-of-atlas" },
-  {
-    reference: "vault://secret/mcp/other-tenant#token",
-    value: "token-of-vault",
-    tenantIds: ["ten_00000000000000000000000000"],
-  },
-];
+export const testSecrets: Readonly<Record<string, string>> = {
+  "vault://secret/mcp/vault#token": "token-of-vault",
+  "vault://secret/mcp/vault-next#token": "token-of-vault-next",
+  "vault://secret/mcp/jira#token": "token-of-jira",
+  "vault://secret/mcp/broken#token": "two\nlines",
+  "vault://secret/oauth/atlas#client_secret": "secret-of-atlas",
+};
+
+/** A secret only another tenant holds: an organisation of the tests cannot resolve it. */
+export const otherTenantSecret = {
+  tenantId: "ten_00000000000000000000000000",
+  reference: "vault://secret/mcp/other-tenant#token",
+  secret: "token-of-vault",
+} as const;

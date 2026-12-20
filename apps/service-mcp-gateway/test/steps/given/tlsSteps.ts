@@ -40,6 +40,7 @@ async function startMutualTlsGateway(
     journal: environment.journal,
     valkey: environment.valkey,
     fakePlatform: environment.fakePlatform,
+    secretProvider: environment.secretProvider.address,
     directory: environment.runDirectory,
     name,
     tls: { files: tls.gateway, internalUrl: world.internalPlatform.url },

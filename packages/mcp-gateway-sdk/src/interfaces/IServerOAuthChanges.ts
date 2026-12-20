@@ -10,7 +10,7 @@ export interface IServerOAuthChanges {
   readonly issuer?: string;
   /** A client registered at the target beforehand. */
   readonly clientId?: string;
-  /** Where its secret lies (`vault://…`, `azkv://…`). */
+  /** Where its secret lies (`vault://…`). */
   readonly clientSecretReference?: string;
   /** Its secret, stored by the gateway; instead of `clientSecretReference`. */
   readonly clientSecret?: string;

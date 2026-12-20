@@ -68,7 +68,9 @@ First release:
   server, a tool or a person
 - Sign-in for people and MCP clients through the platform: email code or OIDC single sign-on, OAuth with
   PKCE for clients; automation uses service accounts
-- Credentials: OAuth per person to the target system, with "My connections" and revocation
+- Credentials: OAuth per person to the target system, with "My connections" and revocation; shared secrets
+  stored encrypted in the gateway, or `vault://` references resolved by a secret provider the installation
+  configures (`secretProvider`), which the gateway reaches over its HTTP contract
 - Tool definitions pinned by hash, with re-approval on change
 - Audit log of every call, pseudonymised by default (people by pseudonym, MCP clients by a label such as
   "Client 2"), re-identification by two people, export as JSON and OCSF; changes of state as events through
@@ -86,8 +88,8 @@ their methods answer `-32601` (method not found). Retention of audit records com
 - Built: the MCP endpoint for tools (`server/discover`, `tools/list`,
   `tools/call`), virtual servers, the catalog and its templates, approval
   and definition pinning, tool permissions, observe mode, kill switches,
-  client setup and sign-in, credentials (secret references, OAuth per
-  person with My connections), the audit log
+  client setup and sign-in, credentials (stored secrets, secret references
+  through a secret provider, OAuth per person with My connections), the audit log
   with its API, JSON and OCSF export and four-eyes re-identification,
   events of changes of state through the platform's webhooks, the compose
   bundle and the Helm chart.

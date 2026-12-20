@@ -35,16 +35,10 @@ export interface TestConfigInput {
   readonly upstream?: Readonly<Record<string, unknown>>;
   /** Settings of `definitionChecks`, next to the test's interval, poll and lease, e.g. a longer poll. */
   readonly definitionChecks?: Readonly<Record<string, unknown>>;
-  /**
-   * Settings of `secrets`, replacing the test
-   * secrets: `static` entries (e.g. an invalid one) and the `vault` and
-   * `azureKeyVault` providers.
-   */
-  readonly secrets?: {
-    readonly static: readonly unknown[];
-    readonly vault?: unknown;
-    readonly azureKeyVault?: unknown;
-  };
+  /** `secretProvider.address`: the fake secret provider's, one nothing listens on, or `null` for no provider. */
+  readonly secretProvider: string | null;
+  /** Settings added to the gateway's section as they are, e.g. a removed one. */
+  readonly extraSettings?: Readonly<Record<string, unknown>>;
   /**
    * The master key of the stored secrets: key files of the test master keys
    * (`keyIds`, `active` among them), a `transit` section as it is, or `null`

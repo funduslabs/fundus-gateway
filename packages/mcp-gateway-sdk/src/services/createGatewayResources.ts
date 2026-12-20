@@ -5,6 +5,7 @@ import { createAuditResource } from "./createAuditResource.ts";
 import { createAuditRecordsResource } from "./createAuditRecordsResource.ts";
 import { createCatalogResource } from "./createCatalogResource.ts";
 import { createConnectionsResource } from "./createConnectionsResource.ts";
+import { createCredentialModesResource } from "./createCredentialModesResource.ts";
 import { createGatewayResource } from "./createGatewayResource.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import type { IMcpGatewayClient } from "../interfaces/IMcpGatewayClient.ts";
@@ -34,6 +35,7 @@ export function createGatewayResources(
     servers: createServersResource(api),
     approvals: createApprovalsResource(api),
     templates: createTemplatesResource(api),
+    credentialModes: createCredentialModesResource(api),
     permissions: createPermissionsResource(api),
     virtualServers: createVirtualServersResource(api),
     killSwitches: createKillSwitchesResource(api),

@@ -1,37 +1,11 @@
-Feature: A secret provider the gateway cannot reach
-  The readiness check reports each configured secret provider: Vault
-  answers its health endpoint unsealed, every Azure Key Vault answers at
-  all. A credential of a provider that is down refuses the call
-  and tells the client to try again later.
+Feature: A gateway whose secret provider is unreachable or missing
+  A gateway that cannot reach its secret provider refuses a new reference
+  and a call that needs one, and tells the client to try again later. A
+  gateway without `secretProvider` accepts no secret reference, and a
+  server that still holds one gets no credential.
 
-  @operation:getReadiness:200
-  Scenario: The gateway is ready when Vault and Azure Key Vault answer
-    Given a gateway with the Vault and Azure Key Vault providers
-    When I call GET "/api/mcp-gateway/v1/health/ready" on the gateway
-    Then the response status is 200
-    And the response value "/data/attributes/checks/vault:connection/0/status" is "pass"
-    And the response value "/data/attributes/checks/azure-key-vault:connection/0/status" is "pass"
-    And the response matches the documented schema
-
-  Scenario Outline: The gateway is not ready without a secret provider
-    Given a gateway with the Vault and Azure Key Vault providers that cannot reach "<provider>"
-    When I call GET "/api/mcp-gateway/v1/health/ready" on the gateway
-    Then the response status is 503
-    And the response value "/errors/0/code" is "unavailable"
-    And the response value "/meta/checks/<failing>:connection/0/status" is "fail"
-    And the response value "/meta/checks/<passing>:connection/0/status" is "pass"
-    And the response value "/meta/checks/postgres:connection/0/status" is "pass"
-    And the response matches the documented schema
-
-    @operation:getReadiness:503
-    Examples:
-      | provider        | failing         | passing         |
-      | Vault           | vault           | azure-key-vault |
-      | Azure Key Vault | azure-key-vault | vault           |
-
-  @operation:callMcp:200 @operation:updateServerCredentials:422
-  Scenario: A call whose vault is down is refused with the next step
-    Given a gateway with the Vault and Azure Key Vault providers that cannot reach "Vault"
+  Scenario Outline: A reference is refused when the secret provider <situation>
+    Given <gateway>
     And the product "mcp-gateway" is enabled for the organization "acme"
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
@@ -62,11 +36,20 @@ Feature: A secret provider the gateway cannot reach
         "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
       """
     Then the response status is 422
-    And the response value "/errors/0/detail" matches "secret_provider_unavailable"
+    And the response matches the documented schema
+    And the response value "/errors/0/code" is "<code>"
+    And the response value "/errors/0/detail" matches "<detail>"
     Given the credential reference of the server "vaultServer" now is "vault://secret/mcp/vault#token"
     When "alice" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
     Then the response status is 200
     And the response value "/error/code" is "-31004"
-    And the response value "/error/message" matches "secret_provider_unavailable"
-    And the response value "/error/message" matches "try again later"
+    And the response value "/error/data/reason" is "credential_unavailable"
+    And the response value "/error/message" matches "<reason>"
+    And the response value "/error/message" matches "<next step>"
     And the MCP server "vault" received no call
+
+    @operation:callMcp:200 @operation:updateServerCredentials:422
+    Examples:
+      | situation           | gateway                                            | code                    | detail                      | reason                      | next step                    |
+      | cannot be reached   | a gateway whose secret provider cannot be reached | credential_unavailable  | secret_provider_unavailable | secret_provider_unavailable | try again later              |
+      | is not configured   | a gateway without a secret provider                | secret_provider_missing | accepts no secret reference | secret_provider_missing     | store the credential in the gateway |

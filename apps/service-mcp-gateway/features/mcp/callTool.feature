@@ -426,7 +426,7 @@ Feature: Call a tool of a virtual server
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
-          "reference": "azkv://fundus-test/vault-token", "injection": "header", "headerName": "X-API-Key" } } }
+          "reference": "vault://secret/mcp/vault#token", "injection": "header", "headerName": "X-API-Key" } } }
         """
       When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
       Then the response status is 200

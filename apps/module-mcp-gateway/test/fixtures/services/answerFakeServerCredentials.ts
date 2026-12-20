@@ -20,7 +20,7 @@ function changedCredentialsOf(
   if (stored !== "secret" in attributes) return fakeFailure(409, "credentials_not_configurable");
   if (!stored && current.mode !== "secret_reference") return fakeFailure(409, "credentials_not_configurable");
   const reference = stored ? null : (attributes["reference"] as string | null);
-  if (reference !== null && !/^(vault|azkv):\/\//u.test(reference))
+  if (reference !== null && !reference.startsWith("vault://"))
     return fakeFailure(400, "invalid_request", "/data/attributes/reference");
   const configured = stored ? attributes["secret"] !== null : reference !== null;
   return {

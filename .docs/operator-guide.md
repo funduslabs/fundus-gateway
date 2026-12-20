@@ -275,9 +275,10 @@ the same through the API and is what CI runs.
       Confluence; Microsoft 365 and ServiceNow are opt-in,
       [templates](../apps/service-mcp-gateway/README.md#configuration)) or
       with the MCP URL, a tool prefix, an owner and the credential mode:
-      none, a shared secret reference (`vault://…`, `azkv://…`), a
-      dynamic Vault secret, a secret the gateway stores itself (an API key,
-      for installations without a vault), or OAuth per person. The gateway discovers the
+      none, a shared secret reference (`vault://…`) that the secret
+      provider resolves (offered only with `secretProvider`), a secret the
+      gateway stores itself (an API key, for installations without a secret
+      provider), or OAuth per person. The gateway discovers the
       tools and pins each definition by its hash. With `approve_servers`
       the server is approved on registration when the discovery succeeded;
       otherwise it waits in **Approvals**. A server that needs a credential
@@ -402,9 +403,8 @@ the whole section as one YAML example.
 | `mcp.requestBodyLimit`                                | `1048576`           | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                            |
 | `mcp.streamHeartbeat`                                 | `15s`               | _timer_. Keep-alive on a forwarded call's stream; below the idle timeout of the platform's gateway                                                                                                                                                                                               |
 | `templates.files`                                     | `[]`                | JSON files with your own catalog templates, next to the shipped ones                                                                                                                                                                                                                             |
-| `secrets.vault`                                       | unset               | HashiCorp Vault for `vault://` references: `address`, `namespace`, `auth` (`token`, `approle`, `kubernetes`; credentials by reference), `tenants` (`"*"` or ids), `mounts` (`kv` with `pathPrefix`), `cacheTtl` (`30s`), `timeout` (`10s`)                                                       |
-| `secrets.azureKeyVault`                               | unset               | Azure Key Vault for `azkv://` references: `cloud` (`public`, `usgov`, `china`), `authorityHost`, `auth` (`workloadIdentity`, `managedIdentity`, `clientSecret`, `clientCertificate`), `vaults` (per vault `tenants`, `secretPrefix`, `url`), `cacheTtl` (`30s`), `timeout` (`10s`)               |
-| `secrets.static`                                      | `[]`                | References answered from configuration (`reference`, `value` as `${env:…}`, `tenantIds`), for installations without a vault and only for a scheme no provider above serves                                                                                                                       |
+| `secretProvider.address`                              | unset               | The secret provider that resolves the `vault://` references of server credentials, an `http` or `https` URL. Unset: the gateway accepts no reference, and the console offers no secret reference                                                                                                 |
+| `secretProvider.timeout`                              | `10000`             | Milliseconds one request to the secret provider may take                                                                                                                                                                                                                                         |
 | **`audit.erasureJournal.url`, `.ownerUrl`**           |                     | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                                                                                                         |
 | `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`         | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                                                                                                           |
 | `audit.sweeper.batchSize`                             | `50`                | Records one replica finalises per round                                                                                                                                                                                                                                                          |
@@ -420,16 +420,22 @@ the whole section as one YAML example.
 
 **One tenant or many.** There is no tenancy mode: the same configuration
 serves one tenant or several, and the gateway accepts a JWT only from the
-issuer of the tenant whose origin the request came through. Which tenants
-read a secret is said by the configuration: a `secrets.static` entry with
-`tenantIds` serves only those tenants, one without serves every tenant;
-a Vault or Key Vault serves the tenants of its `tenants`. One that names
-several tenants needs `{tenantId}` in its `pathPrefix` or `secretPrefix`,
-so one tenant's secret is never resolved for another, and the gateway
-refuses to start otherwise; `tenants: "*"` shares the same secrets with
-every tenant on purpose. Name the tenants once a second one shares the
-installation. The provider packages' READMEs (`@fundusstack/secrets-vault`,
-`@fundusstack/secrets-azure-key-vault`) describe every provider setting.
+issuer of the tenant whose origin the request came through.
+
+**Secret provider.** A server with the credential mode `secret_reference`
+names its credential by a reference such as `vault://secret/mcp/jira#token`,
+and the gateway asks the secret provider at `secretProvider.address` for it
+before each upstream request, over the provider's HTTP contract
+(`secretProvider.v1.json` of `@fundusstack/secrets`). Each request carries
+the gateway's own token for the server's tenant, and the provider takes the
+tenant from that token, so it decides which tenant reads which secret. The
+gateway reads no vault itself. Without `secretProvider` it refuses every
+reference with `422` `secret_provider_missing`, a server that still holds
+one gets no credential (`-31004`, `secret_provider_missing`), and the
+console offers only the other credential modes: store the credential in the
+gateway instead (`stored_secret`). An unreachable provider refuses a new
+reference and the calls that need one (`secret_provider_unavailable`,
+"try again later"); readiness does not depend on it.
 
 **Providers and the way out.** The gateway has no list of _allowed_
 upstream hosts: an administrator approves each server. It connects to no
@@ -529,6 +535,20 @@ of each.
    a header, `headerName` (see "Stored secrets" in
    [Configuration](#6-configuration-reference)). Find these servers before
    the upgrade with `GET /v1/servers` and their `credentialMode`.
+   **Upgrading from a release with `secrets`** (Vault, Azure Key Vault and
+   `static` in the gateway's configuration): the gateway reads no vault
+   itself any more, and a configuration that still has `secrets` does not
+   start. References are resolved by a secret provider (`secretProvider`,
+   see "Secret provider" in [Configuration](#6-configuration-reference)),
+   which only knows `vault://`. Before the upgrade, find the servers with the
+   credential mode `secret_reference` (`GET /v1/servers`). Then either run a
+   secret provider that answers their `vault://` references and set
+   `secretProvider.address`, or, without one, register each such server
+   again with the credential mode `stored_secret` and store its secret:
+   the credential mode of a server does not change through the API. A
+   reference of Azure Key Vault is no longer accepted, as the secret provider
+   knows only `vault://`: register those servers again with a `vault://`
+   reference the provider answers, or as `stored_secret`.
 5. `./check-health.sh` (compose) or the readiness of every pod.
 
 The platform re-reads the gateway's manifest at start and every minute; a
@@ -620,13 +640,13 @@ expires. State your backup retention in your records of processing
 
 ## 10. Health, logs and metrics
 
-| Endpoint                               | On                      | Answers                                                                                                                                                                                                                                                                                     |
-| -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/mcp-gateway/v1/health/live`  | each replica, port 3000 | the JSON:API resource `health-checks` `live` with the status `pass` while the process runs                                                                                                                                                                                                  |
-| `GET /api/mcp-gateway/v1/health/ready` | each replica, port 3000 | the resource `health-checks` `ready`, status `pass`, once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `vault:connection` or `azure-key-vault:connection` when configured; `503` with one error `unavailable` per failing check otherwise |
-| `GET /api/mcp-gateway/v1/version`      | each replica            | the resource `versions`: name, version and API versions                                                                                                                                                                                                                                     |
-| `GET /.well-known/fundus-manifest`     | each replica            | the manifest the platform reads                                                                                                                                                                                                                                                             |
-| `GET /metrics`                         | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`); a taken port stops the start                                                                                                                                                              |
+| Endpoint                               | On                      | Answers                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/mcp-gateway/v1/health/live`  | each replica, port 3000 | the JSON:API resource `health-checks` `live` with the status `pass` while the process runs                                                                                                                                                                                                    |
+| `GET /api/mcp-gateway/v1/health/ready` | each replica, port 3000 | the resource `health-checks` `ready`, status `pass`, once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `key-management:connection` with a transit server in `keyManagement`; `503` with one error `unavailable` per failing check otherwise |
+| `GET /api/mcp-gateway/v1/version`      | each replica            | the resource `versions`: name, version and API versions                                                                                                                                                                                                                                       |
+| `GET /.well-known/fundus-manifest`     | each replica            | the manifest the platform reads                                                                                                                                                                                                                                                               |
+| `GET /metrics`                         | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`); a taken port stops the start                                                                                                                                                                |
 
 These endpoints are reached at the replica directly (the images' health
 check and Kubernetes probes use them), not through the platform. At the

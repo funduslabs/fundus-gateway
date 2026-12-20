@@ -12,12 +12,12 @@ import { serversAttributesSchema } from "../schemas/serversAttributesSchema.ts";
 
 /**
  * Checks a requested credential of `updateServerCredentials` before anything
- * is written: a reference must resolve for the server's tenant now
- * (`assertResolvable`), and a server waiting for its credential is
+ * is written: a reference needs a secret provider (`assertResolvable`) and
+ * must resolve for the server's tenant now, and a server waiting for its credential is
  * discovered with it. The resolved value is dropped. Returns the discovery, `undefined` without one or when the
  * credential is removed.
  *
- * @param context - The request, with the caller's tenant and the secret providers.
+ * @param context - The request, with the caller's tenant and the secret provider.
  * @param input - The server's row as it is and the requested credential, `null` to remove it.
  * @returns The discovery or undefined, or the error of resolving the credential or of the discovery.
  */
@@ -28,7 +28,7 @@ export async function checkRequestedCredential(
   const { current, requested } = input;
   if (requested === null) return ok(undefined);
   if (requested.reference !== null) {
-    const resolvable = assertResolvable(context, requested.reference);
+    const resolvable = assertResolvable(context);
     if (!resolvable.isOk) return resolvable;
   }
   const credential = await credentialHeadersOf(context, {

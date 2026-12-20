@@ -111,32 +111,25 @@ Feature: The gateway refuses an invalid configuration
       """
     Then that gateway starts
 
-  Scenario Outline: An invalid static secret stops the start without showing its value
-    When a gateway starts with the static secrets '<entries>'
+  Scenario Outline: An unusable secret provider address stops the start without showing it
+    When a gateway starts with the secret provider address "<address>"
     Then that gateway does not start
-    And its log names the problem "products.mcp-gateway.secrets.static"
-    And its log names the problem "<problem>"
+    And its log names the problem "products.mcp-gateway.secretProvider.address"
+    And its log names the problem "Must be an http or https URL"
     And its log does not contain "not-to-be-logged"
 
     Examples:
-      | entries                                                                                                                                 | problem                       |
-      | [{"reference": "env:TOKEN", "value": "not-to-be-logged"}]                                                                               | Must be a secret reference    |
-      | [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}, {"reference": "vault://secret/a#token", "value": "not-to-be-logged"}] | Must name each reference once |
+      | address                                              |
+      | provider.example.com                                 |
+      | https://gateway:not-to-be-logged@provider.example.com |
+      | https://provider.example.com/?token=not-to-be-logged |
 
-  Scenario Outline: A secret provider configuration that could hand a secret to the wrong owner stops the start
-    When a gateway starts with the secret providers changed by '<changes>'
+  Scenario: The removed secrets setting stops the start with the way forward
+    When a gateway starts with the removed setting "secrets" as '{"static": [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]}'
     Then that gateway does not start
-    And its log names the problem "products.mcp-gateway.secrets.<key>"
-    And its log names the problem "<problem>"
+    And its log names the problem "products.mcp-gateway.secrets"
+    And its log names the problem "set gateway.secretProvider"
     And its log does not contain "not-to-be-logged"
-
-    Examples:
-      | changes                                                                                     | key                                 | problem                                   |
-      | {"static": [{"reference": "vault://secret/a#token", "value": "not-to-be-logged"}]}          | static.0.reference                  | while secrets.vault resolves them         |
-      | {"static": [{"reference": "azkv://fundus-test/a", "value": "not-to-be-logged"}]}            | static.0.reference                  | while secrets.azureKeyVault resolves them |
-      | {"vault": {"tenants": ["ten_a", "ten_b"]}}                                                  | vault.mounts.secret.pathPrefix      | Must contain {tenantId}                   |
-      | {"azureKeyVault": {"vaults": {"fundus-test": {"url": "https://fundus-test.vault.azure.net", "tenants": ["ten_a", "ten_b"]}}}} | azureKeyVault.vaults.fundus-test.secretPrefix | Must contain {tenantId} |
-      | {"vault": {"address": "http://vault.example.com:8200"}}                                     | vault.address                       | vault.address                             |
 
   Scenario: A configuration without key management stops the start
     When a gateway starts without key management

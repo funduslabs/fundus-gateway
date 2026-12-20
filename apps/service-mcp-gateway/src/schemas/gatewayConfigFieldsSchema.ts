@@ -1,13 +1,12 @@
 import { durationSchema } from "@fundusstack/config";
 import { tlsFilesSchema } from "@fundusstack/mtls";
-import { keyManagementSchema, keyRingSchema } from "@fundusstack/secrets";
+import { keyManagementSchema, keyRingSchema, secretProviderSchema } from "@fundusstack/secrets";
 import { telemetryConfigSchema } from "@fundusstack/server";
 import { z } from "zod";
 import { timerDurationSchema } from "./timerDurationSchema.ts";
 import { platformConfigSchema } from "./platformConfigSchema.ts";
 import { databaseConfigSchema } from "./databaseConfigSchema.ts";
 import { upstreamConfigSchema } from "./upstreamConfigSchema.ts";
-import { secretsConfigSchema } from "./secretsConfigSchema.ts";
 import { auditConfigSchema } from "./auditConfigSchema.ts";
 
 /** The Prometheus endpoint without `telemetry.prometheus`: loopback, unlike the stack's `0.0.0.0` (the chart sets that). */
@@ -151,11 +150,12 @@ export const gatewayConfigFieldsSchema = z.object({
       files: z.array(z.string().min(1)).default([]),
     })
     .prefault({}),
-  /**
-   * The providers that resolve the secret references of server credentials: HashiCorp Vault for `vault://`, Azure Key Vault
-   * for `azkv://`, and `static` entries for a scheme neither serves.
-   */
-  secrets: secretsConfigSchema,
+  /** The secret provider of the `vault://` references of server credentials (`address`, `timeout` in ms); none without it. */
+  secretProvider: secretProviderSchema.optional(),
+  /** Removed: the gateway reads no vault itself. */
+  secrets: z
+    .never({ error: "gateway.secrets is removed: set gateway.secretProvider, or store secrets in it." })
+    .optional(),
   /**
    * The audit log of calls: the erasure journal of the pseudonymisation,
    * required, since no call is forwarded without its record. The tenant keys

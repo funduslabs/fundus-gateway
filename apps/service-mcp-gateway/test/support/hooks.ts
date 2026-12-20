@@ -26,7 +26,6 @@ import { resetGatewayData } from "./resetGatewayData.ts";
 import { startEnvironment } from "./startEnvironment.ts";
 import { stopEnvironment } from "./stopEnvironment.ts";
 import { testEnvironment } from "./testEnvironment.ts";
-import { stopSharedProviderGateway } from "./vault/providerGateway.ts";
 
 /** Default time limit of a step, in milliseconds. */
 const STEP_TIMEOUT_MS = 20_000;
@@ -81,7 +80,6 @@ After({ timeout: 30_000 }, async function (this: GatewayWorld) {
 });
 
 AfterAll({ timeout: 60_000 }, async () => {
-  await stopSharedProviderGateway();
   const environment = testEnvironment.take();
   if (environment !== undefined) await stopEnvironment(environment);
 });

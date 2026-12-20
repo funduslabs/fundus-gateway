@@ -24,8 +24,6 @@ catalog:
   "@fundusstack/manifest": ^0.10.2
   "@fundusstack/mtls": ^0.5.2
   "@fundusstack/pseudonymization": ^0.6.6
-  "@fundusstack/secrets-azure-key-vault": ^0.3.1
-  "@fundusstack/secrets-vault": ^0.3.1
   "@fundusstack/server": ^0.26.1
   "@fundusstack/static-server": ^0.1.1
   "@fundusstack/core": ^0.11.0

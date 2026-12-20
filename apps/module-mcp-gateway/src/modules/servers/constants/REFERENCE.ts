@@ -1,2 +1,2 @@
-/** A secret reference the gateway resolves: Vault or Azure Key Vault. */
-export const REFERENCE = /^(vault|azkv):\/\/\S+$/u;
+/** A secret reference the gateway resolves with its secret provider: `vault://`. */
+export const REFERENCE = /^vault:\/\/\S+$/u;

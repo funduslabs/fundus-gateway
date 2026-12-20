@@ -17,18 +17,20 @@ const UNREADABLE: readonly string[] = ["secret_decryption_failed", "encryption_k
 
 /**
  * What the client is told to do about a credential the gateway could not
- * get, by the provider's code: wait for a vault or key management that is
- * down, or have an administrator fix the vault's policy, the gateway's
- * login or the server's configuration.
+ * get, by the provider's code: wait for a secret provider or key management
+ * that is down, or have an administrator fix the secret provider, its
+ * acceptance of the gateway or the server's configuration.
  */
 function nextStepOf(cause: string): string {
   switch (cause) {
     case "secret_provider_unavailable":
-      return "the vault holding it is unreachable; try again later, and ask an administrator to check the gateway's secret providers if it persists.";
-    case "secret_forbidden":
-      return "the vault refused the MCP gateway access to it; ask an administrator to check the vault's policy for the gateway and the server's credential configuration.";
+      return "the secret provider holding it is unreachable; try again later, and ask an administrator to check the gateway's secret provider if it persists.";
+    case "secret_provider_missing":
+      return "the MCP gateway has no secret provider; ask an administrator to store the credential in the gateway or to configure a secret provider.";
+    case "secret_provider_rejected":
+      return "the secret provider refused the MCP gateway access to it; ask an administrator to check what the provider gives the gateway and the server's credential configuration.";
     case "secret_provider_auth_failed":
-      return "the MCP gateway could not log in to the vault holding it; ask an administrator to check the gateway's secret providers.";
+      return "the secret provider did not accept the MCP gateway's credential; ask an administrator to check the gateway's secret provider.";
     case "key_management_unavailable":
       return "the key management of the MCP gateway is unreachable; try again later, and ask an administrator to check keyManagement if it persists.";
     default:

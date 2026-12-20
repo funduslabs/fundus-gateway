@@ -1704,6 +1704,42 @@
           }
         }
       },
+      "CredentialModes": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "credential-modes"
+          },
+          "id": {
+            "type": "string",
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
+            "description": "The credential mode, as `credentialMode` of a server names it."
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {},
+            "description": "None: the mode is its id."
+          }
+        }
+      },
+      "CredentialModesListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CredentialModes"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
       "DenialsOverviewsDocument": {
         "type": "object",
         "required": ["data"],
@@ -3214,8 +3250,8 @@
       "SecretReference": {
         "type": "string",
         "maxLength": 1024,
-        "pattern": "^(vault|azkv)://",
-        "description": "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`."
+        "pattern": "^vault://",
+        "description": "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved by the gateway's secret provider."
       },
       "ServerCredentials": {
         "type": "object",
@@ -3247,7 +3283,7 @@
           "reference": {
             "type": ["string", "null"],
             "maxLength": 1024,
-            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
+            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved for the tenant by the gateway's secret provider on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
           },
           "isSecretStored": {
             "type": "boolean",

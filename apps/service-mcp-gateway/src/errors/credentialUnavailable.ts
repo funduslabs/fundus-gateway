@@ -13,7 +13,7 @@ import type { IRequestError } from "@fundusstack/server";
 export function credentialUnavailable(reason: string): IRequestError {
   return {
     code: "credential_unavailable",
-    detail: `The server's credential could not be resolved (${reason}): check its credential configuration and the gateway's secret providers.`,
+    detail: `The server's credential could not be resolved (${reason}): check its credential configuration and the gateway's secret provider.`,
     log: { reason },
   };
 }

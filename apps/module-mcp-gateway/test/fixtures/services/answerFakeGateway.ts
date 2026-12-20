@@ -5,6 +5,7 @@ import { answerFakeAuditRecords } from "./answerFakeAuditRecords.ts";
 import { answerFakeCatalog } from "./answerFakeCatalog.ts";
 import { answerFakeConnectionAuthorizations } from "./answerFakeConnectionAuthorizations.ts";
 import { answerFakeConnections } from "./answerFakeConnections.ts";
+import { fakeList } from "./fakeList.ts";
 import { answerFakeDirectory } from "./answerFakeDirectory.ts";
 import { answerFakeKillSwitches } from "./answerFakeKillSwitches.ts";
 import { answerFakeOverview } from "./answerFakeOverview.ts";
@@ -70,6 +71,13 @@ const collectionAnswers = new Map<string, CollectionAnswer>([
   [
     "templates",
     (state, request, rest) => (request.method === "GET" ? answerFakeTemplates(state, rest) : undefined),
+  ],
+  [
+    "credential-modes",
+    (state, request, rest) =>
+      request.method === "GET" && rest === ""
+        ? fakeList("credential-modes", state.fixtures.credentialModes)
+        : undefined,
   ],
 ]);
 

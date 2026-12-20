@@ -17,6 +17,7 @@ export { useCatalogVirtualServer } from "./hooks/useCatalogVirtualServer.ts";
 export { useCatalogVirtualServers } from "./hooks/useCatalogVirtualServers.ts";
 export { useClientSetup } from "./hooks/useClientSetup.ts";
 export { useConnections } from "./hooks/useConnections.ts";
+export { useCredentialModes } from "./hooks/useCredentialModes.ts";
 export { useDenialsOverview } from "./hooks/useDenialsOverview.ts";
 export { useKillSwitch } from "./hooks/useKillSwitch.ts";
 export { useKillSwitches } from "./hooks/useKillSwitches.ts";

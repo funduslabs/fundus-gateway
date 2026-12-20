@@ -1,14 +1,14 @@
 import type {
   IFakePlatform,
+  IFakeSecretProvider,
   IPostgresEndpoint,
   IServiceDatabase,
   IStartedContainer,
   IValkeyEndpoint,
+  IVaultEndpoint,
 } from "@fundusstack/testing";
 import type { GatewayContainer } from "./GatewayContainer.ts";
 import type { StubContainer } from "./StubContainer.ts";
-import type { AzureKeyVaultStub } from "../azureKeyVault/AzureKeyVaultStub.ts";
-import type { TestVault } from "../vault/TestVault.ts";
 
 /**
  * Everything one Cucumber process starts once: the containers, the fake
@@ -23,10 +23,10 @@ export interface TestEnvironment {
   readonly valkey: IValkeyEndpoint;
   /** The containers, stopped at the end of the run. */
   readonly containers: readonly IStartedContainer<unknown>["container"][];
-  /** HashiCorp Vault in dev mode, set up for the gateway's Vault provider. */
-  readonly vault: TestVault;
-  /** The stub of Microsoft Entra ID and Azure Key Vault. */
-  readonly azureKeyVault: AzureKeyVaultStub;
+  /** HashiCorp Vault in dev mode, whose transit engine holds the master key of some gateways. */
+  readonly vault: IVaultEndpoint;
+  /** The fake secret provider of the gateways, holding `testSecrets` for every organisation. */
+  readonly secretProvider: IFakeSecretProvider;
   /** The platform as the gateway sees it, with its own SpiceDB. */
   readonly fakePlatform: IFakePlatform;
   /** The stub MCP servers and OAuth authorization servers the scenarios start. */

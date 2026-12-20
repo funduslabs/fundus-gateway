@@ -328,6 +328,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/mcp-gateway/v1/credential-modes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the credential modes
+     * @description The credential modes a server can be registered with on this installation, the same for every tenant: `none`, `secret_reference`, `stored_secret` and `oauth_per_person`. `secret_reference` is left out when the installation has no secret provider (`secretProvider`), which would refuse every secret reference. Needs `mcp-gateway.manage_servers`.
+     */
+    get: operations["listCredentialModes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/mcp-gateway/v1/gateway": {
     parameters: {
       query?: never;
@@ -377,7 +397,7 @@ export interface paths {
     };
     /**
      * Readiness of the service
-     * @description Readiness for probes: runs every readiness check (PostgreSQL, Valkey and the configured secret providers: `vault:connection`, `azure-key-vault:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.
+     * @description Readiness for probes: runs every readiness check (PostgreSQL, Valkey and, with a transit server in `keyManagement`, `key-management:connection`). When all pass, `200` with the resource `health-checks` `ready`, the status `pass` and each check under `checks`. Otherwise `503` with one error `unavailable` per failing check, its name in `meta.check` and its output in `detail`, and every check under the document's `meta.checks`. Called directly at the service address, without a credential, also without a client certificate under mutual TLS.
      */
     get: operations["getReadiness"];
     put?: never;
@@ -805,7 +825,7 @@ export interface paths {
     };
     /**
      * Get the credential configuration of a server
-     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the secret reference (`vault://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     get: operations["getServerCredentials"];
     put?: never;
@@ -815,7 +835,7 @@ export interface paths {
     head?: never;
     /**
      * Configure the credential of a server
-     * @description Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret providers of the gateway's configuration for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.
+     * @description Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret provider of the gateway's configuration (`secretProvider`) for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`), and a gateway without a secret provider accepts none (`422` `secret_provider_missing`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.
      */
     patch: operations["updateServerCredentials"];
     trace?: never;
@@ -1520,6 +1540,21 @@ export interface components {
       data: components["schemas"]["Connections"][];
       links: components["schemas"]["ListLinks"];
     };
+    CredentialModes: {
+      /** @constant */
+      type: "credential-modes";
+      /**
+       * @description The credential mode, as `credentialMode` of a server names it.
+       * @enum {string}
+       */
+      id: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
+      /** @description None: the mode is its id. */
+      attributes: Record<string, unknown>;
+    };
+    CredentialModesListDocument: {
+      data: components["schemas"]["CredentialModes"][];
+      links: components["schemas"]["ListLinks"];
+    };
     DenialsOverviewsDocument: {
       /** @description The denied calls of the time range. The id is the tenant's; the aggregate has no pages. */
       data: {
@@ -2051,7 +2086,7 @@ export interface components {
         };
       };
     };
-    /** @description A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`. */
+    /** @description A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved by the gateway's secret provider. */
     SecretReference: string;
     ServerCredentials: {
       /** @constant */
@@ -2066,7 +2101,7 @@ export interface components {
        * @enum {string}
        */
       readonly mode: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
-      /** @description Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`. */
+      /** @description Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved for the tenant by the gateway's secret provider on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`. */
       reference: string | null;
       /** @description Whether a `stored_secret` server has its secret. The gateway stores it encrypted with the data key of the tenant and never answers it; `false` for every other mode. */
       readonly isSecretStored: boolean;
@@ -3405,6 +3440,37 @@ export interface operations {
       404: components["responses"]["NotFound"];
       412: components["responses"]["PreconditionFailed"];
       428: components["responses"]["PreconditionRequired"];
+    };
+  };
+  listCredentialModes: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated attributes and relationships of `credential-modes` to return; the others are left out. */
+        "fields[credential-modes]"?: string;
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["CredentialModesListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
     };
   };
   createGateway: {
