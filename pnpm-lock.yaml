@@ -40,8 +40,8 @@ catalogs:
       specifier: ^0.10.3
       version: 0.10.3
     '@fundusstack/module-sdk':
-      specifier: 0.62.0
-      version: 0.62.0
+      specifier: 0.65.0
+      version: 0.65.0
     '@fundusstack/mtls':
       specifier: ^0.6.1
       version: 0.6.1
@@ -268,7 +268,7 @@ importers:
         version: link:../../packages/mcp-gateway-sdk
       '@fundusstack/module-sdk':
         specifier: 'catalog:'
-        version: 0.62.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(playwright@1.66.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+        version: 0.65.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(playwright@1.66.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       '@fundusstack/platform-sdk':
         specifier: 'catalog:'
         version: 0.33.2(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -460,7 +460,7 @@ importers:
     devDependencies:
       '@fundusstack/module-sdk':
         specifier: 'catalog:'
-        version: 0.62.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(playwright@1.66.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
+        version: 0.65.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(playwright@1.66.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
       '@fundusstack/tsconfig':
         specifier: 'catalog:'
         version: 0.2.0
@@ -1420,14 +1420,17 @@ packages:
   '@fundusstack/core@0.12.0':
     resolution: {integrity: sha512-E3GVAvMDWGqZ3cNG0GwojYSJT3NGEBq1HEKqzF9j5gv0Z54pudTcrtBoAi/NrL8pgurOF/D+f9EGBUtJN+H8aA==}
 
+  '@fundusstack/core@0.13.0':
+    resolution: {integrity: sha512-D4N9hdkg5Xn7C57S/bVSbT+aZi2/NoZ6DyhfzbWwvI0oRZh1KsSTASu+rfZc76L3nehCehSjvBuVIv2sIt9H1g==}
+
   '@fundusstack/events-server@0.10.22':
     resolution: {integrity: sha512-AGjq2Vj7wyQRGqq/dGvwerS5r9YVHrLmwo6nNccHqzNMFzh+Z1QmhmTjiOQhvrl0uYy3vLCKDa/Sl0FD6A0jvw==}
 
   '@fundusstack/manifest@0.10.3':
     resolution: {integrity: sha512-612sBCJavRMEIxLK7MACgd+6oym7oLAhFBpojpyot8bx85fRikvg7jXn53yGTgBp0/SAqkCpG1CZSrldM27YrA==}
 
-  '@fundusstack/module-sdk@0.62.0':
-    resolution: {integrity: sha512-nuj4ESVeINaIzBFKLOLoapCHy+FmgZkZ6UahFo9HnYa3cRPNttuIuuJhewQzM9a01WL0vO/NgI8xBDSgJ9WL4g==}
+  '@fundusstack/module-sdk@0.65.0':
+    resolution: {integrity: sha512-fDx88aWyFHD4cbNVEktrwTW8K3AHMpvR1wQxTqoiIRsKPUO+3AZB89VVLkeWPeqjWOh7qGUgRpQtILjP1mDCgg==}
     peerDependencies:
       '@rsbuild/core': ^2.3.5
       '@tanstack/react-query': ^5.100.0
@@ -7161,6 +7164,10 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
+  '@fundusstack/core@0.13.0':
+    dependencies:
+      zod: 4.6.7
+
   '@fundusstack/events-server@0.10.22(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)(react@19.3.1)':
     dependencies:
       '@fundusstack/core': 0.12.0
@@ -7177,9 +7184,9 @@ snapshots:
       '@fundusstack/core': 0.12.0
       zod: 4.6.7
 
-  '@fundusstack/module-sdk@0.62.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(playwright@1.66.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))':
+  '@fundusstack/module-sdk@0.65.0(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(axe-core@4.14.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(playwright@1.66.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.11)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))':
     dependencies:
-      '@fundusstack/core': 0.12.0
+      '@fundusstack/core': 0.13.0
       '@module-federation/enhanced': 2.9.5(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(typescript@7.0.2)
       '@module-federation/rsbuild-plugin': 2.9.5(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))(typescript@7.0.2)
       '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.7(@module-federation/runtime-tools@2.9.5))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.5)(@swc/helpers@0.5.24))

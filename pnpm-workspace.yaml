@@ -28,7 +28,7 @@ catalog:
   "@fundusstack/static-server": ^0.1.13
   "@fundusstack/core": ^0.12.0
   "@fundusstack/secrets": ^0.13.0
-  "@fundusstack/module-sdk": 0.62.0
+  "@fundusstack/module-sdk": 0.65.0
   "@fundusstack/platform-sdk": ^0.33.2
   "@fundusstack/testing": ^0.33.0
   "@fundusstack/tsconfig": ^0.2.0
