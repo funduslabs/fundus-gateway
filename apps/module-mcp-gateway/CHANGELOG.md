@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.12.2
+
+### Patch Changes
+
+- 8aacfba: Built with `@fundusstack/module-sdk` 0.61.0 and `@fundusstack/ui` 3.2.1, which the host page app-platform 0.23.2 shares.
+
 ## 0.12.1
 
 ### Patch Changes
