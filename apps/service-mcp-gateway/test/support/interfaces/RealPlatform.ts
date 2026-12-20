@@ -14,6 +14,8 @@ export interface RealOrganization {
 export interface RealPrincipal {
   readonly id: string;
   readonly type: "user" | "service_account";
+  /** A user's signed-in session; a service account has none. */
+  readonly session?: PlatformSession;
   /** The headers that make a request one of the principal: a signed-in session's, or its access token. */
   readonly headersOf: (host: string, method: string) => Record<string, string>;
 }
@@ -31,6 +33,14 @@ export interface RealPlatform {
   readonly addUser: (organization: RealOrganization) => Promise<RealPrincipal>;
   /** Creates a service account of the tenant with an access token for the product `mcp-gateway`. */
   readonly addServiceAccount: (organization: RealOrganization) => Promise<RealPrincipal>;
+  /** Registers an OAuth application at the tenant, as an MCP client does; returns its `client_id`. */
+  readonly registerApplication: (organization: RealOrganization) => Promise<string>;
+  /** A user authorizes an application for the product; returns the OAuth access token (`foat_…`). */
+  readonly authorizeApplication: (
+    organization: RealOrganization,
+    user: PlatformSession,
+    clientId: string,
+  ) => Promise<string>;
   /** Gives a principal a permission of the tenant, as its owner does (`mcp-gateway.use`, …). */
   readonly grantPermission: (
     organization: RealOrganization,

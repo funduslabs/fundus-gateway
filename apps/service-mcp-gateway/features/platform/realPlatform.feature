@@ -4,7 +4,8 @@ Feature: The gateway behind the real platform
   and `service-gateway` with their SpiceDB, not the fake platform: every
   organisation is a fresh tenant the operator creates, every person a user
   its owner creates and who signs in, every service account one the owner
-  creates with an access token, and every call goes through
+  creates with an access token, every application one a user authorizes,
+  and every call goes through
   `service-gateway` with the session or token, which the platform turns into
   the product's JWT. The platform answers every permission check, so the
   arrows of the gateway's schema fragment are tested as installed.
@@ -84,3 +85,32 @@ Feature: The gateway behind the real platform
     And the response value "/data/id" is "{robot}"
     And the response value "/data/attributes/principalType" is "service_account"
     And the response matches the documented schema
+
+  @operation:callMcp:200 @operation:listAuditRecords:200
+  Scenario: A person reaches the gateway through the OAuth applications they authorized
+    Given "ada" is a user of "acme"
+    And "ada" holds the permission "mcp-gateway.use"
+    And "ada" holds the permission "mcp-gateway.read_audit"
+    And an MCP server "jira" with the tools "search"
+    And "alice" registered the MCP server "jira" as "jiraServer"
+    And "alice" created the virtual server "support" with every tool of "{jiraServer}"
+    And "alice" calls GET "/v1/servers/{jiraServer}/tools" on "mcp-gateway"
+    And I remember the response value "/data/0/id" as "jiraSearch"
+    And "alice" granted the permission "bobSearch" with:
+      """
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{bob}" } },
+        "relationships": { "tool": { "data": { "type": "tools", "id": "{jiraSearch}" } } } } }
+      """
+    And the outbox of "acme" delivered everything
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" through the application "desktop" with the arguments '{}'
+    Then the event stream's last message has the value "complete" at "/result/resultType"
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" through the application "editor" with the arguments '{}'
+    And "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" through the application "desktop" with the arguments '{}'
+    And "ada" calls GET "/v1/audit-records?sort=startedAt" on "mcp-gateway"
+    Then the response status is 200
+    And the response value "/data/0/attributes/client" is "Client 1"
+    And the response value "/data/1/attributes/client" is "Client 2"
+    And the response value "/data/2/attributes/client" is "Client 1"
+    And the response never holds "{desktop}"
+    And the response never holds "{editor}"

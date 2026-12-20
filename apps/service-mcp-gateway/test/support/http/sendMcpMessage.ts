@@ -29,7 +29,7 @@ const NAMED: Readonly<Record<string, string>> = {
  * then.
  */
 export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): Promise<void> {
-  const route = proxyRouteOf(world, {
+  const route = await proxyRouteOf(world, {
     name: input.name,
     method: "POST",
     ...(input.application === undefined ? {} : { application: input.application }),

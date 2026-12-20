@@ -12,7 +12,7 @@ import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
  * itself, and returns the exchange.
  */
 export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<IHttpExchange> {
-  const route = proxyRouteOf(world, {
+  const route = await proxyRouteOf(world, {
     name: input.name,
     method: input.method,
     ...(input.application === undefined ? {} : { application: input.application }),
