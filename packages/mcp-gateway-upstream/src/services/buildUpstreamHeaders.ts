@@ -4,6 +4,7 @@ import { formatTraceparent } from "@fundusstack/server";
 import { encodeHeaderValue } from "./encodeHeaderValue.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IBuildUpstreamHeadersArgs } from "../interfaces/IBuildUpstreamHeadersArgs.ts";
+import type { ILegacyHeaders } from "../interfaces/ILegacyHeaders.ts";
 import { PROTOCOL_VERSION } from "../constants/PROTOCOL_VERSION.ts";
 import { upstreamError } from "./upstreamError.ts";
 
@@ -70,6 +71,39 @@ function paramHeadersProblem(input: IBuildUpstreamHeadersArgs): IUpstreamError |
 }
 
 /**
+ * The protocol headers of MCP 2026-07-28: the version, the method, the item's name and `Mcp-Param-*`.
+ *
+ * @param input - The arguments of `buildUpstreamHeaders`.
+ * @returns The headers by lower-case name.
+ */
+function modernHeadersOf(input: IBuildUpstreamHeadersArgs): Record<string, string> {
+  return {
+    "mcp-protocol-version": PROTOCOL_VERSION,
+    "mcp-method": input.method,
+    ...(input.name === undefined ? {} : { "mcp-name": encodeHeaderValue(input.name) }),
+    ...Object.fromEntries(
+      Object.entries(input.paramHeaders ?? {}).map(([name, value]) => [
+        `mcp-param-${name.toLowerCase()}`,
+        encodeHeaderValue(value),
+      ]),
+    ),
+  };
+}
+
+/**
+ * The protocol headers of a legacy version: the negotiated version and the session, once there are.
+ *
+ * @param legacy - The server's version and session.
+ * @returns The headers by lower-case name.
+ */
+function legacyHeadersOf(legacy: ILegacyHeaders): Record<string, string> {
+  return {
+    ...(legacy.protocolVersion === undefined ? {} : { "mcp-protocol-version": legacy.protocolVersion }),
+    ...(legacy.sessionId === undefined ? {} : { "mcp-session-id": legacy.sessionId }),
+  };
+}
+
+/**
  * The headers the gateway sets itself: content negotiation, the MCP headers and the trace.
  *
  * @param input - The arguments of `buildUpstreamHeaders`.
@@ -80,15 +114,7 @@ function generatedHeadersOf(input: IBuildUpstreamHeadersArgs): Record<string, st
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
     "accept-encoding": "gzip, deflate, br",
-    "mcp-protocol-version": PROTOCOL_VERSION,
-    "mcp-method": input.method,
-    ...(input.name === undefined ? {} : { "mcp-name": encodeHeaderValue(input.name) }),
-    ...Object.fromEntries(
-      Object.entries(input.paramHeaders ?? {}).map(([name, value]) => [
-        `mcp-param-${name.toLowerCase()}`,
-        encodeHeaderValue(value),
-      ]),
-    ),
+    ...(input.legacy === undefined ? modernHeadersOf(input) : legacyHeadersOf(input.legacy)),
     ...(input.trace === undefined
       ? {}
       : { traceparent: formatTraceparent({ ...input.trace, spanId: randomBytes(8).toString("hex") }) }),
@@ -98,13 +124,14 @@ function generatedHeadersOf(input: IBuildUpstreamHeadersArgs): Record<string, st
 /**
  * Every header of an upstream request, generated, never copied from the
  * client: content negotiation, `MCP-Protocol-Version`,
- * `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`, a child `traceparent` of the
- * caller's trace, and the caller's credential headers. A credential header
+ * `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*` (for a legacy server its
+ * negotiated version and `Mcp-Session-Id` instead), a child `traceparent`
+ * of the caller's trace, and the caller's credential headers. A credential header
  * that would replace one of them, or a param header that is no header name or
  * given twice, is `internal`: the gateway built a request it must not send.
  *
  * @param input - The JSON-RPC method, the item's upstream name, the `Mcp-Param-*` values, the caller's
- *   credential headers and trace.
+ *   credential headers and trace, and a legacy server's version and session.
  * @returns The headers by lower-case name, or `internal` for a header the gateway must not send.
  */
 export function buildUpstreamHeaders(

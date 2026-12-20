@@ -13,6 +13,14 @@ Then(
   },
 );
 
+Then(
+  "the MCP server {string} received the requests {string}",
+  async function (this: GatewayWorld, name: string, methods: string) {
+    const requests = await requireMcpServer(this, name).requests();
+    strictEqual(requests.map((request) => request.body["method"]).join(", "), methods);
+  },
+);
+
 When("the MCP server {string} has received a request", async function (this: GatewayWorld, name: string) {
   const server = requireMcpServer(this, name);
   await waitUntil(async () => ((await server.requests()).length > 0 ? true : undefined), {

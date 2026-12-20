@@ -3,6 +3,7 @@ import { gzipSync } from "node:zlib";
 import { decodeHeaderValue, PROTOCOL_VERSION } from "@fundusstack/mcp-gateway-upstream";
 import { http, HttpResponse } from "msw";
 import type { SetupServer } from "msw/node";
+import { createLegacyGate } from "./createLegacyGate.ts";
 import type { StubAnswer } from "./interfaces/StubAnswer.ts";
 import type { StubMcpServer } from "./interfaces/StubMcpServer.ts";
 import type { StubMcpServerInput } from "./interfaces/StubMcpServerInput.ts";
@@ -27,7 +28,8 @@ let started = 0;
  * while it runs, every request is recorded, and with `requiredToken` it
  * answers `401` with Protected Resource Metadata. It checks the protocol
  * headers like a strict server: `MCP-Protocol-Version`, `Mcp-Method` and
- * `Mcp-Name` must match the body.
+ * `Mcp-Name` must match the body. With `legacy` it speaks a legacy version
+ * instead, `initialize` and sessions included (`createLegacyGate`).
  */
 export function startStubMcpServer(network: SetupServer, input: StubMcpServerInput = {}): StubMcpServer {
   started += 1;
@@ -37,6 +39,7 @@ export function startStubMcpServer(network: SetupServer, input: StubMcpServerInp
   let closedEarly = 0;
   let closed = false;
   const requests: StubRequest[] = [];
+  let legacy = input.legacy === undefined ? undefined : createLegacyGate(input.legacy);
 
   const listTools = (id: unknown, params: Record<string, unknown>): Response => {
     if (input.listError !== undefined)
@@ -139,25 +142,15 @@ export function startStubMcpServer(network: SetupServer, input: StubMcpServerInp
       const id = body["id"] ?? null;
       const method = body["method"];
       const params = (body["params"] ?? {}) as Record<string, unknown>;
-      const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
-      if (headers["mcp-protocol-version"] !== PROTOCOL_VERSION) {
-        return HttpResponse.json(
-          rpcError(id, -32022, `Unsupported protocol version; supported: ${PROTOCOL_VERSION}.`),
-          { status: 400 },
-        );
-      }
-      if (
-        meta["io.modelcontextprotocol/protocolVersion"] !== PROTOCOL_VERSION ||
-        headers["mcp-method"] !== method
-      )
-        return HttpResponse.json(rpcError(id, -32020, "Header mismatch."), { status: 400 });
+      const refusal = legacy === undefined ? modernRefusalOf(headers, body) : legacy.gate(headers, body);
+      if (refusal !== undefined) return refusal;
       if (method === "tools/list") {
         if (input.listDelayMs !== undefined) await delay(input.listDelayMs);
         return listTools(id, params);
       }
       if (method === "tools/call") {
         const name = headers["mcp-name"];
-        if (name === undefined || decodeHeaderValue(name) !== params["name"])
+        if (legacy === undefined && (name === undefined || decodeHeaderValue(name) !== params["name"]))
           return HttpResponse.json(rpcError(id, -32020, "Header mismatch."), { status: 400 });
         const tool = tools.find((entry) => entry.definition.name === params["name"]);
         if (tool === undefined)
@@ -176,6 +169,12 @@ export function startStubMcpServer(network: SetupServer, input: StubMcpServerInp
     setTools(next) {
       tools = next;
     },
+    endSessions() {
+      legacy?.end();
+    },
+    setLegacy(next) {
+      legacy = next === undefined ? undefined : createLegacyGate(next);
+    },
     setRedirect(next) {
       redirect = next === undefined ? undefined : { ...next, count: next.count ?? Number.POSITIVE_INFINITY };
     },
@@ -183,6 +182,34 @@ export function startStubMcpServer(network: SetupServer, input: StubMcpServerInp
       closed = true;
     },
   };
+}
+
+/**
+ * The refusal of a strict MCP 2026-07-28 server, if it refuses: another
+ * `MCP-Protocol-Version` (`400` `-32022`), or a version in `_meta` or an
+ * `Mcp-Method` that does not match the body (`400` `-32020`).
+ */
+function modernRefusalOf(
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+): Response | undefined {
+  const id = body["id"] ?? null;
+  const params = (body["params"] ?? {}) as Record<string, unknown>;
+  const meta = (params["_meta"] ?? {}) as Record<string, unknown>;
+  if (headers["mcp-protocol-version"] !== PROTOCOL_VERSION) {
+    return HttpResponse.json(
+      rpcError(id, -32022, `Unsupported protocol version; supported: ${PROTOCOL_VERSION}.`),
+      {
+        status: 400,
+      },
+    );
+  }
+  if (
+    meta["io.modelcontextprotocol/protocolVersion"] !== PROTOCOL_VERSION ||
+    headers["mcp-method"] !== body["method"]
+  )
+    return HttpResponse.json(rpcError(id, -32020, "Header mismatch."), { status: 400 });
+  return undefined;
 }
 
 /** The JSON-RPC response of a `tools/call`: the result or error the answer names. */

@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import { checkLimits } from "./checkLimits.ts";
-import { exchangeWithServer } from "./exchangeWithServer.ts";
+import { createEraRouter } from "./createEraRouter.ts";
 import { listUpstreamTools } from "./listUpstreamTools.ts";
 import { upstreamMetaOf } from "./upstreamMetaOf.ts";
 import type { IClientInfo } from "../interfaces/IClientInfo.ts";
@@ -28,7 +28,9 @@ function toolCallParamsOf(call: IToolCall, clientInfo: IClientInfo): Record<stri
 
 /**
  * The gateway's client for upstream MCP servers: MCP 2026-07-28 over
- * Streamable HTTP to remote servers. Every request is
+ * Streamable HTTP to remote servers, and a legacy version
+ * (`LEGACY_PROTOCOL_VERSIONS`) with an `initialize` handshake and sessions
+ * to a server that does not speak 2026-07-28 (`createEraRouter`). Every request is
  * built from its input, never copied from a client's request, and sent with
  * `input.send`, in the service through the way out of `service-gateway`,
  * which checks the address it connects to for the server's tenant.
@@ -48,14 +50,22 @@ export function createUpstreamClient(
     if (!checked.isOk) return checked;
   }
   const closing = new AbortController();
+  const exchange = createEraRouter();
   return ok({
     async listTools(server, options = {}) {
-      return await listUpstreamTools({ client: input, closing: closing.signal, maxPages, server, options });
+      return await listUpstreamTools({
+        client: input,
+        closing: closing.signal,
+        exchange,
+        maxPages,
+        server,
+        options,
+      });
     },
 
     async callTool(server, call, options = {}) {
       const params = toolCallParamsOf(call, input.clientInfo);
-      return await exchangeWithServer({
+      return await exchange({
         client: input,
         closing: closing.signal,
         server,

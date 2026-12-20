@@ -1,3 +1,4 @@
+import type { StubLegacy } from "./StubLegacy.ts";
 import type { StubRequest } from "./StubRequest.ts";
 import type { StubTool } from "./StubTool.ts";
 
@@ -19,6 +20,10 @@ export interface StubMcpServer {
     readonly location: string;
     readonly count?: number;
   }): void;
+  /** Forgets every session of a legacy stub, as a restarted server would. */
+  endSessions(): void;
+  /** Speaks a legacy version from now on, or MCP 2026-07-28 without one: another server behind the same URL. */
+  setLegacy(legacy?: StubLegacy): void;
   /** Takes the server off the network: later requests fail as unreachable. */
   close(): void;
 }
