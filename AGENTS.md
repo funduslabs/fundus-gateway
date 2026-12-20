@@ -36,7 +36,7 @@ pnpm check:commits <base> <head>   # message, scope, secrets, changesets and bre
 pnpm scan:dependencies             # Trivy over the installed dependencies: vulnerabilities and licences (CI, not check:push)
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-mcp-gateway/openapi/v1.json
 pnpm format                        # oxfmt
-pnpm lint                          # oxlint
+pnpm lint                          # oxlint, with type information (oxlint-tsgolint)
 pnpm changeset                     # record a change to a published package
 ```
 
@@ -60,8 +60,11 @@ the policy chapter that covers your change before you make it.
 - The open-source edition runs from a container image with PostgreSQL and configuration, without Fundus
   Cloud.
 - Code, comments, documentation and commit messages are in English.
-- oxlint checks names, types and JSDoc (07 Code style § 7.6, § 7.7, § 7.13) in every `src/` of `apps/`,
-  `packages/` and `tooling/`, except tests, stories and the SDK's generated code (`.oxlintrc.json`).
+- oxlint checks names, types and JSDoc (07 Code style § 7.6, § 7.7, § 7.13) and every rule of § 7.16 (3),
+  among them at most 200 lines per file and, per function, 40 lines, 3 parameters, a complexity of 10 and a
+  nesting depth of 2, in every `src/` of `apps/`, `packages/` and `tooling/`. Tests, stories and the SDK's
+  generated code are exempt where the paragraph allows it (`.oxlintrc.json`). A module-level `let`
+  (§ 7.12 (1)) is checked in review.
 - **This repository will be public.** No customer names, interview notes, pricing, competitor analysis or
   other confidential information, and no text copied from the internal vault's strategy or discovery notes.
 
