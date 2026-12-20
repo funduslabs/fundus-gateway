@@ -1,5 +1,12 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.27.0
+
+### Minor Changes
+
+- 872f100: The gateway reaches upstream servers that speak a legacy MCP version, 2025-03-26 to 2025-11-25, as the backward compatibility rules of Streamable HTTP 2026-07-28 describe. Every server is asked in 2026-07-28 first. A server that refuses with a `400` that is not an error of 2026-07-28 gets an `initialize` handshake, and the gateway keeps talking to it in a session per tenant, server and credential. Such servers can now be registered, discovered and called through virtual servers; before, their registration failed with `discovery_failed`. `createServer` describes the supported versions.
+- 47ed7f8: Needs the platform 0.65 (`requiredPlatformVersion` `^0.65`): upgrade the platform first. The Compose bundle and the chart run the platform 0.65.0 (`fundus-platform` 0.65.0, app-platform 0.24.3).
+
 ## 0.26.0
 
 ### Minor Changes
