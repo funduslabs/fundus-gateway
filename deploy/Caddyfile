@@ -3,6 +3,12 @@
 {
 	admin off
 	auto_https off
+	# Behind a reverse proxy that terminates TLS on the same machine (README:
+	# Behind a reverse proxy), the client and the scheme come from its
+	# X-Forwarded-For and X-Forwarded-Proto.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 :3000 {

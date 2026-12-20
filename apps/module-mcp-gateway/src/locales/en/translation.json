@@ -577,7 +577,7 @@
         "errorDiscoveryFailed": "The server did not list its tools. Check that this is its MCP endpoint and that it runs, then try again.",
         "errorUpstreamUnauthorized": "The server refused the gateway. Register it with the credential mode it needs.",
         "errorToolSchemaTooLarge": "A tool of the server has a schema too large to pin. Ask the server's vendor to shorten it.",
-        "errorNotProvisioned": "The gateway is not set up for your organization yet. Ask an administrator to provision it, then register the server again.",
+        "errorNotProvisioned": "The gateway is not set up for your organization yet. It sets itself up a moment after it is enabled; register the server again shortly.",
         "errorVariable": "This value does not fit the template. Check it against the example.",
         "errorInvalid": "The gateway refused a value. Check the fields and try again.",
         "errorForbidden": "Your role does not allow registering servers. Ask an administrator for the permission to manage MCP servers.",

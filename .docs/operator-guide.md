@@ -147,10 +147,9 @@ plain HTTP (Caddy's automatic HTTPS is off), at
 `http://fundus.localhost:3000`. That is enough to evaluate the gateway
 with MCP clients on the same machine. For other machines, remote MCP
 clients or a real host name, use the [Helm chart](#4-install-on-kubernetes-with-helm),
-or adapt the bundle yourself: TLS in front of the proxy, and the tenant's
-address changed together in `FUNDUS_SETUP_ADDRESS` and `FUNDUS_BASE_URL`
-(`compose.yaml`) and `publicScheme` in `fundus.config.yaml`
-([Tenant and platform address](../deploy/README.md#configuration)).
+or put a reverse proxy that terminates TLS in front of the bundle on a
+single server and set `FUNDUS_ADDRESS` and `FUNDUS_SCHEME=https` in `.env`
+([Behind a reverse proxy](../deploy/README.md#behind-a-reverse-proxy)).
 
 **Keep `.env` and `secrets/` safe.** They hold every password and key of
 the installation, among them the master keys of the platform and the
@@ -270,7 +269,8 @@ the same through the API and is what CI runs.
    explains why.
 
 4. **Set the gateway up** at `<base URL>/mcp-gateway`:
-   1. **Overview:** provision the gateway for the tenant (once).
+   1. **Overview:** nothing to set up: the gateway provisioned itself for
+      the tenant when the platform enabled it.
    2. **Servers → Register:** from a catalog template (Jira and
       Confluence; Microsoft 365 and ServiceNow are opt-in,
       [templates](../apps/service-mcp-gateway/README.md#configuration)) or

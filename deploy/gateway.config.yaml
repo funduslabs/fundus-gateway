@@ -13,10 +13,11 @@ gateway:
     certificateFile: /run/fundus/tls/tls.crt
     privateKeyFile: /run/fundus/tls/tls.key
     authorityFile: /run/fundus/tls/ca.crt
-  # The platform's Valkey: the JWTs of exchanged sessions and tokens are
-  # cached there, and the platform deletes them when it revokes one.
+  # The installation's Valkey, as the platform's ACL user (compose.yaml):
+  # the JWTs of exchanged sessions and tokens are cached there, and the
+  # platform deletes them when it revokes one.
   valkey:
-    url: redis://valkey:6379
+    url: ${env:PLATFORM_VALKEY_URL}
   # The way out: the platform calls URLs that tenants entered (webhooks)
   # through it. Port 3001 is not published: only containers of the project
   # reach it, with a JWT and a certificate of the internal authority.

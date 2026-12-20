@@ -72,7 +72,9 @@ async function handleTenantUpdated(
 }
 
 /**
- * Follows whether the gateway is enabled for the tenant; events of other products are ignored.
+ * Follows whether the gateway is enabled for the tenant and provisions its
+ * gateway once it is enabled (`lifecycle.provisionGateway`); events of other
+ * products are ignored.
  *
  * @param context - The application context.
  * @param event - A `platform.product.enabled` or `platform.product.disabled` event.
@@ -85,14 +87,13 @@ async function handleProductEvent(
   const data = dataOf(event, productEventDataSchema);
   if (!data.isOk) return data;
   if (data.value.productId !== SLUG) return ok(undefined);
-  return followTenantState(context, {
+  const isEnabled = event.type === "platform.product.enabled";
+  const followed = await followTenantState(context, {
     event,
-    change: {
-      kind: "product",
-      isEnabled: event.type === "platform.product.enabled",
-      occurredAt: event.occurredAt,
-    },
+    change: { kind: "product", isEnabled, occurredAt: event.occurredAt },
   });
+  if (!followed.isOk || !isEnabled) return followed;
+  return context.lifecycle.provisionGateway(context, event.tenantId);
 }
 
 /**

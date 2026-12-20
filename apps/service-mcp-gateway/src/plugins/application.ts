@@ -30,6 +30,7 @@ import { permissionLifecycleSteps } from "../modules/permissions/constants/permi
 import { reidentificationLifecycleSteps } from "../modules/reidentifications/constants/reidentificationLifecycleSteps.ts";
 import { serverLifecycleSteps } from "../modules/servers/constants/serverLifecycleSteps.ts";
 import { pauseDefinitionChecks } from "../modules/servers/repositories/pauseDefinitionChecks.ts";
+import { provisionEnabledGateway } from "../modules/gateway/services/provisionEnabledGateway.ts";
 import { virtualServerLifecycleSteps } from "../modules/virtualServers/constants/virtualServerLifecycleSteps.ts";
 import type { IOverviewReads } from "../interfaces/IOverviewReads.ts";
 import { countPendingApprovals } from "../modules/approvals/repositories/countPendingApprovals.ts";
@@ -85,7 +86,12 @@ function lifecycleOperations(): ILifecycleOperations {
     virtualServers: virtualServerLifecycleSteps,
   });
   if (!ordered.isOk) throw new Error(ordered.error.detail);
-  return { ...ordered.value, revokeConnectionsOfPerson, pauseDefinitionChecks };
+  return {
+    ...ordered.value,
+    revokeConnectionsOfPerson,
+    pauseDefinitionChecks,
+    provisionGateway: provisionEnabledGateway,
+  };
 }
 
 /** The modules' background workers, started once the database is migrated. */

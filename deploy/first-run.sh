@@ -9,7 +9,8 @@
 #     tenant. If WEBHOOK_URL is set, the owner subscribes the tenant's
 #     webhook to `mcp-gateway.*`. The owner role holds every permission:
 #     `mcp-gateway.use` and the console permissions.
-#  2. The owner provisions the gateway, registers the MCP server at
+#  2. The gateway provisioned itself when the platform enabled it for the
+#     tenant. The owner registers the MCP server at
 #     MCP_SERVER_URL (approved on registration: the owner holds
 #     `mcp-gateway.approve_servers`), bundles its tool in a virtual server
 #     and grants that tool to themself. If OAUTH_SERVER_URL is set, the
@@ -295,14 +296,19 @@ done
 [ "$(jq -r .data.id "$tmp/body")" = "$owner_id" ] || fail "The gateway sees another caller."
 tenant_id=$(jq -er .data.attributes.tenantId "$tmp/body")
 
-# 2. The owner sets the gateway up in the console.
-step "The owner provisions the gateway"
-call_gateway POST "$gateway/gateway" console '{}'
-expect 201 "Provisioning the gateway"
-
+# 2. The owner sets the gateway up in the console. The gateway provisioned
+# itself when the platform enabled it for the tenant; until that delivery
+# has arrived, a registration answers `409` `gateway_not_provisioned`.
 step "The owner registers the MCP server $server_url"
-call_gateway POST "$gateway/servers" console "$(jq -cn --arg url "$server_url" --arg owner "$owner_id" \
-  '{data: {type: "servers", attributes: {name: "First run", url: $url, prefix: "first", owner: {type: "user", id: $owner}, credentialMode: "none"}}}')"
+seconds=60
+while :; do
+  call_gateway POST "$gateway/servers" console "$(jq -cn --arg url "$server_url" --arg owner "$owner_id" \
+    '{data: {type: "servers", attributes: {name: "First run", url: $url, prefix: "first", owner: {type: "user", id: $owner}, credentialMode: "none"}}}')"
+  if [ "$status" != 409 ] || ! grep -q gateway_not_provisioned "$tmp/body"; then break; fi
+  seconds=$((seconds - 1))
+  [ "$seconds" -gt 0 ] || fail "The gateway did not provision itself for the tenant."
+  sleep 1
+done
 expect 201 "Registering the MCP server"
 server_id=$(jq -er .data.id "$tmp/body")
 server_status=$(jq -r .data.attributes.status "$tmp/body")

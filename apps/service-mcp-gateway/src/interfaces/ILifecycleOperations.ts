@@ -27,4 +27,9 @@ export interface ILifecycleOperations {
     transaction: ITenantTransaction,
     input: { readonly isPaused: boolean },
   ) => Promise<number>;
+  /** Provisions the tenant's gateway once the platform enabled it, unless it exists; gateway's. */
+  readonly provisionGateway: (
+    context: IApplicationContext,
+    tenantId: string,
+  ) => Promise<IResult<void, IRequestError>>;
 }
