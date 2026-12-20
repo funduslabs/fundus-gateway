@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import type { IResult } from "@fundusstack/core";
 
 /**
@@ -8,5 +8,5 @@ import type { IResult } from "@fundusstack/core";
  */
 export interface IBearerTokenTransport {
   /** The token for the next request, or why there is none; read before every request. */
-  readonly token: () => Promise<IResult<string, ApiError>>;
+  readonly token: () => Promise<IResult<string, IApiError>>;
 }

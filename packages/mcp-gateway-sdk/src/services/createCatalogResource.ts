@@ -1,4 +1,4 @@
-import { type ApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
+import { type IApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import type { IResult } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { ICatalogResource } from "../interfaces/ICatalogResource.ts";
@@ -23,7 +23,7 @@ const CLIENT_SETUP = "GET /v1/catalog/virtual-servers/{id}/client-setup";
  * @param origin - The tenant origin, for `mcpUrl`, or why the client has none.
  * @returns The operation that reads one virtual server of the catalog.
  */
-function catalogGetOf(api: IGatewayApi, origin: IResult<string, ApiError>): ICatalogResource["get"] {
+function catalogGetOf(api: IGatewayApi, origin: IResult<string, IApiError>): ICatalogResource["get"] {
   return async (id, options) => {
     if (!origin.isOk) return origin;
     const checkedId = requireResourceId(id, "a virtual server");
@@ -50,7 +50,7 @@ function catalogGetOf(api: IGatewayApi, origin: IResult<string, ApiError>): ICat
  */
 function catalogClientSetupOf(
   api: IGatewayApi,
-  origin: IResult<string, ApiError>,
+  origin: IResult<string, IApiError>,
 ): ICatalogResource["clientSetup"] {
   return async (id, options) => {
     if (!origin.isOk) return origin;
@@ -77,7 +77,10 @@ function catalogClientSetupOf(
  * @param origin - The tenant origin, for `mcpUrl`, or why the client has none.
  * @returns The `catalog` resource of the client.
  */
-export function createCatalogResource(api: IGatewayApi, origin: IResult<string, ApiError>): ICatalogResource {
+export function createCatalogResource(
+  api: IGatewayApi,
+  origin: IResult<string, IApiError>,
+): ICatalogResource {
   return {
     ...jsonApi.listOperations(async (input, after, signal) => {
       if (!origin.isOk) return origin;

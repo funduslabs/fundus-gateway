@@ -1,4 +1,4 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
@@ -44,7 +44,7 @@ function isOverview<TOverview>(
 export function toOverview<TOverview>(
   body: unknown,
   args: IToOverviewArgs<TOverview>,
-): IResult<TOverview, ApiError> {
+): IResult<TOverview, IApiError> {
   const data = isRecord(body) ? body["data"] : undefined;
   const attributes = isRecord(data) ? data["attributes"] : undefined;
   if (

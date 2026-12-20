@@ -1,11 +1,16 @@
-import type { ApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import { z } from "zod";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import { jsonApi } from "./jsonApi.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** The operation `toCaller` reads, for errors. */
-const OPERATION = "GET /v1/me";
+/** The caller with its id: the tenant, the principal type and the acting OAuth application, if any. */
+const callerSchema: z.ZodType<ICaller> = z.object({
+  id: z.string(),
+  tenantId: z.string().min(1),
+  principalType: z.enum(["user", "service_account"]),
+  actingClientId: z.string().nullable(),
+});
 
 /**
  * The caller of a `callers` resource object. Every attribute is checked,
@@ -15,25 +20,6 @@ const OPERATION = "GET /v1/me";
  * @param value - The resource object as the gateway answered it.
  * @returns The caller, or `internal` (`502`) for a malformed answer.
  */
-export function toCaller(value: unknown): IResult<ICaller, ApiError> {
-  const callerResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation: OPERATION,
-    type: "callers",
-  });
-  if (!callerResource.isOk) return callerResource;
-  const caller = callerResource.value;
-  if (
-    typeof caller.tenantId !== "string" ||
-    caller.tenantId === "" ||
-    (caller.principalType !== "user" && caller.principalType !== "service_account") ||
-    (caller.actingClientId !== null && typeof caller.actingClientId !== "string")
-  ) {
-    return err(jsonApi.malformedAnswer(OPERATION));
-  }
-  return ok({
-    id: caller.id,
-    tenantId: caller.tenantId,
-    principalType: caller.principalType,
-    actingClientId: caller.actingClientId,
-  });
+export function toCaller(value: unknown): IResult<ICaller, IApiError> {
+  return jsonApi.toResource(value, { operation: "GET /v1/me", type: "callers", schema: callerSchema });
 }

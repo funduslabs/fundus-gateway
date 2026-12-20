@@ -1,4 +1,4 @@
-import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import type { IApiError, IJsonApiAnswer } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IVersionedConnection } from "../interfaces/IVersionedConnection.ts";
@@ -12,9 +12,9 @@ import { toConnection } from "./toConnection.ts";
  * @returns The connection with its `ETag`, or the error of the request; an answer without an `ETag` is `internal` (`502`).
  */
 export async function readVersionedConnection(
-  request: () => Promise<JsonApiAnswer>,
+  request: () => Promise<IJsonApiAnswer>,
   operation: string,
-): Promise<IResult<IVersionedConnection, ApiError>> {
+): Promise<IResult<IVersionedConnection, IApiError>> {
   let etag: string | null = null;
   const connection = await jsonApi.readDocument(
     async () => {

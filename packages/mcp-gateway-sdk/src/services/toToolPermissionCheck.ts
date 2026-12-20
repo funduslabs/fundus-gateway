@@ -1,28 +1,22 @@
-import type { ApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
-import { isRecord } from "./isRecord.ts";
+import type { IApiError } from "@fundusstack/api-client";
+import { type IResult, ok } from "@fundusstack/core";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import { principalSchema } from "../schemas/principalSchema.ts";
 import type { IToolPermissionCheck } from "../interfaces/IToolPermissionCheck.ts";
 
 /** The operation `toToolPermissionCheck` reads, for errors. */
 const OPERATION = "GET /v1/tools/{id}/permission-check";
 
-/** The answers of a check every caller decides on. */
-const ANSWERS = ["isAllowed", "canCall", "isGranted", "isAvailable", "isAdmitted"] as const;
-
-/** Whether the attributes of a check hold every answer and the subject asked about. */
-function isCheck(
-  check: IResourceAttributes,
-): check is IResourceAttributes & Omit<IToolPermissionCheck, "toolId"> {
-  const subject = check.subject;
-  return (
-    ANSWERS.every((answer) => typeof check[answer] === "boolean") &&
-    isRecord(subject) &&
-    (subject["type"] === "user" || subject["type"] === "service_account") &&
-    typeof subject["id"] === "string"
-  );
-}
+/** The attributes of a check: every answer and the subject asked about; its id is dropped. */
+const toolPermissionCheckSchema: z.ZodType<Omit<IToolPermissionCheck, "toolId">> = z.object({
+  subject: principalSchema,
+  isAllowed: z.boolean(),
+  canCall: z.boolean(),
+  isGranted: z.boolean(),
+  isAvailable: z.boolean(),
+  isAdmitted: z.boolean(),
+});
 
 /**
  * The check of a `tool-permission-checks` resource object; one without every answer is malformed.
@@ -34,14 +28,12 @@ function isCheck(
 export function toToolPermissionCheck(
   value: unknown,
   toolId: string,
-): IResult<IToolPermissionCheck, ApiError> {
-  const checkResource = jsonApi.toResource<IResourceAttributes>(value, {
+): IResult<IToolPermissionCheck, IApiError> {
+  const check = jsonApi.toResource(value, {
     operation: OPERATION,
     type: "tool-permission-checks",
+    schema: toolPermissionCheckSchema,
   });
-  if (!checkResource.isOk) return checkResource;
-  const check = checkResource.value;
-  if (!isCheck(check)) return err(jsonApi.malformedAnswer(OPERATION));
-  const { relationships: _relationships, id: _id, ...flat } = check;
-  return ok({ ...flat, toolId });
+  if (!check.isOk) return check;
+  return ok({ ...check.value, toolId });
 }

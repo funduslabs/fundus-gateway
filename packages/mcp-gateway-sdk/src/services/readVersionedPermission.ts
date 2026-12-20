@@ -1,4 +1,4 @@
-import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import type { IApiError, IJsonApiAnswer } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IVersionedPermission } from "../interfaces/IVersionedPermission.ts";
@@ -12,9 +12,9 @@ import { toPermission } from "./toPermission.ts";
  * @returns The grant with its `ETag`, or the error of the request; an answer without an `ETag` is `internal` (`502`).
  */
 export async function readVersionedPermission(
-  request: () => Promise<JsonApiAnswer>,
+  request: () => Promise<IJsonApiAnswer>,
   operation: string,
-): Promise<IResult<IVersionedPermission, ApiError>> {
+): Promise<IResult<IVersionedPermission, IApiError>> {
   let etag: string | null = null;
   const permission = await jsonApi.readDocument(
     async () => {

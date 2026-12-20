@@ -316,7 +316,7 @@ revealed.
    calls `useQuery`, `useMutation` or the client itself); the client returns
    results, so a console hook unwraps them with `valueOrThrow` in its
    `queryFn` or `mutationFn`, and the refusal helpers (`services/*RefusalKeyOf`,
-   `saveErrorOf`, `errorPointerOf`) read the `ApiError` with `apiErrorOf`;
+   `saveErrorOf`, `errorPointerOf`) read the `IApiError` with `apiErrorOf`;
    `ConsolePage` gives them a client on `usePlatform().fetch`, so the
    module never sees a token. Loaders use `context.platform` and
    `context.queryClient`. Server events of the gateway refetch the

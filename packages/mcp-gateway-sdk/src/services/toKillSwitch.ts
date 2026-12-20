@@ -1,60 +1,38 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { isRecord } from "./isRecord.ts";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
 import { relatedId } from "./relatedId.ts";
 import { relationshipsOf } from "./relationshipsOf.ts";
+import { principalSchema } from "../schemas/principalSchema.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
 import type { IKillSwitch } from "../interfaces/IKillSwitch.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** Scopes the client knows. */
-const SCOPES: readonly unknown[] = ["server", "tool", "person"];
-
-/** Statuses of a kill switch the client knows. */
-const STATUSES: readonly unknown[] = ["active", "releasing", "released"];
-
-/** Principal types the client knows. */
-const PRINCIPAL_TYPES: readonly unknown[] = ["user", "service_account"];
-
-/** Whether a value is a user or service account reference. */
-function isPrincipal(value: unknown): boolean {
-  return isRecord(value) && PRINCIPAL_TYPES.includes(value["type"]) && typeof value["id"] === "string";
-}
-
-/** Whether a value is a timestamp. */
-function isTimestamp(value: unknown): boolean {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
-}
-
-/** Whether the attributes of a kill switch hold its scope, status, person and trigger. */
-function hasTrigger(killSwitch: IResourceAttributes): boolean {
-  return (
-    SCOPES.includes(killSwitch.scope) &&
-    STATUSES.includes(killSwitch.status) &&
-    (killSwitch.scope === "person") === isPrincipal(killSwitch.person) &&
-    (killSwitch.scope === "person" || killSwitch.person === null) &&
-    typeof killSwitch.reason === "string" &&
-    isTimestamp(killSwitch.triggeredAt) &&
-    isPrincipal(killSwitch.triggeredBy)
+/**
+ * The attributes of a kill switch with its id: its scope, status, person
+ * and trigger, and its release exactly when it is no longer active.
+ */
+const killSwitchSchema: z.ZodType<Omit<IKillSwitch, "serverId" | "toolId">> = z
+  .object({
+    id: z.string(),
+    scope: z.enum(["server", "tool", "person"]),
+    person: principalSchema.nullable(),
+    reason: z.string(),
+    status: z.enum(["active", "releasing", "released"]),
+    triggeredAt: timestampSchema,
+    triggeredBy: principalSchema,
+    releaseReason: z.string().nullable(),
+    releasedAt: timestampSchema.nullable(),
+    releasedBy: principalSchema.nullable(),
+  })
+  // A person's kill switch names the person; any other names none.
+  .refine((killSwitch) => (killSwitch.scope === "person") === (killSwitch.person !== null))
+  // An active kill switch has no release; one that is releasing or released has all of it.
+  .refine((killSwitch) =>
+    [killSwitch.releaseReason, killSwitch.releasedAt, killSwitch.releasedBy].every(
+      (release) => (release === null) === (killSwitch.status === "active"),
+    ),
   );
-}
-
-/** Whether the attributes of a kill switch hold its release exactly when it is no longer active. */
-function hasRelease(killSwitch: IResourceAttributes): boolean {
-  const isReleased = killSwitch.status !== "active";
-  return isReleased
-    ? typeof killSwitch.releaseReason === "string" &&
-        isTimestamp(killSwitch.releasedAt) &&
-        isPrincipal(killSwitch.releasedBy)
-    : killSwitch.releaseReason === null && killSwitch.releasedAt === null && killSwitch.releasedBy === null;
-}
-
-/** Whether the attributes of a kill switch hold everything a caller decides on, its release included. */
-function isKillSwitch(
-  killSwitch: IResourceAttributes,
-): killSwitch is IResourceAttributes & Omit<IKillSwitch, "serverId" | "toolId"> {
-  return hasTrigger(killSwitch) && hasRelease(killSwitch);
-}
 
 /**
  * The kill switch of a `kill-switches` resource object, with the ids of
@@ -65,25 +43,24 @@ function isKillSwitch(
  * @param operation - The operation that read it, for the error.
  * @returns The kill switch, or `internal` (`502`) for a malformed answer.
  */
-export function toKillSwitch(value: unknown, operation: string): IResult<IKillSwitch, ApiError> {
+export function toKillSwitch(value: unknown, operation: string): IResult<IKillSwitch, IApiError> {
   const relationships = relationshipsOf(value);
-  const killSwitchResource = jsonApi.toResource<IResourceAttributes>(value, {
+  const killSwitch = jsonApi.toResource(value, {
     operation,
     type: "kill-switches",
+    schema: killSwitchSchema,
   });
-  if (!killSwitchResource.isOk) return killSwitchResource;
-  const killSwitch = killSwitchResource.value;
+  if (!killSwitch.isOk) return killSwitch;
+  const { scope } = killSwitch.value;
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
   if (
-    !isKillSwitch(killSwitch) ||
     serverId === undefined ||
     toolId === undefined ||
-    (killSwitch.scope === "person") !== (serverId === null) ||
-    (killSwitch.scope === "tool") !== (toolId !== null)
+    (scope === "person") !== (serverId === null) ||
+    (scope === "tool") !== (toolId !== null)
   ) {
     return err(jsonApi.malformedAnswer(operation));
   }
-  const { relationships: _relationships, ...flat } = killSwitch;
-  return ok({ ...flat, serverId, toolId });
+  return ok({ ...killSwitch.value, serverId, toolId });
 }

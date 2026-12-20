@@ -1,45 +1,65 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { isRecord } from "./isRecord.ts";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
 import { relatedId } from "./relatedId.ts";
 import { relationshipsOf } from "./relationshipsOf.ts";
+import { uncheckedSchema } from "../schemas/uncheckedSchema.ts";
 import type { IAuditRecord } from "../interfaces/IAuditRecord.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** Decisions the client knows. */
-const DECISIONS: readonly unknown[] = ["allowed", "denied", "observed"];
+/** An explanation the client can show: a rule it knows and a summary. */
+const explanationSchema = z.object({
+  rule: z.enum([
+    "granted",
+    "observe_mode",
+    "permission_missing",
+    "awaiting_approval",
+    "stopped",
+    "server_unchecked",
+    "connection_missing",
+    "invalid_request",
+    "input_refused",
+  ]),
+  permission: uncheckedSchema<IAuditRecord["explanation"]["permission"]>(),
+  summary: z.string(),
+  nextStep: uncheckedSchema<IAuditRecord["explanation"]["nextStep"]>(),
+});
 
-/** Rules of an explanation the client knows. */
-const RULES: readonly unknown[] = [
-  "granted",
-  "observe_mode",
-  "permission_missing",
-  "awaiting_approval",
-  "stopped",
-  "server_unchecked",
-  "connection_missing",
-  "invalid_request",
-  "input_refused",
-];
-
-/** Whether a value is an explanation the client can show. */
-function isExplanation(value: unknown): boolean {
-  return isRecord(value) && RULES.includes(value["rule"]) && typeof value["summary"] === "string";
-}
-
-/** Whether the attributes of an audit record hold the decision, the explanation, the principal and the client's label. */
-function isAuditRecord(
-  record: IResourceAttributes,
-): record is IResourceAttributes &
-  Omit<IAuditRecord, "virtualServerId" | "serverId" | "toolId" | "promptId"> {
-  return (
-    DECISIONS.includes(record.decision) &&
-    isExplanation(record.explanation) &&
-    typeof record.principal === "string" &&
-    (record.client === null || typeof record.client === "string")
-  );
-}
+/**
+ * The attributes of an audit record with its id: the decision, the
+ * explanation, the principal and the client's label checked, the others
+ * passed on as the gateway sent them.
+ */
+const auditRecordSchema: z.ZodType<
+  Omit<IAuditRecord, "virtualServerId" | "serverId" | "toolId" | "promptId">
+> = z.object({
+  id: z.string(),
+  tenantId: uncheckedSchema<IAuditRecord["tenantId"]>(),
+  startedAt: uncheckedSchema<IAuditRecord["startedAt"]>(),
+  finishedAt: uncheckedSchema<IAuditRecord["finishedAt"]>(),
+  principalType: uncheckedSchema<IAuditRecord["principalType"]>(),
+  principal: z.string(),
+  client: z.string().nullable(),
+  method: uncheckedSchema<IAuditRecord["method"]>(),
+  itemType: uncheckedSchema<IAuditRecord["itemType"]>(),
+  exposedName: uncheckedSchema<IAuditRecord["exposedName"]>(),
+  upstreamName: uncheckedSchema<IAuditRecord["upstreamName"]>(),
+  definitionHash: uncheckedSchema<IAuditRecord["definitionHash"]>(),
+  decision: z.enum(["allowed", "denied", "observed"]),
+  reason: uncheckedSchema<IAuditRecord["reason"]>(),
+  permission: uncheckedSchema<IAuditRecord["permission"]>(),
+  credentialKind: uncheckedSchema<IAuditRecord["credentialKind"]>(),
+  outcome: uncheckedSchema<IAuditRecord["outcome"]>(),
+  errorCode: uncheckedSchema<IAuditRecord["errorCode"]>(),
+  isUpstreamError: uncheckedSchema<IAuditRecord["isUpstreamError"]>(),
+  rounds: uncheckedSchema<IAuditRecord["rounds"]>(),
+  inputRequests: uncheckedSchema<IAuditRecord["inputRequests"]>(),
+  durationMs: uncheckedSchema<IAuditRecord["durationMs"]>(),
+  upstreamDurationMs: uncheckedSchema<IAuditRecord["upstreamDurationMs"]>(),
+  requestBytes: uncheckedSchema<IAuditRecord["requestBytes"]>(),
+  responseBytes: uncheckedSchema<IAuditRecord["responseBytes"]>(),
+  explanation: explanationSchema,
+});
 
 /**
  * The audit record of an `audit-records` resource object, with the ids of
@@ -51,20 +71,15 @@ function isAuditRecord(
  * @param operation - The operation that read it, for the error.
  * @returns The audit record, or `internal` (`502`) for a malformed answer.
  */
-export function toAuditRecord(value: unknown, operation: string): IResult<IAuditRecord, ApiError> {
+export function toAuditRecord(value: unknown, operation: string): IResult<IAuditRecord, IApiError> {
   const relationships = relationshipsOf(value);
-  const recordResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation,
-    type: "audit-records",
-  });
-  if (!recordResource.isOk) return recordResource;
-  const record = recordResource.value;
+  const record = jsonApi.toResource(value, { operation, type: "audit-records", schema: auditRecordSchema });
+  if (!record.isOk) return record;
   const virtualServerId = relatedId(relationships["virtualServer"], "virtual-servers");
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
   const promptId = relatedId(relationships["prompt"], "prompts");
   if (
-    !isAuditRecord(record) ||
     typeof virtualServerId !== "string" ||
     serverId === undefined ||
     toolId === undefined ||
@@ -72,6 +87,5 @@ export function toAuditRecord(value: unknown, operation: string): IResult<IAudit
   ) {
     return err(jsonApi.malformedAnswer(operation));
   }
-  const { relationships: _relationships, ...flat } = record;
-  return ok({ ...flat, virtualServerId, serverId, toolId, promptId });
+  return ok({ ...record.value, virtualServerId, serverId, toolId, promptId });
 }

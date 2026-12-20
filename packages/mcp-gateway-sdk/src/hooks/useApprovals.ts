@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { IApproval } from "../interfaces/IApproval.ts";
 import type { IApprovalFilter } from "../interfaces/IApprovalFilter.ts";
@@ -13,8 +13,8 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  * @returns The query of the page of approval requests; `apiErrorOf(query.error)` tells why it failed.
  */
 export function useApprovals(
-  input: SortedListInput<IApprovalFilter> & PageCursor = {},
-): UseQueryResult<ResourcePage<IApproval>> {
+  input: ISortedListSelection<IApprovalFilter> & IPageCursor = {},
+): UseQueryResult<IResourcePage<IApproval>> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "approvals", "page", input),

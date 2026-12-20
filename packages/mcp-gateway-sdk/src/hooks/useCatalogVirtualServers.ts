@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { ICatalogFilter } from "../interfaces/ICatalogFilter.ts";
 import type { ICatalogVirtualServer } from "../interfaces/ICatalogVirtualServer.ts";
@@ -13,8 +13,8 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  * @returns The query of the page of virtual servers of the catalog; `apiErrorOf(query.error)` tells why it failed.
  */
 export function useCatalogVirtualServers(
-  input: SortedListInput<ICatalogFilter> & PageCursor = {},
-): UseQueryResult<ResourcePage<ICatalogVirtualServer>> {
+  input: ISortedListSelection<ICatalogFilter> & IPageCursor = {},
+): UseQueryResult<IResourcePage<ICatalogVirtualServer>> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "catalog-virtual-servers", "page", input),

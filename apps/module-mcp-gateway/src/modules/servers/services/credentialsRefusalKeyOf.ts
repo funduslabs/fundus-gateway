@@ -23,7 +23,7 @@ const CODE_KEYS = {
 export function credentialsRefusalKeyOf(error: unknown): string {
   const refusal = apiErrorOf(error);
   if (refusal === undefined) return `${CREDENTIALS}.errorUnknown`;
-  // The code as the gateway sent it: `ApiError.code` holds registry codes only.
+  // The code as the gateway sent it: `IApiError.code` holds registry codes only.
   const code = refusal.errors[0]?.code ?? refusal.code;
   if (isKeyOf(CODE_KEYS, code)) return `${CREDENTIALS}.${CODE_KEYS[code]}`;
   if (refusal.status === 412) return `${CREDENTIALS}.errorChanged`;

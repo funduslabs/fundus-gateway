@@ -8,7 +8,7 @@ from the service's OpenAPI snapshot
 requests made with `openapi-fetch`, answers read by the JSON:API client
 core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Every
 method returns an `IResult` of `@fundusstack/core` whose error is an
-`ApiError` (see [Errors](#errors)); nothing throws. This package holds only what is the gateway's: its origin,
+`IApiError` (see [Errors](#errors)); nothing throws. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
 | Export                               | Purpose                                                                                                                                                                                                             |
@@ -17,11 +17,11 @@ transports, resources and hooks.
 | `moduleFetch`                        | Transport of the console in the browser (from `@fundusstack/api-client`)                                                                                                                                            |
 | `bearerToken`                        | Transport of automation: an access token the platform issued to a service account or an OAuth client, as a result (`bad_request` for an empty token)                                                                |
 | `collect`                            | Every item of `list(input?)` in an array, or the error that ended the list                                                                                                                                          |
-| `ApiError`, `ApiErrorObject`         | The error of every result, from `@fundusstack/api-client`                                                                                                                                                           |
-| `IGatewayTransport`                  | What `transport` takes: a `ModuleFetchTransport` or an `IBearerTokenTransport`                                                                                                                                      |
+| `IApiError`, `IApiErrorObject`       | The error of every result, from `@fundusstack/api-client`                                                                                                                                                           |
+| `IGatewayTransport`                  | What `transport` takes: an `IModuleFetchTransport` or an `IBearerTokenTransport`                                                                                                                                    |
 | `paths`, `components`, `operations`  | The generated OpenAPI types                                                                                                                                                                                         |
 | `ICaller`, `IServer`, `IApproval`, … | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
-| `FetchFunction`, `RequestOptions`    | `fetch` and request options, from `@fundusstack/api-client`                                                                                                                                                         |
+| `IFetchFunction`, `IRequestSettings` | `fetch` and request options, from `@fundusstack/api-client`                                                                                                                                                         |
 
 The sub-path `@fundusstack/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -145,7 +145,7 @@ malformed server id is refused (`bad_request`) before anything is sent.
 ## Errors
 
 Every method returns `{ isOk: true, value }` or `{ isOk: false, error }`.
-The error is an `ApiError` of `@fundusstack/api-client`: a JSON:API error
+The error is an `IApiError` of `@fundusstack/api-client`: a JSON:API error
 document, of the gateway or of the platform proxy in front of it, gives its
 `code` and `detail` from its first error and its HTTP `status`; `errors`
 holds every error object in the shape `@fundusstack/server` writes (a
@@ -157,7 +157,10 @@ gateway sent it stays in `errors[0].code`. In the browser an error the
 platform's `fetch` throws keeps its code and status. A gateway that cannot
 be reached or answers with a redirect is `unavailable` (`503`), a cancelled
 request `client_closed_request` (`499`); a success answer that is not the
-documented body is `internal` (`502`). What the SDK refuses before sending
+documented body is `internal` (`502`): each resource is read with a zod
+schema (`src/services/to*.ts`, shared parts in `src/schemas/`) through
+`toResource` of `@fundusstack/api-client`, which drops the attributes the
+schema does not name. What the SDK refuses before sending
 (a malformed id, a refused tenant URL or token) has the status of its code.
 
 ## Types
@@ -237,8 +240,8 @@ A hook without a `McpGatewayClientProvider` above it fails its query with
 
 TanStack Query takes a failure only as a thrown error, so the hooks unwrap
 the results in their query functions with `valueOrThrow`, which throws an
-`Error` whose `cause` is the `ApiError`; `apiErrorOf(query.error)` reads it
-back (and returns an `ApiError` it is given as it is). Use both for the
+`Error` whose `cause` is the `IApiError`; `apiErrorOf(query.error)` reads it
+back (and returns an `IApiError` it is given as it is). Use both for the
 `queryFn` and `mutationFn` of your own queries and mutations:
 
 ```ts
@@ -251,7 +254,7 @@ const approve = useMutation({
 const closed = apiErrorOf(approve.error)?.code === "approval_closed";
 ```
 
-| Export         | Purpose                                                                      |
-| -------------- | ---------------------------------------------------------------------------- |
-| `valueOrThrow` | The value of a result, or its `ApiError` thrown as the `cause` of an `Error` |
-| `apiErrorOf`   | The `ApiError` of a query's or mutation's error; `undefined` for any other   |
+| Export         | Purpose                                                                       |
+| -------------- | ----------------------------------------------------------------------------- |
+| `valueOrThrow` | The value of a result, or its `IApiError` thrown as the `cause` of an `Error` |
+| `apiErrorOf`   | The `IApiError` of a query's or mutation's error; `undefined` for any other   |

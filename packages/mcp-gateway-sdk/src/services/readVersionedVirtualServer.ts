@@ -1,4 +1,4 @@
-import type { ApiError, JsonApiAnswer } from "@fundusstack/api-client";
+import type { IApiError, IJsonApiAnswer } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IVersionedVirtualServer } from "../interfaces/IVersionedVirtualServer.ts";
@@ -12,9 +12,9 @@ import { toVirtualServer } from "./toVirtualServer.ts";
  * @returns The virtual server with its `ETag`, or the error of the request; an answer without an `ETag` is `internal` (`502`).
  */
 export async function readVersionedVirtualServer(
-  request: () => Promise<JsonApiAnswer>,
+  request: () => Promise<IJsonApiAnswer>,
   operation: string,
-): Promise<IResult<IVersionedVirtualServer, ApiError>> {
+): Promise<IResult<IVersionedVirtualServer, IApiError>> {
   let etag: string | null = null;
   const virtualServer = await jsonApi.readDocument(
     async () => {

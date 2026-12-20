@@ -1,4 +1,4 @@
-import { type ApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
+import { type IApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
 import { type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
@@ -21,7 +21,7 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
  * @param trigger - The reason and exactly one target, a server, a tool or a person.
  * @returns The resource object, or the error of an id that is not one.
  */
-function killSwitchDataOf(trigger: IKillSwitchTrigger): IResult<IKillSwitchesCreateData, ApiError> {
+function killSwitchDataOf(trigger: IKillSwitchTrigger): IResult<IKillSwitchesCreateData, IApiError> {
   if (trigger.person !== undefined) {
     return ok({
       type: "kill-switches",

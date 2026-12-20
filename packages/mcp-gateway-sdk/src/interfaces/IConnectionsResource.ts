@@ -1,5 +1,10 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type {
+  IApiError,
+  IListOperations,
+  IRequestSettings,
+  ISortedListSelection,
+} from "@fundusstack/api-client";
 import type { IDeleteConnectionArgs } from "./IDeleteConnectionArgs.ts";
 import type { IVersionedConnection } from "./IVersionedConnection.ts";
 import type { ICreateConnectionAuthorizationArgs } from "./ICreateConnectionAuthorizationArgs.ts";
@@ -11,8 +16,8 @@ import type { IConnectionFilter } from "./IConnectionFilter.ts";
  * The caller's own connections to target systems (`mcp-gateway.use`), "My connections". `list` and `page` take `{ filter?, sort?,
  * pageSize? }`; sort field `connectedAt`, newest first by default.
  */
-export interface IConnectionsResource extends ListOperations<
-  SortedListInput<IConnectionFilter>,
+export interface IConnectionsResource extends IListOperations<
+  ISortedListSelection<IConnectionFilter>,
   IConnection
 > {
   /**
@@ -24,14 +29,14 @@ export interface IConnectionsResource extends ListOperations<
   readonly create: (
     serverId: string,
     options?: ICreateConnectionAuthorizationArgs,
-  ) => Promise<IResult<IConnectionAuthorization, ApiError>>;
+  ) => Promise<IResult<IConnectionAuthorization, IApiError>>;
   /** `GET /v1/connections/{id}`: one of the caller's connections with its `ETag`; `404` for one that is missing or another person's. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<IVersionedConnection, ApiError>>;
+  readonly get: (id: string, options?: IRequestSettings) => Promise<IResult<IVersionedConnection, IApiError>>;
   /**
    * `DELETE /v1/connections/{id}`: revokes one of the caller's connections,
    * at the target where it offers revocation, and deletes its tokens; `404`
    * for one that is missing or another person's, `412` when it changed
    * since `ifMatch` was read.
    */
-  readonly delete: (id: string, options: IDeleteConnectionArgs) => Promise<IResult<void, ApiError>>;
+  readonly delete: (id: string, options: IDeleteConnectionArgs) => Promise<IResult<void, IApiError>>;
 }

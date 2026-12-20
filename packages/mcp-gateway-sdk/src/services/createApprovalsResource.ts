@@ -1,8 +1,8 @@
 import {
-  type ApiError,
+  type IApiError,
   jsonApiAccept,
   listQuery,
-  type RequestOptions,
+  type IRequestSettings,
   signalOption,
 } from "@fundusstack/api-client";
 import type { IResult } from "@fundusstack/core";
@@ -32,8 +32,8 @@ const JSON_API_WRITE = { ...jsonApiAccept, "content-type": "application/vnd.api+
 async function getApproval(
   api: IGatewayApi,
   id: string,
-  options: RequestOptions | undefined,
-): Promise<IResult<IApproval, ApiError>> {
+  options: IRequestSettings | undefined,
+): Promise<IResult<IApproval, IApiError>> {
   const operation = "GET /v1/approvals/{id}";
   const checkedId = requireResourceId(id, "an approval");
   if (!checkedId.isOk) return checkedId;
@@ -61,7 +61,7 @@ async function approveApproval(
   api: IGatewayApi,
   id: string,
   options: IApproveApprovalArgs | undefined,
-): Promise<IResult<IApproval, ApiError>> {
+): Promise<IResult<IApproval, IApiError>> {
   const operation = "POST /v1/approvals/{id}/approve";
   const checkedId = requireResourceId(id, "an approval");
   if (!checkedId.isOk) return checkedId;
@@ -90,7 +90,7 @@ async function rejectApproval(
   api: IGatewayApi,
   id: string,
   options: IRejectApprovalArgs,
-): Promise<IResult<IApproval, ApiError>> {
+): Promise<IResult<IApproval, IApiError>> {
   const operation = "POST /v1/approvals/{id}/reject";
   const checkedId = requireResourceId(id, "an approval");
   if (!checkedId.isOk) return checkedId;

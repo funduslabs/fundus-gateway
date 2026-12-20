@@ -1,4 +1,4 @@
-import type { PageCursor, ResourcePage, SortedListInput } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { IConnection } from "../interfaces/IConnection.ts";
 import type { IConnectionFilter } from "../interfaces/IConnectionFilter.ts";
@@ -13,8 +13,8 @@ import { valueOrThrow } from "../services/valueOrThrow.ts";
  * @returns The query of the page of the caller's connections; `apiErrorOf(query.error)` tells why it failed.
  */
 export function useConnections(
-  input: SortedListInput<IConnectionFilter> & PageCursor = {},
-): UseQueryResult<ResourcePage<IConnection>> {
+  input: ISortedListSelection<IConnectionFilter> & IPageCursor = {},
+): UseQueryResult<IResourcePage<IConnection>> {
   const { client, ...scope } = useMcpGatewayClient();
   return useQuery({
     queryKey: mcpGatewayQueryKey(scope, "connections", "page", input),

@@ -1,4 +1,4 @@
-import { type ApiError, jsonApiAccept, signalOption } from "@fundusstack/api-client";
+import { type IApiError, jsonApiAccept, signalOption } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IAuditResource } from "../interfaces/IAuditResource.ts";
@@ -52,7 +52,7 @@ function wouldBeDenialsQueryOf(args: IReadWouldBeDenialsPageArgs): IWouldBeDenia
  */
 async function readWouldBeDenialsPage(
   args: IReadWouldBeDenialsPageArgs,
-): Promise<IResult<{ summary: IWouldBeDenialsSummary; next: string | undefined }, ApiError>> {
+): Promise<IResult<{ summary: IWouldBeDenialsSummary; next: string | undefined }, IApiError>> {
   const { api, after } = args;
   const answer = await jsonApi.answerOf(
     api.GET("/api/mcp-gateway/v1/would-be-denials", {

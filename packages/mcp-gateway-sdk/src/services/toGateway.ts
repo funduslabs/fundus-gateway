@@ -1,11 +1,12 @@
-import type { ApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
 import type { IGateway } from "../interfaces/IGateway.ts";
 
-/** The operation `toGateway` reads, for errors. */
-const OPERATION = "POST /v1/gateway";
+/** The gateway with its id and when it was created. */
+const gatewaySchema: z.ZodType<IGateway> = z.object({ id: z.string(), createdAt: timestampSchema });
 
 /**
  * The gateway of a `gateways` resource object; anything else is a malformed answer.
@@ -13,15 +14,10 @@ const OPERATION = "POST /v1/gateway";
  * @param value - The resource object as the gateway answered it.
  * @returns The gateway, or `internal` (`502`) for a malformed answer.
  */
-export function toGateway(value: unknown): IResult<IGateway, ApiError> {
-  const gatewayResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation: OPERATION,
+export function toGateway(value: unknown): IResult<IGateway, IApiError> {
+  return jsonApi.toResource(value, {
+    operation: "POST /v1/gateway",
     type: "gateways",
+    schema: gatewaySchema,
   });
-  if (!gatewayResource.isOk) return gatewayResource;
-  const gateway = gatewayResource.value;
-  if (typeof gateway.createdAt !== "string" || Number.isNaN(Date.parse(gateway.createdAt))) {
-    return err(jsonApi.malformedAnswer(OPERATION));
-  }
-  return ok({ id: gateway.id, createdAt: gateway.createdAt });
 }

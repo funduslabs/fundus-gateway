@@ -1,5 +1,10 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, ListOperations, RequestOptions, SortedListInput } from "@fundusstack/api-client";
+import type {
+  IApiError,
+  IListOperations,
+  IRequestSettings,
+  ISortedListSelection,
+} from "@fundusstack/api-client";
 import type { ICreateReidentificationArgs } from "./ICreateReidentificationArgs.ts";
 import type { IReidentification } from "./IReidentification.ts";
 import type { IReidentificationDecisionReason } from "./IReidentificationDecisionReason.ts";
@@ -14,8 +19,8 @@ import type { IRevealedReidentification } from "./IRevealedReidentification.ts";
  * `page` take `{ filter?, sort?, pageSize? }`; sort field `createdAt`,
  * newest first by default.
  */
-export interface IReidentificationsResource extends ListOperations<
-  SortedListInput<IReidentificationFilter>,
+export interface IReidentificationsResource extends IListOperations<
+  ISortedListSelection<IReidentificationFilter>,
   IReidentification
 > {
   /**
@@ -27,22 +32,22 @@ export interface IReidentificationsResource extends ListOperations<
   readonly create: (
     request: IReidentificationRequest,
     options?: ICreateReidentificationArgs,
-  ) => Promise<IResult<IReidentification, ApiError>>;
+  ) => Promise<IResult<IReidentification, IApiError>>;
   /** `GET /v1/reidentifications/{id}`: one request, without the identity; `404` when it is missing or not readable. */
-  readonly get: (id: string, options?: RequestOptions) => Promise<IResult<IReidentification, ApiError>>;
+  readonly get: (id: string, options?: IRequestSettings) => Promise<IResult<IReidentification, IApiError>>;
   /** `POST /v1/reidentifications/{id}/approve`: approves it as the second person, with a comment. */
   readonly approve: (
     id: string,
     options: IReidentificationDecisionReason,
-  ) => Promise<IResult<IReidentification, ApiError>>;
+  ) => Promise<IResult<IReidentification, IApiError>>;
   /** `POST /v1/reidentifications/{id}/reject`: rejects it as the second person, with a comment. */
   readonly reject: (
     id: string,
     options: IReidentificationDecisionReason,
-  ) => Promise<IResult<IReidentification, ApiError>>;
+  ) => Promise<IResult<IReidentification, IApiError>>;
   /** `POST /v1/reidentifications/{id}/reveal`: the requester sees the identity, once; `409` after that. */
   readonly reveal: (
     id: string,
-    options?: RequestOptions,
-  ) => Promise<IResult<IRevealedReidentification, ApiError>>;
+    options?: IRequestSettings,
+  ) => Promise<IResult<IRevealedReidentification, IApiError>>;
 }

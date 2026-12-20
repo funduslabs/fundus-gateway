@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/core";
-import type { ApiError, RequestOptions } from "@fundusstack/api-client";
+import type { IApiError, IRequestSettings } from "@fundusstack/api-client";
 import type { IOverviewRange } from "./IOverviewRange.ts";
 import type { IDenialsOverview } from "./IDenialsOverview.ts";
 import type { IPendingOverview } from "./IPendingOverview.ts";
@@ -15,8 +15,8 @@ export interface IOverviewResource {
    */
   readonly denials: (
     range?: IOverviewRange,
-    options?: RequestOptions,
-  ) => Promise<IResult<IDenialsOverview, ApiError>>;
+    options?: IRequestSettings,
+  ) => Promise<IResult<IDenialsOverview, IApiError>>;
   /**
    * `GET /v1/overview/usage`: the calls of a time range per server and
    * virtual server; `403` without `mcp-gateway.read_audit`, `400` for a
@@ -24,10 +24,10 @@ export interface IOverviewResource {
    */
   readonly usage: (
     range?: IOverviewRange,
-    options?: RequestOptions,
-  ) => Promise<IResult<IUsageOverview, ApiError>>;
+    options?: IRequestSettings,
+  ) => Promise<IResult<IUsageOverview, IApiError>>;
   /** `GET /v1/overview/pending`: the approval requests and re-identifications the caller may decide. */
-  readonly pending: (options?: RequestOptions) => Promise<IResult<IPendingOverview, ApiError>>;
+  readonly pending: (options?: IRequestSettings) => Promise<IResult<IPendingOverview, IApiError>>;
   /** `GET /v1/overview/stopped`: the kill switches in effect and the blocked servers. */
-  readonly stopped: (options?: RequestOptions) => Promise<IResult<IStoppedOverview, ApiError>>;
+  readonly stopped: (options?: IRequestSettings) => Promise<IResult<IStoppedOverview, IApiError>>;
 }

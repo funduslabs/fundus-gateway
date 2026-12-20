@@ -1,4 +1,4 @@
-import { type ApiError, jsonApiAccept, type ResourcePage, signalOption } from "@fundusstack/api-client";
+import { type IApiError, jsonApiAccept, type IResourcePage, signalOption } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import { collect } from "./collect.ts";
 import { jsonApi } from "./jsonApi.ts";
@@ -20,7 +20,7 @@ const OPERATION = "GET /v1/servers/{id}/recommended-permissions";
  */
 function readRecommendedPermissionsPage(
   args: IReadRecommendedPermissionsPageArgs,
-): Promise<IResult<ResourcePage<IRecommendedPermission>, ApiError>> {
+): Promise<IResult<IResourcePage<IRecommendedPermission>, IApiError>> {
   const { api, after } = args;
   return jsonApi.readResourcePage(
     async () => {

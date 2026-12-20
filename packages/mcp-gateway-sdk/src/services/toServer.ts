@@ -1,82 +1,34 @@
-import type { ApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
-import { isRecord } from "./isRecord.ts";
+import type { IApiError } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/core";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
+import { uncheckedSchema } from "../schemas/uncheckedSchema.ts";
 import type { IServer } from "../interfaces/IServer.ts";
 
-/** Statuses of a server the client knows. */
-const STATUSES: readonly unknown[] = [
-  "discovery_pending",
-  "pending_approval",
-  "approved",
-  "rejected",
-  "blocked",
-];
-
-/** Credential modes of a server the client knows. */
-const CREDENTIAL_MODES: readonly unknown[] = [
-  "none",
-  "secret_reference",
-  "dynamic_secret",
-  "stored_secret",
-  "oauth_per_person",
-];
-
-/** Next steps of a pending discovery the client knows, and `null`. */
-const NEXT_STEPS: readonly unknown[] = ["connect_account", "configure_credentials", null];
-
-/** Whether a value is a timestamp. */
-function isTime(value: unknown): value is string {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
-}
-
-/** Whether a value is `null` or the template a server was registered from. */
-function isTemplateReference(value: unknown): value is IServer["template"] {
-  return (
-    value === null ||
-    (isRecord(value) && typeof value["id"] === "string" && typeof value["version"] === "number")
-  );
-}
-
-/** Whether a value is the owner of a server: a user or a team. */
-function isOwner(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    (value["type"] === "user" || value["type"] === "team") &&
-    typeof value["id"] === "string"
-  );
-}
-
-/** Whether the attributes of a server hold everything a caller decides on but its template and observe mode. */
-function isServer(
-  server: IResourceAttributes,
-): server is IResourceAttributes & Omit<IServer, "template" | "isObserved"> {
-  return hasRegistration(server) && hasState(server);
-}
-
-/** Whether the attributes of a server hold its names, URL, prefix and owner. */
-function hasRegistration(server: IResourceAttributes): boolean {
-  return (
-    typeof server.name === "string" &&
-    typeof server.description === "string" &&
-    typeof server.url === "string" &&
-    typeof server.prefix === "string" &&
-    isOwner(server.owner)
-  );
-}
-
-/** Whether the attributes of a server hold its credential mode, status, discovery and times. */
-function hasState(server: IResourceAttributes): boolean {
-  return (
-    CREDENTIAL_MODES.includes(server.credentialMode) &&
-    STATUSES.includes(server.status) &&
-    NEXT_STEPS.includes(server.discoveryNextStep) &&
-    (server.discoveredAt === null || isTime(server.discoveredAt)) &&
-    isTime(server.createdAt) &&
-    isTime(server.updatedAt)
-  );
-}
+/**
+ * The attributes of a server with its id: everything a caller decides on
+ * (owner, status, times) is checked. A gateway before catalog templates
+ * does not send `template`; one before observe mode does not send
+ * `isObserved`: it enforces every server.
+ */
+const serverSchema: z.ZodType<IServer> = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  url: z.string(),
+  prefix: z.string(),
+  owner: z.object({ type: z.enum(["user", "team"]), id: z.string() }),
+  credentialMode: z.enum(["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"]),
+  status: z.enum(["discovery_pending", "pending_approval", "approved", "rejected", "blocked"]),
+  isObserved: z.boolean().default(false),
+  discoveryNextStep: z.enum(["connect_account", "configure_credentials"]).nullable(),
+  discoveredAt: timestampSchema.nullable(),
+  statusReason: uncheckedSchema<IServer["statusReason"]>(),
+  template: z.object({ id: z.string(), version: z.number() }).nullable().default(null),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
 
 /**
  * The server of a `servers` resource object. Every attribute a caller
@@ -87,16 +39,6 @@ function hasState(server: IResourceAttributes): boolean {
  * @param operation - The operation that read it, for the error.
  * @returns The server, or `internal` (`502`) for a malformed answer.
  */
-export function toServer(value: unknown, operation: string): IResult<IServer, ApiError> {
-  const serverResource = jsonApi.toResource<IResourceAttributes>(value, { operation, type: "servers" });
-  if (!serverResource.isOk) return serverResource;
-  const server = serverResource.value;
-  // A gateway before catalog templates does not send `template`; one before observe mode does not send
-  // `isObserved`: it enforces every server.
-  const template = server.template === undefined ? null : server.template;
-  const isObserved = server.isObserved === undefined ? false : server.isObserved;
-  if (!isServer(server) || !isTemplateReference(template) || typeof isObserved !== "boolean") {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  return ok({ ...server, template, isObserved });
+export function toServer(value: unknown, operation: string): IResult<IServer, IApiError> {
+  return jsonApi.toResource(value, { operation, type: "servers", schema: serverSchema });
 }

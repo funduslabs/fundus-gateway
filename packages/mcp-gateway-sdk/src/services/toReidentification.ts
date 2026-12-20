@@ -1,58 +1,39 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
+import { z } from "zod";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
 import { relationshipsOf } from "./relationshipsOf.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
+import { uncheckedSchema } from "../schemas/uncheckedSchema.ts";
 import type { IReidentification } from "../interfaces/IReidentification.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** Statuses of a re-identification the client knows. */
-const STATUSES: readonly unknown[] = ["requested", "approved", "rejected", "revealed", "closed"];
+/** A user as re-identifications name them. */
+const userSchema = z.object({ type: z.literal("user"), id: z.string() });
 
-/** Whether a value is a timestamp. */
-function isTime(value: unknown): boolean {
-  return typeof value === "string" && !Number.isNaN(Date.parse(value));
-}
-
-/** Whether a value is a timestamp or `null`. */
-function isOptionalTime(value: unknown): boolean {
-  return value === null || isTime(value);
-}
-
-/** Whether a value is a user as re-identifications name them. */
-function isUser(value: unknown): boolean {
-  return isRecord(value) && value["type"] === "user" && typeof value["id"] === "string";
-}
-
-/** Whether a value is the decision of a re-identification, or `null` while it waits. */
-function isDecision(value: unknown): boolean {
-  if (value === null) return true;
-  return (
-    isRecord(value) &&
-    isUser(value["approver"]) &&
-    (value["outcome"] === "approved" || value["outcome"] === "rejected") &&
-    (value["comment"] === null || typeof value["comment"] === "string") &&
-    isTime(value["decidedAt"])
-  );
-}
-
-/** Whether the attributes of a re-identification hold everything a caller decides on. */
-function isReidentification(
-  reidentification: IResourceAttributes,
-): reidentification is IResourceAttributes & Omit<IReidentification, "auditRecordIds"> {
-  return (
-    STATUSES.includes(reidentification.status) &&
-    typeof reidentification.pseudonym === "string" &&
-    typeof reidentification.reason === "string" &&
-    isUser(reidentification.requester) &&
-    isDecision(reidentification.decision) &&
-    isTime(reidentification.createdAt) &&
-    isOptionalTime(reidentification.approvedAt) &&
-    isOptionalTime(reidentification.revealedAt) &&
-    isOptionalTime(reidentification.closedAt) &&
-    isOptionalTime(reidentification.expiresAt)
-  );
-}
+/** The attributes of a re-identification with its id: everything a caller decides on. */
+const reidentificationSchema: z.ZodType<Omit<IReidentification, "auditRecordIds">> = z.object({
+  id: z.string(),
+  status: z.enum(["requested", "approved", "rejected", "revealed", "closed"]),
+  closeReason: uncheckedSchema<IReidentification["closeReason"]>(),
+  pseudonym: z.string(),
+  reason: z.string(),
+  requester: userSchema,
+  // The decision, or `null` while it waits.
+  decision: z
+    .object({
+      approver: userSchema,
+      outcome: z.enum(["approved", "rejected"]),
+      comment: z.string().nullable(),
+      decidedAt: timestampSchema,
+    })
+    .nullable(),
+  createdAt: timestampSchema,
+  approvedAt: timestampSchema.nullable(),
+  revealedAt: timestampSchema.nullable(),
+  closedAt: timestampSchema.nullable(),
+  expiresAt: timestampSchema.nullable(),
+});
 
 /**
  * The ids of the audit records a re-identification cites, from its
@@ -83,17 +64,15 @@ function auditRecordIdsOf(relationship: unknown): readonly string[] | undefined 
  * @param operation - The operation that read it, for the error.
  * @returns The re-identification, or `internal` (`502`) for a malformed answer.
  */
-export function toReidentification(value: unknown, operation: string): IResult<IReidentification, ApiError> {
-  const reidentificationResource = jsonApi.toResource<IResourceAttributes>(value, {
+export function toReidentification(value: unknown, operation: string): IResult<IReidentification, IApiError> {
+  const reidentification = jsonApi.toResource(value, {
     operation,
     type: "reidentifications",
+    schema: reidentificationSchema,
   });
-  if (!reidentificationResource.isOk) return reidentificationResource;
-  const reidentification = reidentificationResource.value;
+  if (!reidentification.isOk) return reidentification;
   // `toResource` keeps attributes and id only; the cited records are a relationship of the resource object.
   const auditRecordIds = auditRecordIdsOf(relationshipsOf(value)["auditRecords"]);
-  if (!isReidentification(reidentification) || auditRecordIds === undefined) {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  return ok({ ...reidentification, auditRecordIds });
+  if (auditRecordIds === undefined) return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...reidentification.value, auditRecordIds });
 }

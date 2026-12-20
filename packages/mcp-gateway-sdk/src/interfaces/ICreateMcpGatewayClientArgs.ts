@@ -1,4 +1,4 @@
-import type { FetchFunction } from "@fundusstack/api-client";
+import type { IFetchFunction } from "@fundusstack/api-client";
 import type { IGatewayTransport } from "./IGatewayTransport.ts";
 
 /** Input of `createMcpGatewayClient`. */
@@ -12,5 +12,5 @@ export interface ICreateMcpGatewayClientArgs {
   /** Where the requests' credential comes from. */
   readonly transport: IGatewayTransport;
   /** `fetch` to use instead of the global one (bearer token transport only). */
-  readonly fetch?: FetchFunction;
+  readonly fetch?: IFetchFunction;
 }

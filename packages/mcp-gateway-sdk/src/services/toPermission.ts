@@ -1,43 +1,24 @@
-import type { ApiError } from "@fundusstack/api-client";
+import type { IApiError } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
-import { isRecord } from "./isRecord.ts";
+import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
 import { relatedId } from "./relatedId.ts";
 import { relationshipsOf } from "./relationshipsOf.ts";
+import { timestampSchema } from "../schemas/timestampSchema.ts";
 import type { IPermission } from "../interfaces/IPermission.ts";
-import type { IResourceAttributes } from "../interfaces/IResourceAttributes.ts";
 
-/** Accesses the client knows. */
-const ACCESSES: readonly unknown[] = ["tools", "prompts", "resources", "sampling"];
-
-/** Statuses of a grant the client knows. */
-const STATUSES: readonly unknown[] = ["active", "revoking"];
-
-/** Subject types the client knows. */
-const SUBJECT_TYPES: readonly unknown[] = ["user", "service_account", "team"];
-
-/** Whether a value is the subject of a grant: a user, service account or team. */
-function isSubject(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    SUBJECT_TYPES.includes(value["type"]) &&
-    typeof value["id"] === "string" &&
-    typeof value["shouldIncludeSubteams"] === "boolean"
-  );
-}
-
-/** Whether the attributes of a grant hold everything a caller decides on. */
-function isPermission(
-  permission: IResourceAttributes,
-): permission is IResourceAttributes & Omit<IPermission, "serverId" | "toolId"> {
-  return (
-    ACCESSES.includes(permission.access) &&
-    STATUSES.includes(permission.status) &&
-    isSubject(permission.subject) &&
-    typeof permission.createdAt === "string" &&
-    !Number.isNaN(Date.parse(permission.createdAt))
-  );
-}
+/** The attributes of a grant with its id: everything a caller decides on. */
+const permissionSchema: z.ZodType<Omit<IPermission, "serverId" | "toolId">> = z.object({
+  id: z.string(),
+  access: z.enum(["tools", "prompts", "resources", "sampling"]),
+  subject: z.object({
+    type: z.enum(["user", "service_account", "team"]),
+    id: z.string(),
+    shouldIncludeSubteams: z.boolean(),
+  }),
+  status: z.enum(["active", "revoking"]),
+  createdAt: timestampSchema,
+});
 
 /**
  * The grant of a `permissions` resource object, with the ids of its server
@@ -48,19 +29,12 @@ function isPermission(
  * @param operation - The operation that read it, for the error.
  * @returns The grant, or `internal` (`502`) for a malformed answer.
  */
-export function toPermission(value: unknown, operation: string): IResult<IPermission, ApiError> {
+export function toPermission(value: unknown, operation: string): IResult<IPermission, IApiError> {
   const relationships = relationshipsOf(value);
-  const permissionResource = jsonApi.toResource<IResourceAttributes>(value, {
-    operation,
-    type: "permissions",
-  });
-  if (!permissionResource.isOk) return permissionResource;
-  const permission = permissionResource.value;
+  const permission = jsonApi.toResource(value, { operation, type: "permissions", schema: permissionSchema });
+  if (!permission.isOk) return permission;
   const serverId = relatedId(relationships["server"], "servers");
   const toolId = relatedId(relationships["tool"], "tools");
-  if (!isPermission(permission) || typeof serverId !== "string" || toolId === undefined) {
-    return err(jsonApi.malformedAnswer(operation));
-  }
-  const { relationships: _relationships, ...flat } = permission;
-  return ok({ ...flat, serverId, toolId });
+  if (typeof serverId !== "string" || toolId === undefined) return err(jsonApi.malformedAnswer(operation));
+  return ok({ ...permission.value, serverId, toolId });
 }

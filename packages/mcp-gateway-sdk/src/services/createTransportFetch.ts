@@ -1,4 +1,4 @@
-import { type ApiError, type FetchFunction, toErrorResponse } from "@fundusstack/api-client";
+import { type IApiError, type IFetchFunction, toErrorResponse } from "@fundusstack/api-client";
 import { err, type IResult, ok } from "@fundusstack/core";
 import type { IBearerTokenTransport } from "../interfaces/IBearerTokenTransport.ts";
 import type { ICreateTransportFetchArgs } from "../interfaces/ICreateTransportFetchArgs.ts";
@@ -21,12 +21,12 @@ const TOKEN = /^[\x21-\x7e]+$/u;
  * @param input - The origin, or why there is none, the transport and the `fetch`.
  * @returns The `fetch`.
  */
-export function createTransportFetch(input: ICreateTransportFetchArgs): FetchFunction {
+export function createTransportFetch(input: ICreateTransportFetchArgs): IFetchFunction {
   const { transport } = input;
   if (!input.origin.isOk) return refuseEvery(input.origin.error);
   const origin = input.origin.value;
   /** Refuses a request for another origin than the client's. */
-  const requireOrigin = (request: Request): IResult<Request, ApiError> => {
+  const requireOrigin = (request: Request): IResult<Request, IApiError> => {
     if (new URL(request.url).origin !== origin) {
       return err(
         gatewayError("forbidden", `The client reaches only ${origin}, not ${new URL(request.url).origin}.`),
@@ -55,12 +55,12 @@ export function createTransportFetch(input: ICreateTransportFetchArgs): FetchFun
 }
 
 /** A `fetch` that answers every request with the same error. */
-function refuseEvery(error: ApiError): FetchFunction {
+function refuseEvery(error: IApiError): IFetchFunction {
   return async () => toErrorResponse(error);
 }
 
 /** The transport's current token; one that cannot stand in a header is refused. */
-async function tokenOf(transport: IBearerTokenTransport): Promise<IResult<string, ApiError>> {
+async function tokenOf(transport: IBearerTokenTransport): Promise<IResult<string, IApiError>> {
   const token = await transport.token();
   if (!token.isOk) return token;
   if (typeof token.value !== "string" || !TOKEN.test(token.value)) {
