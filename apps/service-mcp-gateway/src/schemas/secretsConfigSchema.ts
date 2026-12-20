@@ -10,8 +10,7 @@ export const secretsConfigSchema = z
     /**
      * HashiCorp Vault (`@fundusstack/secrets-vault`): address, login
      * (`token`, `approle`, `kubernetes`, credentials by reference), the
-     * tenants it serves and the mounts it may read, `kv` for secret
-     * references and `dynamic` for dynamic secrets.
+     * tenants it serves and the `kv` mounts it may read.
      */
     vault: vaultConfigSchema.optional(),
     /**

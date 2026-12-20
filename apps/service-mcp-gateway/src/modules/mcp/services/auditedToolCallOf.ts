@@ -6,7 +6,6 @@ import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 const CREDENTIAL_KINDS: Readonly<Record<string, IAuditedCall["credentialKind"]>> = {
   none: "none",
   secret_reference: "shared",
-  dynamic_secret: "shared",
   stored_secret: "shared",
   oauth_per_person: "personal",
 };

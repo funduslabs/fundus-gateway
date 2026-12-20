@@ -29,7 +29,7 @@ import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /**
  * `updateServerCredentials`: sets or removes the credential configuration
- * of a `secret_reference` or `dynamic_secret` server with `If-Match`: the secret reference, never a value, and how the resolved value
+ * of a `secret_reference` server with `If-Match`: the secret reference, never a value, and how the resolved value
  * is sent; for a `stored_secret` server the secret itself, which is
  * encrypted with the data key of the server's tenant, bound to the server and
  * its URL, and never answered (`isSecretStored`); for an `oauth_per_person` server its OAuth configuration
@@ -37,9 +37,8 @@ import type { IServerRow } from "../../../interfaces/IServerRow.ts";
  * `mcp_gateway/server#manage`; missing, of another tenant or not
  * manageable it is `404`, a configuration of another mode `409`
  * `credentials_not_configurable`. A new reference must resolve now for the
- * server's tenant (`422`) after it is checked against the mode
- * (`assertResolvable`); the value is used for that check and dropped, a
- * dynamic secret's lease revoked. A new secret is decrypted again before
+ * server's tenant (`422`) after its scheme is checked
+ * (`assertResolvable`); the value is used for that check and dropped. A new secret is decrypted again before
  * it is written, so a key management that cannot read it is noticed now.
  * A server waiting for its credential (`discovery_pending`,
  * `configure_credentials`) is discovered again with it before anything is

@@ -13,8 +13,6 @@ export const testVaultSecrets = {
   azureVault: "fundus-test",
   azureSecret: "vault-token",
   azureToken: "azkv-token-of-vault",
-  /** `vault://database/creds/vault#password`: a PostgreSQL login per lease. */
-  databaseRole: "vault",
   /** A KV path the gateway's policy does not allow: `vault://secret/restricted/vault#token`. */
   restrictedPath: "restricted/vault",
 } as const;

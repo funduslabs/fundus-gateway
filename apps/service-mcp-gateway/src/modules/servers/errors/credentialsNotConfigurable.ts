@@ -3,7 +3,7 @@ import type { IRequestError } from "@fundusstack/server";
 /**
  * `409` `credentials_not_configurable`: the server's credential mode has
  * nothing of this kind to configure: a secret reference only for
- * `secret_reference` and `dynamic_secret`, a stored secret only for
+ * `secret_reference`, a stored secret only for
  * `stored_secret`, an OAuth configuration only for `oauth_per_person`.
  *
  * @param mode - The server's credential mode, named in the detail.

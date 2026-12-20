@@ -41,8 +41,6 @@ export async function definitionCheckToolsOf(
       { signal, ...(headers === undefined ? {} : { headers }) },
     ),
   );
-  // A dynamic secret lives only as long as the listing.
-  await credential.value?.release();
   if (!listed.isOk) return err(requestErrorOfUpstream(listed.error));
   const tools = listed.value;
   const storable = assertStorableTools(tools);
@@ -80,7 +78,6 @@ async function checkHeadersOf(
     : credentialHeadersOf(context, {
         tenantId: server.tenantId,
         server,
-        mode: server.credentialMode,
         credential,
         signal,
       });

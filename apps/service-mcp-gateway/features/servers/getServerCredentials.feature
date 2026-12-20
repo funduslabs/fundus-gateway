@@ -1,7 +1,7 @@
 Feature: Read the credential configuration of a server
   How the gateway reaches a server's target system: the credential mode set
-  at registration and, for `secret_reference` and `dynamic_secret`, the
-  secret reference and how the credential is sent upstream. It
+  at registration and, for `secret_reference`, the secret reference and
+  how the credential is sent upstream. It
   names where a secret lies, so only those who may change the server read
   it; it never holds a value.
 

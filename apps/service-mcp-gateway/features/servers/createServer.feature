@@ -148,7 +148,6 @@ Feature: Register a remote MCP server
       | mode             | next step             |
       | oauth_per_person | connect_account       |
       | secret_reference | configure_credentials |
-      | dynamic_secret   | configure_credentials |
 
   @operation:createServer:422
   Scenario: A server that wants a credential cannot be registered without one

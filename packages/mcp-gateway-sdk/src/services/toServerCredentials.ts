@@ -25,7 +25,7 @@ const oauthSchema: z.ZodType<NonNullable<IServerCredentials["oauth"]>> = z.objec
  */
 const serverCredentialsSchema: z.ZodType<IServerCredentials> = z.object({
   id: z.string(),
-  mode: z.enum(["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"]),
+  mode: z.enum(["none", "secret_reference", "stored_secret", "oauth_per_person"]),
   reference: z.string().nullable(),
   isSecretStored: z.boolean().default(false),
   injection: z.enum(["authorization_bearer", "header"]).nullable(),

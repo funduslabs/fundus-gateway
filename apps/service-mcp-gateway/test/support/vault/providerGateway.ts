@@ -16,8 +16,7 @@ let shared: Promise<GatewayContainer> | undefined;
 /**
  * Starts a gateway with the Vault and Azure Key Vault providers (one of
  * them at an address nothing listens on, when named) and waits until it
- * is ready but for that provider. The upstream timeout is 10 s, so a call
- * outlives a lease's first lifetime. It shares the run's database with the
+ * is ready but for that provider. It shares the run's database with the
  * shared gateway but not its secret providers, so neither may take the
  * other's definition checks: each would fail them with
  * `credential_unavailable` and push them a second back, and a scenario

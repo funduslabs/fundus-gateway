@@ -6,7 +6,7 @@ import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable
 import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import type { serverCredentialsUpdateDocumentSchema } from "../schemas/serverCredentialsUpdateDocumentSchema.ts";
-import { referencedCredentialModes } from "../constants/referencedCredentialModes.ts";
+import { REFERENCED_CREDENTIAL_MODE } from "../constants/REFERENCED_CREDENTIAL_MODE.ts";
 import { STORED_CREDENTIAL_MODE } from "../constants/STORED_CREDENTIAL_MODE.ts";
 import { storedSecretBindingOf } from "../../../services/storedSecretBindingOf.ts";
 
@@ -34,7 +34,7 @@ export async function requestedCredentialOf(
   if (attributes.secret !== undefined) {
     return storedCredentialOf(context, { current, secret: attributes.secret, injection, headerName });
   }
-  if (!referencedCredentialModes.includes(current.credentialMode)) {
+  if (current.credentialMode !== REFERENCED_CREDENTIAL_MODE) {
     return err(credentialsNotConfigurable(current.credentialMode, "reference"));
   }
   if (attributes.reference === null || attributes.reference === undefined) return ok(null);

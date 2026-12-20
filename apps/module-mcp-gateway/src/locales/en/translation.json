@@ -322,7 +322,6 @@
       "credentialMode": {
         "none": "No credential",
         "secret_reference": "Shared secret from a vault",
-        "dynamic_secret": "Dynamic secret from Vault",
         "stored_secret": "A secret stored in the gateway",
         "oauth_per_person": "Each person's own account (OAuth)"
       },
@@ -535,7 +534,6 @@
         "credentialHint": {
           "none": "No credential needed.",
           "secret_reference": "Needs a secret reference to a vault.",
-          "dynamic_secret": "Needs a dynamic secret from Vault.",
           "stored_secret": "Needs a secret, such as an API key, stored in the gateway.",
           "oauth_per_person": "Each person connects their own account."
         },
@@ -557,7 +555,6 @@
         "credentialModeDescription": {
           "none": "The server needs no credential.",
           "secret_reference": "One credential for everyone, kept in your vault; you enter where it lies next.",
-          "dynamic_secret": "A short-lived credential that Vault issues; you enter where it lies next.",
           "stored_secret": "One credential for everyone, such as an API key, which the gateway stores encrypted; you enter it next.",
           "oauth_per_person": "Each person connects their own account, so they see only what they may see there."
         },

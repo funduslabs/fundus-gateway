@@ -204,6 +204,13 @@
       "when": 1797730227237,
       "tag": "0028_approval_decisions_is_by_requester",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797754194720,
+      "tag": "0029_stored_secrets_replace_dynamic",
+      "breakpoints": true
     }
   ]
 }

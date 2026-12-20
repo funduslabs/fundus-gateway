@@ -3959,7 +3959,7 @@
         },
         "operationId": "getServerCredentials",
         "summary": "Get the credential configuration of a server",
-        "description": "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference` and `dynamic_secret`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
+        "description": "How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the secret reference (`vault://…`, `azkv://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -4030,7 +4030,7 @@
             "$ref": "#/components/responses/PreconditionFailed"
           },
           "422": {
-            "description": "The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme or a dynamic secret is not in Vault (`secret_provider_missing`), with Vault configured a `dynamic_secret` names no dynamic mount or a `secret_reference` names one (`secret_kind_mismatch`), the reference does not resolve or the secret does not decrypt (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`).",
+            "description": "The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme (`secret_provider_missing`), the reference does not resolve or the secret does not decrypt (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`).",
             "content": {
               "application/vnd.api+json": {
                 "schema": {
@@ -4045,7 +4045,7 @@
         },
         "operationId": "updateServerCredentials",
         "summary": "Configure the credential of a server",
-        "description": "Sets or removes the secret reference of a `secret_reference` or `dynamic_secret` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret providers of the gateway's configuration for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
+        "description": "Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret providers of the gateway's configuration for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -8395,14 +8395,14 @@
         "properties": {
           "mode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
             "readOnly": true,
-            "description": "The server's credential mode, set at registration. `secret_reference` and `dynamic_secret` have a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing."
+            "description": "The server's credential mode, set at registration. `secret_reference` has a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing."
           },
           "reference": {
             "type": ["string", "null"],
             "maxLength": 1024,
-            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. A `dynamic_secret` is in Vault. Never a value; `null` while none is configured, and for `stored_secret`."
+            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>` or `azkv://<vault>/<secret>[/<version>]`, resolved for the tenant by the gateway's secret providers on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
           },
           "isSecretStored": {
             "type": "boolean",
@@ -8470,7 +8470,7 @@
                 "description": "The server's id."
               },
               "attributes": {
-                "description": "The whole configuration. For `secret_reference` and `dynamic_secret`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
+                "description": "The whole configuration. For `secret_reference`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
                 "oneOf": [
                   {
                     "type": "object",
@@ -8724,7 +8724,7 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"]
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"]
           }
         }
       },
@@ -8835,8 +8835,8 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"],
-            "description": "How the target system is reached: no credential, a secret reference to a vault, a dynamic secret, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and `dynamic_secret` and the secret of `stored_secret` are configured with `updateServerCredentials`."
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
+            "description": "How the target system is reached: no credential, a secret reference to a vault, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and the secret of `stored_secret` are configured with `updateServerCredentials`."
           },
           "status": {
             "type": "string",
@@ -9246,7 +9246,7 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "dynamic_secret", "stored_secret", "oauth_per_person"]
+            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"]
           },
           "oauth": {
             "type": ["object", "null"],

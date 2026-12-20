@@ -221,9 +221,7 @@ products:
         tenants: "*" # or a list of tenant ids
         mounts:
           secret: { kind: kv, pathPrefix: "fundus/{tenantId}/" } # secret_reference servers; {tenantId} keeps each tenant to its own paths
-          database: { kind: dynamic } # dynamic_secret servers: a new secret per upstream request, revoked after it
-          # A Vault that names several tenants needs a {tenantId} pathPrefix on every mount, which a database
-          # engine's creds/<role> paths cannot carry: dynamic secrets then need tenants: [<one tenant>].
+          # A Vault that names several tenants needs a {tenantId} pathPrefix on every mount.
           # tenants: "*" shares every path with every tenant of the installation on purpose.
         cacheTtl: 30s
       azureKeyVault: # Azure Key Vault for azkv:// (@fundusstack/secrets-azure-key-vault)
@@ -275,13 +273,11 @@ the secret itself (see "Stored secrets" below). The gateway resolves it
 for the server's tenant right before each upstream request (discovery,
 definition check, call) and sends it as `Authorization: Bearer` or in a
 named header; the value is never stored, logged, answered or put in an
-event. A `dynamic_secret` server gets a new Vault secret for every
-upstream request, renewed while it runs and revoked when it is over. A credential the gateway cannot get refuses the call with
+event. A credential the gateway cannot get refuses the call with
 `-31004` `credential_unavailable`, the provider's code and the next step.
 `/api/mcp-gateway/v1/health/ready` reports `vault:connection` and
 `azure-key-vault:connection` for the configured providers. The features
-run Vault in dev mode (KV, AppRole, the database engine on the test
-PostgreSQL) and a local stub of Entra ID and Key Vault
+run Vault in dev mode (KV, AppRole) and a local stub of Entra ID and Key Vault
 (`test/support/azureKeyVault`).
 
 ### Mutual TLS

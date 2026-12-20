@@ -27,7 +27,7 @@ import { testVaultSecrets } from "./vault/testVaultSecrets.ts";
 /**
  * Starts everything a test run needs: PostgreSQL with the gateway's
  * database and roles and the erasure journal's, Valkey, HashiCorp Vault
- * (with a database engine on that PostgreSQL) and the Azure Key Vault stub
+ * and the Azure Key Vault stub
  * for the gateways with secret providers, the container of the stub MCP and
  * authorization servers, the fake platform with its own SpiceDB and
  * the gateway's manifest, each reachable for the gateway containers
@@ -49,7 +49,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     url: postgres.endpoint.url,
     database: "mcp_gateway_journal",
   });
-  const vault = await startTestVault(postgres);
+  const vault = await startTestVault();
   // The data stores straight over the Docker network, the servers of this process through the tunnel.
   await Promise.all([
     exposeContainerPort(postgres.endpoint.port, containerPortOf(postgres.container, 5432)),

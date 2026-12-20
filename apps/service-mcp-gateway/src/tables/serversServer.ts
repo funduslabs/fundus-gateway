@@ -35,7 +35,7 @@ export const serversServer = mcpGatewaySchema.table(
     credentialMode: text("credential_mode").$type<(typeof CREDENTIAL_MODES)[number]>().notNull(),
     /**
      * The secret reference (`vault://…`, `azkv://…`) of a `secret_reference`
-     * or `dynamic_secret` server, never a value; `null` until configured.
+     * server, never a value; `null` until configured.
      */
     credentialReference: text("credential_reference"),
     /**
@@ -106,11 +106,11 @@ export const serversServer = mcpGatewaySchema.table(
     check("servers_server_owner_type", sql`owner_type in ('user', 'team')`),
     check(
       "servers_server_credential_mode",
-      sql`credential_mode in ('none', 'secret_reference', 'dynamic_secret', 'stored_secret', 'oauth_per_person')`,
+      sql`credential_mode in ('none', 'secret_reference', 'stored_secret', 'oauth_per_person')`,
     ),
     check(
       "servers_server_credential_reference",
-      sql`credential_reference is null or credential_mode in ('secret_reference', 'dynamic_secret')`,
+      sql`credential_reference is null or credential_mode = 'secret_reference'`,
     ),
     check(
       "servers_server_credential_secret",
