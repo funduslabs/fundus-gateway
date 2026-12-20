@@ -6,9 +6,9 @@ for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `@fundusstack/module-sdk`. It needs a platform that loads module
-configurations, with `@fundusstack/module-sdk` 0.61 (the `platform` range the
-build writes into the configuration), such as the platform 0.61.0
-(`app-platform` 0.23.2), which shares `@fundusstack/module-sdk` 0.61.0 and
+configurations, with `@fundusstack/module-sdk` 0.62 (the `platform` range the
+build writes into the configuration), such as the platform 0.62.0
+(`app-platform` 0.23.3), which shares `@fundusstack/module-sdk` 0.62.0 and
 `@fundusstack/ui` 3.2.1 with its modules.
 
 ## How it is loaded
