@@ -4,6 +4,7 @@ import type { StubAnswer } from "../../support/stubs/servers/interfaces/StubAnsw
 import { requireLastExchange, useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
+import { sendToGateway } from "../../support/http/sendToGateway.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 import { setMcpServerTools } from "../../support/setMcpServerTools.ts";
@@ -201,31 +202,59 @@ Given(
 Given(
   "{string} registered the MCP server {string} with the credential mode {string} as {string}",
   async function (this: GatewayWorld, principal: string, server: string, mode: string, valueName: string) {
-    const owner = requirePrincipal(this, principal);
     await callThroughProxy(this, {
       name: principal,
       method: "POST",
       path: "/v1/servers",
-      body: JSON.stringify({
-        data: {
-          type: "servers",
-          attributes: {
-            name: `The ${server} server`,
-            url: requireMcpServer(this, server).url,
-            prefix: server,
-            owner: { type: "user", id: owner.id },
-            credentialMode: mode,
-          },
-        },
-      }),
+      body: serverRegistrationOf(this, { principal, server, mode }),
     });
-    const { response } = requireLastExchange(this);
-    strictEqual(response.status, 201, `Registering ${server} answered ${response.status}: ${response.text}`);
-    const { data } = response.json as { data: { id: string } };
-    this.values.set(valueName, data.id);
-    this.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
+    rememberRegisteredServer(this, server, valueName);
   },
 );
+
+Given(
+  "{string} registered the MCP server {string} with the credential mode {string} on the gateway directly as {string}",
+  async function (this: GatewayWorld, principal: string, server: string, mode: string, valueName: string) {
+    const bearerToken = await this.fakePlatform.mintProductJwt({
+      principalId: requirePrincipal(this, principal).id,
+    });
+    await sendToGateway(this, {
+      method: "POST",
+      path: "/api/mcp-gateway/v1/servers",
+      bearerToken,
+      body: serverRegistrationOf(this, { principal, server, mode }),
+    });
+    rememberRegisteredServer(this, server, valueName);
+  },
+);
+
+/** The JSON:API body that registers the stub MCP server `server` for `principal` with the credential mode `mode`. */
+function serverRegistrationOf(
+  world: GatewayWorld,
+  input: { readonly principal: string; readonly server: string; readonly mode: string },
+): string {
+  return JSON.stringify({
+    data: {
+      type: "servers",
+      attributes: {
+        name: `The ${input.server} server`,
+        url: requireMcpServer(world, input.server).url,
+        prefix: input.server,
+        owner: { type: "user", id: requirePrincipal(world, input.principal).id },
+        credentialMode: input.mode,
+      },
+    },
+  });
+}
+
+/** Checks that the last request registered `server` and remembers its ID and ETag as `valueName`. */
+function rememberRegisteredServer(world: GatewayWorld, server: string, valueName: string): void {
+  const { response } = requireLastExchange(world);
+  strictEqual(response.status, 201, `Registering ${server} answered ${response.status}: ${response.text}`);
+  const { data } = response.json as { data: { id: string } };
+  world.values.set(valueName, data.id);
+  world.values.set(`${valueName}Etag`, response.headers["etag"] ?? "");
+}
 
 Given(
   "an MCP server {string} that wants the token {string} and has the tools {string}",

@@ -248,7 +248,8 @@ a value, or, for a `stored_secret` server, as the secret itself (see "Stored
 secrets" below). The gateway resolves a reference with the secret provider
 of `secretProvider` (`createSecretProviderClient` of `@fundusstack/secrets`)
 right before each upstream request (discovery, definition check, call),
-authenticated with its own token for the server's tenant, and sends it as
+authenticated with its own token for the server's tenant (an `https` provider
+over mutual TLS with the certificate of `http.tls`), and sends it as
 `Authorization: Bearer` or in a named header; the value is never stored,
 cached, logged, answered or put in an event. The gateway reads no vault
 itself. A credential the gateway cannot get refuses the call with `-31004`

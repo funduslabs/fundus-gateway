@@ -435,8 +435,11 @@ and the gateway asks the secret provider at `secretProvider.address` for it
 before each upstream request, over the provider's HTTP contract
 (`secretProvider.v1.json` of `@fundusstack/secrets`). Each request carries
 the gateway's own token for the server's tenant, and the provider takes the
-tenant from that token, so it decides which tenant reads which secret. The
-gateway reads no vault itself. Without `secretProvider` it refuses every
+tenant from that token, so it decides which tenant reads which secret. An
+`https` provider is called over mutual TLS with the certificate of
+`http.tls`, as with the platform's internal address, because a provider
+inside an installation with mutual TLS refuses a request without a client
+certificate of the installation. The gateway reads no vault itself. Without `secretProvider` it refuses every
 reference with `422` `secret_provider_missing`, a server that still holds
 one gets no credential (`-31004`, `secret_provider_missing`), and the
 console offers only the other credential modes: store the credential in the

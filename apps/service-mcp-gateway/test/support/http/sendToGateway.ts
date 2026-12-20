@@ -23,6 +23,9 @@ export async function sendToGateway(world: GatewayWorld, input: GatewayRequestIn
           ...forwardedHeadersOf(world.fakePlatform, input.forwardedOrigin),
         }),
     ...(body === undefined ? {} : { "content-type": "application/vnd.api+json" }),
+    ...Object.fromEntries(
+      Object.entries(input.headers ?? {}).map(([name, value]) => [name, interpolate(value, world.values)]),
+    ),
   };
   const request = {
     method: input.method,

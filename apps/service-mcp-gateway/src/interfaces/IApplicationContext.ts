@@ -1,6 +1,5 @@
 import type { IUpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { IServiceCredentials } from "@fundusstack/platform-sdk";
-import type { ISecretResolver } from "@fundusstack/secrets";
 import type { IPseudonymizer } from "@fundusstack/pseudonymization";
 import type {
   IHttpApplication,
@@ -23,6 +22,7 @@ import type { IStartState } from "./IStartState.ts";
 import type { ICallerCredentials } from "./ICallerCredentials.ts";
 import type { IPlatformConnection } from "./IPlatformConnection.ts";
 import type { IWayOut } from "./IWayOut.ts";
+import type { ISecretProviderResolver } from "./ISecretProviderResolver.ts";
 
 /**
  * Everything the service creates once at start and shares between
@@ -70,7 +70,7 @@ export interface IApplicationContext
   /** The way out of the platform's gateway, through which every call to a URL a tenant entered leaves. */
   readonly wayOut: IWayOut;
   /** Resolves `vault://` references with the secret provider of `secretProvider`; refuses every one without it. */
-  readonly secretResolver: ISecretResolver;
+  readonly secretResolver: ISecretProviderResolver;
   /** The secrets the gateway stores itself, envelope encrypted. */
   readonly storedSecrets: IStoredSecrets;
   /** The OAuth clients of people's connections to target systems, one per tenant. */

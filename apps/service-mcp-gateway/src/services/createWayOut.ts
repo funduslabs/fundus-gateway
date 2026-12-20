@@ -1,8 +1,8 @@
 import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/core";
-import { createMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
 import type { IServiceCredentials } from "@fundusstack/platform-sdk";
 import { createWayOutFetch, type IWayOutTransportInit, WAY_OUT_AUDIENCE } from "@fundusstack/server";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
+import { createInternalMtlsFetch } from "./createInternalMtlsFetch.ts";
 import { rejectedValueOf } from "./rejectedValueOf.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 import type { IWayOut } from "../interfaces/IWayOut.ts";
@@ -57,23 +57,9 @@ function transportOf(
   },
   IError<"invalid_config">
 > {
-  if (new URL(config.wayOut.url).protocol !== "https:" || config.http.tls === undefined) {
-    return ok({ close: async () => undefined });
-  }
-  const identity = loadTlsIdentity({
-    files: config.http.tls,
-    onReloadFailure: (error) => logger.warn("tls files cannot be read again", { code: error.code }),
-  });
-  if (!identity.isOk) {
-    return err({
-      code: "invalid_config",
-      detail: `http.tls: ${identity.error.detail}`,
-      cause: identity.error.cause,
-    });
-  }
-  const mtls = createMtlsFetch(identity.value);
-  if (mtls === undefined) {
-    return err({ code: "invalid_config", detail: "http.tls: the files hold no client identity." });
-  }
-  return ok({ fetch: (url, init) => mtls.fetch(url, init), close: () => mtls.close() });
+  const mtls = createInternalMtlsFetch({ config, address: config.wayOut.url, logger });
+  if (!mtls.isOk) return mtls;
+  const client = mtls.value;
+  if (client === undefined) return ok({ close: async () => undefined });
+  return ok({ fetch: (url, init) => client.fetch(url, init), close: () => client.close() });
 }

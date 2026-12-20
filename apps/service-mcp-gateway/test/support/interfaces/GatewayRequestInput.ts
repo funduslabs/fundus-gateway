@@ -8,6 +8,8 @@ export interface GatewayRequestInput {
   readonly bearerToken?: string;
   /** The tenant origin the proxy names in `X-Forwarded-*`, instead of the fake platform's. */
   readonly forwardedOrigin?: string;
+  /** More request headers, with `{name}` values not yet filled in. */
+  readonly headers?: Readonly<Record<string, string>>;
   /** A JSON:API body, with `{name}` values not yet filled in. */
   readonly body?: string;
 }
