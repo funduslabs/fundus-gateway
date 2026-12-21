@@ -1,3 +1,4 @@
+@platform
 Feature: Get the caller
   The gateway takes tenant and principal only from the product JWT the
   platform proxy forwards, and shows them back.
