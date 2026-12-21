@@ -4,6 +4,7 @@ import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import type { RealOrganization, RealPlatform, RealPrincipal } from "../interfaces/RealPlatform.ts";
 import { authorizeApplication, registerApplication } from "./authorizeApplication.ts";
 import { createServiceAccount } from "./createServiceAccount.ts";
+import { isPlatformDeletionConfirmed, startPlatformDeletion } from "./platformDeletion.ts";
 import { PlatformSession } from "./PlatformSession.ts";
 import { platformBaseHost } from "./platformBaseHost.ts";
 import { platformOperatorEmail } from "./platformOperatorEmail.ts";
@@ -74,6 +75,10 @@ export function createRealPlatform(stack: PlatformStack): RealPlatform {
       if (isEnabled) await enable(organization);
       return organization;
     },
+    startDeletion: async (tenantId, what) =>
+      startPlatformDeletion({ operator: await operatorSession(), baseHost, tenantId }, what),
+    isDeletionConfirmed: async (tenantId, what) =>
+      isPlatformDeletionConfirmed({ operator: await operatorSession(), baseHost, tenantId }, what),
     addUser: (organization) => createUser(organization, { stack, newSession }),
     addServiceAccount: (organization) => createServiceAccount(organization, newSession),
     registerApplication: (organization) => registerApplication(organization, newSession()),

@@ -81,6 +81,8 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
       webhookRetry: "200ms",
       webhookPoll: "100ms",
       tenantDeletionPoll: "200ms",
+      // The operator starts every final deletion; scenarios start it a second after the mark.
+      deletionPeriod: "1s",
       manifestRefresh: "1s",
       jwksMaxAge: "1s",
     },

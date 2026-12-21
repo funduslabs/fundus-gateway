@@ -1,7 +1,8 @@
 import { Then } from "@cucumber/cucumber";
 import { useDatabase } from "@fundusstack/testing";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { deletionOf } from "../../support/deletionOf.ts";
+import { waitUntil } from "@fundusstack/testing";
+import { deletionOf, platformDeletionOf } from "../../support/deletionOf.ts";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 
@@ -79,15 +80,35 @@ Then(
 
 Then(
   /^the platform awaits the confirmation of the deletion of (the tenant|the gateway's data) of "([^"]*)"$/,
-  function (this: GatewayWorld, what: string, organization: string) {
-    strictEqual(this.fakePlatform.deletionConfirmedAt(deletionOf(this, what, organization)), null);
+  async function (this: GatewayWorld, what: string, organization: string) {
+    if (!this.isRealPlatform) {
+      strictEqual(this.fakePlatform.deletionConfirmedAt(deletionOf(this, what, organization)), null);
+      return;
+    }
+    const { tenantId } = requireOrganization(this, organization);
+    const isConfirmed = await this.environment.platform.client.isDeletionConfirmed(
+      tenantId,
+      platformDeletionOf(what),
+    );
+    strictEqual(isConfirmed, false, `The deletion of ${what} of "${organization}" was confirmed.`);
   },
 );
 
 Then(
   /^the platform received the confirmation of the deletion of (the tenant|the gateway's data) of "([^"]*)"$/,
-  function (this: GatewayWorld, what: string, organization: string) {
-    const confirmedAt = this.fakePlatform.deletionConfirmedAt(deletionOf(this, what, organization));
-    ok(typeof confirmedAt === "string", `The deletion of ${what} of "${organization}" was not confirmed.`);
+  { timeout: 20_000 },
+  async function (this: GatewayWorld, what: string, organization: string) {
+    if (!this.isRealPlatform) {
+      const confirmedAt = this.fakePlatform.deletionConfirmedAt(deletionOf(this, what, organization));
+      ok(typeof confirmedAt === "string", `The deletion of ${what} of "${organization}" was not confirmed.`);
+      return;
+    }
+    // The real platform delivers the deletion through its outbox, and the gateway confirms it after the purge.
+    const { tenantId } = requireOrganization(this, organization);
+    const { client } = this.environment.platform;
+    await waitUntil(
+      async () => ((await client.isDeletionConfirmed(tenantId, platformDeletionOf(what))) ? true : undefined),
+      { timeoutMs: 15_000, intervalMs: 250, description: `the confirmation of the deletion of ${what}` },
+    );
   },
 );
