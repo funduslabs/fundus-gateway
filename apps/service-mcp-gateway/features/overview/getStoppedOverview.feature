@@ -1,3 +1,4 @@
+@platform
 Feature: Count what is stopped
   For the console's "Is anything stopped?": the kill switches in effect,
   per scope with the newest of servers and tools, for a caller with
