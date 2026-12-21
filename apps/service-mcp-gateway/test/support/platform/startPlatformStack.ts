@@ -13,6 +13,7 @@ import type { TlsFiles } from "../interfaces/TlsSetup.ts";
 import { writeMasterKeyFiles } from "../service/writeMasterKeyFiles.ts";
 import { createPlatformTls } from "./createPlatformTls.ts";
 import { platformImages } from "./platformImages.ts";
+import { startWebhookReceiver } from "./startWebhookReceiver.ts";
 import { writePlatformConfigs } from "./writePlatformConfigs.ts";
 
 /** Input of `startPlatformStack`: the run's network and folder. */
@@ -23,7 +24,8 @@ export interface PlatformStackInput {
 
 /**
  * Starts the real platform of a run on its network (06 Testing § 6.3 (7)):
- * SpiceDB in memory, Mailpit, PostgreSQL and Valkey of its own, the
+ * SpiceDB in memory, Mailpit, PostgreSQL and Valkey of its own, a
+ * recording webhook endpoint (`startWebhookReceiver`), the
  * published images of `service-platform` and `service-gateway` in front of
  * it, with mutual TLS of one internal authority (`createPlatformTls`), as
  * the Compose bundle runs them. The run's data stores stay off the network:
@@ -33,11 +35,12 @@ export interface PlatformStackInput {
  */
 export async function startPlatformStack(input: PlatformStackInput): Promise<PlatformStack> {
   const { network, runDirectory } = input;
-  const [postgres, valkey, spiceDb, mailpit, tls, ports] = await Promise.all([
+  const [postgres, valkey, spiceDb, mailpit, webhookReceiver, tls, ports] = await Promise.all([
     startPostgres({ database: "platform", network }),
     startValkey({ network }),
     startSpiceDb({ network }),
     startMailpit({ network }),
+    startWebhookReceiver(network),
     createPlatformTls(runDirectory),
     Promise.all([findFreePort(), findFreePort(), findFreePort()]),
   ]);
@@ -87,9 +90,10 @@ export async function startPlatformStack(input: PlatformStackInput): Promise<Pla
     tls,
     spiceDb: spiceDb.endpoint,
     mailpit: mailpit.endpoint,
+    webhookReceiver,
     platformLogFile: platform.logFile,
     stop: async () => {
-      await Promise.allSettled([gateway.stop(), platform.stop()]);
+      await Promise.allSettled([gateway.stop(), platform.stop(), webhookReceiver.stop()]);
       await Promise.allSettled(
         [spiceDb, mailpit, postgres, valkey].map((started) => started.container.stop()),
       );

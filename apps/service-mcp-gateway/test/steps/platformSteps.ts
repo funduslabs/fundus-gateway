@@ -2,7 +2,8 @@
  * @file The platform's steps of the features, with the texts of
  * `defineFakePlatformSteps` of `@fundusstack/testing`: organisations,
  * users and service accounts with permissions, relationships in SpiceDB,
- * calls through the platform's proxy and the events the platform received.
+ * calls through the platform's proxy and the events the platform received
+ * (on the real platform: delivered to the run's webhook receiver).
  * A scenario tagged `@platform` runs them against the real platform
  * (`GatewayWorld.isRealPlatform`), every other one against the fake platform.
  */
@@ -32,10 +33,43 @@ function requireGateway(product: string): void {
   strictEqual(product, "mcp-gateway", `This suite tests the product mcp-gateway, not ${product}.`);
 }
 
-/** The events the fake platform received; the real platform's are not read yet. */
-function receivedEventsOf(world: GatewayWorld): ReturnType<GatewayWorld["fakePlatform"]["receivedEvents"]> {
-  if (world.isRealPlatform) throw new Error("The events of the real platform are not read yet.");
-  return world.fakePlatform.receivedEvents();
+/** An event the platform received from the product, as far as the steps read it. */
+type ReceivedEvent = { readonly type: string };
+
+/**
+ * The events the platform received: the ones the fake platform recorded, or
+ * the ones the real platform delivered to the webhook receiver that every
+ * tenant of the scenario subscribed (`createRealPlatform`).
+ */
+async function receivedEventsOf(world: GatewayWorld): Promise<readonly ReceivedEvent[]> {
+  if (!world.isRealPlatform) return world.fakePlatform.receivedEvents();
+  const { webhookReceiver } = world.environment.platform.stack;
+  const perTenant = await Promise.all(
+    [...world.realOrganizations.keys()].map((tenantId) => webhookReceiver.eventsOf(tenantId)),
+  );
+  return perTenant.flat();
+}
+
+/** Waits until the platform received an event that matches; the failure lists every event it received. */
+async function waitForEvent(
+  world: GatewayWorld,
+  description: string,
+  isMatch: (event: ReceivedEvent) => boolean,
+): Promise<void> {
+  let received: readonly ReceivedEvent[] = [];
+  try {
+    await waitUntil(
+      async () => {
+        received = await receivedEventsOf(world);
+        return received.find(isMatch);
+      },
+      { timeoutMs: EVENT_TIMEOUT_MS, description },
+    );
+  } catch (error) {
+    throw new Error(`The platform did not receive ${description}; received ${JSON.stringify(received)}`, {
+      cause: error,
+    });
+  }
 }
 
 Given(
@@ -135,10 +169,7 @@ Then(
   "the platform received the event {string}",
   { timeout: EVENT_TIMEOUT_MS + 5000 },
   async function (this: GatewayWorld, type: string) {
-    await waitUntil(() => receivedEventsOf(this).find((event) => event.type === type), {
-      timeoutMs: EVENT_TIMEOUT_MS,
-      description: `the event ${type}`,
-    });
+    await waitForEvent(this, `the event ${type}`, (event) => event.type === type);
   },
 );
 
@@ -147,19 +178,18 @@ Then(
   { timeout: EVENT_TIMEOUT_MS + 5000 },
   async function (this: GatewayWorld, type: string, expected: string) {
     const shape: unknown = JSON.parse(interpolate(expected, this.values));
-    await waitUntil(
-      () => receivedEventsOf(this).find((event) => event.type === type && containsShape(event, shape)),
-      {
-        timeoutMs: EVENT_TIMEOUT_MS,
-        description: `the event ${type} with ${JSON.stringify(shape)}; received ${JSON.stringify(receivedEventsOf(this))}`,
-      },
+    await waitForEvent(
+      this,
+      `the event ${type} with ${JSON.stringify(shape)}`,
+      (event) => event.type === type && containsShape(event, shape),
     );
   },
 );
 
 Then("the platform received no event {string}", async function (this: GatewayWorld, type: string) {
-  await setTimeout(500);
-  const received = receivedEventsOf(this).filter((event) => event.type === type);
+  // The real platform delivers through its outbox and webhook queue, each polled every 100 ms.
+  await setTimeout(this.isRealPlatform ? 2000 : 500);
+  const received = (await receivedEventsOf(this)).filter((event) => event.type === type);
   strictEqual(received.length, 0, `The platform received ${type}: ${JSON.stringify(received)}`);
 });
 

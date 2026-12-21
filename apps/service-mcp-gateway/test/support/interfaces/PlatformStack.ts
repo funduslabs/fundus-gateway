@@ -1,5 +1,6 @@
 import type { IMailpitEndpoint, ISpiceDbEndpoint } from "@fundusstack/testing";
 import type { PlatformTls } from "./PlatformTls.ts";
+import type { WebhookReceiver } from "./WebhookReceiver.ts";
 
 /** The real platform of a run (`startPlatformStack`): its services and data stores on the run's network. */
 export interface PlatformStack {
@@ -13,6 +14,8 @@ export interface PlatformStack {
   readonly spiceDb: ISpiceDbEndpoint;
   /** Mailpit, where the platform's sign-in codes and invitations arrive. */
   readonly mailpit: IMailpitEndpoint;
+  /** The endpoint every tenant subscribes to the product's events. */
+  readonly webhookReceiver: WebhookReceiver;
   /** The log of `service-platform`. */
   readonly platformLogFile: string;
   readonly stop: () => Promise<void>;

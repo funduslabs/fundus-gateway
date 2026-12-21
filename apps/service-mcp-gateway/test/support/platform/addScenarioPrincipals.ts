@@ -34,8 +34,10 @@ export async function setScenarioProductEnabled(
   isEnabled: boolean,
 ): Promise<void> {
   const { tenantId } = requireOrganization(world, name);
-  if (world.isRealPlatform) await world.environment.platform.client.setProductEnabled(tenantId, isEnabled);
-  else await world.fakePlatform.setProductEnabled(tenantId, isEnabled);
+  const organization = world.realOrganizations.get(tenantId);
+  if (!world.isRealPlatform) await world.fakePlatform.setProductEnabled(tenantId, isEnabled);
+  else if (organization === undefined) throw new Error(`${name} is not a tenant of the real platform.`);
+  else await world.environment.platform.client.setProductEnabled(organization, isEnabled);
 }
 
 /** Input of `addScenarioPrincipal`. */
