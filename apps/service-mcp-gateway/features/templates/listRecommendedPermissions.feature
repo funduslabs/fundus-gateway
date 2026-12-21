@@ -1,3 +1,4 @@
+@platform
 Feature: List the recommended permissions of a server
   A server registered from a template offers the template's recommended
   permissions, resolved against the tools the server lists,

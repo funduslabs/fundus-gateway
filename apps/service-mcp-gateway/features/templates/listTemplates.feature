@@ -1,3 +1,4 @@
+@platform
 Feature: List the catalog templates
   Catalog templates let the platform team register a vendor's MCP server
   without researching it: the URL with its tenant-specific parts, the

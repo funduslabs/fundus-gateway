@@ -1,3 +1,4 @@
+@platform
 Feature: Apply the recommended permissions of a server
   The administrator confirms the recommendations of a server's template in
   one action: each accepted recommendation is granted to the users and
