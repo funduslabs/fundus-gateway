@@ -522,8 +522,9 @@ image `test/buildImage.sh` built last.
 
 ### The real platform
 
-Scenarios tagged `@platform` (`features/platform/`) run against the real
-platform instead of the fake one (06 Testing § 6.3 (7)). Each worker starts
+Scenarios tagged `@platform` (`features/platform/` and the folders that
+have moved over: `approvals/`) run against the real platform instead of the
+fake one (06 Testing § 6.3 (7)). Each worker starts
 it on a Docker network of its own (`test/support/platform/`): the images of
 `service-platform` and `service-gateway` that `deploy/compose.yaml` pins
 (`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_GATEWAY_IMAGE`, so they follow every move

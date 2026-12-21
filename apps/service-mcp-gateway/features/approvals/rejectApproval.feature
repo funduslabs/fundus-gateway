@@ -1,3 +1,4 @@
+@platform
 Feature: Reject an approval
   An approver with `mcp_gateway/server#approve` rejects a server's approval
   request with a reason: the server becomes `rejected`, nothing of it is

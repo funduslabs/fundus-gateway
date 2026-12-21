@@ -1,3 +1,4 @@
+@platform
 Feature: List the approvals
   The tenant's approval requests, newest first, filtered by status, subject
   type and subject. Readable with `mcp-gateway.manage_servers` or
