@@ -17,9 +17,10 @@ const API = "/api/platform/v1";
  * which the steps of `@platform` scenarios set it up through its API alone
  * (06 Testing § 6.3 (1)): the operator, signed in once, creates a fresh tenant
  * per organisation with the product enabled or not; its owner accepts the
- * invitation and creates the tenant's users, who sign in with the mailed code,
- * and service accounts, and grants them permissions; users authorize
- * OAuth applications.
+ * invitation; once the product is enabled, the owner subscribes the run's
+ * webhook receiver to its events. The owner creates the tenant's users, who
+ * sign in with the mailed code, and service accounts, and grants them
+ * permissions; users authorize OAuth applications.
  */
 export function createRealPlatform(stack: PlatformStack): RealPlatform {
   const baseHost = `${platformBaseHost}:${stack.publicPort}`;
@@ -53,13 +54,24 @@ export function createRealPlatform(stack: PlatformStack): RealPlatform {
       status: 200,
     });
   };
+  // The tenants whose owner subscribed the webhook receiver, which only an enabled product's events allow.
+  const subscribed = new Set<string>();
+  const enable = async (organization: RealOrganization): Promise<void> => {
+    await setProductEnabled(organization.tenantId, true);
+    if (subscribed.has(organization.tenantId)) return;
+    subscribed.add(organization.tenantId);
+    await subscribeToProductEvents(organization, stack.webhookReceiver.url);
+  };
   return {
     stack,
     newSession,
-    setProductEnabled,
+    setProductEnabled: async (organization, isEnabled) => {
+      if (isEnabled) await enable(organization);
+      else await setProductEnabled(organization.tenantId, false);
+    },
     addOrganization: async (isEnabled) => {
       const organization = await createTenant(await operatorSession(), { stack, baseHost, newSession });
-      if (isEnabled) await setProductEnabled(organization.tenantId, true);
+      if (isEnabled) await enable(organization);
       return organization;
     },
     addUser: (organization) => createUser(organization, { stack, newSession }),
@@ -122,6 +134,19 @@ async function createTenant(operator: PlatformSession, access: PlatformAccess): 
     status: 201,
   });
   return { tenantId: created.data.id, host, owner };
+}
+
+/** The owner subscribes a webhook endpoint to every event of the product `mcp-gateway`. */
+async function subscribeToProductEvents(organization: RealOrganization, url: string): Promise<void> {
+  await organization.owner.expect({
+    host: organization.host,
+    method: "POST",
+    path: `${API}/webhook-subscriptions`,
+    body: JSON.stringify({
+      data: { type: "webhook-subscriptions", attributes: { url, eventTypes: ["mcp-gateway.*"] } },
+    }),
+    status: 201,
+  });
 }
 
 /** Creates a user of the tenant and signs them in with the mailed code. */

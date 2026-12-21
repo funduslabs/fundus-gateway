@@ -529,7 +529,10 @@ it on a Docker network of its own (`test/support/platform/`): the images of
 (`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_GATEWAY_IMAGE`, so they follow every move
 to another platform), with SpiceDB, Mailpit, PostgreSQL and Valkey of their
 own and mutual TLS of one internal authority, as the Compose bundle runs
-them. A second gateway container, with databases of its own, joins that
+them, and a recording webhook endpoint (`webhook-receiver`, a plain Node
+container). The platform's deliveries to it leave through
+`service-gateway`'s way out, whose cluster network is therefore a
+documentation range, and the platform allows plain `http` endpoints. A second gateway container, with databases of its own, joins that
 network as `mcp-gateway`, the product's origin, and calls the platform at
 its internal address. The images are private on ghcr.io, so pull them once
 after `docker login ghcr.io` (CI logs in with `GITHUB_TOKEN`).
@@ -548,8 +551,11 @@ product JWT and answers every permission check, so the scenarios test the
 whole chain. A call through an application carries the OAuth access token
 (`foat_…`) the user gave it: the application registers itself as a public
 client, the user authorizes it with PKCE and approves the consent, and it
-exchanges the code, once per scenario. Not yet set up there: direct calls
-with a minted JWT and the events the platform received.
+exchanges the code, once per scenario. Once the product is enabled for a
+tenant, its owner subscribes the webhook receiver to `mcp-gateway.*`
+(`POST /webhook-subscriptions`), so the events the platform received are
+the ones it delivered to that tenant's endpoint. Not yet set up there:
+direct calls with a minted JWT, and deletion and purge.
 
 ### The stub servers
 

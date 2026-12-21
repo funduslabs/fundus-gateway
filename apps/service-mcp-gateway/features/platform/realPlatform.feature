@@ -8,7 +8,9 @@ Feature: The gateway behind the real platform
   and every call goes through
   `service-gateway` with the session or token, which the platform turns into
   the product's JWT. The platform answers every permission check, so the
-  arrows of the gateway's schema fragment are tested as installed.
+  arrows of the gateway's schema fragment are tested as installed. Every
+  tenant subscribes a recording webhook endpoint to the product's events, so
+  the events the platform received are the ones it delivered.
 
   Background:
     Given the product "mcp-gateway" is enabled for the organization "acme"
@@ -114,3 +116,14 @@ Feature: The gateway behind the real platform
     And the response value "/data/2/attributes/client" is "Client 1"
     And the response never holds "{desktop}"
     And the response never holds "{editor}"
+
+  @event:mcp-gateway.server.registered
+  Scenario: The platform delivers the gateway's events to the tenant's webhook endpoints
+    Given an MCP server "jira" with the tools "search"
+    When "alice" registered the MCP server "jira" as "jiraServer"
+    And the outbox of "acme" delivered everything
+    Then the platform received the event "mcp-gateway.server.registered" with:
+      """
+      { "tenantId": "{acme}", "actor": { "type": "user", "id": "{alice}" }, "data": { "serverId": "{jiraServer}" } }
+      """
+    And the platform received no event "mcp-gateway.server.deleted"

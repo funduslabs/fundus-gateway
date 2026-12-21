@@ -27,8 +27,11 @@ export interface RealPlatform {
   readonly newSession: () => PlatformSession;
   /** Creates a tenant with a signed-in owner, with the product `mcp-gateway` enabled or not. */
   readonly addOrganization: (isEnabled: boolean) => Promise<RealOrganization>;
-  /** Enables or disables the product `mcp-gateway` for a tenant, as its operator does. */
-  readonly setProductEnabled: (tenantId: string, isEnabled: boolean) => Promise<void>;
+  /**
+   * Enables or disables the product `mcp-gateway` for a tenant, as its
+   * operator does; the first enabling subscribes the run's webhook receiver.
+   */
+  readonly setProductEnabled: (organization: RealOrganization, isEnabled: boolean) => Promise<void>;
   /** Creates a user of the tenant and signs them in. */
   readonly addUser: (organization: RealOrganization) => Promise<RealPrincipal>;
   /** Creates a service account of the tenant with an access token for the product `mcp-gateway`. */

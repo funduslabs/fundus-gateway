@@ -56,6 +56,8 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
     operators: [platformOperatorEmail],
     mail: { from: "Fundus Test <no-reply@platform.test>", smtp: input.smtp },
     mfa: { issuer: "Fundus Test" },
+    // The recording webhook endpoint of the run serves plain HTTP (`startWebhookReceiver`).
+    webhooks: { isHttpAllowed: true },
     keyManagement: { type: "file", active: "k1", keys: { k1: input.masterKeyFile } },
     valkey: { url: input.valkeyUrl },
     wayOut: { url: `https://gateway:${input.ports.wayOut}` },
@@ -93,8 +95,10 @@ function gatewaySectionOf(input: PlatformConfigInput): Record<string, unknown> {
     // Serves the host page, which no scenario opens: nothing listens there.
     appPlatformUrl: "https://app-platform:8443",
     tls: input.tls.gateway,
-    // No scenario calls out through it; Docker's networks are the installation's.
-    wayOut: { port: input.ports.wayOut, clusterNetworks: ["172.16.0.0/12"], blockedNetworks: [] },
+    // The platform's deliveries to the recording webhook endpoint leave through it, and that endpoint is
+    // on the run's network: the documentation range stands for the cluster, and the platform and Valkey
+    // stay refused as the gateway's own hosts.
+    wayOut: { port: input.ports.wayOut, clusterNetworks: ["192.0.2.0/24"], blockedNetworks: [] },
     valkey: { url: input.valkeyUrl },
     http: { trustedProxies: PRIVATE_NETWORKS },
     rateLimits: { perTenant: 100_000, perCredential: 100_000, perClient: 100_000 },
