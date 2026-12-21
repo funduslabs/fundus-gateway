@@ -1,3 +1,4 @@
+@platform
 Feature: Count what waits for the caller's decision
   For the console's "What is waiting for me?": the open approval requests
   of servers and tools for a caller who may approve them, and the

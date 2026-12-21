@@ -1,3 +1,4 @@
+@platform
 Feature: Count what was blocked
   For the console's "What was blocked?": the denied calls of a time range,
   in total and per reason, server and tool, from the pseudonymised audit

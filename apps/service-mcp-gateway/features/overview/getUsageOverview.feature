@@ -1,3 +1,4 @@
+@platform
 Feature: Count the calls per server and virtual server
   For the console's "Which clients access which systems?": the calls of a
   time range per server and per virtual server, the endpoint an MCP client
