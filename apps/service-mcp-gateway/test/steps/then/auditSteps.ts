@@ -216,8 +216,10 @@ async function seedCalls(
 ): Promise<void> {
   const tenantId = requireOrganization(world, input.name).tenantId;
   const toolId = interpolate(input.tool, world.values);
+  // Without a time the database's clock stamps the call: the gateway, not this process, ends the range at
+  // its now, and a Docker VM's clock can lag this machine's by more than the time between seed and read.
   const startedAt =
-    input.startedAt === undefined ? new Date() : new Date(interpolate(input.startedAt, world.values));
+    input.startedAt === undefined ? null : new Date(interpolate(input.startedAt, world.values));
   const pseudonymKey = `${input.principalName}Pseudonym`;
   const pseudonym = world.values.get(pseudonymKey) ?? createPseudonym();
   world.values.set(pseudonymKey, pseudonym);
@@ -235,11 +237,13 @@ async function seedCalls(
         insert into mcp_gateway.audit_record (tenant_id, id, state, started_at, finished_at, principal_type,
           principal, virtual_server_id, server_id, method, item_type, item_id, exposed_name, upstream_name,
           decision, reason, permission, credential_kind, outcome, request_bytes, trace_id)
-        select tool.tenant_id, ${randomResourceId()}, 'final', ${startedAt}, ${startedAt}, 'user', ${pseudonym},
+        select tool.tenant_id, ${randomResourceId()}, 'final', moment.at, moment.at, 'user', ${pseudonym},
           ${world.values.get("support") ?? "vsv_unknown"}, tool.server_id, 'tools/call', 'tool', tool.id,
           tool.name, tool.name, ${input.decision}, ${reason},
           'mcp_gateway/tool#call', 'none', ${denied ? "denied" : "succeeded"}, 2, ${"0".repeat(32)}
-        from mcp_gateway.servers_tool tool where tool.tenant_id = ${tenantId} and tool.id = ${toolId}`,
+        from mcp_gateway.servers_tool tool,
+          (select coalesce(${startedAt}::timestamptz, clock_timestamp()) as at) as moment
+        where tool.tenant_id = ${tenantId} and tool.id = ${toolId}`,
     );
   }
 }
