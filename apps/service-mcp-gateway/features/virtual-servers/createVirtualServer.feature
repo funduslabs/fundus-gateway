@@ -1,3 +1,4 @@
+@platform
 Feature: Create a virtual server
   A virtual server bundles tools of several approved servers under one MCP
   URL, `/api/mcp-gateway/v1/mcp/{slug}`. Every tool keeps the exposed name of its server, so

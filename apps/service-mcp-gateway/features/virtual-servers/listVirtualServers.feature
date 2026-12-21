@@ -1,3 +1,4 @@
+@platform
 Feature: List the virtual servers
   Holders of `mcp-gateway.manage_servers` read the tenant's virtual servers
   with their tools (.docs/api.md rule 4). Without it the list is empty.
