@@ -1,3 +1,4 @@
+@platform
 Feature: Export the audit records as JSON lines and as OCSF
   The final records of a time range, filtered like the list, streamed
   oldest first as JSON lines: the records themselves, or OCSF 1.10.0 API

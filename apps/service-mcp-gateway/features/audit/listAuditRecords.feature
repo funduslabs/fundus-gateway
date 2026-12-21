@@ -1,3 +1,4 @@
+@platform
 Feature: List the audit records
   The tenant's audit log, one record per call, newest first, filtered by
   time range, decision, reason, outcome, virtual server, server, tool and

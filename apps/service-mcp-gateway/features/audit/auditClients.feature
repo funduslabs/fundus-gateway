@@ -1,3 +1,4 @@
+@platform
 Feature: The audit log tells MCP clients apart by a pseudonymous label
   Every MCP client of a tenant gets a label, "Client 1", "Client 2", …, in
   the order it first appeared in the audit log. Every audit reader sees the

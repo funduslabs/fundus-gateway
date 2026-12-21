@@ -1,3 +1,4 @@
+@platform
 Feature: Count what enforcement would have blocked
   For the console's "what would enforcement block?": the tool calls that
   observe mode let through without `mcp_gateway/tool#call`, counted per
