@@ -1,3 +1,4 @@
+@platform
 Feature: Get an audit record and why it was decided so
   One record with the explanation of its decision: the rule that applied,
   the permission evaluated, a summary and the next step ("why was this
