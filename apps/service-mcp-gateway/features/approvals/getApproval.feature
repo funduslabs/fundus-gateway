@@ -1,3 +1,4 @@
+@platform
 Feature: Get an approval
   One approval request with what it approves: the server's URL and
   credential mode and the tools its discovery listed, and a warning when

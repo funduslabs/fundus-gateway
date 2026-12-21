@@ -1,3 +1,4 @@
+@platform
 Feature: Approve an approval
   Registering a server opens an approval request for the server and the
   tools its discovery listed. One approver with
