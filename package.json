@@ -29,7 +29,7 @@
     "openapi:check": "turbo run openapi:check",
     "openapi:breaking": "node scripts/checkBreakingChanges.ts",
     "check": "pnpm check:push && pnpm test:features && pnpm test:modules",
-    "check:push": "pnpm openapi:check && pnpm openapi:breaking && pnpm format:check && pnpm lint && pnpm test:lint-rules && pnpm secrets && pnpm shellcheck && pnpm actionlint && pnpm yamllint && pnpm sherif && pnpm knip && pnpm typecheck && pnpm test && pnpm tests:missing && pnpm build && pnpm publint",
+    "check:push": "pnpm openapi:check && pnpm openapi:breaking && pnpm format:check && pnpm lint && pnpm test:lint-rules && pnpm secrets && pnpm shellcheck && pnpm actionlint && pnpm yamllint && pnpm sherif && pnpm platform:check && pnpm knip && pnpm typecheck && pnpm test && pnpm tests:missing && pnpm build && pnpm publint",
     "check:commits": "node scripts/checkCommits.ts",
     "scan:dependencies": "node scripts/scanDependencies.ts",
     "changeset": "changeset",
@@ -39,7 +39,8 @@
     "sherif": "sherif",
     "publint": "turbo run publint",
     "prepare": "husky",
-    "commitlint": "commitlint"
+    "commitlint": "commitlint",
+    "platform:check": "node scripts/checkPlatformPin.ts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
