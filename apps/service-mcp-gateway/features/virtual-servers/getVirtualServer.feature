@@ -1,3 +1,4 @@
+@platform
 Feature: Get a virtual server
   One virtual server with its tools and its strong `ETag`. A tool whose
   server is blocked, rejected or removed stays selected but is shown as

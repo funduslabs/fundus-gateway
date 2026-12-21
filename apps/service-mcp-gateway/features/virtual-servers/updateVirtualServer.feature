@@ -1,3 +1,4 @@
+@platform
 Feature: Update a virtual server
   Name, description and the selected tools of a virtual server change with
   `If-Match`; `tools` replaces the selection. A tool selected already may

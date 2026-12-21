@@ -1,3 +1,4 @@
+@platform
 Feature: Delete a virtual server
   Deleting a virtual server with `If-Match` removes it and its selection of
   tools with `mcp-gateway.virtual_server.deleted` in one tenant
