@@ -1,3 +1,4 @@
+import type { PlatformDeletion } from "../platform/platformDeletion.ts";
 import type { PlatformSession } from "../platform/PlatformSession.ts";
 import type { PlatformStack } from "./PlatformStack.ts";
 
@@ -32,6 +33,10 @@ export interface RealPlatform {
    * operator does; the first enabling subscribes the run's webhook receiver.
    */
   readonly setProductEnabled: (organization: RealOrganization, isEnabled: boolean) => Promise<void>;
+  /** Starts the final deletion of a tenant or of the product's data, as its operator does. */
+  readonly startDeletion: (tenantId: string, what: PlatformDeletion) => Promise<void>;
+  /** Whether the gateway confirmed a started final deletion. */
+  readonly isDeletionConfirmed: (tenantId: string, what: PlatformDeletion) => Promise<boolean>;
   /** Creates a user of the tenant and signs them in. */
   readonly addUser: (organization: RealOrganization) => Promise<RealPrincipal>;
   /** Creates a service account of the tenant with an access token for the product `mcp-gateway`. */

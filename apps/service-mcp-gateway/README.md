@@ -554,8 +554,12 @@ client, the user authorizes it with PKCE and approves the consent, and it
 exchanges the code, once per scenario. Once the product is enabled for a
 tenant, its owner subscribes the webhook receiver to `mcp-gateway.*`
 (`POST /webhook-subscriptions`), so the events the platform received are
-the ones it delivered to that tenant's endpoint. Not yet set up there:
-direct calls with a minted JWT, and deletion and purge.
+the ones it delivered to that tenant's endpoint. The platform's deletion
+period is one second: the operator marks a tenant for deletion or disables
+the product, then starts the final deletion, and the steps wait until the
+platform no longer waits for the gateway's confirmation
+(`unconfirmedServices`). Not yet set up there: direct calls with a minted
+JWT.
 
 ### The stub servers
 

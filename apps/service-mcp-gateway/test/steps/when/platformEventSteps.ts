@@ -1,7 +1,7 @@
 import { When } from "@cucumber/cucumber";
 import { interpolate } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
-import { deletionOf } from "../../support/deletionOf.ts";
+import { deletionOf, platformDeletionOf } from "../../support/deletionOf.ts";
 import { postPlatformDelivery } from "../../support/http/postPlatformDelivery.ts";
 import { platformEventOf } from "../../support/platformEventOf.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
@@ -53,6 +53,16 @@ When(
   async function (this: GatewayWorld, what: string, organization: string) {
     const event = await this.fakePlatform.startDeletion(deletionOf(this, what, organization));
     await deliver(this, { ...event });
+  },
+);
+
+When(
+  /^the operator starts the final deletion of (the tenant|the gateway's data) of "([^"]*)"$/,
+  { timeout: 20_000 },
+  async function (this: GatewayWorld, what: string, organization: string) {
+    if (!this.isRealPlatform) throw new Error("Only the real platform has an operator (@platform).");
+    const { tenantId } = requireOrganization(this, organization);
+    await this.environment.platform.client.startDeletion(tenantId, platformDeletionOf(what));
   },
 );
 
