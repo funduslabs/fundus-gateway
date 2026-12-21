@@ -523,7 +523,7 @@ image `test/buildImage.sh` built last.
 ### The real platform
 
 Scenarios tagged `@platform` (`features/platform/` and the folders that
-have moved over: `approvals/`, `audit/`, `me/`, `overview/`) run against the real platform instead of the
+have moved over: `approvals/`, `audit/`, `me/`, `overview/`, `templates/`) run against the real platform instead of the
 fake one (06 Testing § 6.3 (7)). Each worker starts
 it on a Docker network of its own (`test/support/platform/`): the images of
 `service-platform` and `service-gateway` that `deploy/compose.yaml` pins

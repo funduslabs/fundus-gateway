@@ -1,3 +1,4 @@
+@platform
 Feature: Get a catalog template
   One template of the catalog, which the console shows before a server is
   registered from it.
