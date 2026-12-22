@@ -1,5 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import { costsModule } from "../../test/fixtures/constants/costsModule.tsx";
+import { discoveredOAuth } from "../../test/fixtures/constants/discoveredOAuth.ts";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
 import { approver, at, manager, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
@@ -58,21 +59,56 @@ export const WithPlatformSecret = at(
   },
 );
 
+/** The fixtures with a team wiki whose people connect their own accounts. */
+const wikiWithOwnAccounts = {
+  ...gatewayFixtures,
+  servers: gatewayFixtures.servers.map((server) =>
+    server.id === fixtureId("srv", 5)
+      ? {
+          ...server,
+          credentialMode: "oauth_per_person" as const,
+          discoveryNextStep: "connect_account" as const,
+        }
+      : server,
+  ),
+};
+
 /** The team wiki, which waits for the registering person's own account. */
 export const WaitingForAccount = at(
   { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover },
-  {
-    ...gatewayFixtures,
-    servers: gatewayFixtures.servers.map((server) =>
-      server.id === fixtureId("srv", 5)
-        ? {
-            ...server,
-            credentialMode: "oauth_per_person" as const,
-            discoveryNextStep: "connect_account" as const,
-          }
-        : server,
-    ),
-  },
+  wikiWithOwnAccounts,
+);
+
+/** The team wiki with an OAuth client an administrator registered at the provider by hand. */
+const wikiWithOAuthClient = {
+  credentials: [
+    {
+      id: fixtureId("srv", 5),
+      mode: "oauth_per_person" as const,
+      oauth: {
+        ...discoveredOAuth,
+        issuer: "https://login.example.com",
+        clientId: "fundus-gateway",
+        clientSecretReference: "secret://mcp/JIRA_TOKEN",
+        tokenEndpointAuthMethod: "client_secret_post" as const,
+        scopes: ["wiki.read"],
+      },
+    },
+  ],
+};
+
+/** The team wiki with a pre-registered OAuth client. */
+export const WithOAuthClient = at(
+  { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover },
+  wikiWithOwnAccounts,
+  wikiWithOAuthClient,
+);
+
+/** The team wiki with a pre-registered OAuth client, in German. */
+export const WithOAuthClientInGerman = at(
+  { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover, language: "de" },
+  wikiWithOwnAccounts,
+  wikiWithOAuthClient,
 );
 
 /** A fake gateway in which Jira's `search_issues` changed its description twice. */

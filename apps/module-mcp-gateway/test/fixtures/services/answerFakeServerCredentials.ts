@@ -2,6 +2,7 @@ import type { IServer, IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { fakeAttributesOf } from "./fakeAttributesOf.ts";
 import { fakeBump } from "./fakeBump.ts";
+import { fakeChangedOAuthOf } from "./fakeChangedOAuthOf.ts";
 import { fakeCredentialsOf } from "./fakeCredentialsOf.ts";
 import { fakeDiscover } from "./fakeDiscover.ts";
 import { fakeDocument } from "./fakeDocument.ts";
@@ -15,6 +16,7 @@ function changedCredentialsOf(
   current: IServerCredentials,
   attributes: Record<string, unknown>,
 ): IServerCredentials | Response {
+  if (current.mode === "oauth_per_person") return fakeChangedOAuthOf(current, attributes);
   if (current.mode !== "secret_reference") return fakeFailure(409, "credentials_not_configurable");
   const reference = attributes["reference"] as string | null;
   if (reference?.startsWith("secret://") === false)

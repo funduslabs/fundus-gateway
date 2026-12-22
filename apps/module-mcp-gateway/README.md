@@ -182,7 +182,9 @@ account, wait for or give the approval, review changed definitions, or
 build a virtual server. Its tabs show the overview, the tools with their
 pinned and listed definition hashes and schemas, the credential
 configuration (mode and platform secret, never a value; administrators
-choose or remove it with the platform's `SecretField`), the virtual servers using it and its
+choose or remove it with the platform's `SecretField`; for people's own
+accounts the OAuth client registered at the provider by hand, which
+administrators enter, change or remove), the virtual servers using it and its
 approval history. Approvers block and unblock it with a reason, kept as
 `statusReason`.
 

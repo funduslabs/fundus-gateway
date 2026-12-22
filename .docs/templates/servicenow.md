@@ -63,17 +63,22 @@ product owner.
 1. In ServiceNow, activate the Quickstart server.
 2. In the gateway, list `servicenow.json` in `templates.files` and register
    the server from the template with the instance name.
-3. Read the server's credentials (`GET /v1/servers/{id}/credentials`) for
-   `oauth.redirectUri` and the `ETag`.
+3. On the server's page, open **Credentials → OAuth client** and copy the
+   **Redirect URI**.
 4. In ServiceNow, create an OAuth inbound integration in the Machine
    Identity Console: authorization code grant, token format **JWT**, that
    redirect URL, and "access only to APIs in selected scope" cleared (the
    MCP server lists no tools otherwise; it also means the token is not
    limited to the MCP APIs, and the person's roles and ACLs are the only
    bound).
-5. Set the client on the server's credentials with `If-Match`. The `oauth`
-   object replaces the configuration, so repeat the template's issuer and
-   scope:
+5. Enter the client in the same place: client ID, the instance
+   `https://<instance>.service-now.com` as issuer (the template filled it
+   in), "Secret in the request body (client_secret_post)", and the platform
+   secret that holds the client secret. The template's scope stays.
+
+   Through the API it is `PATCH /v1/servers/{id}/credentials` with
+   `If-Match`. The `oauth` object replaces the configuration, so repeat the
+   template's issuer and scope:
 
    ```json
    {

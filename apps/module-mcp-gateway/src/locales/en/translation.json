@@ -440,10 +440,7 @@
         "headerName": "Header name",
         "headerNamePlaceholder": "X-API-Key",
         "modeFixedTitle": "Nothing to configure here",
-        "modeFixed": {
-          "none": "The server needs no credential. To use one, register the server again with another credential mode.",
-          "oauth_per_person": "Each person connects their own account in My connections; the gateway holds no shared credential."
-        },
+        "modeFixed": "The server needs no credential. To use one, register the server again with another credential mode.",
         "formLabel": "Secret of the server",
         "headerInvalid": "Enter a header name such as X-API-Key.",
         "save": "Save",
@@ -454,11 +451,41 @@
         "errorRejected": "The server refused the credential. Check that the secret holds a valid credential for this server.",
         "errorDiscoveryFailed": "With this credential the server did not list its tools. Check the credential and that the server runs.",
         "errorNotConfigurable": "This server's credential mode has no secret to configure.",
-        "errorChanged": "Someone else changed the configuration in the meantime. Reload the page to see their change.",
-        "errorInvalid": "The gateway refused a value. Check the secret and the header name.",
+        "errorChanged": "Someone else changed the configuration in the meantime. You now see their change; enter yours again if you still need it.",
+        "errorInvalid": "The gateway refused a value. Check what you entered.",
         "errorUnknown": "Try again in a moment. If this persists, ask your administrator to check the gateway service.",
         "referenceMissing": "Choose a secret.",
-        "errorNotUsable": "You may see this secret but not use it. Ask someone who manages its folder for the right to use it, or choose another secret."
+        "errorNotUsable": "You may see this secret but not use it. Ask someone who manages its folder for the right to use it, or choose another secret.",
+        "oauth": {
+          "title": "OAuth client",
+          "description": "Each person connects their own account in My connections. By default the gateway registers itself at the provider. If the provider does not offer that, register a client there by hand and enter it here.",
+          "noClient": "None entered: the gateway registers itself",
+          "clientId": "Client ID",
+          "clientIdInvalid": "Enter the client ID the provider gave you, at most 256 characters.",
+          "issuer": "Issuer",
+          "issuerDescription": "The provider's authorization server, exactly as its metadata names it. The gateway sends the client secret only there.",
+          "issuerPlaceholder": "https://login.example.com",
+          "issuerInvalid": "Enter the issuer as a URL without a query, such as https://login.example.com.",
+          "method": "Client authentication",
+          "methodName": {
+            "client_secret_basic": "Secret in the Authorization header (client_secret_basic)",
+            "client_secret_post": "Secret in the request body (client_secret_post)",
+            "none": "No secret, a public client (none)"
+          },
+          "clientSecret": "Client secret",
+          "clientSecretMissing": "Choose the secret that holds the client secret.",
+          "scopes": "Scopes",
+          "redirectUri": "Redirect URI",
+          "redirectUriDescription": "Enter it at the provider when you register the client.",
+          "copyRedirectUri": "Copy the redirect URI",
+          "effectTitle": "A change interrupts people's connections",
+          "effect": "As soon as you save a change, the gateway stops using every connection to this server, and calls are refused. With another client ID or issuer, everyone has to connect again. If both stay the same, all connections work again once one person has connected.",
+          "remove": "Remove the client",
+          "removeTitle": "Remove the OAuth client?",
+          "removeDescription": "The gateway stops using every connection to this server at once, and everyone has to connect again. It then registers itself at the provider; if the provider does not offer that, nobody can connect until you enter a client again. The client stays at the provider: delete it there if you no longer need it.",
+          "removeCancel": "Keep the client",
+          "removeConfirm": "Remove the client"
+        }
       },
       "virtualServers": {
         "title": "Virtual servers using it",
