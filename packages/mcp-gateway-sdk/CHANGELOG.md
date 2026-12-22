@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.17.0
+
+### Minor Changes
+
+- d908b5f: `servers.updateCredentials` takes only the reference of a platform secret (`secret://<folder>/<NAME>`). Breaking: `secret`, `oauth.clientSecret`, `isSecretStored`, `oauth.isClientSecretStored` and the credential mode `stored_secret` are gone.
+
 ## 0.16.2
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.13.0
+
+### Minor Changes
+
+- d908b5f: The credential of a server is chosen or created with the platform's `SecretField`, with a suggested name for the server. Needs a platform whose host shares the module SDK this console is built with.
+
+### Patch Changes
+
+- Updated dependencies [d908b5f]
+  - @fundusstack/mcp-gateway-sdk@0.17.0
+
 ## 0.12.6
 
 ### Patch Changes
