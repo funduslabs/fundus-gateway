@@ -60,11 +60,11 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.72.0, from its
-published images pinned by version and digest: `service-platform` 0.72.0,
-`service-gateway` 0.72.0 and `app-platform` 0.26.1 (the Helm chart through
-the platform chart `fundus-platform` 0.72.0). `app-platform` 0.26.1 shares
-`@fundusstack/module-sdk` 0.72.0 and `@fundusstack/ui` 3.6.0 with its
+The compose bundle and the Helm chart run the platform 0.74.0, from its
+published images pinned by version and digest: `service-platform` 0.74.0,
+`service-gateway` 0.74.0 and `app-platform` 0.27.0 (the Helm chart through
+the platform chart `fundus-platform` 0.74.0). `app-platform` 0.27.0 shares
+`@fundusstack/module-sdk` 0.74.0 and `@fundusstack/ui` 3.7.0 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -182,7 +182,7 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.72.0 (with `service-platform`, `service-gateway` and
+`fundus-platform` 0.74.0 (with `service-platform`, `service-gateway` and
 `app-platform`), the gateway with the chart
 [`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
 its console module with the chart `module-mcp-gateway`, two replicas of each
@@ -510,7 +510,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.72`: the platform 0.72.x,
+   manifest's `requiredPlatformVersion`, `^0.74`: the platform 0.74.x,
    which the bundle and the chart run).
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the

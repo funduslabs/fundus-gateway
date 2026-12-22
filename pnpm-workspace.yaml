@@ -20,19 +20,19 @@ catalog:
   "@fundusstack/authz": ^0.13.1
   "@fundusstack/approvals": ^0.6.6
   "@fundusstack/config": ^0.4.10
-  "@fundusstack/events-server": ^0.10.29
+  "@fundusstack/events-server": ^0.10.30
   "@fundusstack/manifest": ^0.11.1
   "@fundusstack/mtls": ^0.6.6
   "@fundusstack/pseudonymization": ^0.6.14
-  "@fundusstack/server": ^0.29.1
+  "@fundusstack/server": ^0.30.0
   "@fundusstack/static-server": ^0.1.18
   "@fundusstack/core": ^0.17.0
   "@fundusstack/secrets": ^0.15.0
-  "@fundusstack/module-sdk": 0.72.0
-  "@fundusstack/platform-sdk": ^0.36.1
+  "@fundusstack/module-sdk": 0.74.0
+  "@fundusstack/platform-sdk": ^0.37.0
   "@fundusstack/testing": ^0.36.0
   "@fundusstack/tsconfig": ^0.2.0
-  "@fundusstack/ui": 3.6.0
+  "@fundusstack/ui": 3.7.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9
