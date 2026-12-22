@@ -30,7 +30,7 @@ secrets:
 databaseInit:
   image:
     repository: postgres
-    tag: 18.7-alpine
+    tag: 18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
 
 # The fundus-platform chart 0.72.0 (its README describes every key): the
 # charts of service-platform, service-gateway and app-platform, each under

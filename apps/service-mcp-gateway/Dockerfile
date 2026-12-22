@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 #
 # The image service-mcp-gateway: the service's Nitro build, without any file
 # of the console module, which ships as the image module-mcp-gateway
