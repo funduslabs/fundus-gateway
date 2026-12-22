@@ -6,6 +6,8 @@ import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { AuthorizationServerStub } from "../../support/interfaces/AuthorizationServerStub.ts";
 import type { StubContainer } from "../../support/interfaces/StubContainer.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
+import { gatewayAddressOf } from "../../support/gatewayAddressOf.ts";
+import { requirePrincipal } from "../../support/requirePrincipal.ts";
 import { requireMcpServer } from "../../support/requireMcpServer.ts";
 import { startMcpServer } from "../../support/startMcpServer.ts";
 import { stubToolsOf } from "../../support/stubToolsOf.ts";
@@ -49,7 +51,7 @@ async function authorize(
   if (typeof url !== "string") throw new Error("There is no authorization URL to open.");
   const answer = await world.environment.stubs.get(url, { "x-stub-subject": principal });
   const location = answer.location ?? "";
-  const prefix = `${world.fakePlatform.url}/api/${world.fakePlatform.productSlug}`;
+  const prefix = gatewayAddressOf(world, requirePrincipal(world, principal).tenantId);
   if (!location.startsWith(`${prefix}/`)) {
     throw new Error(`The target redirected to ${location}, not to the gateway at ${prefix}.`);
   }
@@ -89,14 +91,11 @@ Given(
 Given(
   "the OAuth authorization server {string} knows the client {string} with the secret {string} for the server {string}",
   async function (this: GatewayWorld, name: string, clientId: string, secret: string, server: string) {
-    const { fakePlatform } = this;
     const serverId = this.values.get(server) ?? "";
     await requireAuthorizationServer(this, name).addClient({
       clientId,
       clientSecret: secret,
-      redirectUris: [
-        `${fakePlatform.url}/api/${fakePlatform.productSlug}/v1/connection-authorizations/callback/${serverId}`,
-      ],
+      redirectUris: [`${gatewayAddressOf(this)}/v1/connection-authorizations/callback/${serverId}`],
     });
   },
 );

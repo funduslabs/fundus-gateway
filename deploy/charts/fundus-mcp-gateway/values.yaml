@@ -32,7 +32,7 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.67.0 (its README describes every key): the
+# The fundus-platform chart 0.71.1 (its README describes every key): the
 # charts of service-platform, service-gateway and app-platform, each under
 # its own name, and for evaluation the bundled services. Values are not
 # templated: names below are those of the release `fundus`; set them for
@@ -43,8 +43,8 @@ fundus-platform:
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.67.0"
-      digest: sha256:f709e1a5dbca58f363d5ce19e0f5e1bffc4f5546f07bd9c73f0f9b93c0d5ab83
+      tag: "0.71.1"
+      digest: sha256:6436807741aea6dd742a3e39d8740a950145f61c721639b872163d2bfef73e91
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -71,20 +71,28 @@ fundus-platform:
     internalSubscribers:
       mcp-gateway:
         url: https://fundus-service-mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-        eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
+        eventTypes:
+          - platform.user.*
+          - platform.tenant.updated
+          - platform.tenant.purge_due
+          - platform.product.*
+          - platform.secret.updated
+          - platform.secret.deleted
+          - platform.secret_binding.deleted
+          - platform.secret_source.updated
         secretRef:
           name: fundus-fundus-mcp-gateway-secrets
           key: webhook-secret
   service-gateway:
     image:
       repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.67.0"
-      digest: sha256:e76ee508d12c1576b88192eb02af84ce7599833a8f64cdbe31b8e1cb24a0e695
+      tag: "0.71.1"
+      digest: sha256:1f12d110ddd2f862f5c1e10dfc70e6e50ea844d8ce31fbc87b499518f6b06cb5
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.24.5"
-      digest: sha256:306720cc06de6bced7006051bc804d8eec5cb169dbee8993a8b67058b2a14e9f
+      tag: "0.26.0"
+      digest: sha256:b03bb742371780e2304b9450ec4a5c0e02d75a5fc984b7b104e859640d3d09be
   # The installation's one Valkey (evaluation: the bundled one; README:
   # Valkey). The gateway signs in as the ACL user `mcp-gateway`, which
   # touches only keys `mcp-gateway:*` and no pub/sub channel; its password

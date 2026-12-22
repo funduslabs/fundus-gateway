@@ -21,6 +21,7 @@ import type { ICaller } from "../../../interfaces/ICaller.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { checkClientSecretReference } from "./checkClientSecretReference.ts";
 import { requestedOAuthConfigurationOf } from "./requestedOAuthConfigurationOf.ts";
+import { saveServerSecrets } from "./saveServerSecrets.ts";
 import { serverCredentialsResourceOf } from "./serverCredentialsResourceOf.ts";
 import { serverOAuthConfigurationOf } from "../../../services/serverOAuthConfigurationOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
@@ -38,10 +39,8 @@ function holds(row: IServerRow, requested: IServerOAuthConfiguration): boolean {
  * server, after the server was read, its `ETag` matched and
  * its mode was checked: the issuer of a target without resource metadata,
  * a client registered beforehand and the scopes. The client's secret is a
- * secret reference that must resolve now for the tenant (`422`
- * `secret_provider_missing` or `credential_unavailable`), or a value the
- * gateway stores encrypted with the tenant's data key and never answers; a new
- * configuration without it removes the stored one.
+ * platform secret, bound to the server for the caller (`saveServerSecrets`), that must resolve now for the tenant
+ * (`422` `credential_unavailable`).
  * Writes the configuration with `mcp-gateway.server.credentials_changed`
  * (`personal`); nothing when nothing changed. The target discovered with the
  * old configuration is not used again; people's connections
@@ -62,33 +61,44 @@ export async function updateServerOAuthConfiguration(
   const { current } = input;
   const serverId = current.id;
   const redirectUri = oauthRedirectUriOf(context, serverId);
-  const requested = await requestedOAuthConfigurationOf(context, input.oauth);
-  if (!requested.isOk) return requested;
-  if (holds(current, requested.value)) {
-    return ok(
-      createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) }),
-    );
-  }
-  const reference = requested.value.client?.clientSecretReference ?? null;
+  const requested = requestedOAuthConfigurationOf(input.oauth);
+  const saved = await saveServerSecrets(context, {
+    current,
+    reference: requested.client?.clientSecretReference ?? null,
+    pointer: "/data/attributes/oauth/clientSecretReference",
+    save: async () =>
+      holds(current, requested)
+        ? ok(current)
+        : checkAndWriteConfiguration(context, { serverId, ifMatch: input.ifMatch, redirectUri, requested }),
+  });
+  if (!saved.isOk) return saved;
+  return ok(
+    createResourceResult({ status: 200, resource: serverCredentialsResourceOf(saved.value, redirectUri) }),
+  );
+}
+
+/**
+ * Checks the client secret of the requested configuration, which is bound to the server by now, and writes it.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked again.
+ * @param input - The server's ID, the `If-Match` value, the server's OAuth callback URL and the configuration.
+ * @returns The server's row, or the `404`, `412`, `422` or write error.
+ */
+async function checkAndWriteConfiguration(
+  context: IRequestContext,
+  input: Parameters<typeof writeOAuthConfiguration>[2],
+): Promise<IResult<IServerRow, IRequestError>> {
+  const reference = input.requested.client?.clientSecretReference ?? null;
   if (reference !== null) {
     const resolvable = await checkClientSecretReference(context, reference);
     if (!resolvable.isOk) return resolvable;
   }
   // Resolving may take long; a permission revoked meanwhile must not let the change through.
-  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
+  const manages = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, input.serverId);
   if (!manages.isOk) return manages;
   if (!manages.value) return err(notFoundError("The server"));
-  const row = await withTenantTransaction(context, (transaction) =>
-    writeOAuthConfiguration(transaction, context.caller, {
-      serverId,
-      ifMatch: input.ifMatch,
-      redirectUri,
-      requested: requested.value,
-    }),
-  );
-  if (!row.isOk) return row;
-  return ok(
-    createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row.value, redirectUri) }),
+  return withTenantTransaction(context, (transaction) =>
+    writeOAuthConfiguration(transaction, context.caller, input),
   );
 }
 

@@ -34,12 +34,7 @@ export const gatewayFixtures: GatewayFixtures = {
   tools: fixtureTools,
   virtualServers: fixtureVirtualServers,
   templates: fixtureTemplates,
-  credentialModes: [
-    { id: "none" },
-    { id: "secret_reference" },
-    { id: "stored_secret" },
-    { id: "oauth_per_person" },
-  ],
+  credentialModes: [{ id: "none" }, { id: "secret_reference" }, { id: "oauth_per_person" }],
   approvals: fixtureApprovals,
   permissions: fixturePermissions,
   killSwitches: fixtureKillSwitches,

@@ -1,7 +1,7 @@
 Feature: Encrypt people's connections with the data key of their tenant
   People's tokens and the secrets of the clients the gateway registers at a
-  target system are encrypted with the data key of their tenant, as every
-  stored secret (envelope encryption with `keyManagement`). A gateway that
+  target system are encrypted with the data key of their tenant
+  (envelope encryption with `keyManagement`). A gateway that
   encrypted them before with the key ring `connections.encryptionKeys` keeps
   reading them with it, and every start moves them to the data keys with the
   same binding, so nobody has to connect again.

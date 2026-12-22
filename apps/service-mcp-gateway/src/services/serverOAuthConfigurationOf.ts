@@ -10,12 +10,7 @@ import type { IServerRow } from "../interfaces/IServerRow.ts";
 export function serverOAuthConfigurationOf(
   row: Pick<
     IServerRow,
-    | "oauthIssuer"
-    | "oauthClientId"
-    | "oauthClientSecretReference"
-    | "oauthClientSecret"
-    | "oauthClientAuthMethod"
-    | "oauthScopes"
+    "oauthIssuer" | "oauthClientId" | "oauthClientSecretReference" | "oauthClientAuthMethod" | "oauthScopes"
   >,
 ): IServerOAuthConfiguration {
   return {
@@ -26,7 +21,6 @@ export function serverOAuthConfigurationOf(
         : {
             clientId: row.oauthClientId,
             clientSecretReference: row.oauthClientSecretReference,
-            clientSecret: row.oauthClientSecret,
             tokenEndpointAuthMethod: row.oauthClientAuthMethod ?? "none",
           },
     scopes: row.oauthScopes,

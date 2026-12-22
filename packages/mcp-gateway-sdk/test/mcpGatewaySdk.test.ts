@@ -1011,8 +1011,7 @@ describe("servers", () => {
     id: SERVER_ID,
     attributes: {
       mode: "secret_reference",
-      reference: "vault://secret/mcp/jira#token",
-      isSecretStored: false,
+      reference: "secret://mcp/JIRA_TOKEN",
       injection: "header",
       headerName: "X-API-Key",
       oauth: null,
@@ -1041,7 +1040,7 @@ describe("servers", () => {
 
     const credentials = await serversClient().servers.updateCredentials(
       SERVER_ID,
-      { reference: "vault://secret/mcp/jira#token", injection: "header", headerName: "X-API-Key" },
+      { reference: "secret://mcp/JIRA_TOKEN", injection: "header", headerName: "X-API-Key" },
       { ifMatch: '"c1"' },
     );
 
@@ -1054,60 +1053,12 @@ describe("servers", () => {
         type: "server-credentials",
         id: SERVER_ID,
         attributes: {
-          reference: "vault://secret/mcp/jira#token",
+          reference: "secret://mcp/JIRA_TOKEN",
           injection: "header",
           headerName: "X-API-Key",
         },
       },
     });
-  });
-
-  it("stores the secret of a stored_secret server and reads back only that it is stored", async () => {
-    gateway.answer(`${SERVER}/credentials`, () => ({
-      status: 200,
-      body: {
-        data: {
-          ...CREDENTIALS_RESOURCE,
-          attributes: {
-            ...CREDENTIALS_RESOURCE.attributes,
-            mode: "stored_secret",
-            reference: null,
-            isSecretStored: true,
-            injection: "authorization_bearer",
-            headerName: null,
-          },
-        },
-      },
-      headers: { etag: '"c5"' },
-    }));
-
-    const credentials = await serversClient().servers.updateCredentials(
-      SERVER_ID,
-      { secret: "api-key-1", injection: "authorization_bearer" },
-      { ifMatch: '"c1"' },
-    );
-
-    expect(credentials).toMatchObject({ mode: "stored_secret", reference: null, isSecretStored: true });
-    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
-      data: {
-        type: "server-credentials",
-        id: SERVER_ID,
-        attributes: { secret: "api-key-1", injection: "authorization_bearer" },
-      },
-    });
-  });
-
-  it("takes a credential configuration without isSecretStored, from a gateway before stored secrets, as none stored", async () => {
-    const { isSecretStored: _isSecretStored, ...attributes } = CREDENTIALS_RESOURCE.attributes;
-    gateway.answer(`${SERVER}/credentials`, () => ({
-      status: 200,
-      body: { data: { ...CREDENTIALS_RESOURCE, attributes } },
-      headers: { etag: '"c1"' },
-    }));
-
-    const credentials = await serversClient().servers.credentials(SERVER_ID);
-
-    expect(credentials.isSecretStored).toBe(false);
   });
 
   it("removes the credential configuration of a server with reference null", async () => {
@@ -1145,7 +1096,7 @@ describe("servers", () => {
     const oauth = {
       issuer: null,
       clientId: "fundus",
-      clientSecretReference: "vault://secret/oauth/jira#client_secret",
+      clientSecretReference: "secret://oauth/JIRA_CLIENT_SECRET",
       tokenEndpointAuthMethod: "client_secret_basic",
       scopes: ["read"],
       redirectUri: `https://acme.example.com/api/mcp-gateway/v1/connection-authorizations/callback/${SERVER_ID}`,
@@ -1175,7 +1126,6 @@ describe("servers", () => {
     );
 
     expect(credentials.oauth?.redirectUri).toBe(oauth.redirectUri);
-    expect(credentials.oauth?.isClientSecretStored).toBe(false);
     expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
       data: {
         type: "server-credentials",
@@ -1184,51 +1134,6 @@ describe("servers", () => {
           oauth: { clientId: "fundus", clientSecretReference: oauth.clientSecretReference, scopes: ["read"] },
         },
       },
-    });
-  });
-
-  it("sends a pre-registered client's secret and reads only whether one is stored", async () => {
-    gateway.answer(`${SERVER}/credentials`, () => ({
-      status: 200,
-      body: {
-        data: {
-          ...CREDENTIALS_RESOURCE,
-          attributes: {
-            mode: "oauth_per_person",
-            reference: null,
-            injection: null,
-            headerName: null,
-            oauth: {
-              issuer: "https://auth.vendor.example",
-              clientId: "fundus",
-              clientSecretReference: null,
-              isClientSecretStored: true,
-              tokenEndpointAuthMethod: "client_secret_basic",
-              scopes: null,
-              redirectUri: null,
-            },
-            updatedAt: null,
-          },
-        },
-      },
-      headers: { etag: '"c5"' },
-    }));
-
-    const changes = {
-      issuer: "https://auth.vendor.example",
-      clientId: "fundus",
-      clientSecret: "secret-of-vendor",
-    };
-    const credentials = await serversClient().servers.updateCredentials(
-      SERVER_ID,
-      { oauth: changes },
-      { ifMatch: '"c4"' },
-    );
-
-    expect(credentials.oauth?.isClientSecretStored).toBe(true);
-    expect(JSON.stringify(credentials)).not.toContain("secret-of-vendor");
-    expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
-      data: { type: "server-credentials", id: SERVER_ID, attributes: { oauth: changes } },
     });
   });
 
@@ -1252,7 +1157,7 @@ describe("servers", () => {
   it("does not type a header injection without its header name", () => {
     // @ts-expect-error A header injection names its header.
     const missing: IServerCredentialsChanges = {
-      reference: "vault://secret/mcp/jira#token",
+      reference: "secret://mcp/JIRA_TOKEN",
       injection: "header",
     };
     const removed: IServerCredentialsChanges = { reference: null };

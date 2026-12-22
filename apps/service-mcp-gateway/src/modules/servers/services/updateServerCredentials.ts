@@ -24,22 +24,21 @@ import { updateServerOAuthConfiguration } from "./updateServerOAuthConfiguration
 import { sameCredential } from "./sameCredential.ts";
 import { requestedCredentialOf } from "./requestedCredentialOf.ts";
 import { checkRequestedCredential } from "./checkRequestedCredential.ts";
+import { saveServerSecrets } from "./saveServerSecrets.ts";
 import { writeServerCredential } from "./writeServerCredential.ts";
+import type { IServerCredential } from "../../../interfaces/IServerCredential.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /**
  * `updateServerCredentials`: sets or removes the credential configuration
- * of a `secret_reference` server with `If-Match`: the secret reference, never a value, and how the resolved value
- * is sent; for a `stored_secret` server the secret itself, which is
- * encrypted with the data key of the server's tenant, bound to the server and
- * its URL, and never answered (`isSecretStored`); for an `oauth_per_person` server its OAuth configuration
+ * of a `secret_reference` server with `If-Match`: the reference of a platform secret, never a value, and how the
+ * resolved value is sent; for an `oauth_per_person` server its OAuth configuration
  * (`updateServerOAuthConfiguration`). Needs
  * `mcp_gateway/server#manage`; missing, of another tenant or not
  * manageable it is `404`, a configuration of another mode `409`
- * `credentials_not_configurable`. A new reference must resolve now for the
- * server's tenant (`422`) after its scheme is checked
- * (`assertResolvable`); the value is used for that check and dropped. A new secret is decrypted again before
- * it is written, so a key management that cannot read it is noticed now.
+ * `credentials_not_configurable`. The secret is bound to the server for the caller, who needs the right `use` on it
+ * (`403`, `saveServerSecrets`), and a new reference must then resolve now for the
+ * server's tenant (`422`); the value is used for that check and dropped. A binding the server no longer needs is ended.
  * A server waiting for its credential (`discovery_pending`,
  * `configure_credentials`) is discovered again with it before anything is
  * written (`422` as at registration, also when the server refuses the
@@ -97,7 +96,7 @@ export async function updateServerCredentials(
 }
 
 /**
- * Sets or removes the credential of a server reached with a shared credential, once the requested one was checked.
+ * Sets or removes the credential of a server reached with a shared credential, with the binding of its secret.
  *
  * @param context - The request, with the caller whose permission on the server is checked again.
  * @param input - The server's row as read, the `If-Match` value, the document's attributes and the OAuth callback URL.
@@ -113,32 +112,56 @@ async function updateSharedCredential(
   },
 ): Promise<IResult<IOperationResult, IRequestError>> {
   const { current, redirectUri } = input;
-  const requestedCredential = await requestedCredentialOf(context, { current, attributes: input.attributes });
+  const requestedCredential = requestedCredentialOf({ current, attributes: input.attributes });
   if (!requestedCredential.isOk) return requestedCredential;
   const requested = requestedCredential.value;
-  if (sameCredential(serverCredentialOf(current), requested)) {
-    return ok(
-      createResourceResult({ status: 200, resource: serverCredentialsResourceOf(current, redirectUri) }),
-    );
-  }
+  const saved = await saveServerSecrets(context, {
+    current,
+    reference: requested?.reference ?? null,
+    pointer: "/data/attributes/reference",
+    save: async () =>
+      // Nothing to write, but a binding somebody ended at the platform is there again.
+      sameCredential(serverCredentialOf(current), requested)
+        ? ok({ row: current, messageIds: [] })
+        : checkAndWriteCredential(context, { ...input, requested }),
+  });
+  if (!saved.isOk) return saved;
+  const { row, messageIds } = saved.value;
+  await applyRelationships(context, messageIds);
+  return ok(createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) }));
+}
+
+/**
+ * Checks the requested credential, which is bound to the server by now, and writes it.
+ *
+ * @param context - The request, with the caller whose permission on the server is checked again.
+ * @param input - The server's row as read, the `If-Match` value, the OAuth callback URL and the credential, or `null`.
+ * @returns The server's row and the IDs of the queued relationship messages, or the `404`, `412`, `422` or write error.
+ */
+async function checkAndWriteCredential(
+  context: IRequestContext,
+  input: {
+    readonly current: IServerRow;
+    readonly ifMatch: string;
+    readonly redirectUri: string | undefined;
+    readonly requested: IServerCredential | null;
+  },
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, IRequestError>> {
+  const { current, requested } = input;
   const checked = await checkRequestedCredential(context, { current, requested });
   if (!checked.isOk) return checked;
   // Resolving and discovering may take long; a permission revoked meanwhile must not let the change through.
   const stillManages = await checkManages(context, current.id);
   if (!stillManages.isOk) return stillManages;
-  const updated = await withTenantTransaction(context, (transaction) =>
+  return withTenantTransaction(context, (transaction) =>
     writeServerCredential(transaction, context, {
       ifMatch: input.ifMatch,
-      redirectUri,
+      redirectUri: input.redirectUri,
       current,
       requested,
       discovery: checked.value,
     }),
   );
-  if (!updated.isOk) return updated;
-  const { row, messageIds } = updated.value;
-  await applyRelationships(context, messageIds);
-  return ok(createResourceResult({ status: 200, resource: serverCredentialsResourceOf(row, redirectUri) }));
 }
 
 /**

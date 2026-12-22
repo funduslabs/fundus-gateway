@@ -60,11 +60,11 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.67.0, from its
-published images pinned by version and digest: `service-platform` 0.67.0,
-`service-gateway` 0.67.0 and `app-platform` 0.24.5 (the Helm chart through
-the platform chart `fundus-platform` 0.67.0). `app-platform` 0.24.5 shares
-`@fundusstack/module-sdk` 0.67.0 and `@fundusstack/ui` 3.2.1 with its
+The compose bundle and the Helm chart run the platform 0.71.1, from its
+published images pinned by version and digest: `service-platform` 0.71.1,
+`service-gateway` 0.71.1 and `app-platform` 0.26.0 (the Helm chart through
+the platform chart `fundus-platform` 0.71.1). `app-platform` 0.26.0 shares
+`@fundusstack/module-sdk` 0.71.1 and `@fundusstack/ui` 3.5.0 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -161,7 +161,7 @@ single server and set `FUNDUS_ADDRESS` and `FUNDUS_SCHEME=https` in `.env`
 
 **Keep `.env` and `secrets/` safe.** They hold every password and key of
 the installation, among them the master keys of the platform and the
-gateway in `secrets/` (without the gateway's no stored secret and no
+gateway in `secrets/` (without the gateway's no token of a connection and no
 pseudonym key can be read) and `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY`. `.env`
 and the PostgreSQL volume belong together: the database roles get their
 passwords from `.env` only when the volume is created. `certificates/`
@@ -182,7 +182,7 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.67.0 (with `service-platform`, `service-gateway` and
+`fundus-platform` 0.71.1 (with `service-platform`, `service-gateway` and
 `app-platform`), the gateway with the chart
 [`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
 its console module with the chart `module-mcp-gateway`, two replicas of each
@@ -290,14 +290,12 @@ the same through the API and is what CI runs.
       Confluence; Microsoft 365 and ServiceNow are opt-in,
       [templates](../apps/service-mcp-gateway/README.md#configuration)) or
       with the MCP URL, a tool prefix, an owner and the credential mode:
-      none, a shared secret reference (`vault://…`) that the secret
-      provider resolves (offered only with `secretProvider`), a secret the
-      gateway stores itself (an API key, for installations without a secret
-      provider), or OAuth per person. The gateway discovers the
+      none, a shared secret of the platform, chosen or created on the
+      server's page, or OAuth per person. The gateway discovers the
       tools and pins each definition by its hash. With `approve_servers`
       the server is approved on registration when the discovery succeeded;
       otherwise it waits in **Approvals**. A server that needs a credential
-      first (a secret reference or stored secret not configured yet, or OAuth per person,
+      first (a shared secret not chosen yet, or OAuth per person,
       where the registering person connects their account) waits for it,
       and its page says which step is next.
    3. **Virtual servers → New:** pick tools from approved servers. The
@@ -374,7 +372,15 @@ platform:
   internalSubscribers:
     - name: mcp-gateway # deleted and deactivated people, suspended and deleted tenants, the gateway disabled or its data deleted
       url: https://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-      eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
+      eventTypes:
+        - platform.user.*
+        - platform.tenant.updated
+        - platform.tenant.purge_due
+        - platform.product.*
+        - platform.secret.updated # the last four: a changed secret counts at once, not after a minute
+        - platform.secret.deleted
+        - platform.secret_binding.deleted
+        - platform.secret_source.updated
       secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
 ```
 
@@ -384,76 +390,74 @@ Required keys are in **bold**. The
 [service README](../apps/service-mcp-gateway/README.md#configuration) shows
 the whole section as one YAML example.
 
-| Key                                                   | Default             | Meaning                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `logLevel`                                            | `info`              | `debug`, `info`, `warn` or `error`                                                                                                                                                                                                                                                               |
-| **`platform.baseUrl`**                                |                     | The tenant's public address (or the base domain's, whose subdomains are tenants); the gateway accepts JWTs of the issuer `<tenant origin>/` that the platform's gateway forwards                                                                                                                 |
-| `platform.internalUrl`                                | unset               | The platform's internal address, `https://<platform.internalAddress>`: every call to the platform goes there over mutual TLS with `http.tls` as client certificate. Needs `http.tls`                                                                                                             |
-| `platform.url`                                        | `baseUrl`           | Without `internalUrl`: where the gateway reaches the platform's JWKS and API, if not at `baseUrl`                                                                                                                                                                                                |
-| **`platform.clientSecret`**                           |                     | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                      |
-| `platform.callerTokenCacheSize`                       | `10000`             | How many callers' exchanged JWTs the gateway keeps at once (one per tenant, principal, client, scope and receiver); beyond it the oldest caller exchanges again on its next request                                                                                                              |
-| `platform.webhookSecret`                              | unset               | Verifies the platform's event deliveries to `/api/mcp-gateway/v1/webhooks/platform` (`whsec_…`, reference); the same value as the internal subscriber's `secret`. Without it deleted people and deleted tenants are not handled                                                                  |
-| **`database.url`**                                    |                     | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                        |
-| **`database.ownerUrl`**                               |                     | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                    |
-| `database.poolSize`                                   | `10`                | Connections of the application role per replica                                                                                                                                                                                                                                                  |
-| `database.exportPoolSize`                             | `2`                 | Extra connections per replica for audit exports; each running export holds one                                                                                                                                                                                                                   |
-| **`valkey.url`**                                      |                     | `redis://[user:password@]host:port[/db]` or `rediss://…`, shared by every replica                                                                                                                                                                                                                |
-| `http.shouldValidateResponses`                        | `false`             | Validate every response against its schema (tests only)                                                                                                                                                                                                                                          |
-| `http.trustedProxies`                                 | `[]`                | Proxies whose `X-Forwarded-For` the gateway trusts when it resolves a request's client address                                                                                                                                                                                                   |
-| `http.tls`                                            | unset (plain HTTP)  | Mutual TLS: `certificateFile`, `privateKeyFile`, `authorityFile` (the internal authority), `reloadInterval` (`1m`). HTTPS only, and `403` without a client certificate of the authority but the health checks and the platform's deliveries                                                      |
-| `durations.readinessTimeout`                          | `2s`                | How long one readiness check may take                                                                                                                                                                                                                                                            |
-| `durations.idempotencyRetention`                      | `24h`               | How long the answer to an `Idempotency-Key` is kept and replayed                                                                                                                                                                                                                                 |
-| `outbox.batchSize`                                    | `20`                | Events and relationship changes one replica delivers to the platform at once                                                                                                                                                                                                                     |
-| `outbox.maxAttempts`                                  | `10`                | Attempts before a message is kept as `dead` for inspection                                                                                                                                                                                                                                       |
-| `outbox.poll`, `.retry`, `.lease`                     | `1s`, `5s`, `1m`    | _timer_. Pause when nothing is due; first retry (doubled each time); how long a replica keeps a claimed message                                                                                                                                                                                  |
-| `outbox.retention`                                    | `7d`                | How long delivered messages are kept                                                                                                                                                                                                                                                             |
-| `definitionChecks.interval`                           | `5m`                | _timer_. Time between two checks of an approved or blocked server's tool definitions against their pinned hashes                                                                                                                                                                                 |
-| `definitionChecks.poll`, `.lease`                     | `10s`, `2m`         | _timer_. Pause when no check is due; how long a replica keeps a claimed check (above `upstream.discoveryTimeout`)                                                                                                                                                                                |
-| `definitionChecks.batchSize`                          | `10`                | Checks one replica runs side by side                                                                                                                                                                                                                                                             |
-| **`wayOut.url`**                                      |                     | The way out of the platform's gateway, through which every call to an MCP server or its authorization server leaves: `https://<release>-service-gateway-way-out:3001` with mutual TLS (Compose: `https://gateway:3001`)                                                                          |
-| `upstream.isHttpAllowed`                              | `false`             | Allow `http` upstream URLs, and `http` authorization servers on loopback (tests only)                                                                                                                                                                                                            |
-| `upstream.timeout`, `.maxTimeout`                     | `60s`, `60s`        | _timer_. Default timeout per upstream request; the most a server may be given                                                                                                                                                                                                                    |
-| `upstream.discoveryTimeout`                           | `25s`               | _timer_. Tool discovery on registration or URL change; keep it a few seconds below the forward timeout of the platform's gateway                                                                                                                                                                 |
-| `upstream.responseSizeLimit`, `.maxResponseSizeLimit` | 10 MiB              | Default and largest size of one upstream answer, in bytes, decoded                                                                                                                                                                                                                               |
-| `mcp.requestBodyLimit`                                | `1048576`           | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                            |
-| `mcp.streamHeartbeat`                                 | `15s`               | _timer_. Keep-alive on a forwarded call's stream; below the idle timeout of the platform's gateway                                                                                                                                                                                               |
-| `templates.files`                                     | `[]`                | JSON files with your own catalog templates, next to the shipped ones                                                                                                                                                                                                                             |
-| `secretProvider.address`                              | unset               | The secret provider that resolves the `vault://` references of server credentials, an `http` or `https` URL. Unset: the gateway accepts no reference, and the console offers no secret reference                                                                                                 |
-| `secretProvider.timeout`                              | `10000`             | Milliseconds one request to the secret provider may take                                                                                                                                                                                                                                         |
-| **`audit.erasureJournal.url`, `.ownerUrl`**           |                     | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                                                                                                         |
-| `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`         | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                                                                                                           |
-| `audit.sweeper.batchSize`                             | `50`                | Records one replica finalises per round                                                                                                                                                                                                                                                          |
-| `audit.reidentification.revealWindowHours`            | `24`                | 1 to 168: how long after approval the requester may reveal an identity, once                                                                                                                                                                                                                     |
-| `audit.reidentification.sweepInterval`                | `1m`                | _timer_. How often requests and approvals past their deadline are closed                                                                                                                                                                                                                         |
-| `audit.reidentification.restoredAt`                   | unset               | Set after restoring a backup, before the gateway serves again ([Backups](#9-backups-and-restore)); leave it set                                                                                                                                                                                  |
-| **`keyManagement`**                                   |                     | Master key of the stored secrets: `type: file` with `active` and the path of each key file (base64 of 32 bytes; also a mounted Kubernetes secret), or `type: transit` with `address`, `mount` (`transit`), `key`, `token` or `tokenFile`, `namespace` for OpenBao or HashiCorp Vault. Back it up |
-| `durations.dataKeyCache`                              | `1m`                | How long a tenant's unwrapped data key stays in memory                                                                                                                                                                                                                                           |
-| `connections.encryptionKeys`                          | unset               | Deprecated: the key ring that encrypted people's OAuth tokens before data keys. It only decrypts; every start moves its tokens to the tenant's data key. Remove it once no start logs `connections moved to data keys`                                                                           |
-| `connections.authorizationTtl`                        | `10m`               | _timer_. How long a person may take to sign in at the target system                                                                                                                                                                                                                              |
-| `telemetry.prometheus`                                | `127.0.0.1`, `9464` | `host` and `port` of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container. A taken port stops the start                                                                                                                                                            |
-| `telemetry.otlp`                                      | unset (off)         | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                                                                                                                   |
+| Key                                                   | Default             | Meaning                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logLevel`                                            | `info`              | `debug`, `info`, `warn` or `error`                                                                                                                                                                                                                                                                                                                |
+| **`platform.baseUrl`**                                |                     | The tenant's public address (or the base domain's, whose subdomains are tenants); the gateway accepts JWTs of the issuer `<tenant origin>/` that the platform's gateway forwards                                                                                                                                                                  |
+| `platform.internalUrl`                                | unset               | The platform's internal address, `https://<platform.internalAddress>`: every call to the platform goes there over mutual TLS with `http.tls` as client certificate. Needs `http.tls`                                                                                                                                                              |
+| `platform.url`                                        | `baseUrl`           | Without `internalUrl`: where the gateway reaches the platform's JWKS and API, if not at `baseUrl`                                                                                                                                                                                                                                                 |
+| **`platform.clientSecret`**                           |                     | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                                                                       |
+| `platform.callerTokenCacheSize`                       | `10000`             | How many callers' exchanged JWTs the gateway keeps at once (one per tenant, principal, client, scope and receiver); beyond it the oldest caller exchanges again on its next request                                                                                                                                                               |
+| `platform.webhookSecret`                              | unset               | Verifies the platform's event deliveries to `/api/mcp-gateway/v1/webhooks/platform` (`whsec_…`, reference); the same value as the internal subscriber's `secret`. Without it deleted people and deleted tenants are not handled                                                                                                                   |
+| **`database.url`**                                    |                     | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                                                                         |
+| **`database.ownerUrl`**                               |                     | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                                                                     |
+| `database.poolSize`                                   | `10`                | Connections of the application role per replica                                                                                                                                                                                                                                                                                                   |
+| `database.exportPoolSize`                             | `2`                 | Extra connections per replica for audit exports; each running export holds one                                                                                                                                                                                                                                                                    |
+| **`valkey.url`**                                      |                     | `redis://[user:password@]host:port[/db]` or `rediss://…`, shared by every replica                                                                                                                                                                                                                                                                 |
+| `http.shouldValidateResponses`                        | `false`             | Validate every response against its schema (tests only)                                                                                                                                                                                                                                                                                           |
+| `http.trustedProxies`                                 | `[]`                | Proxies whose `X-Forwarded-For` the gateway trusts when it resolves a request's client address                                                                                                                                                                                                                                                    |
+| `http.tls`                                            | unset (plain HTTP)  | Mutual TLS: `certificateFile`, `privateKeyFile`, `authorityFile` (the internal authority), `reloadInterval` (`1m`). HTTPS only, and `403` without a client certificate of the authority but the health checks and the platform's deliveries                                                                                                       |
+| `durations.readinessTimeout`                          | `2s`                | How long one readiness check may take                                                                                                                                                                                                                                                                                                             |
+| `durations.idempotencyRetention`                      | `24h`               | How long the answer to an `Idempotency-Key` is kept and replayed                                                                                                                                                                                                                                                                                  |
+| `outbox.batchSize`                                    | `20`                | Events and relationship changes one replica delivers to the platform at once                                                                                                                                                                                                                                                                      |
+| `outbox.maxAttempts`                                  | `10`                | Attempts before a message is kept as `dead` for inspection                                                                                                                                                                                                                                                                                        |
+| `outbox.poll`, `.retry`, `.lease`                     | `1s`, `5s`, `1m`    | _timer_. Pause when nothing is due; first retry (doubled each time); how long a replica keeps a claimed message                                                                                                                                                                                                                                   |
+| `outbox.retention`                                    | `7d`                | How long delivered messages are kept                                                                                                                                                                                                                                                                                                              |
+| `definitionChecks.interval`                           | `5m`                | _timer_. Time between two checks of an approved or blocked server's tool definitions against their pinned hashes                                                                                                                                                                                                                                  |
+| `definitionChecks.poll`, `.lease`                     | `10s`, `2m`         | _timer_. Pause when no check is due; how long a replica keeps a claimed check (above `upstream.discoveryTimeout`)                                                                                                                                                                                                                                 |
+| `definitionChecks.batchSize`                          | `10`                | Checks one replica runs side by side                                                                                                                                                                                                                                                                                                              |
+| **`wayOut.url`**                                      |                     | The way out of the platform's gateway, through which every call to an MCP server or its authorization server leaves: `https://<release>-service-gateway-way-out:3001` with mutual TLS (Compose: `https://gateway:3001`)                                                                                                                           |
+| `upstream.isHttpAllowed`                              | `false`             | Allow `http` upstream URLs, and `http` authorization servers on loopback (tests only)                                                                                                                                                                                                                                                             |
+| `upstream.timeout`, `.maxTimeout`                     | `60s`, `60s`        | _timer_. Default timeout per upstream request; the most a server may be given                                                                                                                                                                                                                                                                     |
+| `upstream.discoveryTimeout`                           | `25s`               | _timer_. Tool discovery on registration or URL change; keep it a few seconds below the forward timeout of the platform's gateway                                                                                                                                                                                                                  |
+| `upstream.responseSizeLimit`, `.maxResponseSizeLimit` | 10 MiB              | Default and largest size of one upstream answer, in bytes, decoded                                                                                                                                                                                                                                                                                |
+| `mcp.requestBodyLimit`                                | `1048576`           | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                                                                             |
+| `mcp.streamHeartbeat`                                 | `15s`               | _timer_. Keep-alive on a forwarded call's stream; below the idle timeout of the platform's gateway                                                                                                                                                                                                                                                |
+| `templates.files`                                     | `[]`                | JSON files with your own catalog templates, next to the shipped ones                                                                                                                                                                                                                                                                              |
+| **`audit.erasureJournal.url`, `.ownerUrl`**           |                     | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                                                                                                                                                          |
+| `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`         | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                                                                                                                                                            |
+| `audit.sweeper.batchSize`                             | `50`                | Records one replica finalises per round                                                                                                                                                                                                                                                                                                           |
+| `audit.reidentification.revealWindowHours`            | `24`                | 1 to 168: how long after approval the requester may reveal an identity, once                                                                                                                                                                                                                                                                      |
+| `audit.reidentification.sweepInterval`                | `1m`                | _timer_. How often requests and approvals past their deadline are closed                                                                                                                                                                                                                                                                          |
+| `audit.reidentification.restoredAt`                   | unset               | Set after restoring a backup, before the gateway serves again ([Backups](#9-backups-and-restore)); leave it set                                                                                                                                                                                                                                   |
+| **`keyManagement`**                                   |                     | Master key of the data keys, which encrypt people's tokens and the pseudonym keys: `type: file` with `active` and the path of each key file (base64 of 32 bytes; also a mounted Kubernetes secret), or `type: transit` with `address`, `mount` (`transit`), `key`, `token` or `tokenFile`, `namespace` for OpenBao or HashiCorp Vault. Back it up |
+| `durations.dataKeyCache`                              | `1m`                | How long a tenant's unwrapped data key stays in memory                                                                                                                                                                                                                                                                                            |
+| `durations.secretBindingSweep`                        | `1h`                | _timer_. How often one replica ends bindings of platform secrets that no server needs any more                                                                                                                                                                                                                                                    |
+| `connections.encryptionKeys`                          | unset               | Deprecated: the key ring that encrypted people's OAuth tokens before data keys. It only decrypts; every start moves its tokens to the tenant's data key. Remove it once no start logs `connections moved to data keys`                                                                                                                            |
+| `connections.authorizationTtl`                        | `10m`               | _timer_. How long a person may take to sign in at the target system                                                                                                                                                                                                                                                                               |
+| `telemetry.prometheus`                                | `127.0.0.1`, `9464` | `host` and `port` of `/metrics`, without authentication; `0.0.0.0` to scrape from outside the container. A taken port stops the start                                                                                                                                                                                                             |
+| `telemetry.otlp`                                      | unset (off)         | `endpoint`, `headers` (secrets by reference), `exportInterval` (`10s`), `sampleRatio` (`1`): traces and metrics over OTLP/HTTP                                                                                                                                                                                                                    |
 
 **One tenant or many.** There is no tenancy mode: the same configuration
 serves one tenant or several, and the gateway accepts a JWT only from the
 issuer of the tenant whose origin the request came through.
 
-**Secret provider.** A server with the credential mode `secret_reference`
-names its credential by a reference such as `vault://secret/mcp/jira#token`,
-and the gateway asks the secret provider at `secretProvider.address` for it
-before each upstream request, over the provider's HTTP contract
-(`secretProvider.v1.json` of `@fundusstack/secrets`). Each request carries
-the gateway's own token for the server's tenant, and the provider takes the
-tenant from that token, so it decides which tenant reads which secret. An
-`https` provider is called over mutual TLS with the certificate of
-`http.tls`, as with the platform's internal address, because a provider
-inside an installation with mutual TLS refuses a request without a client
-certificate of the installation. The gateway reads no vault itself. Without `secretProvider` it refuses every
-reference with `422` `secret_provider_missing`, a server that still holds
-one gets no credential (`-31004`, `secret_provider_missing`), and the
-console offers only the other credential modes: store the credential in the
-gateway instead (`stored_secret`). An unreachable provider refuses a new
-reference and the calls that need one (`secret_provider_unavailable`,
-"try again later"); readiness does not depend on it.
+**Credentials of servers.** A shared credential is a secret of the platform,
+managed under **Secrets** in the console. The gateway stores only its
+reference, `secret://<folder>/<NAME>`. Whoever configures a server needs
+the right `use` on the secret; the gateway then binds it to that server for
+them, and ends the binding when the server gets another secret, a new URL or
+is removed. The secret's page shows the server under "Used by", and the
+platform refuses to delete a secret in use. The gateway resolves a secret as
+itself, through `platform.internalUrl` over mutual TLS where that is set,
+and keeps the value in memory only: for a minute, and for up to 15 minutes
+while the platform or the secret's source does not answer. A replaced
+secret counts at once in every replica when the platform delivers the
+events about secrets to the gateway (`internalSubscribers` above), and
+after a minute without them. A secret from a system of your own, such as a
+vault, comes through a secret source of the platform. A secret that cannot
+be read refuses the calls that need it with `-31004`
+`credential_unavailable` and the next step; readiness does not depend on it.
 
 **Providers and the way out.** The gateway has no list of _allowed_
 upstream hosts: an administrator approves each server. It connects to no
@@ -463,20 +467,17 @@ loopback, the metadata addresses of cloud providers, the installation's own
 `clusterNetworks` and the networks it blocks (`service-gateway.wayOut` of
 the platform's chart), on the address it connects to, and presents the
 tenant's client certificate to a server that asks for one. Private networks
-stay reachable unless the way out blocks them. A secret reference is
-resolved for the server's tenant right before each upstream request; values
-are never stored, logged or returned.
+stay reachable unless the way out blocks them.
 
-**Stored secrets.** A server with the credential mode `stored_secret`
-keeps its secret in the gateway: encrypted with a data key of its tenant
-(envelope encryption), which the master key of `keyManagement` encrypts.
-It is written once and never shown again; changing the server's URL
-removes it. The Compose bundle and the chart create a master key file at
-installation. To rotate the master key, add the new key, restart, make it
-`active` and restart again; the replicas wrap every data key with it when
-they start, and no secret is encrypted again
-([service README](../apps/service-mcp-gateway/README.md#stored-secrets)).
-Purging a tenant deletes its data keys, so its secrets cannot be read from
+**What the gateway encrypts itself.** The tokens of people's connections,
+the secrets of OAuth clients it registered and the pseudonym keys are
+encrypted with a data key of their tenant (envelope encryption), which the
+master key of `keyManagement` encrypts. The Compose bundle and the chart
+create a master key file at installation. To rotate the master key, add the
+new key, restart, make it `active` and restart again; the replicas wrap
+every data key with it when they start, and nothing is encrypted again
+([service README](../apps/service-mcp-gateway/README.md#data-keys)).
+Purging a tenant deletes its data keys, so nothing of it can be read from
 any backup afterwards.
 
 ## 7. Several replicas
@@ -485,7 +486,8 @@ Both the platform and the gateway are stateless; run at least two replicas
 of each.
 
 - **Shared state.** PostgreSQL holds everything durable; the gateway's
-  Valkey holds `Idempotency-Key` answers. Its outbox, definition checks and
+  Valkey holds `Idempotency-Key` answers and, for 15 minutes, the events
+  about secrets the replicas pass each other (never a value). Its outbox, definition checks and
   sweepers are claimed with leases, so any replica can serve any request
   and pick up any background work.
 - **Starting together.** Each replica migrates at start under a PostgreSQL
@@ -508,7 +510,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.67`: the platform 0.67.x,
+   manifest's `requiredPlatformVersion`, `^0.71`: the platform 0.71.1 or a later 0.71.x,
    which the bundle and the chart run).
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
@@ -543,30 +545,36 @@ of each.
    under the earlier ids to `mcp-gateway.<name>`, and the SpiceDB names
    (`mcp_gateway_<name>`) do not change, so there is nothing to do.
    **Upgrading from a release before migration 0029** (no dynamic secrets):
-   the credential mode for dynamic secrets of Vault is gone. Migration 0029
-   turns every such server into a `stored_secret` server without a secret,
-   and removes its reference and how it was sent. Its approval, tools and
-   permissions stay, but every call is refused with `-31004`
-   `credential_unavailable` (`not_configured`) until an administrator stores
-   a secret for it: the server's credentials tab in the console, or
-   `PATCH /v1/servers/{id}/credentials` with `secret`, `injection` and, for
-   a header, `headerName` (see "Stored secrets" in
-   [Configuration](#6-configuration-reference)). Find these servers before
-   the upgrade with `GET /v1/servers` and their `credentialMode`.
-   **Upgrading from a release with `secrets`** (Vault, Azure Key Vault and
-   `static` in the gateway's configuration): the gateway reads no vault
-   itself any more, and a configuration that still has `secrets` does not
-   start. References are resolved by a secret provider (`secretProvider`,
-   see "Secret provider" in [Configuration](#6-configuration-reference)),
-   which only knows `vault://`. Before the upgrade, find the servers with the
-   credential mode `secret_reference` (`GET /v1/servers`). Then either run a
-   secret provider that answers their `vault://` references and set
-   `secretProvider.address`, or, without one, register each such server
-   again with the credential mode `stored_secret` and store its secret:
-   the credential mode of a server does not change through the API. A
-   reference of Azure Key Vault is no longer accepted, as the secret provider
-   knows only `vault://`: register those servers again with a `vault://`
-   reference the provider answers, or as `stored_secret`.
+   the credential mode for dynamic secrets of Vault is gone. Its servers
+   keep their approval, tools and permissions, but have no credential: every
+   call is refused with `-31004` `credential_unavailable`
+   (`not_configured`) until somebody chooses a secret of the platform for
+   them. Find these servers before the upgrade with `GET /v1/servers` and
+   their `credentialMode`.
+   **Upgrading from a release before migration 0030** (credentials as
+   secrets of the platform): **credentials of servers have to be entered
+   again.** The migration deletes the secrets the gateway stored (mode
+   `stored_secret`), the references to a vault (`vault://…`) and the
+   pre-registered OAuth clients whose secret was one of either. These
+   servers keep their approval, tools and permissions, but every call that
+   needs the credential is refused with `-31004` `credential_unavailable`
+   until somebody opens the server in the console and chooses or creates a
+   secret of the platform. An OAuth client is entered again with `PATCH
+   /v1/servers/{id}/credentials` (`clientId` and `clientSecretReference`).
+   People's connections stay; one that has to be renewed before the client
+   is entered again can end, and the person then connects again.
+   Before the upgrade:
+   - Upgrade the platform (step 3), and store the credentials as secrets of
+     the platform, so that somebody only has to choose them afterwards. `GET
+     /v1/servers` and `GET /v1/servers/{id}/credentials` show which servers
+     are affected, never the values: have them at hand.
+   - Remove `secretProvider` (and the older `secrets`) from
+     `products.mcp-gateway`: the gateway does not start with it. Templates of
+     your own with the credential mode `stored_secret` need
+     `secret_reference`.
+   - Add the four event types about secrets to the gateway's
+     `internalSubscribers` ([Configuration](#6-configuration-reference)); the
+     bundle and the chart have them.
 5. `./check-health.sh` (compose) or the readiness of every pod.
 
 The platform re-reads the gateway's manifest at start and every minute; a
@@ -582,7 +590,7 @@ new console version is served once every platform replica has read it.
 | `.env` and `secrets/` (compose) or the Secrets (Helm) | passwords and keys                                      | a secret store; the master keys and the connection key are irreplaceable |
 | `fundus.config.yaml`                                  | configuration                                           | version control                                                          |
 
-The gateway's Valkey holds only idempotency answers and needs no backup.
+The gateway's Valkey holds only idempotency answers and recent events about secrets, and needs no backup.
 
 **Why the journal is apart.** When a person is deleted, their pseudonym
 mapping is deleted and the journal remembers that it was. A restored
@@ -716,7 +724,7 @@ audit access ([data protection guide](./data-protection.md#5-what-remains-linkab
 | A server registration fails with `server_url_refused`                                                                                                                                     | The URL is `http` (set `upstream.isHttpAllowed` only for tests), or the way out refused its address (`upstream_address_forbidden`): loopback, metadata, `clusterNetworks` or a blocked network of the platform's gateway                                                              |
 | Registrations, calls and connections fail with `503` `upstream_guard_unavailable` or `oauth_target_unavailable`, the gateway logs `way out unavailable`                                   | The gateway cannot reach the way out (`wayOut.url`, the certificates of `http.tls`), or the platform does not issue it a JWT for `gateway`                                                                                                                                            |
 | A tool whose answer takes long fails with `upstream_timed_out` or ends early                                                                                                              | The way out's `durations.forwardTimeout` (until the headers, `30s`) or `forwardIdleTimeout` (a silent stream, `1m`) of the platform's gateway is shorter than `upstream.timeout`; raise them there                                                                                    |
-| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway could not resolve the server's secret reference; the message names the provider's code (Vault policy, login, missing secret) and `/health/ready` the provider's connection                                                                                                |
+| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway got no value for the server's secret; the message names the reason: `secret_not_bound` (deleted, or the binding ended: choose it again), `secret_source_unavailable`, or `not_configured` (no secret chosen, as after the upgrade to migration 0030)                      |
 | A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `keyManagement` is not configured                                                                                                                                                                                                                                                     |
 | The platform logs `database migrations failed; retrying` after a restore                                                                                                                  | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                                                  |
 | The gateway does not start: a configuration error                                                                                                                                         | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                                           |

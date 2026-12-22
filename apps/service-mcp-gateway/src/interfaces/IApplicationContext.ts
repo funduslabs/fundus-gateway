@@ -1,5 +1,5 @@
 import type { IUpstreamClient } from "@fundusstack/mcp-gateway-upstream";
-import type { IServiceCredentials } from "@fundusstack/platform-sdk";
+import type { ISecretBinder, ISecretClient, IServiceCredentials } from "@fundusstack/platform-sdk";
 import type { IPseudonymizer } from "@fundusstack/pseudonymization";
 import type {
   IHttpApplication,
@@ -13,7 +13,7 @@ import type { IOutboxDispatcher } from "@fundusstack/events-server";
 import type { IGatewayConfig } from "./IGatewayConfig.ts";
 import type { ITemplateCatalog } from "./ITemplateCatalog.ts";
 import type { IGatewayDatabase } from "./IGatewayDatabase.ts";
-import type { IStoredSecrets } from "./IStoredSecrets.ts";
+import type { ITenantKeys } from "./ITenantKeys.ts";
 import type { IOAuthConnections } from "./IOAuthConnections.ts";
 import type { IZedTokenStores } from "./IZedTokenStores.ts";
 import type { ILifecycleOperations } from "./ILifecycleOperations.ts";
@@ -22,7 +22,7 @@ import type { IStartState } from "./IStartState.ts";
 import type { ICallerCredentials } from "./ICallerCredentials.ts";
 import type { IPlatformConnection } from "./IPlatformConnection.ts";
 import type { IWayOut } from "./IWayOut.ts";
-import type { ISecretProviderResolver } from "./ISecretProviderResolver.ts";
+import type { ISecretEventRelay } from "./ISecretEventRelay.ts";
 
 /**
  * Everything the service creates once at start and shares between
@@ -63,16 +63,20 @@ export interface IApplicationContext
   readonly overview: IOverviewReads;
   /** What the start in the background has done (migrations), for readiness. */
   readonly start: IStartState;
-  /** The Valkey connection for state every replica shares (`Idempotency-Key` records). */
+  /** The Valkey connection for state every replica shares (`Idempotency-Key` records, secret events). */
   readonly valkey: Valkey;
   /** The client for upstream MCP servers. */
   readonly upstream: IUpstreamClient;
   /** The way out of the platform's gateway, through which every call to a URL a tenant entered leaves. */
   readonly wayOut: IWayOut;
-  /** Resolves `vault://` references with the secret provider of `secretProvider`; refuses every one without it. */
-  readonly secretResolver: ISecretProviderResolver;
-  /** The secrets the gateway stores itself, envelope encrypted. */
-  readonly storedSecrets: IStoredSecrets;
+  /** Resolves the platform secrets bound to the gateway (`secret://…`) and keeps them in the memory of this process. */
+  readonly secretResolver: ISecretClient;
+  /** Binds the platform secrets of a server to it, for the person who saves it, and ends what it no longer needs. */
+  readonly secretBinder: ISecretBinder;
+  /** Passes the platform's events about secrets to every replica. */
+  readonly secretEvents: ISecretEventRelay;
+  /** The data keys of the tenants, which encrypt what the gateway keeps itself, such as tokens of people's connections. */
+  readonly tenantKeys: ITenantKeys;
   /** The OAuth clients of people's connections to target systems, one per tenant. */
   readonly oauthConnections: IOAuthConnections;
   /** The catalog templates, shipped and configured, validated at start. */

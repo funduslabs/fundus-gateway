@@ -17,6 +17,8 @@ import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
 import { applyRelationships } from "../../../services/applyRelationships.ts";
 import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
+import { settleServerSecrets } from "./settleServerSecrets.ts";
 
 /**
  * `deleteServer`: removes a server and its tools with `If-Match`. Needs
@@ -25,7 +27,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * rows go, the open approval requests of it and its tools are withdrawn (decided requests stay as
  * the record of who decided), `mcp-gateway.server.removed` is emitted and every relationship
  * of its tools and of the server is queued for deletion, grants and
- * states included, so nothing of it stays in SpiceDB.
+ * states included, so nothing of it stays in SpiceDB. Afterwards the bindings of its secrets end at the platform.
  *
  * @param context - The request, with the caller whose permission on the server is checked.
  * @param input - The server's ID and the `If-Match` value.
@@ -39,11 +41,13 @@ export async function deleteServer(
   const permitted = await holdsObjectPermission(context, OBJECT_PERMISSIONS.serverManage, serverId);
   if (!permitted.isOk) return permitted;
   if (!permitted.value) return err(notFoundError("The server"));
-  const queued = await withTenantTransaction(context, (transaction) =>
+  const removed = await withTenantTransaction(context, (transaction) =>
     removeServer(transaction, context.caller, input),
   );
-  if (!queued.isOk) return queued;
-  await applyRelationships(context, queued.value);
+  if (!removed.isOk) return removed;
+  const { row, messageIds } = removed.value;
+  await applyRelationships(context, messageIds);
+  await settleServerSecrets(context, row);
   return ok({ status: 204 });
 }
 
@@ -54,13 +58,13 @@ export async function deleteServer(
  * @param transaction - The tenant transaction to write in.
  * @param caller - The caller, the actor of the withdrawals and the event.
  * @param input - The server's ID and the `If-Match` value.
- * @returns The IDs of the queued relationship messages, or the `404`, `412` or write error.
+ * @returns The removed row and the IDs of the queued relationship messages, or the `404`, `412` or write error.
  */
 async function removeServer(
   transaction: ITenantTransaction,
   caller: ICaller,
   input: { readonly serverId: string; readonly ifMatch: string },
-): Promise<IResult<string[], IRequestError>> {
+): Promise<IResult<{ readonly row: IServerRow; readonly messageIds: string[] }, IRequestError>> {
   const { serverId } = input;
   const current = await findServer(transaction, { serverId, shouldLock: true });
   if (current === undefined) return err(notFoundError("The server"));
@@ -84,16 +88,15 @@ async function removeServer(
     data: { serverId },
   });
   if (!emitted.isOk) return emitted;
-  return ok(
-    await queueRelationshipChanges(outbox, {
-      tenantId: caller.tenantId,
-      serverId,
-      writes: [],
-      removedToolIds: tools.map((tool) => tool.id),
-      isServerRemoved: true,
-      isApprovalWithdrawn: false,
-    }),
-  );
+  const messageIds = await queueRelationshipChanges(outbox, {
+    tenantId: caller.tenantId,
+    serverId,
+    writes: [],
+    removedToolIds: tools.map((tool) => tool.id),
+    isServerRemoved: true,
+    isApprovalWithdrawn: false,
+  });
+  return ok({ row: current, messageIds });
 }
 
 /**

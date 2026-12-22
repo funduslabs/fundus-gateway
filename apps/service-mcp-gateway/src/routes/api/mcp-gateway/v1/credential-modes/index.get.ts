@@ -13,7 +13,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "List the credential modes",
     description:
-      "The credential modes a server can be registered with on this installation, the same for every tenant: `none`, `secret_reference`, `stored_secret` and `oauth_per_person`. `secret_reference` is left out when the installation has no secret provider (`secretProvider`), which would refuse every secret reference. Needs `mcp-gateway.manage_servers`.",
+      "The credential modes a server can be registered with, the same for every tenant: `none`, `secret_reference` and `oauth_per_person`. Needs `mcp-gateway.manage_servers`.",
     servers: [
       {
         url: "https://{tenantHost}",

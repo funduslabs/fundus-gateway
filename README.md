@@ -69,9 +69,8 @@ First release:
   server, a tool or a person
 - Sign-in for people and MCP clients through the platform: email code or OIDC single sign-on, OAuth with
   PKCE for clients; automation uses service accounts
-- Credentials: OAuth per person to the target system, with "My connections" and revocation; shared secrets
-  stored encrypted in the gateway, or `vault://` references resolved by a secret provider the installation
-  configures (`secretProvider`), which the gateway reaches over its HTTP contract
+- Credentials: OAuth per person to the target system, with "My connections" and revocation; shared credentials
+  as secrets of the platform (`secret://…`), of which the gateway stores only the reference
 - Tool definitions pinned by hash, with re-approval on change
 - Audit log of every call, pseudonymised by default (people by pseudonym, MCP clients by a label such as
   "Client 2"), re-identification by two people, export as JSON and OCSF; changes of state as events through
@@ -89,8 +88,8 @@ their methods answer `-32601` (method not found). Retention of audit records com
 - Built: the MCP endpoint for tools (`server/discover`, `tools/list`,
   `tools/call`), virtual servers, the catalog and its templates, approval
   and definition pinning, tool permissions, observe mode, kill switches,
-  client setup and sign-in, credentials (stored secrets, secret references
-  through a secret provider, OAuth per person with My connections), the audit log
+  client setup and sign-in, credentials (secrets of the platform, OAuth per
+  person with My connections), the audit log
   with its API, JSON and OCSF export and four-eyes re-identification,
   events of changes of state through the platform's webhooks, the compose
   bundle and the Helm chart.
@@ -137,8 +136,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `packages/mcp-gateway-authz`        | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                                 |
 | `packages/mcp-gateway-sdk`          | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                        |
 | `packages/mcp-gateway-upstream`     | Internal: client for upstream MCP servers ([README](./packages/mcp-gateway-upstream/README.md))                                    |
-| `deploy/`                           | Compose bundle: the platform 0.67.0 (its three images) and two replicas of each gateway image ([README](./deploy/README.md))       |
-| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.67.0, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
+| `deploy/`                           | Compose bundle: the platform 0.71.1 (its three images) and two replicas of each gateway image ([README](./deploy/README.md))       |
+| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.71.1, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
 | `deploy/charts/service-mcp-gateway` | Helm chart of the service, a dependency of `fundus-mcp-gateway` ([README](./deploy/charts/service-mcp-gateway/README.md))          |
 | `deploy/charts/module-mcp-gateway`  | Helm chart of the console module, a dependency of `fundus-mcp-gateway`                                                             |
 | `tooling/mcp-gateway-installation`  | Internal: client of a running installation for the benchmark and the demo's seed                                                   |
@@ -151,7 +150,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 - The platform's `platform.user.*`, `platform.tenant.*` and `platform.product.*` events arrive as signed
   webhooks: a deleted person is erased, a deactivated person's connections are revoked, the definition checks
   pause while a tenant is suspended or the gateway disabled for it, and a deleted tenant, or the gateway's data
-  of a tenant, is purged and the deletion confirmed.
+  of a tenant, is purged and the deletion confirmed. The events about secrets (`platform.secret.*` and more)
+  drop resolved values in every replica.
 - Performance target: under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per instance, checked by a
   benchmark in CI ([bench/README.md](./apps/service-mcp-gateway/bench/README.md)).
 

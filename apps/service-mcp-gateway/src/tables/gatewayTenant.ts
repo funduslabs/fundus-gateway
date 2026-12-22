@@ -1,11 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { check, pgPolicy, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 
 /**
  * The gateway of a tenant: at most one row per tenant, whose id is the
  * tenant id, like its SpiceDB object `mcp_gateway/gateway:<tenantId>`, which servers point to and the person kill switch is set on.
+ * The sweeper of secret bindings reads the tenants of every row (`app.secret_binding_sweeper`, never writing).
  */
 export const gatewayTenant = mcpGatewaySchema.table(
   "gateway_tenant",
@@ -25,5 +26,10 @@ export const gatewayTenant = mcpGatewaySchema.table(
     primaryKey({ columns: [table.tenantId, table.id] }),
     check("gateway_tenant_id_is_tenant", sql`id = tenant_id`),
     tenantIsolationPolicy(),
+    pgPolicy("secret_binding_sweeper", {
+      as: "permissive",
+      for: "select",
+      using: sql`current_setting('app.secret_binding_sweeper', true) = 'on'`,
+    }),
   ],
 );

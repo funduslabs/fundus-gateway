@@ -63,12 +63,12 @@ export interface IServersResource extends IListOperations<ISortedListSelection<I
     options?: IRequestSettings,
   ) => Promise<IResult<IVersionedServerCredentials, IApiError>>;
   /**
-   * `PATCH /v1/servers/{id}/credentials`: sets or removes the secret
-   * reference of a `secret_reference` server, or the
-   * secret of a `stored_secret` server, with
-   * `If-Match`; a server waiting for it is discovered again. `409`
-   * `credentials_not_configurable` or `secret_storage_unavailable`, `422` `secret_provider_missing`,
-   * `credential_unavailable` or `discovery_failed`.
+   * `PATCH /v1/servers/{id}/credentials`: sets or removes the platform
+   * secret of a `secret_reference` server, or the OAuth configuration, with
+   * `If-Match`; a server waiting for it is discovered again. `403`
+   * `permission_missing` without the right to use the secret, `409`
+   * `credentials_not_configurable`, `422` `credential_unavailable` or
+   * `discovery_failed`.
    */
   readonly updateCredentials: (
     id: string,

@@ -13,7 +13,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "Receive a platform event",
     description:
-      "The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, `platform.product.enabled` of the gateway also provisions the tenant's gateway unless it exists (as `POST /v1/gateway` does, with the gateway as the actor), and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.",
+      "The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`, `platform.product.*`, `platform.secret.updated`, `platform.secret.deleted`, `platform.secret_binding.deleted` and `platform.secret_source.updated`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, `platform.product.enabled` of the gateway also provisions the tenant's gateway unless it exists (as `POST /v1/gateway` does, with the gateway as the actor), and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. The events about secrets, and those after which the tenant's secrets may no longer be used, drop the values every replica keeps in memory. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -67,6 +67,13 @@ defineRouteMeta({
       },
       "413": {
         description: "The body exceeds 64 KiB (`code`: `request_too_large`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
+      "503": {
+        description:
+          "An event about secrets could not be passed on to the other replicas (`code`: `unavailable`); the platform delivers it again.",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

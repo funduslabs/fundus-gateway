@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Configure the credential of a server",
     description:
-      "Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret provider of the gateway's configuration (`secretProvider`) for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`), and a gateway without a secret provider accepts none (`422` `secret_provider_missing`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
+      "Sets or removes the platform secret (`secret://<folder>/<NAME>`) of a `secret_reference` server and how its value is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. The gateway binds the secret to the server at the platform for the caller, who needs the right `use` on it (`403`), and ends the binding once the server no longer needs it. It resolves the secret for upstream requests, keeps the value in memory for a short time only and never stores, logs or answers it. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -47,6 +47,13 @@ defineRouteMeta({
       },
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
+      "403": {
+        description:
+          "The caller may see the secret but has no right to use it (`code`: `permission_missing`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
       "404": { $ref: "#/components/responses/NotFound" },
       "409": {
         description:
@@ -58,7 +65,7 @@ defineRouteMeta({
       "412": { $ref: "#/components/responses/PreconditionFailed" },
       "422": {
         description:
-          "The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme (`secret_provider_missing`), the reference does not resolve or the secret does not decrypt (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`).",
+          "The document names another server (`code`: `validation_failed`), the secret does not exist, the caller may not see it or it does not resolve (`credential_unavailable`), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },

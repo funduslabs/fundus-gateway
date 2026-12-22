@@ -1,13 +1,9 @@
 /** The values of the credentials form, as entered, and their setters. */
 export interface ICredentialsForm {
-  /** The secret reference, for a secret reference or a dynamic secret. */
-  readonly reference: string;
-  /** Changes the secret reference. */
-  readonly setReference: (reference: string) => void;
-  /** The secret to store, for a stored secret; it starts empty. */
-  readonly secret: string;
-  /** Changes the secret to store. */
-  readonly setSecret: (secret: string) => void;
+  /** The reference of the chosen platform secret; `null` for none. */
+  readonly reference: string | null;
+  /** Chooses another platform secret. */
+  readonly setReference: (reference: string | null) => void;
   /** How the credential is sent. */
   readonly injection: "authorization_bearer" | "header";
   /** Changes how the credential is sent. */

@@ -3,7 +3,7 @@ Feature: The gateway deletes the data of a tenant when the platform asks for it
   `platform.tenant.purge_due`, and when the data of the disabled gateway is
   deleted, `platform.product.purge_due`. The gateway then deletes every
   piece of the tenant's data: records, pseudonyms, tokens and the data keys
-  of its stored secrets, so no backup can decrypt them any more, with one
+  of its encrypted tokens, so no backup can decrypt them any more, with one
   `mcp-gateway.tenant_data.purged`, and only then confirms the deletion to
   the platform, which deletes the tenant's relationships itself. A deletion
   that no longer runs deletes nothing, and while a deletion runs the
@@ -39,13 +39,6 @@ Feature: The gateway deletes the data of a tenant when the platform asks for it
     And "gina" calls POST "/v1/gateway" on "mcp-gateway"
     And the response status is 201
     And the outbox of "globex" delivered everything
-    And an MCP server "wiki" with the tools "read"
-    And "alice" registered the MCP server "wiki" with the credential mode "stored_secret" as "wikiServer"
-    And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "*" and:
-      """
-      { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": {
-        "secret": "api-key-of-wiki", "injection": "authorization_bearer" } } }
-      """
     And "acme" has 1 data key
     When the platform starts the deletion of <what> of "acme" and delivers it
     Then the response status is 204

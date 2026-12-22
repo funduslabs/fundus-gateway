@@ -1,6 +1,6 @@
 import { durationSchema } from "@fundusstack/config";
 import { tlsFilesSchema } from "@fundusstack/mtls";
-import { keyManagementSchema, keyRingSchema, secretProviderSchema } from "@fundusstack/secrets";
+import { keyManagementSchema, keyRingSchema } from "@fundusstack/secrets";
 import { telemetryConfigSchema } from "@fundusstack/server";
 import { z } from "zod";
 import { timerDurationSchema } from "./timerDurationSchema.ts";
@@ -8,6 +8,7 @@ import { platformConfigSchema } from "./platformConfigSchema.ts";
 import { databaseConfigSchema } from "./databaseConfigSchema.ts";
 import { upstreamConfigSchema } from "./upstreamConfigSchema.ts";
 import { auditConfigSchema } from "./auditConfigSchema.ts";
+import { durationsConfigSchema } from "./durationsConfigSchema.ts";
 
 /** The Prometheus endpoint without `telemetry.prometheus`: loopback, unlike the stack's `0.0.0.0` (the chart sets that). */
 const DEFAULT_PROMETHEUS = { host: "127.0.0.1", port: 9464 } as const;
@@ -77,16 +78,7 @@ export const gatewayConfigFieldsSchema = z.object({
     })
     .prefault({}),
   /** Durations, written like `5s`. */
-  durations: z
-    .object({
-      /** How long one readiness check may take before it counts as failed. */
-      readinessTimeout: durationSchema.prefault("2s"),
-      /** How long the response to an `Idempotency-Key` is kept and replayed. */
-      idempotencyRetention: durationSchema.prefault("24h"),
-      /** How long a tenant's unwrapped data key is kept in memory; a rotated or removed key takes effect after it. */
-      dataKeyCache: durationSchema.prefault("1m"),
-    })
-    .prefault({}),
+  durations: durationsConfigSchema,
   /**
    * The way out of the platform's gateway (`service-gateway`), through
    * which every call to a URL a tenant entered leaves the installation:
@@ -150,11 +142,13 @@ export const gatewayConfigFieldsSchema = z.object({
       files: z.array(z.string().min(1)).default([]),
     })
     .prefault({}),
-  /** The secret provider of the `vault://` references of server credentials (`address`, `timeout` in ms); none without it. */
-  secretProvider: secretProviderSchema.optional(),
+  /** Removed: the platform holds the secrets of server credentials. */
+  secretProvider: z
+    .never({ error: "gateway.secretProvider is removed: server credentials are secrets of the platform." })
+    .optional(),
   /** Removed: the gateway reads no vault itself. */
   secrets: z
-    .never({ error: "gateway.secrets is removed: set gateway.secretProvider, or store secrets in it." })
+    .never({ error: "gateway.secrets is removed: server credentials are secrets of the platform." })
     .optional(),
   /**
    * The audit log of calls: the erasure journal of the pseudonymisation,
@@ -164,11 +158,12 @@ export const gatewayConfigFieldsSchema = z.object({
    */
   audit: auditConfigSchema,
   /**
-   * The master key of the stored secrets (`@fundusstack/secrets`): a
+   * The master key of the data keys (`@fundusstack/secrets`): a
    * key file (`type: file`, `active` and the path of each key, also a
    * mounted Kubernetes secret) or the transit engine of OpenBao or HashiCorp
    * Vault (`type: transit`). It encrypts the data key of every tenant, which
-   * encrypts the tenant's stored secrets and its pseudonym keys.
+   * encrypts the tokens of people's connections, the secrets of clients the
+   * gateway registered and the pseudonym keys of the tenant.
    */
   keyManagement: keyManagementSchema,
   /** People's connections to target systems with OAuth. */

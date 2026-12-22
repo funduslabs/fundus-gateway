@@ -22,8 +22,6 @@ export interface TlsSetup {
   readonly gateway: TlsFiles;
   /** The files of the platform's internal address: server and client certificate `service-platform` for 127.0.0.1. */
   readonly platform: TlsFiles;
-  /** The files of the secret provider's internal address: server certificate `secret-provider` for 127.0.0.1. */
-  readonly secretProvider: TlsFiles;
   /** A client certificate `service-gateway` of the internal authority. */
   readonly trustedClient: PemPair;
   /** A client certificate `service-gateway` of another authority. */

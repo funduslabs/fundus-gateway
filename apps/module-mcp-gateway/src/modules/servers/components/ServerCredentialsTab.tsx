@@ -9,6 +9,7 @@ import {
   PageSection,
   Spinner,
 } from "@fundusstack/ui";
+import { SecretField } from "@fundusstack/module-sdk";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerCredentialsTabProps } from "../interfaces/IServerCredentialsTabProps.ts";
@@ -20,11 +21,8 @@ const CREDENTIALS = "pages.servers.credentials";
 
 /**
  * How the gateway reaches the server's target system: the credential mode
- * and, for a secret reference or dynamic secret, where the credential lies
- * and how it is sent, for a stored secret whether it is stored. Never a
- * value: the gateway resolves the reference, or decrypts the stored secret,
- * on every request. Administrators set or remove the reference, or store a
- * secret, here; a stored secret is written only.
+ * and, for a shared credential, the platform secret that holds it and how it
+ * is sent, never its value. Administrators choose or remove the secret here.
  * @param props The server the tab shows.
  * @returns The tab.
  */
@@ -36,13 +34,9 @@ export function ServerCredentialsTab({ server }: IServerCredentialsTabProps): Re
     return <Spinner label={i18n.t(`${CREDENTIALS}.loading`)} />;
   }
   const current = credentials.data;
-  const isStored = current.mode === "stored_secret";
-  const configurable = isStored || current.mode === "secret_reference";
+  const isConfigurable = current.mode === "secret_reference";
   return (
-    <PageSection
-      title={i18n.t(`${CREDENTIALS}.title`)}
-      description={i18n.t(`${CREDENTIALS}.${isStored ? "storedDescription" : "description"}`)}
-    >
+    <PageSection title={i18n.t(`${CREDENTIALS}.title`)} description={i18n.t(`${CREDENTIALS}.description`)}>
       <DescriptionList
         items={[
           {
@@ -50,10 +44,10 @@ export function ServerCredentialsTab({ server }: IServerCredentialsTabProps): Re
             term: i18n.t(`${CREDENTIALS}.mode`),
             details: i18n.t(`pages.servers.credentialMode.${current.mode}`),
           },
-          ...(configurable ? configurationItemsOf(i18n, current) : []),
+          ...(isConfigurable ? configurationItemsOf(i18n, current) : []),
         ]}
       />
-      {configurable ? (
+      {isConfigurable ? (
         <CredentialsForm key={current.etag} server={server} current={current} />
       ) : (
         <Alert tone="info" title={i18n.t(`${CREDENTIALS}.modeFixedTitle`)}>
@@ -83,28 +77,22 @@ function ServerCredentialsTabFailed({ onRetry }: { readonly onRetry: () => void 
   );
 }
 
-/** Whether the secret is stored, or where the credential lies, and how it is sent. */
+/** The platform secret that holds the credential, and how it is sent. */
 function configurationItemsOf(
   i18n: IConsoleI18n,
   current: IVersionedServerCredentials,
 ): IDescriptionListItem[] {
   return [
-    current.mode === "stored_secret"
-      ? {
-          key: "secret",
-          term: i18n.t(`${CREDENTIALS}.secret`),
-          details: i18n.t(`${CREDENTIALS}.${current.isSecretStored ? "secretStored" : "noSecret"}`),
-        }
-      : {
-          key: "reference",
-          term: i18n.t(`${CREDENTIALS}.reference`),
-          details:
-            current.reference === null ? (
-              i18n.t(`${CREDENTIALS}.noReference`)
-            ) : (
-              <Code>{current.reference}</Code>
-            ),
-        },
+    {
+      key: "reference",
+      term: i18n.t(`${CREDENTIALS}.reference`),
+      details:
+        current.reference === null ? (
+          i18n.t(`${CREDENTIALS}.noReference`)
+        ) : (
+          <SecretField value={current.reference} />
+        ),
+    },
     {
       key: "injection",
       term: i18n.t(`${CREDENTIALS}.injection`),

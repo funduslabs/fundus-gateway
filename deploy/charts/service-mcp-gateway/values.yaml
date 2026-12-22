@@ -182,8 +182,8 @@ networkPolicy:
       podSelector:
         matchLabels:
           k8s-app: kube-dns
-  # Further egress rules of the gateway: an external PostgreSQL, Valkey,
-  # secret provider or OTLP collector, e.g.
+  # Further egress rules of the gateway: an external PostgreSQL, Valkey
+  # or OTLP collector, e.g.
   #   - to: [{ ipBlock: { cidr: 10.20.0.5/32 } }]
   #     ports: [{ port: 5432 }]
   egress: []
@@ -197,11 +197,6 @@ networkPolicy:
 # (README: Way out) and the Prometheus endpoint. `{{ … }}` is rendered.
 config:
   logLevel: info
-  # The secret provider that resolves the vault:// references of server
-  # credentials (README: Configuration). Without it the gateway accepts no
-  # reference: credentials are stored in it.
-  # secretProvider:
-  #   address: https://secret-provider.example.com
   platform:
     # The public address of the tenant, `<publicScheme>://<setup.address>`
     # (README: Platform address), whose issuer signs the JWTs the gateway

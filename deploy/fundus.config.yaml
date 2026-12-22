@@ -52,7 +52,7 @@ platform:
     smtp:
       host: mailpit
       port: 1025
-  # Encrypts the data keys that encrypt stored secrets (envelope
+  # Encrypts the data keys that encrypt people's tokens (envelope
   # encryption). The file is the Compose secret `platform-master-key`.
   keyManagement:
     type: file
@@ -81,7 +81,15 @@ platform:
   internalSubscribers:
     - name: mcp-gateway
       url: https://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
-      eventTypes: [platform.user.*, platform.tenant.updated, platform.tenant.purge_due, platform.product.*]
+      eventTypes:
+        - platform.user.*
+        - platform.tenant.updated
+        - platform.tenant.purge_due
+        - platform.product.*
+        - platform.secret.updated
+        - platform.secret.deleted
+        - platform.secret_binding.deleted
+        - platform.secret_source.updated
       secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET}
 
 # The MCP gateway's section (apps/service-mcp-gateway/README.md, "Configuration").
@@ -135,8 +143,8 @@ products:
       prometheus:
         host: 0.0.0.0
         port: 9464
-    # The master key of the stored secrets (a server's API key, for one):
-    # it encrypts the data key of every tenant. A file of compose.yaml's
+    # The master key: it encrypts the data key of every tenant, which encrypts
+    # people's tokens and the pseudonym keys. A file of compose.yaml's
     # secrets; rotate it as apps/service-mcp-gateway/README.md says.
     keyManagement:
       type: file
@@ -147,12 +155,6 @@ products:
     # with the data keys of keyManagement. This key ring only decrypts tokens
     # of an installation from before data keys, which every start moves;
     # remove it once the log shows no "connections moved to data keys".
-    # The secret provider that resolves the vault:// references of server
-    # credentials (apps/service-mcp-gateway/README.md, "Configuration").
-    # Without it, as here, the gateway accepts no reference and the console
-    # offers stored secrets instead; the demo runs that way too.
-    # secretProvider:
-    #   address: https://secret-provider.example.com
     connections:
       encryptionKeys:
         active: k1

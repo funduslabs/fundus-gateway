@@ -124,7 +124,7 @@ export async function signIn(email: string): Promise<CookieJar> {
   );
   const status = verified.data.attributes["status"];
   if (status === "mfa_enrollment_required") {
-    const enrolled = expectStatus<{ meta: { secret: string } }>(
+    const enrolled = expectStatus<{ meta: { credential: string } }>(
       await callApi({
         method: "POST",
         path: `${signInPath}/enroll-mfa`,
@@ -134,7 +134,7 @@ export async function signIn(email: string): Promise<CookieJar> {
       200,
       `The authenticator enrolment of ${email}`,
     );
-    state.authenticators[email] = enrolled.meta.secret;
+    state.authenticators[email] = enrolled.meta.credential;
     writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
   } else if (status !== "mfa_required") {
     return jar;

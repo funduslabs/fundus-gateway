@@ -37,7 +37,7 @@ export async function createServiceAccount(
     status: 201,
   });
   const { id } = created.data;
-  const credential = await owner.expect<{ meta: { secret: string } }>({
+  const credential = await owner.expect<{ meta: { credential: string } }>({
     host,
     method: "POST",
     path: `${API}/organization/service-accounts/${id}/service-account-credentials`,
@@ -54,7 +54,7 @@ export async function createServiceAccount(
     headers: {
       accept: "application/json",
       "content-type": "application/x-www-form-urlencoded",
-      authorization: `Basic ${Buffer.from(`${id}:${credential.meta.secret}`).toString("base64")}`,
+      authorization: `Basic ${Buffer.from(`${id}:${credential.meta.credential}`).toString("base64")}`,
     },
     body: new URLSearchParams({ grant_type: "client_credentials", audience: "mcp-gateway" }).toString(),
     status: 200,

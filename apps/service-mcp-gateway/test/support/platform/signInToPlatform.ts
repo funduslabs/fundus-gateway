@@ -8,7 +8,7 @@ const AUTH = "/api/platform/v1/auth";
 /** A sign-in as the platform answers its steps. */
 interface SignInDocument {
   readonly data: { readonly id: string; readonly attributes: { readonly status?: string } };
-  readonly meta?: { readonly secret?: string };
+  readonly meta?: { readonly credential?: string };
 }
 
 /** Input of `signInToPlatform`. */
@@ -70,7 +70,7 @@ async function enrolAuthenticator(session: PlatformSession, host: string, path: 
     body: JSON.stringify({ data: { type: "mfa-factors", attributes: { name: "Test authenticator" } } }),
     status: 200,
   });
-  const totp = totpOf(enrolled.meta?.secret ?? "");
+  const totp = totpOf(enrolled.meta?.credential ?? "");
   if (!totp.isOk) throw new Error(totp.error.detail);
   await session.expect({
     host,

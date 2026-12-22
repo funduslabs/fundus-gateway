@@ -15,18 +15,16 @@ function changedCredentialsOf(
   current: IServerCredentials,
   attributes: Record<string, unknown>,
 ): IServerCredentials | Response {
-  // A stored secret is only written: the fake keeps whether one is stored, never its value.
-  const stored = current.mode === "stored_secret";
-  if (stored !== "secret" in attributes) return fakeFailure(409, "credentials_not_configurable");
-  if (!stored && current.mode !== "secret_reference") return fakeFailure(409, "credentials_not_configurable");
-  const reference = stored ? null : (attributes["reference"] as string | null);
-  if (reference !== null && !reference.startsWith("vault://"))
+  if (current.mode !== "secret_reference") return fakeFailure(409, "credentials_not_configurable");
+  const reference = attributes["reference"] as string | null;
+  if (reference?.startsWith("secret://") === false)
     return fakeFailure(400, "invalid_request", "/data/attributes/reference");
-  const configured = stored ? attributes["secret"] !== null : reference !== null;
+  if (reference === "secret://finance/LEDGER_TOKEN")
+    return fakeFailure(403, "permission_missing", "/data/attributes/reference");
+  const configured = reference !== null;
   return {
     ...current,
     reference,
-    isSecretStored: stored && configured,
     injection: configured ? (attributes["injection"] as IServerCredentials["injection"]) : null,
     headerName: configured ? ((attributes["headerName"] as string | undefined) ?? null) : null,
     updatedAt: now(),
@@ -61,9 +59,7 @@ export async function answerFakeServerCredentials(
   if (changed instanceof Response) return changed;
   state.credentials.set(id, changed);
   fakeBump(state, credentialsKey);
-  // Configured: a reference is set, or a secret is stored.
-  const configured = changed.reference !== null || changed.isSecretStored;
-  if (configured && server.status === "discovery_pending") {
+  if (changed.reference !== null && server.status === "discovery_pending") {
     const discovered: IServer = {
       ...server,
       status: "pending_approval",

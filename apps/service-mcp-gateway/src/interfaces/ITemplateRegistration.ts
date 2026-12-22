@@ -1,11 +1,11 @@
-import type { TEMPLATE_CREDENTIAL_MODES } from "../constants/TEMPLATE_CREDENTIAL_MODES.ts";
+import type { CREDENTIAL_MODES } from "../constants/CREDENTIAL_MODES.ts";
 
 /** What a server registered from a template takes from it. */
 export interface ITemplateRegistration {
   /** The template's URL pattern, filled with the given variables. */
   readonly url: string;
   /** How the server gets its credential, as the template prescribes. */
-  readonly credentialMode: (typeof TEMPLATE_CREDENTIAL_MODES)[number];
+  readonly credentialMode: (typeof CREDENTIAL_MODES)[number];
   /** Defaults of the registration. */
   readonly name: string;
   /** The default description: the template's English one. */

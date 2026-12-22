@@ -409,10 +409,13 @@ Feature: Call a tool of a virtual server
         | { "type": "object", "properties": { "x": { "$ref": "https://example.com/x.json" } } }   |
         | { "type": "object", "properties": { "x": { "type": "number", "x-mcp-header": "X" } } }  |
 
+  @platform
   Rule: A server's shared credential is resolved for the call and sent instead of the client's token
 
     Background:
-      Given an MCP server "vault" with the tools "read"
+      Given "acme" has the platform secret "secret://mcp/VAULT_TOKEN" with the value "token-of-vault"
+      And "alice" has the right "use" on the secret folder "/mcp" of "acme"
+      And an MCP server "vault" with the tools "read"
       And "alice" registered the MCP server "vault" with the credential mode "secret_reference" as "vaultServer"
       And "alice" calls GET "/v1/servers/{vaultServer}/tools" on "mcp-gateway"
       And I remember the response value "/data/0/id" as "vaultRead"
@@ -436,7 +439,7 @@ Feature: Call a tool of a virtual server
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
-          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+          "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
         """
       When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
       Then the response status is 200
@@ -452,7 +455,7 @@ Feature: Call a tool of a virtual server
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
-          "reference": "vault://secret/mcp/vault#token", "injection": "header", "headerName": "X-API-Key" } } }
+          "reference": "secret://mcp/VAULT_TOKEN", "injection": "header", "headerName": "X-API-Key" } } }
         """
       When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
       Then the response status is 200
@@ -471,26 +474,11 @@ Feature: Call a tool of a virtual server
       And the response value "/error/message" matches "ask an administrator to check the server's credential configuration"
       And the MCP server "vault" received no call
 
-    @operation:callMcp:200
-    Scenario: A secret that no longer resolves is refused without calling the server
-      Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
-        """
-        { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
-          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
-        """
-      And the secret of the server "vaultServer" was removed from its vault
-      When "bob" calls the MCP tool "vault__read" at "/v1/mcp/secrets" on "mcp-gateway" with the arguments '{}'
-      Then the response status is 200
-      And the response value "/error/code" is "-31004"
-      And the response value "/error/data/reason" is "credential_unavailable"
-      And the response value "/error/message" matches "secret_not_found"
-      And the MCP server "vault" received no call
-
     Scenario Outline: An answer that repeats the credential is withheld from the client
       Given "alice" calls PATCH "/v1/servers/{vaultServer}/credentials" on "mcp-gateway" with the header "If-Match" "{vaultEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{vaultServer}", "attributes": {
-          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+          "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
         """
       And the MCP server "vault" answers a call of "read" with:
         """

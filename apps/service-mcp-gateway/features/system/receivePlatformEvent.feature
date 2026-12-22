@@ -53,3 +53,14 @@ Feature: Receive a platform event
     Then the response status is 400
     And the response value "/errors/0/code" is "bad_request"
     And the gateway handled 0 deliveries of "acme"
+
+  @operation:receivePlatformEvent:503 @event:platform.secret.updated
+  Scenario: An event about secrets that cannot be passed on to the other replicas is delivered again
+    Given a second gateway that cannot reach the valkey
+    When the platform delivers "platform.secret.updated" of "acme" with the data:
+      """
+      { "reference": "secret://mcp/JIRA_TOKEN" }
+      """
+    Then the response status is 503
+    And the response value "/errors/0/code" is "unavailable"
+    And the response matches the documented schema

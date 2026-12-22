@@ -131,7 +131,7 @@ spec:
               readOnly: true
             {{- end }}
             {{- if $masterKeys }}
-            # The master keys of the stored secrets (keyManagement of the section, README: Secrets).
+            # The master keys of the data keys (keyManagement of the section, README: Secrets).
             - name: master-keys
               mountPath: /var/run/secrets/fundus-mcp-gateway/master-keys
               readOnly: true

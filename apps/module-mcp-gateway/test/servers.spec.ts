@@ -26,6 +26,18 @@ async function registerFromTemplate(page: Page, site: string): Promise<void> {
 }
 
 /**
+ * Chooses a secret of the platform in the credentials form.
+ * @param page The test's page, with the credentials of a server open and no secret chosen.
+ * @param folder The folder below the root.
+ * @param name The name of the secret.
+ */
+async function chooseSecret(page: Page, folder: string, name: string): Promise<void> {
+  await page.getByRole("button", { name: /Choose secret$/u }).click();
+  await page.getByRole("option", { name: folder }).click();
+  await page.getByRole("option", { name }).click();
+}
+
+/**
  * Blocks Jira with a reason in the block dialog.
  * @param page The test's page, with Jira's page open.
  * @returns The dialog.
@@ -129,15 +141,13 @@ test.describe("servers in the console", () => {
     await expect(page.getByText(/^You: The server was registered\./u)).toBeVisible();
   });
 
-  test("offers only the credential modes the installation serves", async ({ page }) => {
+  test("offers no credential but a secret of the platform or the person's own account", async ({ page }) => {
     await openStory(page, "routes-register-server--register-server");
     await page.getByRole("radio", { name: "Enter the details yourself" }).click();
-    await expect(page.getByRole("radio", { name: /^Shared secret from a vault/u })).toBeVisible();
 
-    await openStory(page, "routes-register-server--without-secret-provider");
-    await page.getByRole("radio", { name: "Enter the details yourself" }).click();
-    await expect(page.getByRole("radio", { name: /^A secret stored in the gateway/u })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /^Shared secret from a vault/u })).toHaveCount(0);
+    const offered = /^(No credential|Shared secret of the platform|Each person's own account)/u;
+    await expect(page.getByRole("radio", { name: offered })).toHaveCount(3);
+    await expect(page.getByRole("radio", { name: /gateway still keeps/u })).toHaveCount(0);
   });
 });
 
@@ -176,21 +186,65 @@ test.describe("refused registrations in the console", () => {
 test.describe("server credentials in the console", () => {
   test("configures the credential of a waiting server, which then waits for approval", async ({ page }) => {
     await openStory(page, "routes-server--waiting-for-credential");
-    const save = page.getByRole("button", { name: "Save the reference" });
+    const save = page.getByRole("button", { name: "Save", exact: true });
 
     await page.getByRole("button", { name: "Configure the credential" }).click();
-    const reference = page.getByRole("textbox", { name: /^Secret reference/u });
-    await reference.fill("secret/wiki");
     await save.click();
-    await expect(page.getByText("Enter a reference starting with vault://.")).toBeVisible();
+    await expect(page.getByText("Choose a secret.", { exact: true })).toBeVisible();
 
-    await reference.fill("vault://secret/wiki#token");
+    await chooseSecret(page, "mcp", "JIRA_TOKEN");
     await page.getByRole("radio", { name: "Header" }).click();
     await page.getByLabel(/^Header name/u).fill("X-API-Key");
     await save.click();
 
     await expect(page.getByText("The discovery found 1 tool; it waits for approval")).toBeVisible();
-    await expect(page.getByText("vault://secret/wiki#token")).toBeVisible();
+    const [saved] = await requestsOf(page, "PATCH");
+    expect(saved?.body).toMatchObject({
+      data: {
+        attributes: { reference: "secret://mcp/JIRA_TOKEN", injection: "header", headerName: "X-API-Key" },
+      },
+    });
+  });
+
+  test("creates a secret at the platform with a name for the server, never sending its value to the gateway", async ({
+    page,
+  }) => {
+    await openStory(page, "routes-server--waiting-for-credential");
+    await page.getByRole("button", { name: "Configure the credential" }).click();
+
+    await page.getByRole("button", { name: /Choose secret$/u }).click();
+    await page.getByRole("option", { name: "mcp" }).click();
+    await page.getByRole("option", { name: "Create new secret here" }).click();
+    await expect(page.getByLabel(/^Name/u)).toHaveValue("WIKI_TOKEN");
+    await page.getByLabel(/^Value/u).fill("not-a-real-token");
+    await page.getByRole("button", { name: "Create secret" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(page.getByText("The discovery found 1 tool; it waits for approval")).toBeVisible();
+    const toGateway = JSON.stringify(await gatewayRequests(page));
+    expect(toGateway).toContain("secret://mcp/WIKI_TOKEN");
+    expect(toGateway).not.toContain("not-a-real-token");
+  });
+
+  test("says what to do when the session may not use the chosen secret any more", async ({ page }) => {
+    await openStory(page, "routes-server--waiting-for-credential");
+    await page.getByRole("button", { name: "Configure the credential" }).click();
+
+    await chooseSecret(page, "finance", "LEDGER_TOKEN");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(page.getByRole("alert")).toContainText("You may see this secret but not use it");
+  });
+
+  test("shows the platform secret of a server and removes it", async ({ page }) => {
+    await openStory(page, "routes-server--with-platform-secret");
+    await page.getByRole("tab", { name: "Credentials" }).click();
+    await expect(page.getByRole("link", { name: /JIRA_TOKEN/u }).first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Remove the credential" }).click();
+
+    await expect(page.getByText("Not configured yet")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove the credential" })).toHaveCount(0);
   });
 
   test("leads the registering person to connecting their account for the waiting server", async ({
@@ -203,37 +257,6 @@ test.describe("server credentials in the console", () => {
     await expect
       .poll(async () => consoleLocationOf(page))
       .toEqual({ pathname: "/mcp-gateway/connections", search: { server: fixtureId("srv", 5) } });
-  });
-
-  test("stores the secret of a waiting stored_secret server, which is never shown again", async ({
-    page,
-  }) => {
-    await openStory(page, "routes-server--waiting-for-stored-secret");
-    const store = page.getByRole("button", { name: "Store the secret" });
-
-    await page.getByRole("button", { name: "Configure the credential" }).click();
-    await expect(page.getByText("Not stored yet")).toBeVisible();
-    const secret = page.getByLabel(/^Secret/u);
-    await expect(secret).toHaveAttribute("type", "password");
-    await secret.fill(" api-key ");
-    await store.click();
-    await expect(
-      page.getByText("Enter the secret: printable characters without leading or trailing spaces."),
-    ).toBeVisible();
-
-    await secret.fill("api-key-of-wiki");
-    await store.click();
-
-    await expect(page.getByText("The discovery found 1 tool; it waits for approval")).toBeVisible();
-    await expect(page.getByText("Stored, encrypted")).toBeVisible();
-    expect(
-      await page
-        .locator("input")
-        .evaluateAll((inputs) =>
-          inputs.some((input) => (input as HTMLInputElement).value === "api-key-of-wiki"),
-        ),
-    ).toBe(false);
-    await expect(page.getByRole("button", { name: "Remove the secret" })).toBeVisible();
   });
 });
 

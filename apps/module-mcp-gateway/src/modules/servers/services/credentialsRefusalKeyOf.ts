@@ -6,13 +6,12 @@ const CREDENTIALS = "pages.servers.credentials";
 
 /** The message of each refusal code, in `pages.servers.credentials`. */
 const CODE_KEYS = {
-  secret_provider_missing: "errorProviderMissing",
+  permission_missing: "errorNotUsable",
   credential_unavailable: "errorUnavailable",
   credential_rejected: "errorRejected",
   upstream_unauthorized: "errorRejected",
   discovery_failed: "errorDiscoveryFailed",
   credentials_not_configurable: "errorNotConfigurable",
-  secret_storage_unavailable: "errorStorageUnavailable",
 } as const;
 
 /**

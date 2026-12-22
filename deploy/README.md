@@ -4,9 +4,9 @@
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
-The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.67.0
-(the published images `service-platform` 0.67.0, its gateway
-`service-gateway` 0.67.0 and its host page `app-platform` 0.24.5) and the
+The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.71.1
+(the published images `service-platform` 0.71.1, its gateway
+`service-gateway` 0.71.1 and its host page `app-platform` 0.26.0) and the
 gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
 replicas each, with PostgreSQL,
 SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `http://fundus.localhost:3000`,
@@ -22,9 +22,9 @@ and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-mcp-gateway
 | Service              | What it is                                                                                                                                                                     | Reached at                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | `proxy`              | Caddy: the one published port, in front of the platform's gateway                                                                                                              | `http://fundus.localhost:3000`               |
-| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.67.0`: every request passes it                                                                                                           | through `proxy`                              |
-| `platform`           | `ghcr.io/funduslabs/service-platform:0.67.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
-| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.24.5`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
+| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.71.1`: every request passes it                                                                                                           | through `proxy`                              |
+| `platform`           | `ghcr.io/funduslabs/service-platform:0.71.1`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
+| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.26.0`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
 | `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                              | through `gateway`: `/api/mcp-gateway/…`      |
 | `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `gateway` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `gateway`: `/_modules/mcp-gateway/…` |
 | `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal`                                                         | `docker compose exec postgres …`             |
@@ -128,7 +128,7 @@ while the bundle listens on `127.0.0.1` only; if another program serves port
 `docker compose down -v` deletes it too. `.env`, the master key files in
 `secrets/` and the volumes belong together: `postgres/init/` creates the
 roles with the passwords of `.env` only when the volume is empty, and the
-master keys encrypt the stored secrets in it.
+master keys encrypt the secrets in it.
 
 To click through every screen with demo data (servers in every state,
 virtual servers, grants, a kill switch, observe mode, a few hundred calls
@@ -170,26 +170,21 @@ as your longest backup of `fundus`. Each tenant's pseudonym key is generated
 by the gateway and stored under the tenant's data key, so the master key
 below protects it too.
 
-**Stored secrets.** A server with the credential mode `stored_secret` keeps
-its API key in the gateway, encrypted with a data key of the tenant; the
-master key encrypts the data keys: `generate-env.sh` writes it to
+**Credentials of servers and the master key.** A server's shared credential
+is a secret of the platform (**Secrets** in the console); the gateway stores
+only its reference. People's tokens and the pseudonym keys it encrypts
+itself, with a data key per tenant; the master key encrypts the data keys:
+`generate-env.sh` writes it to
 `secrets/mcp-gateway-master-key`, which Compose mounts as the secret
 `mcp_gateway_master_key` (`keyManagement` in `fundus.config.yaml`). Back it
-up like the database: without it no stored secret and no pseudonym can be
-read. The platform's own master key is `secrets/platform-master-key`
-(`platform.keyManagement`). To rotate the gateway's, see "Stored secrets" in
-`apps/service-mcp-gateway/README.md`.
-
-**Secret provider.** The bundle runs without one, so the gateway accepts no
-secret reference and the console offers stored secrets instead. To resolve
-`vault://` references, run a secret provider that serves the contract of
-`@fundusstack/secrets` and set `secretProvider.address` in
-`fundus.config.yaml` (commented out there); the gateway calls it with its own
-token for the server's tenant.
+up like the database: without it no token and no pseudonym can be
+read. The platform's own master key, which protects its secrets, is
+`secrets/platform-master-key` (`platform.keyManagement`). To rotate the
+gateway's, see "Data keys" in `apps/service-mcp-gateway/README.md`.
 
 **Deleted people, suspended and deleted tenants.** The platform delivers
-`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`
-and `platform.product.*` to
+`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`,
+`platform.product.*` and the events about secrets to
 the gateway (`platform.internalSubscribers`), signed with
 `MCP_GATEWAY_WEBHOOK_SECRET`, straight to its origin. A deleted person's
 grants, kill switches, connections and pseudonym are erased, a deactivated
@@ -197,7 +192,8 @@ person's connections revoked; a suspended tenant's definition checks pause,
 as do those of a tenant the gateway is disabled for, until it is active
 again; `platform.tenant.purge_due` and
 `platform.product.purge_due` of the gateway delete the tenant's data in the
-gateway, which then confirms it to the platform.
+gateway, which then confirms it to the platform. A changed or deleted secret
+counts at once in every replica.
 
 **Several replicas.** Both services are stateless. The replicas of each
 apply their migrations at start under a PostgreSQL advisory lock, so

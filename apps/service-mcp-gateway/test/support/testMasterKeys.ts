@@ -1,5 +1,5 @@
 /**
- * The master keys of the stored secrets in the tests (`keyManagement` of
+ * The master keys of the data keys in the tests (`keyManagement` of
  * type `file`): fixed keys by id, never used elsewhere. A gateway uses `k1`
  * unless a scenario rotates to `k2`.
  */

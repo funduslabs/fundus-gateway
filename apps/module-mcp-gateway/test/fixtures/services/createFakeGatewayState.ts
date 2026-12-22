@@ -2,6 +2,7 @@ import type { GatewayFixtures } from "../interfaces/GatewayFixtures.ts";
 import type { IFakeGatewayOptions } from "../interfaces/IFakeGatewayOptions.ts";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 import { testPrincipalId } from "../constants/testPrincipalId.ts";
+import { noCredentials } from "../constants/noCredentials.ts";
 import { definitionOf } from "./definitionOf.ts";
 
 /** The items by id. */
@@ -49,7 +50,7 @@ export function createFakeGatewayState(
     reidentifications: byId(fixtures.reidentifications),
     exports: [],
     caller: options.caller ?? testPrincipalId,
-    credentials: new Map(),
+    credentials: byId((options.credentials ?? []).map((item) => ({ ...noCredentials, ...item }))),
     pinned: pinnedOf(fixtures),
     versions: new Map(),
     created: 100,

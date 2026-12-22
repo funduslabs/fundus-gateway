@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.67.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.71.1 of fundusstack (the
 # published images service-platform, service-gateway and app-platform) and
 # the MCP gateway's two deployables, service-mcp-gateway and
 # module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
@@ -114,7 +114,7 @@ services:
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the gateway, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.24.5@sha256:306720cc06de6bced7006051bc804d8eec5cb169dbee8993a8b67058b2a14e9f}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.26.0@sha256:b03bb742371780e2304b9450ec4a5c0e02d75a5fc984b7b104e859640d3d09be}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -128,7 +128,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.67.0@sha256:f709e1a5dbca58f363d5ce19e0f5e1bffc4f5546f07bd9c73f0f9b93c0d5ab83}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.71.1@sha256:6436807741aea6dd742a3e39d8740a950145f61c721639b872163d2bfef73e91}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -175,7 +175,7 @@ services:
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.67.0@sha256:e76ee508d12c1576b88192eb02af84ce7599833a8f64cdbe31b8e1cb24a0e695}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.71.1@sha256:1f12d110ddd2f862f5c1e10dfc70e6e50ea844d8ce31fbc87b499518f6b06cb5}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:
@@ -269,7 +269,7 @@ services:
       MCP_GATEWAY_JOURNAL_URL: postgres://mcp_gateway_journal_app:${MCP_GATEWAY_JOURNAL_APP_PASSWORD}@postgres:5432/mcp_gateway_journal
       MCP_GATEWAY_JOURNAL_OWNER_URL: postgres://mcp_gateway_journal_owner:${MCP_GATEWAY_JOURNAL_OWNER_PASSWORD}@postgres:5432/mcp_gateway_journal
       MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY: ${MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY:?add it to .env (openssl rand -base64 32)}
-    # The master key of the stored secrets, as a file at /run/secrets/mcp_gateway_master_key
+    # The master key of the data keys, as a file at /run/secrets/mcp_gateway_master_key
     # (keyManagement in fundus.config.yaml).
     secrets: [mcp_gateway_master_key]
     volumes:

@@ -8,7 +8,7 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 /**
  * The OAuth clients of people's connections to target systems, one per
  * tenant: tokens and the secrets of clients are encrypted with the tenant's
- * data key of `storedSecrets`. The key ring `connections.encryptionKeys`, which
+ * data key of `tenantKeys`. The key ring `connections.encryptionKeys`, which
  * encrypted them before, only decrypts until the start has moved its
  * ciphertexts to the data keys. Every call to an authorisation server
  * (metadata, registration, tokens, revocation) goes through the way out for
@@ -16,18 +16,18 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * client's own rules (HTTPS, no internal host) still apply, and
  * `upstream.isHttpAllowed` lets it call loopback over plain HTTP, for tests.
  *
- * @param context - The configuration, logger, secret resolver, stored secrets and way out of the application.
+ * @param context - The configuration, logger, secret resolver, data keys and way out of the application.
  * @returns The connections, whose `clientOf` creates the client of a tenant.
  */
 export function createOAuthConnections(
-  context: Pick<IApplicationContext, "config" | "logger" | "secretResolver" | "storedSecrets" | "wayOut">,
+  context: Pick<IApplicationContext, "config" | "logger" | "secretResolver" | "tenantKeys" | "wayOut">,
 ): IOAuthConnections {
-  const { config, storedSecrets } = context;
+  const { config, tenantKeys } = context;
   const previousKeyRing = config.connections.encryptionKeys;
   return {
     hasPreviousKeyRing: previousKeyRing !== undefined,
     clientOf: async (tenantId) => {
-      const keyRing = await storedSecrets.keyRingOf(tenantId);
+      const keyRing = await tenantKeys.keyRingOf(tenantId);
       if (!keyRing.isOk) return keyRing;
       const client = createOAuthConnectionClient({
         keyRing: keyRing.value,

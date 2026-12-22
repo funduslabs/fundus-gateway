@@ -1714,7 +1714,7 @@
           },
           "id": {
             "type": "string",
-            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
+            "enum": ["none", "secret_reference", "oauth_per_person"],
             "description": "The credential mode, as `credentialMode` of a server names it."
           },
           "attributes": {
@@ -3250,8 +3250,8 @@
       "SecretReference": {
         "type": "string",
         "maxLength": 1024,
-        "pattern": "^vault://",
-        "description": "A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved by the gateway's secret provider."
+        "pattern": "^secret://",
+        "description": "The reference of a platform secret, never a value: `secret://<folder>/<NAME>`."
       },
       "ServerCredentials": {
         "type": "object",
@@ -3272,28 +3272,29 @@
       },
       "ServerCredentialsAttributes": {
         "type": "object",
-        "required": ["mode", "reference", "isSecretStored", "injection", "headerName", "oauth", "updatedAt"],
+        "required": ["mode", "reference", "injection", "headerName", "oauth", "updatedAt"],
         "properties": {
           "mode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
+            "enum": ["none", "secret_reference", "oauth_per_person"],
             "readOnly": true,
-            "description": "The server's credential mode, set at registration. `secret_reference` has a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing."
+            "description": "The server's credential mode, set at registration. `secret_reference` has the reference of a platform secret to configure, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing."
           },
           "reference": {
-            "type": ["string", "null"],
-            "maxLength": 1024,
-            "description": "Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved for the tenant by the gateway's secret provider on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`."
-          },
-          "isSecretStored": {
-            "type": "boolean",
-            "readOnly": true,
-            "description": "Whether a `stored_secret` server has its secret. The gateway stores it encrypted with the data key of the tenant and never answers it; `false` for every other mode."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecretReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The platform secret that holds the credential: `secret://<folder>/<NAME>`, resolved by the gateway for upstream requests. Never a value; `null` while none is configured."
           },
           "injection": {
             "type": ["string", "null"],
             "enum": ["authorization_bearer", "header", null],
-            "description": "How the resolved or stored credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference or a secret."
+            "description": "How the credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference."
           },
           "headerName": {
             "type": ["string", "null"],
@@ -3351,7 +3352,7 @@
                 "description": "The server's id."
               },
               "attributes": {
-                "description": "The whole configuration. For `secret_reference`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
+                "description": "The whole configuration. For `secret_reference`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration.",
                 "oneOf": [
                   {
                     "type": "object",
@@ -3391,54 +3392,6 @@
                   },
                   {
                     "type": "object",
-                    "title": "ServerStoredSecretBearer",
-                    "required": ["secret", "injection"],
-                    "additionalProperties": false,
-                    "properties": {
-                      "secret": {
-                        "$ref": "#/components/schemas/StoredSecret"
-                      },
-                      "injection": {
-                        "type": "string",
-                        "const": "authorization_bearer"
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "title": "ServerStoredSecretHeader",
-                    "required": ["secret", "injection", "headerName"],
-                    "additionalProperties": false,
-                    "properties": {
-                      "secret": {
-                        "$ref": "#/components/schemas/StoredSecret"
-                      },
-                      "injection": {
-                        "type": "string",
-                        "const": "header"
-                      },
-                      "headerName": {
-                        "type": "string",
-                        "maxLength": 64,
-                        "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
-                        "description": "Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`."
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
-                    "title": "ServerStoredSecretRemoval",
-                    "required": ["secret"],
-                    "additionalProperties": false,
-                    "properties": {
-                      "secret": {
-                        "type": ["string", "null"],
-                        "enum": [null]
-                      }
-                    }
-                  },
-                  {
-                    "type": "object",
                     "title": "ServerCredentialRemoval",
                     "required": ["reference"],
                     "additionalProperties": false,
@@ -3458,7 +3411,7 @@
                       "oauth": {
                         "type": ["object", "null"],
                         "additionalProperties": false,
-                        "description": "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key and never answered; a configuration without it removes it.",
+                        "description": "What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret.",
                         "properties": {
                           "issuer": {
                             "type": "string",
@@ -3472,12 +3425,6 @@
                           },
                           "clientSecretReference": {
                             "$ref": "#/components/schemas/SecretReference"
-                          },
-                          "clientSecret": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 4096,
-                            "writeOnly": true
                           },
                           "tokenEndpointAuthMethod": {
                             "type": "string",
@@ -3508,7 +3455,6 @@
           "issuer",
           "clientId",
           "clientSecretReference",
-          "isClientSecretStored",
           "tokenEndpointAuthMethod",
           "scopes",
           "redirectUri"
@@ -3533,11 +3479,7 @@
                 "type": "null"
               }
             ],
-            "description": "Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client or a stored secret."
-          },
-          "isClientSecretStored": {
-            "type": "boolean",
-            "description": "Whether the gateway stores the pre-registered client's secret, encrypted with the tenant's data key; the secret itself is never answered."
+            "description": "The platform secret that holds the pre-registered client's secret; `null` for a public client or without one."
           },
           "tokenEndpointAuthMethod": {
             "type": ["string", "null"],
@@ -3605,7 +3547,7 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"]
+            "enum": ["none", "secret_reference", "oauth_per_person"]
           }
         }
       },
@@ -3716,8 +3658,8 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"],
-            "description": "How the target system is reached: no credential, a secret reference to a vault, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and the secret of `stored_secret` are configured with `updateServerCredentials`."
+            "enum": ["none", "secret_reference", "oauth_per_person"],
+            "description": "How the target system is reached: no credential, a platform secret, or OAuth per person. Set at registration and immutable; the platform secret of `secret_reference` is configured with `updateServerCredentials`."
           },
           "status": {
             "type": "string",
@@ -4026,13 +3968,6 @@
           }
         }
       },
-      "StoredSecret": {
-        "type": "string",
-        "maxLength": 8192,
-        "pattern": "^[\\x21-\\x7e](?:[\\x20-\\x7e]*[\\x21-\\x7e])?$",
-        "writeOnly": true,
-        "description": "The secret itself, such as an API key: printable ASCII without leading or trailing spaces, as a header carries it. Encrypted with the data key of the tenant and never answered, logged or sent in an event."
-      },
       "Templates": {
         "type": "object",
         "required": ["type", "id", "attributes"],
@@ -4127,7 +4062,7 @@
           },
           "credentialMode": {
             "type": "string",
-            "enum": ["none", "secret_reference", "stored_secret", "oauth_per_person"]
+            "enum": ["none", "secret_reference", "oauth_per_person"]
           },
           "oauth": {
             "type": ["object", "null"],

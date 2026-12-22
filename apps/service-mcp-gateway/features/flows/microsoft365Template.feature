@@ -50,9 +50,10 @@ Feature: The catalog template for Microsoft 365
     And the response has no value "/data/attributes/recommendedPermissions/4"
     And the response value "/data/attributes/description/de" matches "^E-Mail, Kalender, Teams"
 
-  @operation:createServer:201 @operation:getServerCredentials:200 @operation:updateServerCredentials:200
+  @platform @operation:createServer:201 @operation:getServerCredentials:200 @operation:updateServerCredentials:200
   Scenario: A server registered from the template signs in at its tenant's authority
-    Given "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    Given "acme" has the platform secret "secret://oauth/M365_CLIENT_SECRET" with the value "secret-of-m365"
+    And "alice" has the right "use" on the secret folder "/oauth" of "acme"
     And an MCP server "workiq" that wants a token and has the tools "fetch, ask, do_action"
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """
@@ -80,7 +81,7 @@ Feature: The catalog template for Microsoft 365
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": { "oauth": {
         "issuer": "https://login.microsoftonline.com/4f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b/v2.0",
         "clientId": "6a1f2e3d-4c5b-4a69-8778-9a0b1c2d3e4f",
-        "clientSecretReference": "vault://secret/oauth/atlas#client_secret",
+        "clientSecretReference": "secret://oauth/M365_CLIENT_SECRET",
         "tokenEndpointAuthMethod": "client_secret_post",
         "scopes": ["api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask", "api://workiq.svc.cloud.microsoft/WorkIQ.Read", "offline_access"] } } } }
       """

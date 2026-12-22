@@ -12,10 +12,8 @@ export interface IServerOAuthConfiguration {
   readonly client: {
     /** Its client id. */
     readonly clientId: string;
-    /** The secret reference of its secret; `null` for a public client or a stored secret. */
+    /** The reference of the platform secret (`secret://…`) that holds its secret; `null` for a public client. */
     readonly clientSecretReference: string | null;
-    /** Its stored secret, encrypted; `null` for a public client or a reference. */
-    readonly clientSecret: string | null;
     /** How it authenticates at the token endpoint. */
     readonly tokenEndpointAuthMethod: (typeof OAUTH_CLIENT_AUTH_METHODS)[number];
   } | null;

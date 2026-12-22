@@ -96,9 +96,9 @@ async function enrolAuthenticator(
     what: `The authenticator enrolment of ${email}`,
   });
   if (!enrolled.isOk) return enrolled;
-  const uri = enrolled.value.meta?.["secret"];
+  const uri = enrolled.value.meta?.["credential"];
   if (typeof uri !== "string")
-    return err(installationError("The enrolment holds no otpauth URI in meta.secret."));
+    return err(installationError("The enrolment holds no otpauth URI in meta.credential."));
   const totp = totpOf(uri);
   if (!totp.isOk) return totp;
   const mfa = await sendSignInStep({

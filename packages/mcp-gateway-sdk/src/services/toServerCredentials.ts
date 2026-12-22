@@ -6,12 +6,10 @@ import { jsonApi } from "./jsonApi.ts";
 import { timestampSchema } from "../schemas/timestampSchema.ts";
 import type { IServerCredentials } from "../interfaces/IServerCredentials.ts";
 
-/** An OAuth configuration; a gateway before stored secrets answers no `isClientSecretStored`: it stores none. */
 const oauthSchema: z.ZodType<NonNullable<IServerCredentials["oauth"]>> = z.object({
   issuer: z.string().nullable(),
   clientId: z.string().nullable(),
   clientSecretReference: z.string().nullable(),
-  isClientSecretStored: z.boolean().default(false),
   // Text or `null`: the method itself is not checked.
   tokenEndpointAuthMethod:
     z.custom<NonNullable<IServerCredentials["oauth"]>["tokenEndpointAuthMethod"]>(isNullableString),
@@ -19,15 +17,10 @@ const oauthSchema: z.ZodType<NonNullable<IServerCredentials["oauth"]>> = z.objec
   redirectUri: z.string().nullable(),
 });
 
-/**
- * A credential configuration with its id; a gateway before stored
- * secrets answers no `isSecretStored`: it stores none.
- */
 const serverCredentialsSchema: z.ZodType<IServerCredentials> = z.object({
   id: z.string(),
-  mode: z.enum(["none", "secret_reference", "stored_secret", "oauth_per_person"]),
+  mode: z.enum(["none", "secret_reference", "oauth_per_person"]),
   reference: z.string().nullable(),
-  isSecretStored: z.boolean().default(false),
   injection: z.enum(["authorization_bearer", "header"]).nullable(),
   headerName: z.string().nullable(),
   oauth: oauthSchema.nullable(),
@@ -37,8 +30,6 @@ const serverCredentialsSchema: z.ZodType<IServerCredentials> = z.object({
 /**
  * The credential configuration of a `server-credentials` resource object.
  * Every attribute is checked; anything else is a malformed answer of `operation`.
- * A gateway before stored secrets answers no `isSecretStored` or
- * `oauth.isClientSecretStored`: it stores none.
  *
  * @param value - The resource object as the gateway answered it.
  * @param operation - The operation that read it, for the error.

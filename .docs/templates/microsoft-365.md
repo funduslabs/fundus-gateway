@@ -101,7 +101,7 @@ for it, used only in the issuer (amended by FUN-86):
    the app registration's **Web** redirect URI.
 3. The administrator configures the client with
    `PATCH /v1/servers/{id}/credentials`: the same `issuer`, the app's
-   `clientId`, its secret as `clientSecretReference` (a secret reference) and `tokenEndpointAuthMethod` `client_secret_post` or
+   `clientId`, its secret as `clientSecretReference` (a secret of the platform, `secret://<folder>/<NAME>`) and `tokenEndpointAuthMethod` `client_secret_post` or
    `client_secret_basic` (both offered by Entra), and the scopes. A
    `PATCH` gives the whole configuration, so the issuer is repeated.
 
