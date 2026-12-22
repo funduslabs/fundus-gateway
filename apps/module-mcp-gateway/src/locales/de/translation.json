@@ -380,6 +380,7 @@
         "cancel": "Abbrechen",
         "errorPrefixTaken": "Ein anderer Server verwendet dieses Präfix. Wählen Sie ein anderes.",
         "errorUrlRefused": "Das Gateway darf diese URL nicht aufrufen. Verwenden Sie https und einen Host, den Ihr Betrieb erlaubt; fragen Sie Ihren Betrieb, wenn ein interner Host erlaubt werden muss.",
+        "errorUrlInvalid": "Das Gateway nimmt diese URL nicht an. Geben Sie eine vollständige URL ohne Abfrageteil ein (nichts nach einem Fragezeichen); Zugangsdaten werden getrennt konfiguriert.",
         "errorDiscoveryFailed": "Der Server hat seine Tools nicht gelistet. Prüfen Sie, ob dies sein MCP-Endpunkt ist und ob er läuft, und versuchen Sie es erneut.",
         "errorUpstreamUnauthorized": "Der Server hat das Gateway abgewiesen. Registrieren Sie ihn mit der Anmeldeart, die er braucht.",
         "errorToolSchemaTooLarge": "Ein Tool des Servers hat ein zu großes Schema zum Festschreiben. Bitten Sie den Hersteller, es zu kürzen.",

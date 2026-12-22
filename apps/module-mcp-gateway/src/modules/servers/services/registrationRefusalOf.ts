@@ -9,6 +9,9 @@ const REGISTER = "pages.servers.registration";
 /** The pointer of a refused template variable, followed by the variable's name. */
 const VARIABLE_POINTER = "/data/attributes/template/variables/";
 
+/** The pointer of a refused MCP URL. */
+const URL_POINTER = "/data/attributes/url";
+
 /** The message of each refusal code, in `pages.servers.registration`, and the field it concerns. */
 const CODE_REFUSALS = {
   server_prefix_taken: { key: "errorPrefixTaken", field: "prefix" },
@@ -28,6 +31,7 @@ const CODE_REFUSALS = {
 function statusRefusalOf(status: number, pointer: string): IRegistrationRefusal {
   if (status === 400 && pointer.startsWith(VARIABLE_POINTER))
     return { key: `${REGISTER}.errorVariable`, field: `variable:${pointer.split("/").at(-1)}` };
+  if (status === 400 && pointer === URL_POINTER) return { key: `${REGISTER}.errorUrlInvalid`, field: "url" };
   if (status === 400) return { key: `${REGISTER}.errorInvalid` };
   if (status === 403 || status === 404) return { key: `${REGISTER}.errorForbidden` };
   return { key: `${REGISTER}.errorUnknown` };

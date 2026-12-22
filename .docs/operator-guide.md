@@ -289,7 +289,8 @@ the same through the API and is what CI runs.
    2. **Servers → Register:** from a catalog template (Jira and
       Confluence; Microsoft 365 and ServiceNow are opt-in,
       [templates](../apps/service-mcp-gateway/README.md#configuration)) or
-      with the MCP URL, a tool prefix, an owner and the credential mode:
+      with the MCP URL (or an address that another module of the platform
+      offers), a tool prefix, an owner and the credential mode:
       none, a shared secret of the platform, chosen or created on the
       server's page, or OAuth per person. The gateway discovers the
       tools and pins each definition by its hash. With `approve_servers`

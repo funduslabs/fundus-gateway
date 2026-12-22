@@ -1,9 +1,11 @@
+import { UrlField } from "@fundusstack/module-sdk";
 import { Field, Input } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { PREFIX } from "../constants/PREFIX.ts";
 import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";
 import type { IRegistrationNameFieldsProps } from "../interfaces/IRegistrationNameFieldsProps.ts";
 import type { IRegistrationRefusal } from "../interfaces/IRegistrationRefusal.ts";
+import { isMcpUrl } from "../services/isMcpUrl.ts";
 import { prefixFromName } from "../services/prefixFromName.ts";
 import type { ReactElement } from "react";
 
@@ -45,7 +47,7 @@ export function RegistrationNameFields({
   );
 }
 
-/** The MCP URL of a server given directly. */
+/** The MCP URL of a server given directly: a custom one, or an address that another module offers. */
 function RegistrationNameFieldsUrl({
   form,
   refusal,
@@ -54,8 +56,7 @@ function RegistrationNameFieldsUrl({
   readonly refusal: IRegistrationRefusal | undefined;
 }) {
   const i18n = useI18n();
-  const urlError =
-    form.isSubmitted && !URL.canParse(form.url.trim()) ? i18n.t(`${REGISTER}.urlInvalid`) : undefined;
+  const urlError = form.isSubmitted && !isMcpUrl(form.url) ? i18n.t(`${REGISTER}.urlInvalid`) : undefined;
   return (
     <Field
       label={i18n.t(`${REGISTER}.url`)}
@@ -63,14 +64,7 @@ function RegistrationNameFieldsUrl({
       error={urlError ?? (refusal?.field === "url" ? i18n.t(refusal.key) : undefined)}
       required
     >
-      <Input
-        type="url"
-        value={form.url}
-        maxLength={2048}
-        spellCheck={false}
-        placeholder={i18n.t(`${REGISTER}.urlPlaceholder`)}
-        onChange={(event) => form.setUrl(event.target.value)}
-      />
+      <UrlField value={form.url} onChange={form.setUrl} placeholder={i18n.t(`${REGISTER}.urlPlaceholder`)} />
     </Field>
   );
 }
