@@ -28,11 +28,11 @@ catalog:
   "@fundusstack/static-server": ^0.1.18
   "@fundusstack/core": ^0.17.0
   "@fundusstack/secrets": ^0.15.0
-  "@fundusstack/module-sdk": 0.71.1
-  "@fundusstack/platform-sdk": ^0.36.0
+  "@fundusstack/module-sdk": 0.72.0
+  "@fundusstack/platform-sdk": ^0.36.1
   "@fundusstack/testing": ^0.36.0
   "@fundusstack/tsconfig": ^0.2.0
-  "@fundusstack/ui": 3.5.0
+  "@fundusstack/ui": 3.6.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9
