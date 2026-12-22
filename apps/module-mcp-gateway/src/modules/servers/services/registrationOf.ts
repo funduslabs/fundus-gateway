@@ -2,6 +2,7 @@ import type { IServerRegistration, ITemplate } from "@fundusstack/mcp-gateway-sd
 import { PREFIX } from "../constants/PREFIX.ts";
 import { TEAM_ID } from "../constants/TEAM_ID.ts";
 import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";
+import { isMcpUrl } from "./isMcpUrl.ts";
 
 /**
  * The registration the form's values send, from a template or given directly.
@@ -25,7 +26,7 @@ export function registrationOf(
     PREFIX.test(prefix) &&
     (ownerType === "me" || TEAM_ID.test(teamId.trim())) &&
     (template === undefined
-      ? URL.canParse(url.trim())
+      ? isMcpUrl(url)
       : template.url.variables.every((variable) => (variables[variable.name] ?? "").trim() !== ""));
   if (!valid) return undefined;
   if (template === undefined) {

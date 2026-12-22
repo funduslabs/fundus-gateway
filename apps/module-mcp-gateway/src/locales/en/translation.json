@@ -564,6 +564,7 @@
         "cancel": "Cancel",
         "errorPrefixTaken": "Another server uses this prefix. Choose another one.",
         "errorUrlRefused": "The gateway may not call this URL. Use https and a host your operator allows; ask your operator if an internal host must be allowed.",
+        "errorUrlInvalid": "The gateway does not take this URL. Enter a full URL without a query (nothing after a question mark); credentials are configured separately.",
         "errorDiscoveryFailed": "The server did not list its tools. Check that this is its MCP endpoint and that it runs, then try again.",
         "errorUpstreamUnauthorized": "The server refused the gateway. Register it with the credential mode it needs.",
         "errorToolSchemaTooLarge": "A tool of the server has a schema too large to pin. Ask the server's vendor to shorten it.",

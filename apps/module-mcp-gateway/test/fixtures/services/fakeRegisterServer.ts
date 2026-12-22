@@ -77,6 +77,7 @@ export function fakeRegisterServer(state: IFakeGatewayState, body: string): Resp
     return fakeFailure(400, "invalid_request", "/data/attributes/template/id");
   const url = urlOf(attributes, template, reference);
   if (url instanceof Response) return url;
+  if (url.includes("?")) return fakeFailure(400, "invalid_request", "/data/attributes/url");
   if (url.includes("refused")) return fakeFailure(422, "server_url_refused", "/data/attributes/url");
   const prefix = (attributes["prefix"] as string | undefined) ?? template?.suggestedPrefix ?? "";
   if ([...state.servers.values()].some((server) => server.prefix === prefix))

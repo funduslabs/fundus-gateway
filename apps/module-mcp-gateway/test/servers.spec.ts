@@ -38,6 +38,28 @@ async function chooseSecret(page: Page, folder: string, name: string): Promise<v
 }
 
 /**
+ * Opens the registration of a server by its details and enters its name.
+ * @param page The test's page.
+ * @param story The story of the registration.
+ */
+async function openDetails(page: Page, story: string): Promise<void> {
+  await openStory(page, `routes-register-server--${story}`);
+  await page.getByRole("radio", { name: "Enter the details yourself" }).click();
+  await page.getByLabel(/^Name/u).fill("Orders");
+}
+
+/**
+ * Chooses an address of the module "Partner systems" as the MCP URL.
+ * @param page The test's page, with the details of a server open.
+ * @param name The name of the address.
+ */
+async function chooseAddress(page: Page, name: string): Promise<void> {
+  await page.getByRole("radio", { name: "Partner systems" }).click();
+  await page.getByRole("combobox", { name: /^MCP URL/u }).click();
+  await page.getByRole("option", { name }).click();
+}
+
+/**
  * Blocks Jira with a reason in the block dialog.
  * @param page The test's page, with Jira's page open.
  * @returns The dialog.
@@ -181,6 +203,63 @@ test.describe("refused registrations in the console", () => {
     await register.click();
     await expect(page.getByText(/^The gateway may not call this URL/u)).toBeVisible();
   });
+});
+
+test.describe("the MCP URL of a registration in the console", () => {
+  test("is an address that another module offers, saved as a plain URL", async ({ page }) => {
+    await openDetails(page, "with-url-source");
+    await page.getByRole("radio", { name: "Partner systems" }).click();
+    await page.getByRole("combobox", { name: /^MCP URL/u }).click();
+    await expect(page.getByRole("option", { name: "Archive" })).toHaveAttribute("aria-disabled", "true");
+    await page.getByRole("option", { name: "Orders" }).click();
+    await expect(page.getByRole("textbox", { name: "URL of the address" })).toHaveAttribute("readonly", "");
+    await page.getByRole("button", { name: "Register and list its tools" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
+    const [registered] = await requestsOf(page, "POST");
+    expect(registered?.body).toMatchObject({
+      data: { attributes: { name: "Orders", url: "https://partners.example.com/orders" } },
+    });
+  });
+
+  test("must be chosen, and a refused address is reported at the field", async ({ page }) => {
+    await openDetails(page, "with-url-source");
+    const register = page.getByRole("button", { name: "Register and list its tools" });
+    const addresses = page.getByRole("combobox", { name: /^MCP URL/u });
+
+    await page.getByRole("radio", { name: "Partner systems" }).click();
+    await register.click();
+    await expect(addresses).toHaveAccessibleDescription(/Enter the full MCP URL/u);
+    expect(await requestsOf(page, "POST")).toEqual([]);
+
+    await chooseAddress(page, "Payroll");
+    await register.click();
+    await expect(addresses).toHaveAccessibleDescription(/The gateway may not call this URL/u);
+    await expect(page.getByRole("alert").filter({ hasText: "The server was not registered" })).toHaveCount(0);
+  });
+
+  for (const story of ["register-server", "url-source-fails"])
+    test(`is entered without a source, and an invalid one is reported at the field: ${story}`, async ({
+      page,
+    }) => {
+      await openDetails(page, story);
+      const register = page.getByRole("button", { name: "Register and list its tools" });
+      const url = page.getByRole("textbox", { name: /^MCP URL/u });
+      await expect(page.getByRole("radio", { name: "Custom URL" })).toHaveCount(0);
+
+      await url.fill(`https://orders.example.com/${"a".repeat(2048)}`);
+      await register.click();
+      await expect(url).toHaveAccessibleDescription(/Enter the full MCP URL/u);
+      expect(await requestsOf(page, "POST")).toEqual([]);
+
+      await url.fill("https://orders.example.com/mcp?token=1");
+      await register.click();
+      await expect(url).toHaveAccessibleDescription(/URL without a query/u);
+
+      await url.fill("https://orders.example.com/mcp");
+      await register.click();
+      await expect(page.getByRole("heading", { level: 1, name: "Orders" })).toBeVisible();
+    });
 });
 
 test.describe("server credentials in the console", () => {

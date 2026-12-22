@@ -6,10 +6,10 @@ for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `@fundusstack/module-sdk`. It needs a platform that loads module
-configurations, with `@fundusstack/module-sdk` 0.72 (the `platform` range the
-build writes into the configuration), such as the platform 0.72.0
-(`app-platform` 0.26.1), which shares `@fundusstack/module-sdk` 0.72.0 and
-`@fundusstack/ui` 3.6.0 with its modules.
+configurations, with `@fundusstack/module-sdk` 0.74 (the `platform` range the
+build writes into the configuration), such as the platform 0.74.0
+(`app-platform` 0.27.0), which shares `@fundusstack/module-sdk` 0.74.0 and
+`@fundusstack/ui` 3.7.0 with its modules.
 
 ## How it is loaded
 
@@ -173,7 +173,9 @@ self-view.
 status, kept in the URL's `status` so the overview can link to the blocked
 servers, "only mine" and a search), registration from a catalog template
 (`/v1/templates`, with its URL variables) or with the details given
-directly (MCP URL, prefix, owner, credential mode), sent with an
+directly (MCP URL, prefix, owner, credential mode; the MCP URL in the
+platform's `UrlField`, where people can also choose an address that another
+module offers with `platform.url-sources`), sent with an
 `Idempotency-Key`, and a server page. The page says where the server stands
 and the next step, and who takes it: configure the credential, connect an
 account, wait for or give the approval, review changed definitions, or
