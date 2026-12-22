@@ -9,7 +9,12 @@ Then(
   "the MCP server {string} received {int} request(s)",
   async function (this: GatewayWorld, name: string, count: number) {
     const requests = await requireMcpServer(this, name).requests();
-    strictEqual(requests.length, count, `The MCP server ${name} received ${requests.length} requests.`);
+    const methods = requests.map((request) => request.body["method"]).join(", ");
+    strictEqual(
+      requests.length,
+      count,
+      `The MCP server ${name} received ${requests.length} requests: ${methods}.`,
+    );
   },
 );
 

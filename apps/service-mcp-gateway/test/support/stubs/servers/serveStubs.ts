@@ -4,7 +4,9 @@
  * servers and stub authorization servers on request and lets the tests read
  * and change them over HTTP on `CONTROL_PORT`. Each server takes a port of
  * `STUB_PORTS` (`<first>-<last>`) and names `http://127.0.0.1:<port>` in
- * its URLs, the address the gateway reaches it at. JSON bodies throughout;
+ * its URLs, the address the gateway reaches it at. The port of a closed
+ * server is given to a later one, except that of an MCP server of a legacy
+ * version. JSON bodies throughout;
  * a server is addressed by the id it was given, and what it recorded stays
  * readable after it closed.
  *
@@ -38,10 +40,11 @@ const [first = 0, last = -1] = (process.env["STUB_PORTS"] ?? "").split("-").map(
 /** The ports no server holds, the longest free first, so a closed server's port comes back last. */
 const freePorts = Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
-/** A started server, the port it holds and whether it closed. */
+/** A started server, the port it holds, whether that port may be given to another server, and whether it closed. */
 interface Started<T> {
   readonly server: T;
   readonly port: number;
+  readonly isPortReusable: boolean;
   closed: boolean;
 }
 
@@ -66,12 +69,18 @@ class ControlError extends Error {
   }
 }
 
-/** Starts a server on a free port, which comes back when the start fails; fails when every port is held. */
-async function onFreePort<T>(start: (port: number) => Promise<T>): Promise<Started<T>> {
+/**
+ * Starts a server on a free port, which comes back when the start fails, and when the server closes unless
+ * `isPortReusable` is false; fails when every port is held.
+ */
+async function onFreePort<T>(
+  start: (port: number) => Promise<T>,
+  isPortReusable = true,
+): Promise<Started<T>> {
   const port = freePorts.shift();
   if (port === undefined) throw new ControlError(503, "Every stub port is taken; close a server first.");
   try {
-    return { server: await start(port), port, closed: false };
+    return { server: await start(port), port, isPortReusable, closed: false };
   } catch (error) {
     freePorts.push(port);
     throw error;
@@ -85,12 +94,12 @@ function startedOf<T>(servers: Map<number, Started<T>>, id: number): Started<T> 
   return started;
 }
 
-/** Closes a server once and gives its port back. */
+/** Closes a server once and gives its port back, if another server may have it. */
 async function close(started: Started<{ close(): Promise<void> }>): Promise<void> {
   if (started.closed) return;
   started.closed = true;
   await started.server.close();
-  freePorts.push(started.port);
+  if (started.isPortReusable) freePorts.push(started.port);
 }
 
 /** Answers one control request with its result as JSON, or nothing. */
@@ -115,14 +124,18 @@ async function control(method: string, url: URL, body: unknown): Promise<unknown
         authorizationServerId === undefined
           ? undefined
           : startedOf(authorizationServers, authorizationServerId).server;
-      const started = await onFreePort((port) =>
-        startStubMcpServer({
-          ...input,
-          ...(authorizationServer === undefined ? {} : { authorizationServer }),
-          host: "0.0.0.0",
-          port,
-          origin: `http://127.0.0.1:${port}`,
-        }),
+      const started = await onFreePort(
+        (port) =>
+          startStubMcpServer({
+            ...input,
+            ...(authorizationServer === undefined ? {} : { authorizationServer }),
+            host: "0.0.0.0",
+            port,
+            origin: `http://127.0.0.1:${port}`,
+          }),
+        // The gateway remembers that the server at a URL speaks a legacy version (`createEraRouter`), so another
+        // server there would first get a request in the old session, and a scenario that counts requests one more.
+        input.legacy === undefined,
       );
       mcpServers.set((lastId += 1), started);
       const { server } = started;

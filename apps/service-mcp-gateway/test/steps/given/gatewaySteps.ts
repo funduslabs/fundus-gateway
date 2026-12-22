@@ -1,4 +1,5 @@
 import { Given } from "@cucumber/cucumber";
+import { useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { UnreachableDependency } from "../../support/interfaces/UnreachableDependency.ts";
 import { startGateway } from "../../support/service/startGateway.ts";
@@ -34,6 +35,19 @@ async function startSecondGateway(
   await waitForReadiness(replica.port);
 }
 
+/**
+ * The present time of the database, whose machine also runs the gateways that stamp the requests. The clock of the
+ * test process may be behind it: a request opened just before that time would count as opened after it.
+ */
+async function databaseTimeOf(world: GatewayWorld): Promise<Date> {
+  const [row] = await useDatabase(
+    world.databaseUrl,
+    (sql) => sql<{ at: Date }[]>`select clock_timestamp() as at`,
+  );
+  if (row === undefined) throw new Error("The database did not tell its time.");
+  return row.at;
+}
+
 Given("a second gateway", { timeout: 120_000 }, async function (this: GatewayWorld) {
   await startSecondGateway(this, {});
 });
@@ -59,7 +73,7 @@ Given(
       journal: environment.journal,
       directory: environment.runDirectory,
       name,
-      reidentification: { restoredAt: new Date().toISOString() },
+      reidentification: { restoredAt: (await databaseTimeOf(this)).toISOString() },
     });
     const replica = await startGateway({
       configFile,

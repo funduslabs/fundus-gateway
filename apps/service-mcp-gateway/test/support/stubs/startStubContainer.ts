@@ -14,7 +14,8 @@ const STUB_SOURCES = fileURLToPath(new URL("servers", import.meta.url));
 const CONTROL_PORT = 9900;
 
 /**
- * The ports of the stub servers: as many as one scenario may hold at once,
+ * The ports of the stub servers: as many as one scenario may hold at once
+ * and one for each legacy MCP server of the run, whose port is not reused,
  * above the ports of the gateway containers' own connections (`startGateway`)
  * and below every ephemeral range.
  */
