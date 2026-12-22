@@ -655,6 +655,21 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
   `restored`, so an approval that was already used after the backup cannot
   be used again.
 
+  Take the time from the machine the gateway runs on, not from your own
+  computer: the gateway stamps every request and approval with its clock, and
+  the two may differ. With the bundle, while the gateway is still stopped:
+
+  ```bash
+  docker compose exec -T postgres date -u +%Y-%m-%dT%H:%M:%SZ
+  ```
+
+  On several machines, keep the clocks synchronised (NTP). If the recorded
+  time is too early, requests made shortly before the backup can stay open;
+  this matters when the backup is only seconds old. If it is too late,
+  requests made after the restore are closed too, until that time has
+  passed, and have to be made again. So when in doubt, record a time a minute
+  later rather than earlier.
+
 Then `docker compose up -d` and `./check-health.sh`. With Helm the same
 applies to your PostgreSQL service; the setting is
 `service-mcp-gateway.config.audit.reidentification.restoredAt`

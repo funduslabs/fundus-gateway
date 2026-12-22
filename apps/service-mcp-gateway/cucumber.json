@@ -14,5 +14,10 @@
     "format": ["progress"],
     "parallel": 4,
     "strict": true
+  },
+  "files": {
+    "import": ["test/support/hooks.ts", "test/steps/**/*.ts"],
+    "format": ["progress"],
+    "strict": true
   }
 }

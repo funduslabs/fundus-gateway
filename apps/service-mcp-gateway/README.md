@@ -487,6 +487,7 @@ pnpm start             # node .output/server/index.mjs; PORT (default 3000), FUN
 pnpm openapi:export    # after pnpm build: writes openapi/v1.json
 pnpm openapi:check     # export, then fail on a diff
 pnpm test:features     # build the image, then Cucumber against it (needs Docker and NPM_READ_TOKEN)
+pnpm test:files features/mcp/callTool.feature   # only the feature files named, against the image built last
 pnpm db:generate       # the next migration from the tables/ folders
 ```
 
@@ -518,8 +519,15 @@ sets another number, 2 in CI), each with its own
 containers, fake platform, stub container and gateway container; every scenario starts with
 a reset fake platform and empty gateway tables, so the servers of earlier
 scenarios do not keep the service's background workers busy.
-`npx cucumber-js features/mcp/callTool.feature` runs one file against the
-image `test/buildImage.sh` built last.
+`pnpm test:files features/mcp/callTool.feature` runs only the files named
+(`callTool.feature:60` only the scenario at that line) in one worker, against the
+image `test/buildImage.sh` built last. It uses the profile `files` of
+`cucumber.json`, which has no `paths`: Cucumber adds the files on the command
+line to those of the default profile and would run the whole suite.
+
+The gateway and the data stores run in Docker, whose clock can differ from
+the test process's (a virtual machine on macOS): a step that needs the
+present time of the gateway or the database reads it from the database.
 
 ### The real platform
 
@@ -595,7 +603,10 @@ plain Node image with only that folder copied or mounted in.
   (`test/support/stubs/startStubContainer.ts`): it starts the stub way out on
   `WAY_OUT_PORT` and the stub servers on request on a range of ports, names
   `http://127.0.0.1:<port>` in their URLs and lets the steps read and change
-  them over an HTTP control port.
+  them over an HTTP control port. A closed server's port goes to a later
+  one, except that of an MCP server of a legacy version: the gateway
+  remembers the version per URL, so the next server at that URL would get one
+  request more, in the old session.
 
 Every scenario names what it covers by tags (policy § 6.3 (5)):
 `@operation:<operationId>:<status>` for each documented status of an operation
