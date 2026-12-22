@@ -1,5 +1,11 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.31.0
+
+### Minor Changes
+
+- a3caaa5: Needs the platform 0.74 (`requiredPlatformVersion` `^0.74`): upgrade the platform first. The Compose bundle and the chart run the platform 0.74.0 (`fundus-platform` 0.74.0, app-platform 0.27.0).
+
 ## 0.30.0
 
 ### Minor Changes
