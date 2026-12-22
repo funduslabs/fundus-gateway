@@ -1,2 +1,2 @@
-/** How the target system of a server is reached; configured by the credentials work (FUN-77, FUN-82). */
-export const CREDENTIAL_MODES = ["none", "secret_reference", "stored_secret", "oauth_per_person"] as const;
+/** How the target system of a server is reached; set at registration, directly or by the template. */
+export const CREDENTIAL_MODES = ["none", "secret_reference", "oauth_per_person"] as const;

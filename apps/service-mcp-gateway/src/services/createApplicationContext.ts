@@ -88,14 +88,11 @@ function platformPartsOf(
  * The client for upstream MCP servers with its address guard, and the
  * pseudonymisation with the pool of its erasure journal (failing when a key is misconfigured).
  *
- * @param parts - The configuration, the build, the way out, the journal's pool and the stored secrets.
+ * @param parts - The configuration, the build, the way out, the journal's pool and the data keys.
  * @returns The parts, or the error of the first that cannot be created.
  */
 function servicesOf(
-  parts: Pick<
-    IApplicationContext,
-    "config" | "build" | "wayOut" | "erasureJournalDatabase" | "storedSecrets"
-  >,
+  parts: Pick<IApplicationContext, "config" | "build" | "wayOut" | "erasureJournalDatabase" | "tenantKeys">,
 ): IResult<Pick<IApplicationContext, "upstream" | "pseudonymizer">, IError | IRequestError> {
   const { config } = parts;
   const upstream = createUpstream({ config, build: parts.build, wayOut: parts.wayOut });
@@ -103,7 +100,7 @@ function servicesOf(
   const pseudonymizer = createGatewayPseudonymizer({
     config,
     journalDatabase: parts.erasureJournalDatabase,
-    dataKeys: parts.storedSecrets.dataKeys,
+    dataKeys: parts.tenantKeys.dataKeys,
   });
   if (!pseudonymizer.isOk) return pseudonymizer;
   return ok({ ...upstream.value, pseudonymizer: pseudonymizer.value });
@@ -137,8 +134,8 @@ function readinessChecksOf(
  * stores, the modules' lifecycle steps and overview reads, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey and of the address guard's first resolution of the protected
  * hosts, and the client for upstream MCP servers with its address
- * guard, the client of the secret provider of server credentials (failing
- * when its address is unusable), the stored secrets with the
+ * guard, the client and the bindings of the platform secrets of server
+ * credentials, the data keys with the
  * key management of `keyManagement` and its readiness check (failing when a key file is missing or
  * bad), the OAuth client of
  * people's connections, the catalog templates (failing when one is

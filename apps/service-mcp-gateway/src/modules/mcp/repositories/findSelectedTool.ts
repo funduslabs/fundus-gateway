@@ -104,7 +104,6 @@ function selectedToolColumns() {
     serverUrl: serversServer.url,
     credentialMode: serversServer.credentialMode,
     credentialReference: serversServer.credentialReference,
-    credentialSecret: serversServer.credentialSecret,
     credentialInjection: serversServer.credentialInjection,
     credentialHeaderName: serversServer.credentialHeaderName,
     credentialUpdatedAt: serversServer.credentialUpdatedAt,

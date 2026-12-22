@@ -27,6 +27,7 @@ import { changeObserveMode } from "./changeObserveMode.ts";
 import { changeServerStatus } from "./changeServerStatus.ts";
 import { discoverTools } from "../../../services/discoverTools.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
+import { settleServerSecrets } from "./settleServerSecrets.ts";
 
 /**
  * `updateServer`: changes the name, description, owner or URL of a server
@@ -115,6 +116,8 @@ async function updateAttributes(
   if (!updated.isOk) return updated;
   const { row, messageIds } = updated.value;
   await applyRelationships(context, messageIds);
+  // A new URL removed the credential.
+  if (discovery !== undefined) await settleServerSecrets(context, current);
   return ok(createResourceResult({ status: 200, resource: serverResourceOf(row) }));
 }
 

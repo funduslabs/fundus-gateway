@@ -5,6 +5,7 @@ import { gatewayFixtures } from "../constants/gatewayFixtures.ts";
 import { answerFakeGateway } from "./answerFakeGateway.ts";
 import { createFakeGatewayState } from "./createFakeGatewayState.ts";
 import { fakeChangeDefinition } from "./fakeChangeDefinition.ts";
+import { fakeSecrets } from "./fakeSecrets.ts";
 import { gatewayFetch } from "./gatewayFetch.ts";
 
 /**
@@ -23,7 +24,7 @@ import { gatewayFetch } from "./gatewayFetch.ts";
  * observe mode, kill switches), the kill switches, the would-be denials,
  * the recommended permissions, the audit log with its export, the
  * re-identifications with four eyes (the caller is the test user, or whom
- * `actAs` names) and the platform's directory. Registered
+ * `actAs` names) the platform's directory and its secrets. Registered
  * servers list the tool `search`. Anything else is answered by
  * `gatewayFetch`.
  * @param fixtures What the gateway holds at the start; `gatewayFixtures` by default.
@@ -35,9 +36,10 @@ export function fakeGateway(
   options: IFakeGatewayOptions = {},
 ): FakeGateway {
   const state = createFakeGatewayState(fixtures, options);
+  const secrets = fakeSecrets();
   const fallback = gatewayFetch();
   const answer = async (request: Request): Promise<Response> =>
-    (await answerFakeGateway(state, request)) ?? fallback(request);
+    (await answerFakeGateway(state, request)) ?? (await secrets(request)) ?? fallback(request);
   return Object.assign(answer, {
     changeDefinition: (prefix: string, name: string, description: string) =>
       fakeChangeDefinition(state, prefix, name, description),

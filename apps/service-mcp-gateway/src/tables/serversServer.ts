@@ -34,16 +34,10 @@ export const serversServer = mcpGatewaySchema.table(
     /** How the target system is reached; set at registration. */
     credentialMode: text("credential_mode").$type<(typeof CREDENTIAL_MODES)[number]>().notNull(),
     /**
-     * The secret reference (`vault://…`) of a `secret_reference`
-     * server, never a value; `null` until configured.
+     * The reference of the platform secret (`secret://…`) of a
+     * `secret_reference` server, never a value; `null` until configured.
      */
     credentialReference: text("credential_reference"),
-    /**
-     * The secret of a `stored_secret` server, encrypted with the data key of
-     * its tenant and bound to the server and its URL (`storedSecretOf`); never
-     * answered or logged. `null` until configured, and again once the URL changes.
-     */
-    credentialSecret: text("credential_secret"),
     /** How the credential is sent: `authorization_bearer` or `header`; set with the reference or the secret. */
     credentialInjection: text("credential_injection").$type<(typeof CREDENTIAL_INJECTIONS)[number]>(),
     /** The header of `header` injection. */
@@ -57,12 +51,6 @@ export const serversServer = mcpGatewaySchema.table(
     oauthClientId: text("oauth_client_id"),
     /** The secret reference of the pre-registered client's secret, never a value; `null` for a public client. */
     oauthClientSecretReference: text("oauth_client_secret_reference"),
-    /**
-     * The pre-registered client's secret, stored instead of a reference:
-     * encrypted with the data key of the tenant and bound to the tenant,
-     * the issuer and the client id. Written once, never answered.
-     */
-    oauthClientSecret: text("oauth_client_secret"),
     /** How the pre-registered client authenticates at the token endpoint. */
     oauthClientAuthMethod:
       text("oauth_client_auth_method").$type<(typeof OAUTH_CLIENT_AUTH_METHODS)[number]>(),
@@ -106,19 +94,15 @@ export const serversServer = mcpGatewaySchema.table(
     check("servers_server_owner_type", sql`owner_type in ('user', 'team')`),
     check(
       "servers_server_credential_mode",
-      sql`credential_mode in ('none', 'secret_reference', 'stored_secret', 'oauth_per_person')`,
+      sql`credential_mode in ('none', 'secret_reference', 'oauth_per_person')`,
     ),
     check(
       "servers_server_credential_reference",
       sql`credential_reference is null or credential_mode = 'secret_reference'`,
     ),
     check(
-      "servers_server_credential_secret",
-      sql`credential_secret is null or credential_mode = 'stored_secret'`,
-    ),
-    check(
       "servers_server_credential_injection",
-      sql`(credential_reference is null and credential_secret is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null)`,
+      sql`(credential_reference is null) = (credential_injection is null) and (credential_injection is null or credential_injection in ('authorization_bearer', 'header')) and (coalesce(credential_injection, '') = 'header') = (credential_header_name is not null)`,
     ),
     check(
       "servers_server_oauth",
@@ -126,7 +110,7 @@ export const serversServer = mcpGatewaySchema.table(
     ),
     check(
       "servers_server_oauth_client",
-      sql`(oauth_client_id is null) = (oauth_client_auth_method is null) and (oauth_client_auth_method is null or oauth_client_auth_method in ('client_secret_basic', 'client_secret_post', 'none')) and (coalesce(oauth_client_auth_method, 'none') = 'none') = (oauth_client_secret_reference is null and oauth_client_secret is null) and (oauth_client_secret_reference is null or oauth_client_secret is null)`,
+      sql`(oauth_client_id is null) = (oauth_client_auth_method is null) and (oauth_client_auth_method is null or oauth_client_auth_method in ('client_secret_basic', 'client_secret_post', 'none')) and (coalesce(oauth_client_auth_method, 'none') = 'none') = (oauth_client_secret_reference is null)`,
     ),
     check(
       "servers_server_status",

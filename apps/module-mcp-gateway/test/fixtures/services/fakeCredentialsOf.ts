@@ -1,4 +1,5 @@
 import type { IServer, IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import { noCredentials } from "../constants/noCredentials.ts";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 
 /**
@@ -12,12 +13,7 @@ export function fakeCredentialsOf(state: IFakeGatewayState, server: IServer): IS
     state.credentials.get(server.id) ?? {
       id: server.id,
       mode: server.credentialMode,
-      reference: null,
-      isSecretStored: false,
-      injection: null,
-      headerName: null,
-      oauth: null,
-      updatedAt: null,
+      ...noCredentials,
     }
   );
 }

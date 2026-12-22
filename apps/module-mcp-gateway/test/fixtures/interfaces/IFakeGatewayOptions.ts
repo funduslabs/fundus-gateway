@@ -1,3 +1,5 @@
+import type { IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+
 /** The options of `fakeGateway`. */
 export interface IFakeGatewayOptions {
   /**
@@ -10,6 +12,8 @@ export interface IFakeGatewayOptions {
    * the service does, so a filtered page can be empty with a next one; all on one page when left out.
    */
   readonly catalogPageSize?: number;
+  /** The credentials servers have at the start, over those of a server without any. */
+  readonly credentials?: readonly (Partial<IServerCredentials> & Pick<IServerCredentials, "id" | "mode">)[];
   /** Whom the gateway answers as; the test user by default. */
   readonly caller?: string;
 }

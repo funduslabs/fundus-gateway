@@ -3,14 +3,12 @@ import { useState } from "react";
 import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
 
 /**
- * The values of the credentials form, filled from the credentials as read. A
- * stored secret is never read back, so its field starts empty.
+ * The values of the credentials form, filled from the credentials as read.
  * @param current The credentials as read.
  * @returns The values and their setters.
  */
 export function useCredentialsForm(current: IVersionedServerCredentials): ICredentialsForm {
-  const [reference, setReference] = useState(current.reference ?? "");
-  const [secret, setSecret] = useState("");
+  const [reference, setReference] = useState(current.reference);
   const [injection, setInjection] = useState<ICredentialsForm["injection"]>(
     current.injection ?? "authorization_bearer",
   );
@@ -19,8 +17,6 @@ export function useCredentialsForm(current: IVersionedServerCredentials): ICrede
   return {
     reference,
     setReference,
-    secret,
-    setSecret,
     injection,
     setInjection,
     headerName,

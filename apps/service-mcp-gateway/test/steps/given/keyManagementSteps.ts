@@ -29,7 +29,6 @@ async function useKeyManagementGateway(
     postgres: environment.postgres,
     valkey: environment.valkey,
     fakePlatform: environment.fakePlatform,
-    secretProvider: environment.secretProvider.address,
     journal: environment.journal,
     directory: environment.runDirectory,
     name,

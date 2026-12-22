@@ -209,9 +209,6 @@ products:
       streamHeartbeat: 15s # keep-alive comment on a forwarded call's stream; below the platform proxy's idle timeout
     templates: # catalog templates
       files: [] # JSON files with one template each, next to the shipped ones: the installation's own MCP servers
-    secretProvider: # resolves the vault:// references of server credentials; without it the gateway accepts none
-      address: https://secret-provider.example.com # the provider's HTTP contract (secretProvider.v1.json of @fundusstack/secrets)
-      timeout: 10000 # milliseconds of one request
     audit: # required: the audit log of calls
       erasureJournal: # a database of its own, kept out of the backups of `database`
         url: "${env:MCP_GATEWAY_JOURNAL_URL}" # application role
@@ -224,7 +221,7 @@ products:
         revealWindowHours: 24 # 1 to 168: how long after its approval the requester can reveal the identity, once
         sweepInterval: 1m # how often a replica closes requests and approvals past their deadline
         # restoredAt: 2026-12-02T10:00:00Z # after restoring a backup: closes every earlier re-identification; leave it set
-    keyManagement: # required: master key of the stored secrets and pseudonym keys (@fundusstack/secrets)
+    keyManagement: # required: master key of the data keys, which encrypt people's tokens and the pseudonym keys (@fundusstack/secrets)
       type: file # key files, also a mounted Kubernetes secret
       active: k1
       keys:
@@ -242,24 +239,29 @@ products:
       authorizationTtl: 10m # how long a person may take to authorize at the target
 ```
 
-A server's credential is configured with `PATCH /v1/servers/{id}/credentials`
-as a secret reference (`vault://<mount>/<path>[?version=<n>]#<field>`), never
-a value, or, for a `stored_secret` server, as the secret itself (see "Stored
-secrets" below). The gateway resolves a reference with the secret provider
-of `secretProvider` (`createSecretProviderClient` of `@fundusstack/secrets`)
-right before each upstream request (discovery, definition check, call),
-authenticated with its own token for the server's tenant (an `https` provider
-over mutual TLS with the certificate of `http.tls`), and sends it as
-`Authorization: Bearer` or in a named header; the value is never stored,
-cached, logged, answered or put in an event. The gateway reads no vault
-itself. A credential the gateway cannot get refuses the call with `-31004`
-`credential_unavailable`, the provider's code (`secret_not_found`,
-`secret_provider_unavailable`, …) and the next step. Without
-`secretProvider` every reference is refused with `422`
-`secret_provider_missing`, and `GET /v1/credential-modes` leaves out
-`secret_reference`, so the console does not offer it. The features run the
-fake provider of `@fundusstack/testing` (`startFakeSecretProvider`), which
-holds the test secrets for every organisation of a scenario.
+A server's credential is a secret of the platform. It is configured with
+`PATCH /v1/servers/{id}/credentials` as `secret://<folder>/<NAME>`, never
+as a value. `saveServerSecrets` binds the secret to `mcp_gateway/server:<id>`
+for the caller (`createSecretBinder` of `@fundusstack/platform-sdk`), who
+needs the right `use` on it, before anything is resolved or written, and
+ends a binding the server no longer needs: after another secret, a new URL
+or the removal of the server. What a crash leaves behind, one replica ends
+every `durations.secretBindingSweep` (`startSecretBindingSweeper`).
+
+The gateway resolves the secret as itself (`createSecretClient`) for each
+upstream request (discovery, definition check, call) and sends it as
+`Authorization: Bearer` or in a named header. A value stays in the memory of
+the process only, for a minute, or up to 15 minutes while the platform or
+the secret's source does not answer; it is never stored, logged, answered or
+put in an event. The platform delivers an event about a secret to one
+replica, which passes it on to the others through the Valkey stream
+`mcp-gateway:secret-events` (`createSecretEventRelay`) before it answers, so
+a replaced or unbound secret counts at once everywhere. The stream names
+secrets, never values, and its entries go after 15 minutes.
+
+A credential the gateway cannot get refuses the call with `-31004`
+`credential_unavailable`, the code (`secret_not_bound`,
+`secret_source_unavailable`, …) and the next step.
 
 ### Mutual TLS
 
@@ -282,24 +284,21 @@ the event intake and the authorisation API of the outbox, and the confirmation o
 takes the tenant from the JWT there. Without it the gateway calls the platform at `platform.url` (else
 `baseUrl`) with plain `fetch`.
 
-### Stored secrets
+### Data keys
 
-A `stored_secret` server keeps its fixed credential, such as an API key, in
-the gateway, for installations without a vault. `PATCH
-/v1/servers/{id}/credentials` with `secret` writes it; no answer, event,
-log or audit record holds it, and `GET` answers only `isSecretStored`. The
-secret is envelope encrypted with `@fundusstack/secrets`: AES-256-GCM with
-the data key of the server's tenant, bound to the tenant, the server and
-its URL, so a ciphertext copied to another row or tenant does not decrypt
-and a changed URL removes the secret. The data keys, one per tenant in
+The gateway encrypts what it keeps itself with `@fundusstack/secrets`
+(envelope encryption): the tokens of people's connections, the secrets of
+OAuth clients it registered, and the pseudonym keys. AES-256-GCM with the data key of the
+tenant binds each to its tenant and row, so a ciphertext copied elsewhere
+does not decrypt. The data keys, one per tenant in
 `secrets_data_key`, are wrapped by the master key of `keyManagement` (a key
 file, also a mounted Kubernetes secret, or the transit engine of OpenBao or
 HashiCorp Vault) and kept unwrapped in memory for `durations.dataKeyCache`
 (1 minute). The tenant purge deletes the tenant's data keys, so no backup
-can decrypt its secrets any more. A transit server is
+can decrypt anything of it any more. A transit server is
 checked by `/api/mcp-gateway/v1/health/ready` (`key-management:connection`).
 
-**Rotating the master key** needs no secret to be encrypted again: every
+**Rotating the master key** needs nothing to be encrypted again: every
 replica wraps every data key with the active master key when it starts
 (logged as "data keys wrapped with the active master key").
 
@@ -311,7 +310,7 @@ replica wraps every data key with the active master key when it starts
 
 The token of transit needs `update` on `<mount>/encrypt/<key>` and
 `<mount>/decrypt/<key>` and `read` on `<mount>/keys/<key>`. Back up the
-master key like the database: without it no stored secret can be read.
+master key like the database: without it no token and no pseudonym key can be read.
 
 The pseudonym key of each tenant is generated by the gateway and stored
 encrypted with the tenant's data key (`audit_pseudonym_tenant_key`), so it
@@ -327,7 +326,7 @@ its OAuth configuration) and a client registered there (or the configured
 one), once per server. The target redirects to
 `/v1/connection-authorizations/callback/{serverId}` through the platform;
 the tokens are stored encrypted with the data key of the tenant
-(`keyManagement`, as every stored secret), renewed before they expire, and a
+(`keyManagement`), renewed before they expire, and a
 connection the target no longer renews is removed. A call without a connection answers `-31004` with the link to
 "My connections", where `GET /v1/connections` lists the person's own
 connections and `DELETE /v1/connections/{id}` revokes one at the target
@@ -341,10 +340,12 @@ remove `connections.encryptionKeys`.
 The platform delivers `platform.user.deleted`, `platform.user.deactivated`,
 `platform.tenant.updated`, `platform.tenant.purge_due`,
 `platform.product.enabled`, `platform.product.disabled` and
-`platform.product.purge_due` to
+`platform.product.purge_due`, and the events about secrets
+`platform.secret.updated`, `platform.secret.deleted`,
+`platform.secret_binding.deleted` and `platform.secret_source.updated`, to
 `POST /api/mcp-gateway/v1/webhooks/platform` at the service address
 (subscribe to `platform.user.*`, `platform.tenant.updated`,
-`platform.tenant.purge_due` and `platform.product.*`; signed with `platform.webhookSecret`; module
+`platform.tenant.purge_due`, `platform.product.*` and those four; signed with `platform.webhookSecret`; module
 `lifecycle`). Each delivery is handled once, by its `webhook-id`. A deleted
 person's grants are revoked, their kill switches ended, their connections
 revoked at the target, the open re-identifications of their pseudonym

@@ -17,22 +17,21 @@ const UNREADABLE: readonly string[] = ["secret_decryption_failed", "encryption_k
 
 /**
  * What the client is told to do about a credential the gateway could not
- * get, by the provider's code: wait for a secret provider or key management
- * that is down, or have an administrator fix the secret provider, its
- * acceptance of the gateway or the server's configuration.
+ * get, by the code of the failure: wait for a platform or secret source
+ * that is down, or have an administrator choose the server's
+ * secret again or fix the secret source.
  */
 function nextStepOf(cause: string): string {
   switch (cause) {
-    case "secret_provider_unavailable":
-      return "the secret provider holding it is unreachable; try again later, and ask an administrator to check the gateway's secret provider if it persists.";
-    case "secret_provider_missing":
-      return "the MCP gateway has no secret provider; ask an administrator to store the credential in the gateway or to configure a secret provider.";
-    case "secret_provider_rejected":
-      return "the secret provider refused the MCP gateway access to it; ask an administrator to check what the provider gives the gateway and the server's credential configuration.";
-    case "secret_provider_auth_failed":
-      return "the secret provider did not accept the MCP gateway's credential; ask an administrator to check the gateway's secret provider.";
-    case "key_management_unavailable":
-      return "the key management of the MCP gateway is unreachable; try again later, and ask an administrator to check keyManagement if it persists.";
+    case "platform_unavailable":
+      return "the platform holding it is unreachable; try again later.";
+    case "secret_source_unavailable":
+      return "the secret source holding it is unreachable; try again later, and ask an administrator to check the secret source if it persists.";
+    case "secret_source_auth_failed":
+    case "secret_source_rejected":
+      return "the secret source holding it refused the platform; ask an administrator to check the secret source.";
+    case "secret_not_bound":
+      return "the secret was deleted or is no longer bound to the server; ask an administrator to choose it again in the server's credential configuration.";
     default:
       return "ask an administrator to check the server's credential configuration.";
   }
@@ -50,10 +49,9 @@ function credentialUnavailable(exposedName: string, cause: string): IJsonRpcErro
 /**
  * Step 2 of the call path: the
  * credential of the target system as upstream headers, never the client's. A server reached without a credential (`none`) gets none.
- * The secret reference of a `secret_reference` server is resolved, and
- * the stored secret of a `stored_secret` server decrypted, for this call
- * only and sent as configured. A server without one, or whose reference does not resolve, is
- * `-31004` with `credential_unavailable`, naming only the provider's code
+ * The platform secret of a `secret_reference` server is resolved for this
+ * call and sent as configured. A server without one, or whose reference does not resolve, is
+ * `-31004` with `credential_unavailable`, naming only the code of the failure
  * and the next step (`nextStepOf`). An
  * `oauth_per_person` server gets the caller's access token, renewed when
  * it expires; without a usable connection the call is `-31004`
@@ -146,7 +144,6 @@ async function sharedCredentialHeadersOf(
     return { error: credentialUnavailable(call.exposedName, "not_configured") };
   const headers = await serverCredentialHeadersOf(context, {
     tenantId: context.caller.tenantId,
-    server: { id: tool.serverId, url: tool.serverUrl },
     credential: tool.credential,
     signal: context.request.signal,
   });

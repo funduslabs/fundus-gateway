@@ -1,17 +1,15 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
-import { usePlatform } from "@fundusstack/module-sdk";
+import { SecretField, usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
 import type { FormEvent, ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useCredentialsForm } from "../hooks/useCredentialsForm.ts";
 import { useSaveServerCredentials } from "../hooks/useSaveServerCredentials.ts";
-import { CredentialsFormValue } from "./CredentialsFormValue.tsx";
 import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
 import type { ICredentialsFormProps } from "../interfaces/ICredentialsFormProps.ts";
-import { REFERENCE } from "../constants/REFERENCE.ts";
-import { SECRET } from "../constants/SECRET.ts";
 import { credentialsRefusalKeyOf } from "../services/credentialsRefusalKeyOf.ts";
+import { suggestedSecretNameOf } from "../services/suggestedSecretNameOf.ts";
 import { removesCredential } from "../services/removesCredential.ts";
 
 /** Texts of `pages.servers.credentials`. */
@@ -21,35 +19,41 @@ const CREDENTIALS = "pages.servers.credentials";
 const HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/u;
 
 /**
- * Sets or removes the secret reference, or stores or removes the secret of a
- * `stored_secret` server, with the `ETag` it was read with. A stored secret
- * is never read back, so its field starts empty.
+ * Chooses or removes the platform secret that holds the server's credential,
+ * and how its value is sent, with the `ETag` the credentials were read with.
+ * The console never sees a value; the platform creates a new secret.
  * @param props The server and its credentials as read.
  * @returns The form, or nothing for people who may not manage servers.
  */
 export function CredentialsForm({ server, current }: ICredentialsFormProps): ReactElement | null {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const isStored = current.mode === "stored_secret";
   const form = useCredentialsForm(current);
   const save = useSaveServerCredentials({ serverId: server.id, etag: current.etag });
   if (!granted.has(PERMISSIONS.manageServers)) return null;
-  const { reference, secret, injection, headerName } = form;
+  const { reference, injection, headerName } = form;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     form.setIsSubmitted(true);
-    if (!(isStored ? SECRET.test(secret) : REFERENCE.test(reference.trim()))) return;
+    if (reference === null) return;
     if (injection === "header" && !HEADER.test(headerName.trim())) return;
     const sent = injection === "header" ? { injection, headerName: headerName.trim() } : { injection };
-    save.mutate(isStored ? { secret, ...sent } : { reference: reference.trim(), ...sent });
+    save.mutate({ reference, ...sent });
   };
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      aria-label={i18n.t(`${CREDENTIALS}.${isStored ? "secretFormLabel" : "formLabel"}`)}
-    >
-      <CredentialsFormValue form={form} isStored={isStored} />
+    <form onSubmit={submit} noValidate aria-label={i18n.t(`${CREDENTIALS}.formLabel`)}>
+      <Field
+        label={i18n.t(`${CREDENTIALS}.reference`)}
+        description={i18n.t(`${CREDENTIALS}.referenceDescription`)}
+        error={form.isSubmitted && reference === null ? i18n.t(`${CREDENTIALS}.referenceMissing`) : undefined}
+        required
+      >
+        <SecretField
+          value={reference}
+          onChange={form.setReference}
+          suggestedName={suggestedSecretNameOf(server.prefix, injection)}
+        />
+      </Field>
       <CredentialsFormInjection form={form} />
       <CredentialsFormButtons current={current} save={save} />
     </form>
@@ -100,7 +104,7 @@ function CredentialsFormButtons({
   readonly save: ReturnType<typeof useSaveServerCredentials>;
 }) {
   const i18n = useI18n();
-  const isStored = current.mode === "stored_secret";
+  const isConfigured = current.reference !== null;
   return (
     <>
       {save.isError ? (
@@ -114,17 +118,17 @@ function CredentialsFormButtons({
           variant="primary"
           isLoading={save.isPending && !removesCredential(save.variables)}
         >
-          {i18n.t(`${CREDENTIALS}.${isStored ? "saveSecret" : "save"}`)}
+          {i18n.t(`${CREDENTIALS}.save`)}
         </Button>{" "}
-        {(isStored ? !current.isSecretStored : current.reference === null) ? null : (
+        {isConfigured ? (
           <Button
             variant="danger"
             isLoading={save.isPending && removesCredential(save.variables)}
-            onClick={() => save.mutate(isStored ? { secret: null } : { reference: null })}
+            onClick={() => save.mutate({ reference: null })}
           >
-            {i18n.t(`${CREDENTIALS}.${isStored ? "removeSecret" : "remove"}`)}
+            {i18n.t(`${CREDENTIALS}.remove`)}
           </Button>
-        )}
+        ) : null}
       </div>
     </>
   );

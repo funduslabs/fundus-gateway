@@ -6,10 +6,10 @@ for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `@fundusstack/module-sdk`. It needs a platform that loads module
-configurations, with `@fundusstack/module-sdk` 0.67 (the `platform` range the
-build writes into the configuration), such as the platform 0.67.0
-(`app-platform` 0.24.5), which shares `@fundusstack/module-sdk` 0.67.0 and
-`@fundusstack/ui` 3.2.1 with its modules.
+configurations, with `@fundusstack/module-sdk` 0.71 (the `platform` range the
+build writes into the configuration), such as the platform 0.71.1
+(`app-platform` 0.26.0), which shares `@fundusstack/module-sdk` 0.71.1 and
+`@fundusstack/ui` 3.5.0 with its modules.
 
 ## How it is loaded
 
@@ -179,8 +179,8 @@ and the next step, and who takes it: configure the credential, connect an
 account, wait for or give the approval, review changed definitions, or
 build a virtual server. Its tabs show the overview, the tools with their
 pinned and listed definition hashes and schemas, the credential
-configuration (mode and secret reference, never a value; administrators
-set or remove the reference), the virtual servers using it and its
+configuration (mode and platform secret, never a value; administrators
+choose or remove it with the platform's `SecretField`), the virtual servers using it and its
 approval history. Approvers block and unblock it with a reason, kept as
 `statusReason`.
 

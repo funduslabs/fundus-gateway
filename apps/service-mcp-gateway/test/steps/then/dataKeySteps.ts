@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { Given, Then } from "@cucumber/cucumber";
+import { Then } from "@cucumber/cucumber";
 import { createFileKeyManagement } from "@fundusstack/secrets";
 import { useDatabase } from "@fundusstack/testing";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
@@ -24,49 +24,6 @@ function dataKeysOf(world: GatewayWorld, tenantId: string) {
 function masterKeyIdOf(wrappedKey: string): string | undefined {
   return wrappedKey.split(".")[1];
 }
-
-Then(
-  "the stored secret of the server {string} is encrypted and does not contain {string}",
-  async function (this: GatewayWorld, valueName: string, text: string) {
-    const [row] = await useDatabase(
-      this.databaseUrl,
-      (sql) => sql<{ secret: string | null }[]>`
-        select credential_secret as secret from mcp_gateway.servers_server
-        where id = ${this.values.get(valueName) ?? ""}`,
-    );
-    if (row?.secret?.startsWith("v1.") !== true)
-      throw new Error(
-        `The server stores no encrypted secret: ${row?.secret === null ? "none" : "another format"}.`,
-      );
-    if (row.secret.includes(text)) throw new Error(`The stored secret contains "${text}".`);
-  },
-);
-
-Given(
-  "the stored secret of the server {string} was copied to the server {string}",
-  async function (this: GatewayWorld, from: string, to: string) {
-    // As someone with access to the database could: the ciphertext is bound to the server it was stored for.
-    await useDatabase(
-      this.databaseUrl,
-      (sql) => sql`
-        update mcp_gateway.servers_server target
-        set credential_secret = source.credential_secret, credential_injection = 'authorization_bearer',
-          credential_header_name = null, credential_updated_at = now()
-        from mcp_gateway.servers_server source
-        where source.id = ${this.values.get(from) ?? ""} and target.id = ${this.values.get(to) ?? ""}`,
-    );
-  },
-);
-
-Then("the server {string} stores no secret", async function (this: GatewayWorld, valueName: string) {
-  const [row] = await useDatabase(
-    this.databaseUrl,
-    (sql) => sql<{ secret: string | null }[]>`
-      select credential_secret as secret from mcp_gateway.servers_server
-      where id = ${this.values.get(valueName) ?? ""}`,
-  );
-  if (row?.secret !== null) throw new Error("The server still stores a secret.");
-});
 
 Then(
   "{string} and {string} have data keys of their own",
@@ -124,18 +81,3 @@ Then("{string} has {int} data key(s)", async function (this: GatewayWorld, name:
   const rows = await dataKeysOf(this, requireOrganization(this, name).tenantId);
   if (rows.length !== count) throw new Error(`${name} has ${rows.length} data keys, not ${count}.`);
 });
-
-Then(
-  "the OAuth client secret of the server {string} is encrypted and does not contain {string}",
-  async function (this: GatewayWorld, valueName: string, text: string) {
-    const [row] = await useDatabase(
-      this.databaseUrl,
-      (sql) => sql<{ secret: string | null }[]>`
-        select oauth_client_secret as secret from mcp_gateway.servers_server
-        where id = ${this.values.get(valueName) ?? ""}`,
-    );
-    if (row?.secret?.startsWith("v1.") !== true)
-      throw new Error("The server stores no encrypted client secret.");
-    if (row.secret.includes(text)) throw new Error(`The stored client secret contains "${text}".`);
-  },
-);

@@ -9,6 +9,7 @@ import { personalCredentialHeadersOf } from "../modules/connections/services/per
 import { stopArgumentValidators } from "../modules/mcp/services/stopArgumentValidators.ts";
 import { startAuditSweeper } from "../modules/audit/services/startAuditSweeper.ts";
 import { startReidentificationSweeper } from "../modules/reidentifications/services/startReidentificationSweeper.ts";
+import { startSecretBindingSweeper } from "../modules/servers/services/startSecretBindingSweeper.ts";
 import { startDefinitionChecks } from "../modules/servers/services/startDefinitionChecks.ts";
 import { startApplication } from "../services/startApplication.ts";
 import { zedTokenStores } from "../constants/zedTokenStores.ts";
@@ -99,6 +100,7 @@ const WORKERS: readonly ((context: IApplicationContext) => IPollingWorker)[] = [
   (context) => startDefinitionChecks(context, personalCredentialHeadersOf),
   startAuditSweeper,
   startReidentificationSweeper,
+  startSecretBindingSweeper,
 ];
 
 /** The modules' start tasks, each tried again until it succeeds. */
@@ -120,15 +122,18 @@ const START_TASKS: readonly IStartTask[] = [
  * database pools and the Valkey connection; flushes traces and metrics last.
  *
  * @param application - The application context.
- * @param running - The running application.
+ * @param running - What runs beside the HTTP server.
  * @returns Nothing once everything is stopped.
  */
-async function stopService(application: IApplicationContext, running: IRunningApplication): Promise<void> {
+async function stopService(
+  application: IApplicationContext,
+  running: readonly IRunningApplication[],
+): Promise<void> {
   application.logger.info("service stopping");
   application.upstream.close();
   await stopArgumentValidators();
   try {
-    await running.stop();
+    await Promise.all(running.map((started) => started.stop()));
     await Promise.allSettled([
       application.database.$client.end({ timeout: 5 }),
       application.exportDatabase.$client.end({ timeout: 5 }),
@@ -136,7 +141,6 @@ async function stopService(application: IApplicationContext, running: IRunningAp
       application.valkey.quit(),
       application.platform.close(),
       application.wayOut.close(),
-      application.secretResolver.close(),
     ]);
   } finally {
     await application.telemetry.shutdown();
@@ -146,7 +150,7 @@ async function stopService(application: IApplicationContext, running: IRunningAp
 /**
  * The one Nitro plugin of the service: creates the application context at
  * start with the modules' ZedToken stores, lifecycle steps and overview reads, migrates the database and then
- * moves people's tokens to the data keys of their tenants and starts the outbox dispatcher, the definition checker, the audit sweeper and the re-identification sweeper in the background, attaches the context to
+ * moves people's tokens to the data keys of their tenants and starts the outbox dispatcher, the definition checker, the audit sweeper, the re-identification sweeper and the sweeper of secret bindings in the background and follows the secret events of the other replicas, attaches the context to
  * every request event, gives a request the platform proxy forwarded
  * without `/api/mcp-gateway` its prefix back and, on shutdown, stops the dispatcher, the upstream
  * client and its address guard, the argument validator's workers, closes the database pools and the Valkey
@@ -162,6 +166,7 @@ export default definePlugin((nitroApp) => {
   if (!created.isOk) throw new Error(created.error.detail, { cause: created.error.cause });
   const application = created.value;
   const running = startApplication(application, WORKERS, START_TASKS);
+  const secretEvents = application.secretEvents.start();
   application.logger.info("service started", { version: application.build.version });
   nitroApp.hooks.hook("request", (event) => {
     // Nitro passes the H3Event of the request, typed by its `HTTPEvent` interface.
@@ -169,5 +174,5 @@ export default definePlugin((nitroApp) => {
     Object.assign(event.context, { [APPLICATION_CONTEXT_KEY]: application });
     restoreApiPrefix(event);
   });
-  nitroApp.hooks.hook("close", () => stopService(application, running));
+  nitroApp.hooks.hook("close", () => stopService(application, [running, secretEvents]));
 });

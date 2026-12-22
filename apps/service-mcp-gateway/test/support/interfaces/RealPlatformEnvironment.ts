@@ -9,6 +9,8 @@ export interface RealPlatformEnvironment {
   readonly client: RealPlatform;
   /** The gateway under test, the product `mcp-gateway` of the real platform. */
   readonly service: GatewayContainer;
+  /** Its configuration, for a second replica. */
+  readonly configFile: string;
   /** Its databases' endpoint: `url` connects to its database as the superuser. */
   readonly postgres: IPostgresEndpoint;
 }

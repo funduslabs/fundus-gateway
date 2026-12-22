@@ -227,7 +227,7 @@ Rules that hold across the table:
    target; approvals with `manage_servers` or `approve_servers`; virtual
    servers, permissions and templates with `manage_servers` only; a
    server's credential configuration only with `server#manage`, since its
-   secret reference says where a secret lies. A caller who
+   reference says which secret of the platform it uses. A caller who
    holds none of the permissions an operation names is refused with `403`
    `permission_missing`, lists, overviews, single reads and the approval,
    rejection and reveal of a re-identification included (policy § 9.8 (7));
@@ -241,8 +241,8 @@ Rules that hold across the table:
    needs more.
 5. **Secrets never leave the gateway.** Credential configuration holds
    secret references only; resolved values, tokens and refresh tokens are
-   never in responses, events, logs or exports. A value that must be shown
-   once goes into `meta.secret` of the `201` response (conventions).
+   never in responses, events, logs or exports. A credential the gateway
+   issues and shows once goes into `meta.credential` of the response (policy § 8.10 (7)); it issues none today.
 6. **Catalog visibility.** The catalog is where a
    refused MCP call links to, so it shows the approved, not stopped tools
    and prompts of the tenant's virtual servers to every holder of

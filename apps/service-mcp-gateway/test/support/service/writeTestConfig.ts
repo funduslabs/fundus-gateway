@@ -37,9 +37,8 @@ const optInTemplateFiles = [
  * endpoint listens on every address of the container at `gatewayPorts.prometheus`, unless
  * `defaultTelemetry` leaves the `telemetry` section out. The catalog
  * templates (`templates`, else the test templates and the opt-in vendor templates of
- * `.docs/templates/`, listed as an installation lists them) are written as files next to it. References are
- * resolved by the secret provider at `secretProvider`, unless it is `null`. People's tokens are encrypted with
- * `testConnectionKeys`, unless `connections` is `null`. Stored secrets are encrypted with the master key file of `k1` (`testMasterKeys`),
+ * `.docs/templates/`, listed as an installation lists them) are written as files next to it. People's tokens are encrypted with
+ * `testConnectionKeys`, unless `connections` is `null`. Data keys are wrapped with the master key file of `k1` (`testMasterKeys`),
  * written next to it, unless `keyManagement` names other key files, a transit server or none
  * (`null`, which the gateway refuses to start with).
  * With `tls`, the gateway serves mutual TLS with those files and may reach the platform at an internal address.
@@ -82,9 +81,6 @@ export function writeTestConfig(input: TestConfigInput): string {
         templates: {
           files: input.templates === undefined ? [...templateFiles, ...optInTemplateFiles] : templateFiles,
         },
-        ...(input.secretProvider === null
-          ? {}
-          : { secretProvider: { address: input.secretProvider, timeout: 2000 } }),
         ...input.extraSettings,
         ...keyManagementOf(input),
         ...(input.connections === null ? {} : { connections: { encryptionKeys: testConnectionKeys } }),

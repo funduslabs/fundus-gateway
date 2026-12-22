@@ -19,7 +19,7 @@ import { storeTarget } from "../repositories/storeTarget.ts";
  *
  * @param target - The target's authorization server.
  * @param configured - The configured client.
- * @returns The client's credentials, its secret as a reference or as ciphertext.
+ * @returns The client's credentials, its secret as a reference.
  */
 function configuredClientOf(
   target: IOAuthTarget,
@@ -32,7 +32,6 @@ function configuredClientOf(
     ...(configured.clientSecretReference === null
       ? {}
       : { clientSecret: { reference: configured.clientSecretReference } }),
-    ...(configured.clientSecret === null ? {} : { clientSecret: { ciphertext: configured.clientSecret } }),
   };
 }
 

@@ -15,7 +15,7 @@ const VALID_FOR_MS = 24 * 60 * 60 * 1000;
 /**
  * Creates the internal authority of a scenario, as an installation's
  * `generate-certificates.sh` or cert-manager does, with the certificates of
- * the gateway, the platform's internal address and the secret provider's (all for 127.0.0.1,
+ * the gateway and the platform's internal address (both for 127.0.0.1,
  * where the scenario and the gateway container reach them) and of a client,
  * and a second authority with a client certificate of its own. The files
  * are written below `directory`, readable for the gateway's user.
@@ -35,7 +35,6 @@ export async function createTlsSetup(directory: string): Promise<TlsSetup> {
     authority: authority.certificate,
     gateway: await write("gateway", ["server", "client"], "mcp-gateway"),
     platform: await write("platform", ["server", "client"], "service-platform"),
-    secretProvider: await write("secret-provider", ["server"], "secret-provider"),
     trustedClient: await issue(authority, "service-gateway", ["client"]),
     foreignClient: await issue(foreignAuthority, "service-gateway", ["client"]),
   };

@@ -5,7 +5,7 @@
  *
  * - `tenantPurge`, by module: what refers to other rows goes before them;
  *   connections are revoked at their target before the grants go, the data
- *   keys of stored secrets go after the servers that use them, and the
+ *   keys go after what they encrypt, and the
  *   lifecycle's own rows last.
  * - `personErasure`, as `<module>/<step>`: the pseudonym's open
  *   re-identifications first, then the connections; every grant is locked

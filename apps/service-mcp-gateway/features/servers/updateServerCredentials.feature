@@ -1,8 +1,8 @@
+@platform
 Feature: Configure the credential of a server
   The platform team offers servers without personal tokens: the gateway
-  keeps a secret reference to a vault, never a value, resolves it with the
-  secret providers of its configuration for every upstream request and
-  sends the credential as `Authorization: Bearer` or in a named header. The value appears in no response, log, event or stored
+  keeps the reference of a platform secret, never a value, resolves it for
+  upstream requests and sends the credential as `Authorization: Bearer` or in a named header. The value appears in no response, log, event or stored
   record, and the client's own token never reaches the server. A server
   that waited for its credential is discovered with it.
 
@@ -12,7 +12,8 @@ Feature: Configure the credential of a server
     And "alice" holds the permission "mcp-gateway.use"
     And "alice" holds the permission "mcp-gateway.connect_accounts"
     And "alice" holds the permission "mcp-gateway.manage_servers"
-    And "alice" calls POST "/v1/gateway" on "mcp-gateway"
+    And "acme" has the platform secret "secret://mcp/VAULT_TOKEN" with the value "token-of-vault"
+    And "alice" has the right "use" on the secret folder "/mcp" of "acme"
     And an MCP server "vault" that wants a token and has the tools "read, write"
     And "alice" registered the MCP server "vault" with the credential mode "secret_reference" as "server"
     And "alice" calls GET "/v1/servers/{server}/credentials" on "mcp-gateway"
@@ -27,12 +28,12 @@ Feature: Configure the credential of a server
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 200
     And the response matches the documented schema
     And the response has the header "etag"
-    And the response value "/data/attributes/reference" is "vault://secret/mcp/vault#token"
+    And the response value "/data/attributes/reference" is "secret://mcp/VAULT_TOKEN"
     And the response value "/data/attributes/injection" is "authorization_bearer"
     And the response value "/data/attributes/headerName" is "null"
     And the response value "/data/attributes/updatedAt" matches "^\d{4}-"
@@ -62,13 +63,14 @@ Feature: Configure the credential of a server
   Scenario: The credential is sent in a named header
     Given "alice" holds the permission "mcp-gateway.approve_servers"
     And an MCP server "jira" with the tools "search"
+    And "acme" has the platform secret "secret://mcp/JIRA_TOKEN" with the value "token-of-jira"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "jiraEtag"
     When "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
-        "reference": "vault://secret/mcp/jira#token", "injection": "header", "headerName": "X-API-Key" } } }
+        "reference": "secret://mcp/JIRA_TOKEN", "injection": "header", "headerName": "X-API-Key" } } }
       """
     Then the response status is 200
     And the response value "/data/attributes/injection" is "header"
@@ -83,13 +85,14 @@ Feature: Configure the credential of a server
   Scenario: A new URL never receives the credential configured for the old one
     Given an MCP server "jira" with the tools "search"
     And an MCP server "jiranext" with the tools "search"
+    And "acme" has the platform secret "secret://mcp/JIRA_TOKEN" with the value "token-of-jira"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "jiraEtag"
     And "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
-        "reference": "vault://secret/mcp/jira#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/JIRA_TOKEN", "injection": "authorization_bearer" } } }
       """
     When "alice" calls PATCH "/v1/servers/{jiraServer}" on "mcp-gateway" with the header "If-Match" "{jiraServerEtag}" and:
       """
@@ -109,6 +112,7 @@ Feature: Configure the credential of a server
   Scenario: A configuration read for the old URL cannot set a credential for the new one
     Given an MCP server "jira" with the tools "search"
     And an MCP server "jiranext" with the tools "search"
+    And "acme" has the platform secret "secret://mcp/JIRA_TOKEN" with the value "token-of-jira"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "jiraEtag"
@@ -119,7 +123,7 @@ Feature: Configure the credential of a server
     When "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
-        "reference": "vault://secret/mcp/jira#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/JIRA_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 412
     And no request of the MCP server "jiranext" carried the header "Authorization"
@@ -129,13 +133,14 @@ Feature: Configure the credential of a server
   Scenario: The definition checks of an approved server send its credential
     Given "alice" holds the permission "mcp-gateway.approve_servers"
     And an MCP server "jira" with the tools "search"
+    And "acme" has the platform secret "secret://mcp/JIRA_TOKEN" with the value "token-of-jira"
     And "alice" registered the MCP server "jira" with the credential mode "secret_reference" as "jiraServer"
     And "alice" calls GET "/v1/servers/{jiraServer}/credentials" on "mcp-gateway"
     And I remember the response header "etag" as "jiraEtag"
     When "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
-        "reference": "vault://secret/mcp/jira#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/JIRA_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 200
     And the MCP server "jira" receives a request with the header "Authorization" "Bearer token-of-jira"
@@ -147,7 +152,7 @@ Feature: Configure the credential of a server
     Given "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     And I remember the response header "etag" as "configuredEtag"
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{configuredEtag}" and:
@@ -170,19 +175,20 @@ Feature: Configure the credential of a server
     Given "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     And I remember the response header "etag" as "configuredEtag"
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{configuredEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 200
     And the response header "etag" is "{configuredEtag}"
     And the outbox holds 1 event "mcp-gateway.server.credentials_changed" of "acme"
 
   Scenario Outline: A reference that does not resolve changes nothing
+    Given "acme" has the platform secret "secret://mcp/BROKEN_TOKEN" with the value "two\nlines"
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
@@ -197,9 +203,8 @@ Feature: Configure the credential of a server
     @operation:updateServerCredentials:422
     Examples:
       | reference                              | code                    |
-      | vault://secret/mcp/unknown#token       | credential_unavailable  |
-      | vault://secret/mcp/other-tenant#token  | credential_unavailable  |
-      | vault://secret/mcp/broken#token        | credential_unavailable  |
+      | secret://mcp/UNKNOWN_TOKEN             | credential_unavailable  |
+      | secret://mcp/BROKEN_TOKEN              | credential_unavailable  |
 
   @operation:getServer:200 @operation:updateServerCredentials:422
   Scenario: A server whose tool list repeats the credential is not configured
@@ -210,7 +215,7 @@ Feature: Configure the credential of a server
     When "alice" calls PATCH "/v1/servers/{echoServer}/credentials" on "mcp-gateway" with the header "If-Match" "{echoEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{echoServer}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 422
     And the response value "/errors/0/code" is "discovery_failed"
@@ -228,7 +233,7 @@ Feature: Configure the credential of a server
     When "alice" calls PATCH "/v1/servers/{other}/credentials" on "mcp-gateway" with the header "If-Match" "{otherEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{other}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 422
     And the response value "/errors/0/code" is "discovery_failed"
@@ -250,10 +255,11 @@ Feature: Configure the credential of a server
     Examples:
       | attributes                                                                                     | pointer                       |
       | { "reference": "s3cr3t-value", "injection": "authorization_bearer" }                           | /data/attributes/reference    |
-      | { "reference": "vault://secret/mcp/vault#token" }                                              | /data/attributes/injection    |
-      | { "reference": "vault://secret/mcp/vault#token", "injection": "header" }                       | /data/attributes/headerName   |
-      | { "reference": "vault://secret/mcp/vault#token", "injection": "header", "headerName": "Host" } | /data/attributes/headerName   |
-      | { "reference": "vault://secret/mcp/vault#token", "injection": "header", "headerName": "Mcp-Name" } | /data/attributes/headerName |
+      | { "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" }         | /data/attributes/reference    |
+      | { "reference": "secret://mcp/VAULT_TOKEN" }                                              | /data/attributes/injection    |
+      | { "reference": "secret://mcp/VAULT_TOKEN", "injection": "header" }                       | /data/attributes/headerName   |
+      | { "reference": "secret://mcp/VAULT_TOKEN", "injection": "header", "headerName": "Host" } | /data/attributes/headerName   |
+      | { "reference": "secret://mcp/VAULT_TOKEN", "injection": "header", "headerName": "Mcp-Name" } | /data/attributes/headerName |
       | { "reference": null, "injection": "authorization_bearer" }                                     | /data/attributes/injection    |
 
   @operation:updateServerCredentials:409
@@ -265,7 +271,7 @@ Feature: Configure the credential of a server
     When "alice" calls PATCH "/v1/servers/{jiraServer}/credentials" on "mcp-gateway" with the header "If-Match" "{jiraEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{jiraServer}", "attributes": {
-        "reference": "vault://secret/mcp/jira#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/JIRA_TOKEN", "injection": "authorization_bearer" } } }
       """
     Then the response status is 409
     And the response matches the documented schema
@@ -276,7 +282,7 @@ Feature: Configure the credential of a server
     Given "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{server}", "attributes": {
-        "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+        "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
       """
     When "alice" calls PATCH "/v1/servers/{server}/credentials" on "mcp-gateway" with the header "If-Match" "{credentialsEtag}" and:
       """
@@ -325,7 +331,9 @@ Feature: Configure the credential of a server
   Rule: An oauth_per_person server is configured with how people connect their accounts
 
     Background:
-      Given an OAuth authorization server "atlas"
+      Given "acme" has the platform secret "secret://oauth/ATLAS_CLIENT_SECRET" with the value "secret-of-atlas"
+      And "alice" has the right "use" on the secret folder "/oauth" of "acme"
+      And an OAuth authorization server "atlas"
       And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
       And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
       And "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
@@ -338,14 +346,14 @@ Feature: Configure the credential of a server
       When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret",
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "secret://oauth/ATLAS_CLIENT_SECRET",
           "tokenEndpointAuthMethod": "client_secret_post", "scopes": ["read", "write"] } } } }
         """
       Then the response status is 200
       And the response matches the documented schema
       And the response value "/data/attributes/oauth/issuer" is "{atlasIssuer}"
       And the response value "/data/attributes/oauth/clientId" is "fundus"
-      And the response value "/data/attributes/oauth/clientSecretReference" is "vault://secret/oauth/atlas#client_secret"
+      And the response value "/data/attributes/oauth/clientSecretReference" is "secret://oauth/ATLAS_CLIENT_SECRET"
       And the response value "/data/attributes/oauth/tokenEndpointAuthMethod" is "client_secret_post"
       And the response value "/data/attributes/oauth/scopes/1" is "write"
       And the response value "/data/attributes/oauth/redirectUri" matches "/api/mcp-gateway/v1/connection-authorizations/callback/{wikiServer}$"
@@ -359,37 +367,13 @@ Feature: Configure the credential of a server
       And no response of the scenario contains "secret-of-atlas"
       And the gateway's log does not contain "secret-of-atlas"
 
-    @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
-    @operation:updateServerCredentials:200 @operation:getServerCredentials:200
-    Scenario: A pre-registered client's secret is stored encrypted and never answered
-      Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
-      When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
-        """
-        { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecret": "secret-of-atlas",
-          "tokenEndpointAuthMethod": "client_secret_post" } } } }
-        """
-      Then the response status is 200
-      And the response matches the documented schema
-      And the response value "/data/attributes/oauth/isClientSecretStored" is "true"
-      And the response value "/data/attributes/oauth/clientSecretReference" is "null"
-      And the OAuth client secret of the server "wikiServer" is encrypted and does not contain "secret-of-atlas"
-      When "alice" connected their account to the server "wikiServer"
-      Then the OAuth authorization server "atlas" registered 1 client
-      And the OAuth authorization server "atlas" received a token request of the client "fundus" authenticated with "client_secret_post"
-      When "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "mcp-gateway"
-      Then the response value "/data/attributes/oauth/isClientSecretStored" is "true"
-      And no response of the scenario contains "secret-of-atlas"
-      And the gateway's log does not contain "secret-of-atlas"
-      And no event or message of the outbox contains "secret-of-atlas"
-
     @operation:completeConnectionAuthorization:303
     Scenario: An authorization started before the configuration changed does not complete
       Given the OAuth authorization server "atlas" knows the client "fundus" with the secret "secret-of-atlas" for the server "wikiServer"
       And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } } } }
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "secret://oauth/ATLAS_CLIENT_SECRET" } } } }
         """
       And I remember the response header "etag" as "wikiEtag"
       And "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
@@ -400,7 +384,7 @@ Feature: Configure the credential of a server
       And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret",
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "secret://oauth/ATLAS_CLIENT_SECRET",
           "scopes": ["read"] } } } }
         """
       And "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
@@ -433,7 +417,7 @@ Feature: Configure the credential of a server
       When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/missing#client_secret" } } } }
+          "issuer": "{atlasIssuer}", "clientId": "fundus", "clientSecretReference": "secret://oauth/MISSING_CLIENT_SECRET" } } } }
         """
       Then the response status is 422
       And the response value "/errors/0/code" is "credential_unavailable"
@@ -451,22 +435,22 @@ Feature: Configure the credential of a server
       @operation:updateServerCredentials:400
       Examples:
         | attributes                                                                                     | pointer                                        |
-        | { "oauth": { "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } }           | /data/attributes/oauth/clientSecretReference   |
+        | { "oauth": { "clientSecretReference": "secret://oauth/ATLAS_CLIENT_SECRET" } }           | /data/attributes/oauth/clientSecretReference   |
         | { "oauth": { "clientId": "fundus", "tokenEndpointAuthMethod": "client_secret_basic" } }        | /data/attributes/oauth/clientSecretReference   |
-        | { "oauth": { "clientId": "fundus", "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } } | /data/attributes/oauth/issuer |
+        | { "oauth": { "clientId": "fundus", "clientSecretReference": "secret://oauth/ATLAS_CLIENT_SECRET" } } | /data/attributes/oauth/issuer |
         | { "oauth": { "issuer": "ftp://auth.example.com" } }                                            | /data/attributes/oauth/issuer                  |
         | { "oauth": null, "reference": null }                                                           | /data/attributes/oauth                         |
         | {}                                                                                             | /data/attributes/reference                     |
-        | { "oauth": { "clientSecret": "secret-of-atlas" } }                                             | /data/attributes/oauth/clientSecret            |
-        | { "oauth": { "issuer": "https://auth.example.com", "clientId": "fundus", "clientSecret": "secret-of-atlas", "clientSecretReference": "vault://secret/oauth/atlas#client_secret" } } | /data/attributes/oauth/clientSecret |
-        | { "oauth": { "issuer": "https://auth.example.com", "clientId": "fundus", "clientSecret": "secret-of-atlas", "tokenEndpointAuthMethod": "none" } } | /data/attributes/oauth/clientSecret |
+        | { "secret": "secret-of-atlas", "injection": "authorization_bearer" }                           | /data/attributes                               |
+        | { "oauth": { "issuer": "https://auth.example.com", "clientId": "fundus", "clientSecret": "secret-of-atlas" } } | /data/attributes/oauth |
+        | { "oauth": { "issuer": "https://auth.example.com", "clientId": "fundus", "clientSecretReference": "secret://oauth/ATLAS_CLIENT_SECRET", "tokenEndpointAuthMethod": "none" } } | /data/attributes/oauth/clientSecretReference |
 
     @operation:updateServerCredentials:409
     Scenario: A secret reference is no configuration of an oauth_per_person server
       When "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
         """
         { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": {
-          "reference": "vault://secret/mcp/vault#token", "injection": "authorization_bearer" } } }
+          "reference": "secret://mcp/VAULT_TOKEN", "injection": "authorization_bearer" } } }
         """
       Then the response status is 409
       And the response value "/errors/0/code" is "credentials_not_configurable"

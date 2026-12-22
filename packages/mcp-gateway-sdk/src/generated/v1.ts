@@ -337,7 +337,7 @@ export interface paths {
     };
     /**
      * List the credential modes
-     * @description The credential modes a server can be registered with on this installation, the same for every tenant: `none`, `secret_reference`, `stored_secret` and `oauth_per_person`. `secret_reference` is left out when the installation has no secret provider (`secretProvider`), which would refuse every secret reference. Needs `mcp-gateway.manage_servers`.
+     * @description The credential modes a server can be registered with, the same for every tenant: `none`, `secret_reference` and `oauth_per_person`. Needs `mcp-gateway.manage_servers`.
      */
     get: operations["listCredentialModes"];
     put?: never;
@@ -825,7 +825,7 @@ export interface paths {
     };
     /**
      * Get the credential configuration of a server
-     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the secret reference (`vault://…`) and how the resolved credential is sent upstream; for `stored_secret` whether the secret is stored (`isSecretStored`) and how it is sent. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
+     * @description How the gateway reaches the server's target system: the credential mode set at registration and, for `secret_reference`, the platform secret (`secret://…`) and how its value is sent upstream. Never a secret value. With its strong `ETag`, which `updateServerCredentials` needs. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`.
      */
     get: operations["getServerCredentials"];
     put?: never;
@@ -835,7 +835,7 @@ export interface paths {
     head?: never;
     /**
      * Configure the credential of a server
-     * @description Sets or removes the secret reference of a `secret_reference` server, or the secret of a `stored_secret` server, and how the credential is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` or `secret: null` removes it. A reference is resolved with the secret provider of the gateway's configuration (`secretProvider`) for every upstream request; the value is never stored, logged or answered. A new reference must resolve now for the tenant (`422`), and a gateway without a secret provider accepts none (`422` `secret_provider_missing`). A secret is written only: the gateway encrypts it with the data key of the tenant (envelope encryption with the master key of `keyManagement`), bound to the server and its URL, decrypts it for each upstream request and never answers, logs or emits it; a changed URL removes it. A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration and does not change here, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.
+     * @description Sets or removes the platform secret (`secret://<folder>/<NAME>`) of a `secret_reference` server and how its value is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. The gateway binds the secret to the server at the platform for the caller, who needs the right `use` on it (`403`), and ends the binding once the server no longer needs it. It resolves the secret for upstream requests, keeps the value in memory for a short time only and never stores, logs or answers it. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.
      */
     patch: operations["updateServerCredentials"];
     trace?: never;
@@ -1023,7 +1023,7 @@ export interface paths {
     put?: never;
     /**
      * Receive a platform event
-     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due` and `platform.product.*`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, `platform.product.enabled` of the gateway also provisions the tenant's gateway unless it exists (as `POST /v1/gateway` does, with the gateway as the actor), and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
+     * @description The platform delivers the events the gateway subscribes to (`platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`, `platform.product.*`, `platform.secret.updated`, `platform.secret.deleted`, `platform.secret_binding.deleted` and `platform.secret_source.updated`) as Standard Webhooks: the event in the plain envelope as the body, `webhook-id` (the event id), `webhook-timestamp` and `webhook-signature`, signed with `platform.webhookSecret`. Called directly at the service address; the signature is the only credential. `platform.user.deleted` erases the person (grants, kill switches, connections, pseudonym), `platform.user.deactivated` revokes their connections, `platform.tenant.updated` and `platform.product.enabled` and `.disabled` of the gateway pause the tenant's definition checks while the tenant is not `active` or the gateway is disabled for it and resume them afterwards, `platform.product.enabled` of the gateway also provisions the tenant's gateway unless it exists (as `POST /v1/gateway` does, with the gateway as the actor), and `platform.tenant.purge_due` and `platform.product.purge_due` of the gateway delete the tenant's data and confirm it to the platform. The events about secrets, and those after which the tenant's secrets may no longer be used, drop the values every replica keeps in memory. A delivery is handled once by its `webhook-id`, and every other event type is accepted and ignored.
      */
     post: operations["receivePlatformEvent"];
     delete?: never;
@@ -1547,7 +1547,7 @@ export interface components {
        * @description The credential mode, as `credentialMode` of a server names it.
        * @enum {string}
        */
-      id: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
+      id: "none" | "secret_reference" | "oauth_per_person";
       /** @description None: the mode is its id. */
       attributes: Record<string, unknown>;
     };
@@ -2086,7 +2086,7 @@ export interface components {
         };
       };
     };
-    /** @description A secret reference, never a value: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved by the gateway's secret provider. */
+    /** @description The reference of a platform secret, never a value: `secret://<folder>/<NAME>`. */
     SecretReference: string;
     ServerCredentials: {
       /** @constant */
@@ -2097,16 +2097,14 @@ export interface components {
     };
     ServerCredentialsAttributes: {
       /**
-       * @description The server's credential mode, set at registration. `secret_reference` has a secret reference to configure, `stored_secret` a secret, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing.
+       * @description The server's credential mode, set at registration. `secret_reference` has the reference of a platform secret to configure, `oauth_per_person` an OAuth configuration (`oauth`), `none` nothing.
        * @enum {string}
        */
-      readonly mode: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
-      /** @description Where the credential lies: `vault://<mount>/<path>[?version=<n>]#<field>`, resolved for the tenant by the gateway's secret provider on every upstream request. Never a value; `null` while none is configured, and for `stored_secret`. */
-      reference: string | null;
-      /** @description Whether a `stored_secret` server has its secret. The gateway stores it encrypted with the data key of the tenant and never answers it; `false` for every other mode. */
-      readonly isSecretStored: boolean;
+      readonly mode: "none" | "secret_reference" | "oauth_per_person";
+      /** @description The platform secret that holds the credential: `secret://<folder>/<NAME>`, resolved by the gateway for upstream requests. Never a value; `null` while none is configured. */
+      reference: components["schemas"]["SecretReference"] | null;
       /**
-       * @description How the resolved or stored credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference or a secret.
+       * @description How the credential is sent upstream: `Authorization: Bearer <value>`, or the value as it is in the header `headerName`. `null` without a reference.
        * @enum {string|null}
        */
       injection: "authorization_bearer" | "header" | null;
@@ -2126,7 +2124,7 @@ export interface components {
         type: "server-credentials";
         /** @description The server's id. */
         id: components["schemas"]["Id"];
-        /** @description The whole configuration. For `secret_reference`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `stored_secret`: the `secret` with its injection in the same way, or `secret: null` alone; the secret is written only and never answered. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration. */
+        /** @description The whole configuration. For `secret_reference`: a `reference` sent as `Authorization: Bearer`, a `reference` sent in the header `headerName`, or `reference: null` alone, which removes it. For `oauth_per_person`: `oauth`, or `oauth: null`, which goes back to discovery and registration. */
         attributes:
           | {
               reference: components["schemas"]["SecretReference"];
@@ -2141,33 +2139,16 @@ export interface components {
               headerName: string;
             }
           | {
-              secret: components["schemas"]["StoredSecret"];
-              /** @constant */
-              injection: "authorization_bearer";
-            }
-          | {
-              secret: components["schemas"]["StoredSecret"];
-              /** @constant */
-              injection: "header";
-              /** @description Not one the gateway sets itself (`Content-Type`, `Accept`, `Host`, `Cookie`, `traceparent`, …), `Mcp-*` or `Proxy-*`. */
-              headerName: string;
-            }
-          | {
-              /** @enum {string|null} */
-              secret: null;
-            }
-          | {
               /** @enum {string|null} */
               reference: null;
             }
           | {
-              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference`, `clientSecret` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. `clientSecret` is the secret itself, for an installation without a vault: written once, stored encrypted with the tenant's data key and never answered; a configuration without it removes it. */
+              /** @description What replaces discovery or registration; left-out members are discovered, registered or the target's. `clientSecretReference` and `tokenEndpointAuthMethod` need `clientId`, and a secret needs `issuer`, so it goes only to the issuer named here; a secret needs a method other than `none` (`client_secret_basic` by default), `none` no secret. */
               oauth: {
                 /** Format: uri */
                 issuer?: string;
                 clientId?: string;
                 clientSecretReference?: components["schemas"]["SecretReference"];
-                clientSecret?: string;
                 /** @enum {string} */
                 tokenEndpointAuthMethod?: "client_secret_basic" | "client_secret_post" | "none";
                 scopes?: string[];
@@ -2184,10 +2165,8 @@ export interface components {
       issuer: string | null;
       /** @description A client registered at the target beforehand; `null` registers one. */
       clientId: string | null;
-      /** @description Where the pre-registered client's secret lies, resolved for the tenant; never a value. `null` for a public client or a stored secret. */
+      /** @description The platform secret that holds the pre-registered client's secret; `null` for a public client or without one. */
       clientSecretReference: components["schemas"]["SecretReference"] | null;
-      /** @description Whether the gateway stores the pre-registered client's secret, encrypted with the tenant's data key; the secret itself is never answered. */
-      isClientSecretStored: boolean;
       /**
        * @description How the pre-registered client authenticates; `null` without one.
        * @enum {string|null}
@@ -2221,7 +2200,7 @@ export interface components {
       prefix: string;
       owner: components["schemas"]["ServerOwner"];
       /** @enum {string} */
-      credentialMode: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
+      credentialMode: "none" | "secret_reference" | "oauth_per_person";
     };
     /** @description A server registered from a catalog template; `url` and `credentialMode` come from the template and are not accepted. */
     ServerTemplateRegistrationAttributes: {
@@ -2259,10 +2238,10 @@ export interface components {
       prefix: string;
       owner: components["schemas"]["ServerOwner"];
       /**
-       * @description How the target system is reached: no credential, a secret reference to a vault, a secret the gateway stores encrypted, or OAuth per person. Set at registration and immutable; the secret reference of `secret_reference` and the secret of `stored_secret` are configured with `updateServerCredentials`.
+       * @description How the target system is reached: no credential, a platform secret, or OAuth per person. Set at registration and immutable; the platform secret of `secret_reference` is configured with `updateServerCredentials`.
        * @enum {string}
        */
-      credentialMode: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
+      credentialMode: "none" | "secret_reference" | "oauth_per_person";
       /**
        * @description `discovery_pending` while the server wants a credential to list its tools that the gateway does not have yet (`discoveryNextStep` says which); `pending_approval` once its tools are discovered, until an approver decides its approval request; then `approved` or `rejected`. An approver blocks an approved server (`blocked`) and unblocks it again with `updateServer`. A new URL sets any server back to `pending_approval` (or `discovery_pending`). Only an `approved` server is available.
        * @enum {string}
@@ -2371,8 +2350,6 @@ export interface components {
         };
       };
     };
-    /** @description The secret itself, such as an API key: printable ASCII without leading or trailing spaces, as a header carries it. Encrypted with the data key of the tenant and never answered, logged or sent in an event. */
-    StoredSecret: string;
     Templates: {
       /** @constant */
       type: "templates";
@@ -2407,7 +2384,7 @@ export interface components {
         }[];
       };
       /** @enum {string} */
-      credentialMode: "none" | "secret_reference" | "stored_secret" | "oauth_per_person";
+      credentialMode: "none" | "secret_reference" | "oauth_per_person";
       /** @description The OAuth setup; set exactly when the credential mode is `oauth_per_person`. */
       oauth: {
         authorizationServer: {
@@ -4690,6 +4667,15 @@ export interface operations {
       };
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
+      /** @description The caller may see the secret but has no right to use it (`code`: `permission_missing`). */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
       404: components["responses"]["NotFound"];
       /** @description The server's credential mode has no credential of this kind to configure (`code`: `credentials_not_configurable`). */
       409: {
@@ -4701,7 +4687,7 @@ export interface operations {
         };
       };
       412: components["responses"]["PreconditionFailed"];
-      /** @description The document names another server (`code`: `validation_failed`), no secret provider resolves the reference's scheme (`secret_provider_missing`), the reference does not resolve or the secret does not decrypt (`credential_unavailable`, `details.reason` names the provider's code), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`). */
+      /** @description The document names another server (`code`: `validation_failed`), the secret does not exist, the caller may not see it or it does not resolve (`credential_unavailable`), or the server waiting for the credential did not list its tools with it (`discovery_failed`, `server_url_refused`). */
       422: {
         headers: {
           [name: string]: unknown;
@@ -5164,6 +5150,15 @@ export interface operations {
       };
       /** @description The body is not `application/json` (`code`: `unsupported_media_type`). */
       415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      /** @description An event about secrets could not be passed on to the other replicas (`code`: `unavailable`); the platform delivers it again. */
+      503: {
         headers: {
           [name: string]: unknown;
         };

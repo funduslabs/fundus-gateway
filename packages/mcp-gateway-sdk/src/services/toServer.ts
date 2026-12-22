@@ -19,7 +19,7 @@ const serverSchema: z.ZodType<IServer> = z.object({
   url: z.string(),
   prefix: z.string(),
   owner: z.object({ type: z.enum(["user", "team"]), id: z.string() }),
-  credentialMode: z.enum(["none", "secret_reference", "stored_secret", "oauth_per_person"]),
+  credentialMode: z.enum(["none", "secret_reference", "oauth_per_person"]),
   status: z.enum(["discovery_pending", "pending_approval", "approved", "rejected", "blocked"]),
   isObserved: z.boolean().default(false),
   discoveryNextStep: z.enum(["connect_account", "configure_credentials"]).nullable(),

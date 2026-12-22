@@ -139,9 +139,9 @@ async function pause(ms: number, signal: AbortSignal): Promise<void> {
  * current already stays as it is.
  */
 async function rewrapDataKeys(context: IApplicationContext, signal: AbortSignal): Promise<void> {
-  const { storedSecrets } = context;
+  const { tenantKeys } = context;
   const rewrapped = await retryWithPauses(context, signal, {
-    run: () => storedSecrets.rewrap(),
+    run: () => tenantKeys.rewrap(),
     failureMessage: "data key rewrap failed",
   });
   if (rewrapped === undefined || !rewrapped.isOk || rewrapped.value === 0) return;

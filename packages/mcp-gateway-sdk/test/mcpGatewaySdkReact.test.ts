@@ -211,7 +211,7 @@ describe("server hooks", () => {
     id: "0193a000-0000-7001-8000-000000000001",
     attributes: {
       mode: "secret_reference",
-      reference: "vault://secret/mcp/jira#token",
+      reference: "secret://mcp/JIRA_TOKEN",
       injection: "authorization_bearer",
       headerName: null,
       oauth: null,
@@ -1129,7 +1129,7 @@ describe("valueOrThrow", () => {
     const { result } = renderHook(() => useMcpGatewayClient());
     const failure = await result.current.client.me.get();
 
-    expect(valueOrThrow({ isOk: true, value: 1 } as Parameters<typeof valueOrThrow<number>>[0])).toBe(1);
+    expect(valueOrThrow({ isOk: true, value: 1 })).toBe(1);
     const thrown = ((): unknown => {
       try {
         return valueOrThrow(failure);

@@ -4,10 +4,8 @@ export interface IOAuthClientSettings {
   readonly issuer?: string | undefined;
   /** The client registered beforehand. */
   readonly clientId?: string | undefined;
-  /** Its secret as a secret reference. */
+  /** The reference of the platform secret that holds its secret. */
   readonly clientSecretReference?: string | undefined;
-  /** Its secret as a value the gateway stores encrypted. */
-  readonly clientSecret?: string | undefined;
   /** How the client authenticates at the token endpoint. */
   readonly tokenEndpointAuthMethod?: string | undefined;
 }

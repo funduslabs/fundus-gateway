@@ -11,11 +11,9 @@ import type { listCredentialModesQuerySchema } from "../schemas/listCredentialMo
 
 /**
  * `listCredentialModes`: the credential modes a server can be registered
- * with on this installation, in the order of `CREDENTIAL_MODES`.
- * `secret_reference` is left out without a secret provider, which would
- * refuse every reference. Needs `mcp-gateway.manage_servers` (`403` without it).
+ * with, in the order of `CREDENTIAL_MODES`. Needs `mcp-gateway.manage_servers` (`403` without it).
  *
- * @param context - The request, with the caller whose permission is checked and the configuration.
+ * @param context - The request, with the caller whose permission is checked.
  * @param query - The parsed query with the page size and the cursor after or before which the page starts.
  * @returns The `200` result with a page of credential modes and its links, or the `403` or cursor error.
  */
@@ -25,9 +23,7 @@ export async function listCredentialModes(
 ): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
-  const modes = CREDENTIAL_MODES.filter(
-    (mode) => mode !== "secret_reference" || context.config.secretProvider !== undefined,
-  ).map((mode, position) => ({ mode, position }));
+  const modes = CREDENTIAL_MODES.map((mode, position) => ({ mode, position }));
   const page = await readInMemoryListPage({
     query,
     rows: modes,

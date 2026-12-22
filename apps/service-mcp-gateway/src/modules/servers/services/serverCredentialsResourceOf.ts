@@ -8,7 +8,7 @@ import { serverCredentialsAttributesSchema } from "../schemas/serverCredentialsA
  * how its credential is found and sent, or, for `oauth_per_person`, how
  * people connect their accounts with the server's callback URL
  * (`redirectUri`). It holds references, never values
- * (.docs/api.md rule 5): of a stored secret only whether one is stored.
+ * (.docs/api.md rule 5).
  *
  * @param row - The server's row.
  * @param redirectUri - The server's OAuth callback URL; undefined shows `null`.
@@ -24,7 +24,6 @@ export function serverCredentialsResourceOf(
     attributes: {
       mode: serverCredentialsAttributesSchema.shape.mode.parse(row.credentialMode),
       reference: row.credentialReference,
-      isSecretStored: row.credentialSecret !== null,
       injection: serverCredentialsAttributesSchema.shape.injection.parse(row.credentialInjection),
       headerName: row.credentialHeaderName,
       oauth: oauthAttributesOf(row, redirectUri),
@@ -34,8 +33,7 @@ export function serverCredentialsResourceOf(
 }
 
 /**
- * The OAuth configuration of an `oauth_per_person` server as the resource shows it: of a client secret only whether
- * one is stored.
+ * The OAuth configuration of an `oauth_per_person` server as the resource shows it.
  *
  * @param row - The server's row.
  * @param redirectUri - The server's OAuth callback URL; undefined shows `null`.
@@ -54,13 +52,11 @@ function oauthAttributesOf(
       ? {
           clientId: null,
           clientSecretReference: null,
-          isClientSecretStored: false,
           tokenEndpointAuthMethod: null,
         }
       : {
           clientId: client.clientId,
           clientSecretReference: client.clientSecretReference,
-          isClientSecretStored: client.clientSecret !== null,
           tokenEndpointAuthMethod: client.tokenEndpointAuthMethod,
         }),
     scopes: oauth.scopes === null ? null : [...oauth.scopes],

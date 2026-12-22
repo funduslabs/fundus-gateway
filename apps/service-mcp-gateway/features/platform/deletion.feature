@@ -16,12 +16,16 @@ Feature: The gateway deletes a tenant's data when the real platform's operator d
     And "alice" holds the permission "mcp-gateway.manage_servers"
     And "alice" holds the permission "mcp-gateway.approve_servers"
     And an MCP server "wiki" with the tools "read"
-    And "alice" registered the MCP server "wiki" with the credential mode "stored_secret" as "wikiServer"
-    And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "*" and:
+    And "alice" registered the MCP server "wiki" as "wikiServer"
+    And "alice" created the virtual server "wiki" with every tool of "{wikiServer}"
+    And "alice" granted the permission "aliceWiki" with:
       """
-      { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": {
-        "secret": "api-key-of-wiki", "injection": "authorization_bearer" } } }
+      { "data": { "type": "permissions",
+        "attributes": { "access": "tools", "subject": { "type": "user", "id": "{alice}" } },
+        "relationships": { "server": { "data": { "type": "servers", "id": "{wikiServer}" } } } } }
       """
+    And the outbox of "acme" delivered everything
+    And "alice" calls the MCP tool "wiki__read" at "/v1/mcp/wiki" on "mcp-gateway" with the arguments '{}'
     And the outbox of "acme" delivered everything
     And "acme" has 1 data key
 
@@ -30,6 +34,7 @@ Feature: The gateway deletes a tenant's data when the real platform's operator d
     Given the product "mcp-gateway" is enabled for the organization "globex"
     And "gina" is a user of "globex"
     And "gina" holds the permission "mcp-gateway.manage_servers"
+    And "gina" calls POST "/v1/gateway" on "mcp-gateway"
     And "gina" registered the MCP server "wiki" as "globexServer"
     When the operator starts the final deletion of <what> of "acme"
     Then the platform received the confirmation of the deletion of <what> of "acme"

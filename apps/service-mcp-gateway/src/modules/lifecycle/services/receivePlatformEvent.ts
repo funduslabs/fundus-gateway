@@ -7,7 +7,7 @@ import { invalidPlatformEvent } from "../errors/invalidPlatformEvent.ts";
 import { platformEventSchema } from "../schemas/platformEventSchema.ts";
 import { handlePlatformEvent } from "./handlePlatformEvent.ts";
 
-/** The platform events the gateway acts on; every other one is accepted and ignored. */
+/** The platform events the gateway acts on besides those about secrets; every other one is accepted and ignored. */
 const HANDLED: ReadonlySet<string> = new Set([
   "platform.user.deleted",
   "platform.user.deactivated",
@@ -28,7 +28,9 @@ function unsigned(): IRequestError {
  * delivers to the gateway's webhook subscriber. The Standard Webhooks
  * signature is checked with `platform.webhookSecret` before anything else
  * (`401` otherwise, and always without a configured secret); `webhook-id`
- * must be the event's id. The tenant is the event's.
+ * must be the event's id. The tenant is the event's. An event about
+ * secrets drops the values every replica keeps in memory (`secretEvents`,
+ * `503` when it cannot be passed on, so the platform delivers it again).
  * `platform.user.deleted` erases the person, `platform.user.deactivated`
  * revokes their connections, `platform.tenant.updated` and
  * `platform.product.enabled` and `.disabled` of the gateway pause or resume
@@ -63,6 +65,8 @@ export async function receivePlatformEvent(
   const event = parsed.data;
   if (input.headers["webhook-id"] !== event.id)
     return err(invalidPlatformEvent("webhook-id is not the event's id"));
+  const relayed = await context.secretEvents.publish(event);
+  if (!relayed.isOk) return relayed;
   if (!HANDLED.has(event.type)) return ok(undefined);
   return runInSpan(
     context,

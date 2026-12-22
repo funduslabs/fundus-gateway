@@ -30,7 +30,6 @@ export async function updateServerOAuthRow(
         oauthIssuer: oauth.issuer,
         oauthClientId: oauth.client?.clientId ?? null,
         oauthClientSecretReference: oauth.client?.clientSecretReference ?? null,
-        oauthClientSecret: oauth.client?.clientSecret ?? null,
         oauthClientAuthMethod: oauth.client?.tokenEndpointAuthMethod ?? null,
         oauthScopes: oauth.scopes === null ? null : [...oauth.scopes],
         credentialUpdatedAt: sql`now()`,

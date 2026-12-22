@@ -137,7 +137,7 @@ email, teams) is held by the platform, not the gateway.
 ### 2.6 What passes through, and what leaves the gateway
 
 - **To the target system:** the tool's arguments, and the credential it
-  needs: a shared secret from the operator's vault, or the person's own
+  needs: a shared secret of the platform's secret store, or the person's own
   OAuth token for their connection. The target system sees the person's
   activity under their own account there; that is the point of a personal
   connection.

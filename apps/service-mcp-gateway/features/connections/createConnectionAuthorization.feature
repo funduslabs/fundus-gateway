@@ -98,9 +98,9 @@ Feature: Start connecting your account to a target system
     And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "mcp-gateway" with the header "If-Match" "{wikiEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-        "issuer": "https://169.254.169.254", "clientId": "fundus", "clientSecret": "secret-of-metadata",
-        "tokenEndpointAuthMethod": "client_secret_post" } } } }
+        "issuer": "https://169.254.169.254", "clientId": "fundus", "tokenEndpointAuthMethod": "none" } } } }
       """
+    And the response status is 200
     When "alice" calls POST "/v1/connection-authorizations" on "mcp-gateway" with:
       """
       { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }

@@ -24,16 +24,6 @@ Then(
   },
 );
 
-Then(
-  "the secret provider's internal address was called for {string} with the client certificate {string}",
-  function (this: GatewayWorld, path: string, peer: string) {
-    const calls = this.internalSecretProvider?.calls ?? [];
-    if (!calls.some((call) => call.path.startsWith(path) && call.peer === peer)) {
-      throw new Error(`No call for ${path} with ${peer}: ${JSON.stringify(calls)}`);
-    }
-  },
-);
-
 /** The grant type of the token exchange (RFC 8693). */
 const TOKEN_EXCHANGE = "urn:ietf:params:oauth:grant-type:token-exchange";
 

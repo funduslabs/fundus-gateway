@@ -1,6 +1,5 @@
 import type {
   IFakePlatform,
-  IFakeSecretProvider,
   IPostgresEndpoint,
   IServiceDatabase,
   IStartedContainer,
@@ -27,8 +26,6 @@ export interface TestEnvironment {
   readonly containers: readonly IStartedContainer<unknown>["container"][];
   /** HashiCorp Vault in dev mode, whose transit engine holds the master key of some gateways. */
   readonly vault: IVaultEndpoint;
-  /** The fake secret provider of the gateways, holding `testSecrets` for every organisation. */
-  readonly secretProvider: IFakeSecretProvider;
   /** The platform as the gateway sees it, with its own SpiceDB. */
   readonly fakePlatform: IFakePlatform;
   /** The stub MCP servers and OAuth authorization servers the scenarios start. */

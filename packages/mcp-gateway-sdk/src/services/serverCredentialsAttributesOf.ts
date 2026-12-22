@@ -10,6 +10,10 @@ import type { IServerCredentialsUpdateAttributes } from "../interfaces/IServerCr
  */
 export function serverCredentialsAttributesOf(
   changes: IServerCredentialsChanges,
+  // openapi-fetch leaves a member that can only be null out of the type it takes as a body.
+): Exclude<IServerCredentialsUpdateAttributes, { reference: null }>;
+export function serverCredentialsAttributesOf(
+  changes: IServerCredentialsChanges,
 ): IServerCredentialsUpdateAttributes {
   if (!("oauth" in changes)) return { ...changes };
   if (changes.oauth === null) return { oauth: null };

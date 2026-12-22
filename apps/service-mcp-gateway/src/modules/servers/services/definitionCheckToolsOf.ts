@@ -77,7 +77,6 @@ async function checkHeadersOf(
     ? ok(undefined)
     : credentialHeadersOf(context, {
         tenantId: server.tenantId,
-        server,
         credential,
         signal,
       });

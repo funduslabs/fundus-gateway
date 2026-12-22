@@ -26,7 +26,6 @@ export async function updateServerCredentialRow(
       .update(serversServer)
       .set({
         credentialReference: credential?.reference ?? null,
-        credentialSecret: credential?.ciphertext ?? null,
         credentialInjection: credential?.injection ?? null,
         credentialHeaderName: credential?.headerName ?? null,
         credentialUpdatedAt: sql`now()`,

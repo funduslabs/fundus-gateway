@@ -58,7 +58,6 @@ export async function startPlatformGateway(input: PlatformGatewayInput): Promise
     fakePlatform: input.fakePlatform,
     platformBaseUrl: `https://${platformBaseHost}:${input.stack.publicPort}`,
     tls: { files: input.stack.tls.mcpGateway, internalUrl: `https://platform:${input.stack.platformPort}` },
-    secretProvider: null,
     directory: input.runDirectory,
   });
   const service = await startGateway({
@@ -68,5 +67,5 @@ export async function startPlatformGateway(input: PlatformGatewayInput): Promise
     isTls: true,
     network: { network: input.network, alias: "mcp-gateway" },
   });
-  return { stack: input.stack, client: createRealPlatform(input.stack), service, postgres };
+  return { stack: input.stack, client: createRealPlatform(input.stack), service, configFile, postgres };
 }

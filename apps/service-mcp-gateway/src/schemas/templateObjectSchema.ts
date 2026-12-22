@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CLIENT_REGISTRATIONS } from "../constants/CLIENT_REGISTRATIONS.ts";
 import { RECOMMENDATION_AUDIENCES } from "../constants/RECOMMENDATION_AUDIENCES.ts";
-import { TEMPLATE_CREDENTIAL_MODES } from "../constants/TEMPLATE_CREDENTIAL_MODES.ts";
+import { CREDENTIAL_MODES } from "../constants/CREDENTIAL_MODES.ts";
 import { TEMPLATE_TRANSPORTS } from "../constants/TEMPLATE_TRANSPORTS.ts";
 import { URL_VARIABLE_CHARACTERS } from "../constants/URL_VARIABLE_CHARACTERS.ts";
 import { localizedTextSchema } from "./localizedTextSchema.ts";
@@ -65,7 +65,7 @@ export const templateObjectSchema = z.strictObject({
     /** The variables of a registration: the placeholders of `pattern` and of a fixed issuer. */
     variables: z.array(urlVariableSchema).max(10),
   }),
-  credentialMode: z.enum(TEMPLATE_CREDENTIAL_MODES),
+  credentialMode: z.enum(CREDENTIAL_MODES),
   oauth: oauthSchema.nullable(),
   /** The prefix a registration takes unless it names one. */
   suggestedPrefix: z.string().regex(/^[a-z][a-z0-9-]{0,19}$/u, "Must be a server prefix."),

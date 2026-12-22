@@ -7,7 +7,6 @@ import { serverOAuthAttributesSchema } from "./serverOAuthAttributesSchema.ts";
 export const serverCredentialsAttributesSchema = z.strictObject({
   mode: z.enum(CREDENTIAL_MODES),
   reference: z.string().nullable(),
-  isSecretStored: z.boolean(),
   injection: z.enum(CREDENTIAL_INJECTIONS).nullable(),
   headerName: z.string().nullable(),
   oauth: serverOAuthAttributesSchema.nullable(),

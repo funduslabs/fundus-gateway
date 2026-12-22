@@ -1,4 +1,4 @@
-import type { IServer, ITemplate } from "@fundusstack/mcp-gateway-sdk";
+import type { ICredentialMode, ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import { useState } from "react";
 import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";
 
@@ -13,7 +13,7 @@ export function useRegistrationForm(template: ITemplate | undefined): IRegistrat
   const [prefix, setPrefix] = useState(template?.suggestedPrefix ?? "");
   const [isPrefixEdited, setIsPrefixEdited] = useState(template !== undefined);
   const [description, setDescription] = useState("");
-  const [credentialMode, setCredentialMode] = useState<IServer["credentialMode"]>("none");
+  const [credentialMode, setCredentialMode] = useState<ICredentialMode["id"]>("none");
   const [ownerType, setOwnerType] = useState<"me" | "team">("me");
   const [teamId, setTeamId] = useState("");
   const [variables, setVariables] = useState<Readonly<Record<string, string>>>({});

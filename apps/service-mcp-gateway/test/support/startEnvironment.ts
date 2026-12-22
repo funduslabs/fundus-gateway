@@ -4,7 +4,6 @@ import {
   createServiceDatabase,
   saveOpenApiDocument,
   startFakePlatform,
-  startFakeSecretProvider,
   startPostgres,
   startValkey,
   startVault,
@@ -24,15 +23,11 @@ import { startPlatformGateway } from "./platform/startPlatformGateway.ts";
 import { startPlatformStack } from "./platform/startPlatformStack.ts";
 import { writeTestConfig } from "./service/writeTestConfig.ts";
 import { testClientSecret } from "./testClientSecret.ts";
-import { withTestSecrets } from "./withTestSecrets.ts";
-import { otherTenantSecret } from "./testSecrets.ts";
 
 /**
  * Starts everything a test run needs: PostgreSQL with the gateway's
  * database and roles and the erasure journal's, Valkey, HashiCorp Vault for
- * the gateways with their master key in its transit engine, the fake secret
- * provider, which holds `testSecrets` for every organisation the fake
- * platform adds (`withTestSecrets`), the container of the stub MCP and
+ * the gateways with their master key in its transit engine, the container of the stub MCP and
  * authorization servers, the fake platform with its own SpiceDB and
  * the gateway's manifest, each reachable for the gateway containers
  * (`exposeContainerPort`, `exposeHostPort`), then the gateway image with a generated test
@@ -45,16 +40,12 @@ import { otherTenantSecret } from "./testSecrets.ts";
  */
 export async function startEnvironment(): Promise<TestEnvironment> {
   const runDirectory = mkdtempSync(join(tmpdir(), "fundus-service-mcp-gateway-test-"));
-  const [postgres, valkey, platform, secretProvider, stubs] = await Promise.all([
+  const [postgres, valkey, fakePlatform, stubs] = await Promise.all([
     startPostgres({ database: "mcp_gateway" }),
     startValkey(),
     startFakePlatform({ manifest, clientSecret: testClientSecret }).then(withSpiceDbPermissionNames),
-    startFakeSecretProvider({
-      secrets: { [otherTenantSecret.tenantId]: { [otherTenantSecret.reference]: otherTenantSecret.secret } },
-    }),
     startStubContainer(),
   ]);
-  const fakePlatform = withTestSecrets(platform, secretProvider);
   const network = await new Network().start();
   const journal = await createServiceDatabase({
     url: postgres.endpoint.url,
@@ -67,14 +58,12 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     exposeContainerPort(portOf(valkey.endpoint.url), containerPortOf(valkey.container, 6379)),
     exposeContainerPort(portOf(vault.endpoint.url), containerPortOf(vault.container, 8200)),
     exposeHostPort(portOf(fakePlatform.url)),
-    exposeHostPort(portOf(secretProvider.address)),
   ]);
   const configFile = writeTestConfig({
     postgres: postgres.endpoint,
     journal,
     valkey: valkey.endpoint,
     fakePlatform,
-    secretProvider: secretProvider.address,
     directory: runDirectory,
   });
   // The real platform for the `@platform` scenarios starts while the fake platform's gateway does.
@@ -101,7 +90,6 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     containers: [postgres.container, valkey.container, vault.container],
     fakePlatform,
     vault: vault.endpoint,
-    secretProvider,
     stubs,
     service,
     network,

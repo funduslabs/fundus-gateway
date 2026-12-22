@@ -211,6 +211,13 @@
       "when": 1797754194720,
       "tag": "0029_stored_secrets_replace_dynamic",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797927530654,
+      "tag": "0030_platform_secrets",
+      "breakpoints": true
     }
   ]
 }

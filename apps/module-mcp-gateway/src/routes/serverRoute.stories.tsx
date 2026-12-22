@@ -36,20 +36,25 @@ export const WithCostsTab = at({
 /** The ticket archive, which waits for approval, for a manager who may not approve. */
 export const PendingForManager = at({ path: `/servers/${fixtureId("srv", 4)}`, permissions: manager });
 
-/** The team wiki, which waits for its credential: a secret reference. */
+/** The team wiki, which waits for its credential, a secret of the platform. */
 export const WaitingForCredential = at({
   path: `/servers/${fixtureId("srv", 5)}`,
   permissions: managingApprover,
 });
 
-/** The team wiki, which waits for a secret the gateway stores. */
-export const WaitingForStoredSecret = at(
-  { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover },
+/** The ticket archive, whose credential is a secret of the platform. */
+export const WithPlatformSecret = at(
+  { path: `/servers/${fixtureId("srv", 4)}`, permissions: managingApprover },
+  undefined,
   {
-    ...gatewayFixtures,
-    servers: gatewayFixtures.servers.map((server) =>
-      server.id === fixtureId("srv", 5) ? { ...server, credentialMode: "stored_secret" as const } : server,
-    ),
+    credentials: [
+      {
+        id: fixtureId("srv", 4),
+        mode: "secret_reference",
+        reference: "secret://mcp/JIRA_TOKEN",
+        injection: "authorization_bearer",
+      },
+    ],
   },
 );
 

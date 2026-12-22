@@ -16,6 +16,10 @@ const SUBSCRIBED_EVENTS = [
   "platform.tenant.updated",
   "platform.tenant.purge_due",
   "platform.product.*",
+  "platform.secret.updated",
+  "platform.secret.deleted",
+  "platform.secret_binding.deleted",
+  "platform.secret_source.updated",
 ];
 
 /** Where the gateway under test listens on the run's network (`mcp-gateway`, its forwarder's name). */

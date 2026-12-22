@@ -226,7 +226,7 @@ sign_in() {
   esac
   call POST "$sign_in_url/enroll-mfa" "$1" '{"data":{"type":"mfa-factors","attributes":{"name":"First run"}}}'
   expect 200 "The authenticator enrolment of $2"
-  otpauth=$(jq -er .meta.secret "$tmp/body")
+  otpauth=$(jq -er .meta.credential "$tmp/body")
   call POST "$sign_in_url/verify-mfa" "$1" "{\"data\":{\"type\":\"mfa-codes\",\"attributes\":{\"code\":\"$(totp "$otpauth")\"}}}"
   expect 200 "The authenticator code of $2"
 }
@@ -272,7 +272,7 @@ if [ -n "$webhook_url" ]; then
   call POST "$platform/webhook-subscriptions" console \
     "$(jq -cn --arg url "$webhook_url" '{data: {type: "webhook-subscriptions", attributes: {url: $url, description: "First run", eventTypes: ["mcp-gateway.*"]}}}')"
   expect 201 "Subscribing the webhook"
-  webhook_secret=$(jq -er .meta.secret "$tmp/body")
+  webhook_secret=$(jq -er .meta.credential "$tmp/body")
 fi
 
 # Every platform replica must have read the gateway's manifest before the

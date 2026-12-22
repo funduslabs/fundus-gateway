@@ -84,7 +84,7 @@ product owner.
          "oauth": {
            "issuer": "https://<instance>.service-now.com",
            "clientId": "<client id>",
-           "clientSecretReference": "vault://<path>#client_secret",
+           "clientSecretReference": "secret://<folder>/<NAME>",
            "tokenEndpointAuthMethod": "client_secret_post",
            "scopes": ["mcp_server"]
          }
