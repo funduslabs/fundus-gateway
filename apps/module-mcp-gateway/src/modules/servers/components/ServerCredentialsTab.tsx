@@ -12,8 +12,11 @@ import {
 import { SecretField } from "@fundusstack/module-sdk";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
+import { useSaveServerCredentials } from "../hooks/useSaveServerCredentials.ts";
+import type { ICredentialsFormProps } from "../interfaces/ICredentialsFormProps.ts";
 import type { IServerCredentialsTabProps } from "../interfaces/IServerCredentialsTabProps.ts";
 import { CredentialsForm } from "./CredentialsForm.tsx";
+import { OAuthClientSection } from "./OAuthClientSection.tsx";
 import type { ReactElement } from "react";
 
 /** Texts of `pages.servers.credentials`. */
@@ -22,7 +25,8 @@ const CREDENTIALS = "pages.servers.credentials";
 /**
  * How the gateway reaches the server's target system: the credential mode
  * and, for a shared credential, the platform secret that holds it and how it
- * is sent, never its value. Administrators choose or remove the secret here.
+ * is sent, never its value; for people's own accounts, the OAuth client they
+ * connect with. Administrators choose or remove the secret and the client here.
  * @param props The server the tab shows.
  * @returns The tab.
  */
@@ -33,10 +37,35 @@ export function ServerCredentialsTab({ server }: IServerCredentialsTabProps): Re
     if (credentials.isError) return <ServerCredentialsTabFailed onRetry={() => void credentials.refetch()} />;
     return <Spinner label={i18n.t(`${CREDENTIALS}.loading`)} />;
   }
-  const current = credentials.data;
+  return <ServerCredentialsConfiguration server={server} current={credentials.data} />;
+}
+
+/**
+ * The configuration as read, and the form of its mode. A form starts anew
+ * with every version; the request does not, so its refusal stays visible
+ * when the form was filled with somebody else's change.
+ */
+function ServerCredentialsConfiguration({ server, current }: Omit<ICredentialsFormProps, "save">) {
+  const save = useSaveServerCredentials({ serverId: server.id, etag: current.etag });
+  return (
+    <>
+      <ServerCredentialMode server={server} current={current} save={save} />
+      {current.oauth === null ? null : (
+        <OAuthClientSection key={current.etag} server={server} oauth={current.oauth} save={save} />
+      )}
+    </>
+  );
+}
+
+/** The credential mode and, for a shared credential, its secret and the form that changes it. */
+function ServerCredentialMode({ server, current, save }: ICredentialsFormProps) {
+  const i18n = useI18n();
   const isConfigurable = current.mode === "secret_reference";
   return (
-    <PageSection title={i18n.t(`${CREDENTIALS}.title`)} description={i18n.t(`${CREDENTIALS}.description`)}>
+    <PageSection
+      title={i18n.t(`${CREDENTIALS}.title`)}
+      description={isConfigurable ? i18n.t(`${CREDENTIALS}.description`) : undefined}
+    >
       <DescriptionList
         items={[
           {
@@ -48,12 +77,13 @@ export function ServerCredentialsTab({ server }: IServerCredentialsTabProps): Re
         ]}
       />
       {isConfigurable ? (
-        <CredentialsForm key={current.etag} server={server} current={current} />
-      ) : (
+        <CredentialsForm key={current.etag} server={server} current={current} save={save} />
+      ) : null}
+      {current.mode === "none" ? (
         <Alert tone="info" title={i18n.t(`${CREDENTIALS}.modeFixedTitle`)}>
-          {i18n.t(`${CREDENTIALS}.modeFixed.${current.mode}`)}
+          {i18n.t(`${CREDENTIALS}.modeFixed`)}
         </Alert>
-      )}
+      ) : null}
     </PageSection>
   );
 }

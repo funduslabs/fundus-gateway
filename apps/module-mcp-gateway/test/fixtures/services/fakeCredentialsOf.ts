@@ -1,4 +1,5 @@
 import type { IServer, IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import { discoveredOAuth } from "../constants/discoveredOAuth.ts";
 import { noCredentials } from "../constants/noCredentials.ts";
 import type { IFakeGatewayState } from "../interfaces/IFakeGatewayState.ts";
 
@@ -14,6 +15,7 @@ export function fakeCredentialsOf(state: IFakeGatewayState, server: IServer): IS
       id: server.id,
       mode: server.credentialMode,
       ...noCredentials,
+      oauth: server.credentialMode === "oauth_per_person" ? discoveredOAuth : null,
     }
   );
 }

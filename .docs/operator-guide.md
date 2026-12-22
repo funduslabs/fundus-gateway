@@ -298,7 +298,15 @@ the same through the API and is what CI runs.
       otherwise it waits in **Approvals**. A server that needs a credential
       first (a shared secret not chosen yet, or OAuth per person,
       where the registering person connects their account) waits for it,
-      and its page says which step is next.
+      and its page says which step is next. With OAuth per person the
+      gateway registers itself at the provider. If the provider does not
+      offer that, register a client there with the redirect URI the
+      server's page shows (**Credentials → OAuth client**), and enter its
+      client ID, issuer and secret there. **Changing or removing the
+      client interrupts people's connections:** the gateway uses none of
+      them until somebody connects again. If the client ID and the issuer
+      stayed the same, all connections then work again; otherwise
+      everyone connects again.
    3. **Virtual servers → New:** pick tools from approved servers. The
       virtual server's MCP URL is
       `<base URL>/api/mcp-gateway/v1/mcp/<slug>`.
@@ -560,8 +568,8 @@ of each.
    servers keep their approval, tools and permissions, but every call that
    needs the credential is refused with `-31004` `credential_unavailable`
    until somebody opens the server in the console and chooses or creates a
-   secret of the platform. An OAuth client is entered again with `PATCH
-   /v1/servers/{id}/credentials` (`clientId` and `clientSecretReference`).
+   secret of the platform. An OAuth client is entered again on the
+   server's page as well (**Credentials → OAuth client**).
    People's connections stay; one that has to be renewed before the client
    is entered again can end, and the person then connects again.
    Before the upgrade:

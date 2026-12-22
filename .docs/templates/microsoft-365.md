@@ -97,13 +97,15 @@ for it, used only in the issuer (amended by FUN-86):
    GUID, lowercase: Entra's metadata names the issuer with it, and the
    gateway accepts only metadata that names exactly the configured issuer.
    A domain name, `common` or `organizations` is refused.
-2. `GET /v1/servers/{id}/credentials` shows the `redirectUri` to enter as
-   the app registration's **Web** redirect URI.
-3. The administrator configures the client with
-   `PATCH /v1/servers/{id}/credentials`: the same `issuer`, the app's
-   `clientId`, its secret as `clientSecretReference` (a secret of the platform, `secret://<folder>/<NAME>`) and `tokenEndpointAuthMethod` `client_secret_post` or
-   `client_secret_basic` (both offered by Entra), and the scopes. A
-   `PATCH` gives the whole configuration, so the issuer is repeated.
+2. The server's page shows the **Redirect URI** (**Credentials → OAuth
+   client**; `redirectUri` of `GET /v1/servers/{id}/credentials`) to enter
+   as the app registration's **Web** redirect URI.
+3. The administrator enters the client in the same place: the app's client
+   ID, the issuer the template filled in, its secret as a secret of the
+   platform, and `client_secret_post` or `client_secret_basic` (both offered
+   by Entra). The template's scopes stay. Through the API, a `PATCH
+   /v1/servers/{id}/credentials` gives the whole configuration, so the
+   issuer and the scopes are repeated.
 
 With a configured issuer the gateway skips the protected resource metadata
 and sends no `resource` parameter. Entra's v2.0 endpoints

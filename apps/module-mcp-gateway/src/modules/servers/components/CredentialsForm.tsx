@@ -1,11 +1,9 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { SecretField, usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
 import type { FormEvent, ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useCredentialsForm } from "../hooks/useCredentialsForm.ts";
-import { useSaveServerCredentials } from "../hooks/useSaveServerCredentials.ts";
 import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
 import type { ICredentialsFormProps } from "../interfaces/ICredentialsFormProps.ts";
 import { credentialsRefusalKeyOf } from "../services/credentialsRefusalKeyOf.ts";
@@ -22,14 +20,13 @@ const HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/u;
  * Chooses or removes the platform secret that holds the server's credential,
  * and how its value is sent, with the `ETag` the credentials were read with.
  * The console never sees a value; the platform creates a new secret.
- * @param props The server and its credentials as read.
+ * @param props The server, its credentials as read and how they are saved.
  * @returns The form, or nothing for people who may not manage servers.
  */
-export function CredentialsForm({ server, current }: ICredentialsFormProps): ReactElement | null {
+export function CredentialsForm({ server, current, save }: ICredentialsFormProps): ReactElement | null {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const form = useCredentialsForm(current);
-  const save = useSaveServerCredentials({ serverId: server.id, etag: current.etag });
   if (!granted.has(PERMISSIONS.manageServers)) return null;
   const { reference, injection, headerName } = form;
   const submit = (event: FormEvent) => {
@@ -96,13 +93,7 @@ function CredentialsFormInjection({ form }: { readonly form: ICredentialsForm })
 }
 
 /** A refused change, and save or remove. */
-function CredentialsFormButtons({
-  current,
-  save,
-}: {
-  readonly current: IVersionedServerCredentials;
-  readonly save: ReturnType<typeof useSaveServerCredentials>;
-}) {
+function CredentialsFormButtons({ current, save }: Pick<ICredentialsFormProps, "current" | "save">) {
   const i18n = useI18n();
   const isConfigured = current.reference !== null;
   return (

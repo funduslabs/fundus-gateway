@@ -502,10 +502,7 @@
         "headerName": "Name des Headers",
         "headerNamePlaceholder": "X-API-Key",
         "modeFixedTitle": "Hier gibt es nichts zu konfigurieren",
-        "modeFixed": {
-          "none": "Der Server braucht keine Zugangsdaten. Für Zugangsdaten registrieren Sie den Server mit einer anderen Anmeldeart erneut.",
-          "oauth_per_person": "Jede Person verbindet ihr eigenes Konto unter Meine Verbindungen; das Gateway hält keine gemeinsamen Zugangsdaten."
-        },
+        "modeFixed": "Der Server braucht keine Zugangsdaten. Für Zugangsdaten registrieren Sie den Server mit einer anderen Anmeldeart erneut.",
         "formLabel": "Secret des Servers",
         "headerInvalid": "Geben Sie einen Header-Namen wie X-API-Key ein.",
         "save": "Speichern",
@@ -516,11 +513,41 @@
         "errorRejected": "Der Server hat die Zugangsdaten abgewiesen. Prüfen Sie, ob das Secret gültige Zugangsdaten für diesen Server enthält.",
         "errorDiscoveryFailed": "Mit diesen Zugangsdaten hat der Server seine Tools nicht gelistet. Prüfen Sie die Zugangsdaten und ob der Server läuft.",
         "errorNotConfigurable": "Die Anmeldeart dieses Servers hat kein Secret zu konfigurieren.",
-        "errorChanged": "Jemand anderes hat die Konfiguration inzwischen geändert. Laden Sie die Seite neu, um die Änderung zu sehen.",
-        "errorInvalid": "Das Gateway hat einen Wert abgelehnt. Prüfen Sie das Secret und den Header-Namen.",
+        "errorChanged": "Jemand anderes hat die Konfiguration inzwischen geändert. Sie sehen jetzt diese Änderung; geben Sie Ihre erneut ein, wenn Sie sie noch brauchen.",
+        "errorInvalid": "Das Gateway hat einen Wert abgelehnt. Prüfen Sie Ihre Eingaben.",
         "errorUnknown": "Versuchen Sie es gleich noch einmal. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
         "referenceMissing": "Wählen Sie ein Secret.",
-        "errorNotUsable": "Sie dürfen dieses Secret sehen, aber nicht verwenden. Bitten Sie jemanden, der seinen Ordner verwaltet, um das Recht, oder wählen Sie ein anderes Secret."
+        "errorNotUsable": "Sie dürfen dieses Secret sehen, aber nicht verwenden. Bitten Sie jemanden, der seinen Ordner verwaltet, um das Recht, oder wählen Sie ein anderes Secret.",
+        "oauth": {
+          "title": "OAuth-Client",
+          "description": "Jede Person verbindet ihr eigenes Konto unter Meine Verbindungen. Normalerweise registriert sich das Gateway selbst beim Anbieter. Bietet der Anbieter das nicht an, registrieren Sie dort von Hand einen Client und tragen Sie ihn hier ein.",
+          "noClient": "Keiner eingetragen: Das Gateway registriert sich selbst",
+          "clientId": "Client-ID",
+          "clientIdInvalid": "Geben Sie die Client-ID des Anbieters ein, höchstens 256 Zeichen.",
+          "issuer": "Issuer",
+          "issuerDescription": "Der Autorisierungsserver des Anbieters, genau wie ihn seine Metadaten nennen. Nur dorthin sendet das Gateway das Client-Secret.",
+          "issuerPlaceholder": "https://login.example.com",
+          "issuerInvalid": "Geben Sie den Issuer als URL ohne Abfrageteil ein, zum Beispiel https://login.example.com.",
+          "method": "Anmeldung des Clients",
+          "methodName": {
+            "client_secret_basic": "Secret im Authorization-Header (client_secret_basic)",
+            "client_secret_post": "Secret im Inhalt der Anfrage (client_secret_post)",
+            "none": "Kein Secret, ein öffentlicher Client (none)"
+          },
+          "clientSecret": "Client-Secret",
+          "clientSecretMissing": "Wählen Sie das Secret, das das Client-Secret enthält.",
+          "scopes": "Scopes",
+          "redirectUri": "Redirect-URI",
+          "redirectUriDescription": "Tragen Sie sie beim Anbieter ein, wenn Sie den Client registrieren.",
+          "copyRedirectUri": "Redirect-URI kopieren",
+          "effectTitle": "Eine Änderung unterbricht die Verbindungen der Personen",
+          "effect": "Sobald Sie eine Änderung speichern, verwendet das Gateway keine Verbindung zu diesem Server mehr und lehnt Aufrufe ab. Bei einer anderen Client-ID oder einem anderen Issuer müssen sich alle neu verbinden. Bleiben beide gleich, funktionieren alle Verbindungen wieder, sobald sich eine Person verbunden hat.",
+          "remove": "Client entfernen",
+          "removeTitle": "OAuth-Client entfernen?",
+          "removeDescription": "Das Gateway verwendet sofort keine Verbindung zu diesem Server mehr, und alle müssen sich neu verbinden. Es registriert sich dann selbst beim Anbieter; bietet der Anbieter das nicht an, kann sich niemand verbinden, bis Sie wieder einen Client eintragen. Der Client bleibt beim Anbieter bestehen: Löschen Sie ihn dort, wenn Sie ihn nicht mehr brauchen.",
+          "removeCancel": "Client behalten",
+          "removeConfirm": "Client entfernen"
+        }
       },
       "virtualServers": {
         "title": "Virtuelle Server, die ihn nutzen",
