@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.13.1
+
+### Patch Changes
+
+- 9275534: Built with `@fundusstack/module-sdk` 0.72.0, which the host page app-platform 0.26.1 shares. When choosing the credential of a server, folders that a secret source backs can be opened, and the value of a new secret keeps its line breaks.
+
 ## 0.13.0
 
 ### Minor Changes
