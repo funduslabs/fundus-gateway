@@ -15,6 +15,7 @@ import type { serverDataSchema } from "../schemas/serverDataSchema.ts";
 import type { serverObserveModeChangedDataSchema } from "../schemas/serverObserveModeChangedDataSchema.ts";
 import type { serverRejectedDataSchema } from "../schemas/serverRejectedDataSchema.ts";
 import type { serverUpdatedDataSchema } from "../schemas/serverUpdatedDataSchema.ts";
+import type { settingsChangedDataSchema } from "../schemas/settingsChangedDataSchema.ts";
 import type { tenantDataPurgedDataSchema } from "../schemas/tenantDataPurgedDataSchema.ts";
 import type { toolDecidedDataSchema } from "../schemas/toolDecidedDataSchema.ts";
 import type { toolDefinitionChangedDataSchema } from "../schemas/toolDefinitionChangedDataSchema.ts";
@@ -25,6 +26,8 @@ import type { virtualServerUpdatedDataSchema } from "../schemas/virtualServerUpd
 export interface IEventDataSchemas {
   /** The tenant's gateway was provisioned. */
   readonly "mcp-gateway.gateway.provisioned": typeof gatewayProvisionedDataSchema;
+  /** A gateway setting of the tenant was changed. */
+  readonly "mcp-gateway.settings.changed": typeof settingsChangedDataSchema;
   /** A server was registered. */
   readonly "mcp-gateway.server.registered": typeof serverDataSchema;
   /** A server was changed. */

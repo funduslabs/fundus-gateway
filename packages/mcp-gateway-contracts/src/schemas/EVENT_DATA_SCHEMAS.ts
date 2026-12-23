@@ -16,6 +16,7 @@ import { serverDataSchema } from "./serverDataSchema.ts";
 import { serverObserveModeChangedDataSchema } from "./serverObserveModeChangedDataSchema.ts";
 import { serverRejectedDataSchema } from "./serverRejectedDataSchema.ts";
 import { serverUpdatedDataSchema } from "./serverUpdatedDataSchema.ts";
+import { settingsChangedDataSchema } from "./settingsChangedDataSchema.ts";
 import { tenantDataPurgedDataSchema } from "./tenantDataPurgedDataSchema.ts";
 import { toolDecidedDataSchema } from "./toolDecidedDataSchema.ts";
 import { toolDefinitionChangedDataSchema } from "./toolDefinitionChangedDataSchema.ts";
@@ -30,6 +31,7 @@ import { virtualServerUpdatedDataSchema } from "./virtualServerUpdatedDataSchema
  */
 export const EVENT_DATA_SCHEMAS: IEventDataSchemas = {
   "mcp-gateway.gateway.provisioned": gatewayProvisionedDataSchema,
+  "mcp-gateway.settings.changed": settingsChangedDataSchema,
   "mcp-gateway.server.registered": serverDataSchema,
   "mcp-gateway.server.updated": serverUpdatedDataSchema,
   "mcp-gateway.server.credentials_changed": serverCredentialsChangedDataSchema,

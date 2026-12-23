@@ -44,14 +44,15 @@ declares each with an English and a German title; `use` is implicit.
 `spiceDbPermissionNameOf` gives the SpiceDB name of each, as event
 audiences use it: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`.
 
-| `PERMISSIONS.…`   | Permission                     | Allows                                                                    |
-| ----------------- | ------------------------------ | ------------------------------------------------------------------------- |
-| `use`             | `mcp-gateway.use`              | Use the gateway; every MCP request needs it                               |
-| `manageServers`   | `mcp-gateway.manage_servers`   | Register, change and remove servers and virtual servers; grant and revoke |
-| `approveServers`  | `mcp-gateway.approve_servers`  | Approve or reject servers and definitions; switch observe mode            |
-| `readAudit`       | `mcp-gateway.read_audit`       | Read and export the pseudonymised audit log                               |
-| `reidentifyAudit` | `mcp-gateway.reidentify_audit` | Request or approve a re-identification (four eyes)                        |
-| `useKillSwitch`   | `mcp-gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person                         |
+| `PERMISSIONS.…`   | Permission                     | Allows                                                                                                       |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `use`             | `mcp-gateway.use`              | Use the gateway; every MCP request needs it                                                                  |
+| `manageServers`   | `mcp-gateway.manage_servers`   | Register, change and remove servers and virtual servers; grant and revoke                                    |
+| `approveServers`  | `mcp-gateway.approve_servers`  | Approve or reject servers and definitions; switch observe mode                                               |
+| `readAudit`       | `mcp-gateway.read_audit`       | Read and export the pseudonymised audit log                                                                  |
+| `reidentifyAudit` | `mcp-gateway.reidentify_audit` | Request or approve a re-identification (four eyes)                                                           |
+| `useKillSwitch`   | `mcp-gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person                                                            |
+| `manageSettings`  | `mcp-gateway.manage_settings`  | Change the gateway settings, such as the second person for server approvals; no other permission includes it |
 
 ## Events
 
@@ -79,42 +80,43 @@ holders of `manage_servers`, `approve_servers` or `use_kill_switch`;
 _approval readers_ those of `manage_servers` or `approve_servers` (api.md
 rule 4).
 
-| Event type                                | `data`                                                                                                              | Actor                       | Audience           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------ |
-| `mcp-gateway.gateway.provisioned`         | none (the gateway's id is `tenantId`)                                                                               | user, account               | `manage_servers`   |
-| `mcp-gateway.server.registered`           | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp-gateway.server.updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers     |
-| `mcp-gateway.server.credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers     |
-| `mcp-gateway.server.removed`              | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp-gateway.server.approved`             | `serverId`, `approvalId?`, `isSelfApproved`                                                                         | user, account               | approval readers   |
-| `mcp-gateway.server.rejected`             | `serverId`, `approvalId?`                                                                                           | user, account               | approval readers   |
-| `mcp-gateway.server.blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | user, account               | server readers     |
-| `mcp-gateway.server.unblocked`            | `serverId`                                                                                                          | user, account               | server readers     |
-| `mcp-gateway.server.observe_mode_changed` | `serverId`, `isObserved`                                                                                            | user, account               | server readers     |
-| `mcp-gateway.tool.definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | user, account, gateway      | server readers     |
-| `mcp-gateway.tool.approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
-| `mcp-gateway.tool.rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers   |
-| `mcp-gateway.prompt.definition_changed`   | as `tool_definition_changed`, with `promptId`                                                                       | user, account, gateway      | server readers     |
-| `mcp-gateway.prompt.approved`             | as `tool_approved`, with `promptId`                                                                                 | user, account               | approval readers   |
-| `mcp-gateway.prompt.rejected`             | as `tool_rejected`, with `promptId`                                                                                 | user, account               | approval readers   |
-| `mcp-gateway.virtual_server.created`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
-| `mcp-gateway.virtual_server.updated`      | `virtualServerId`, `changedFields`                                                                                  | user, account               | `manage_servers`   |
-| `mcp-gateway.virtual_server.deleted`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`   |
-| `mcp-gateway.permission.granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `shouldIncludeSubteams` | user, account               | `manage_servers`   |
-| `mcp-gateway.permission.revoked`          | as `permission_granted`                                                                                             | user, account, gateway      | `manage_servers`   |
-| `mcp-gateway.kill_switch.triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | user, account               | `use_kill_switch`  |
-| `mcp-gateway.kill_switch.released`        | as `kill_switch_triggered`                                                                                          | user, account, gateway      | `use_kill_switch`  |
-| `mcp-gateway.connection.created`          | `serverId`; never the connection's id                                                                               | pseudonym, account          | `read_audit`       |
-| `mcp-gateway.connection.revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`       |
-| `mcp-gateway.audit_records.exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`       |
-| `mcp-gateway.audit_records.expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`       |
-| `mcp-gateway.tenant_data.purged`          | `dataRetainedUntil`: when the purge started                                                                         | gateway                     | `read_audit`       |
-| `mcp-gateway.person.erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person                       | gateway                     | `read_audit`       |
-| `mcp-gateway.reidentification.requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
-| `mcp-gateway.reidentification.approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
-| `mcp-gateway.reidentification.rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit` |
-| `mcp-gateway.reidentification.closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit` |
-| `mcp-gateway.pseudonym.reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit` |
+| Event type                                | `data`                                                                                                              | Actor                       | Audience                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------- |
+| `mcp-gateway.gateway.provisioned`         | none (the gateway's id is `tenantId`)                                                                               | user, account               | `manage_servers`                |
+| `mcp-gateway.settings.changed`            | `changes` (each changed setting with its old value `from` and its new value `to`)                                   | user, account               | `manage_settings`, `read_audit` |
+| `mcp-gateway.server.registered`           | `serverId`                                                                                                          | user, account               | server readers                  |
+| `mcp-gateway.server.updated`              | `serverId`, `changedFields` (attribute names), `limits?` (old and new timeout, size limit, argument validation)     | user, account               | server readers                  |
+| `mcp-gateway.server.credentials_changed`  | `serverId`, `credentialKind` (`personal`, `shared`, `none`); never a secret or reference                            | user, account               | server readers                  |
+| `mcp-gateway.server.removed`              | `serverId`                                                                                                          | user, account               | server readers                  |
+| `mcp-gateway.server.approved`             | `serverId`, `approvalId?`, `isSelfApproved`                                                                         | user, account               | approval readers                |
+| `mcp-gateway.server.rejected`             | `serverId`, `approvalId?`                                                                                           | user, account               | approval readers                |
+| `mcp-gateway.server.blocked`              | `serverId` (status `blocked`, FUN-69; the kill switch is separate)                                                  | user, account               | server readers                  |
+| `mcp-gateway.server.unblocked`            | `serverId`                                                                                                          | user, account               | server readers                  |
+| `mcp-gateway.server.observe_mode_changed` | `serverId`, `isObserved`                                                                                            | user, account               | server readers                  |
+| `mcp-gateway.tool.definition_changed`     | `serverId`, `toolId`, `change` (`added`, `changed`, `removed`), `definitionHash` unless removed                     | user, account, gateway      | server readers                  |
+| `mcp-gateway.tool.approved`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers                |
+| `mcp-gateway.tool.rejected`               | `serverId`, `toolId`, `definitionHash`, `approvalId?`                                                               | user, account               | approval readers                |
+| `mcp-gateway.prompt.definition_changed`   | as `tool_definition_changed`, with `promptId`                                                                       | user, account, gateway      | server readers                  |
+| `mcp-gateway.prompt.approved`             | as `tool_approved`, with `promptId`                                                                                 | user, account               | approval readers                |
+| `mcp-gateway.prompt.rejected`             | as `tool_rejected`, with `promptId`                                                                                 | user, account               | approval readers                |
+| `mcp-gateway.virtual_server.created`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`                |
+| `mcp-gateway.virtual_server.updated`      | `virtualServerId`, `changedFields`                                                                                  | user, account               | `manage_servers`                |
+| `mcp-gateway.virtual_server.deleted`      | `virtualServerId`                                                                                                   | user, account               | `manage_servers`                |
+| `mcp-gateway.permission.granted`          | `permissionId`, `serverId`, `objectType`, `objectId`, `access`, `subjectType`, `subjectId`, `shouldIncludeSubteams` | user, account               | `manage_servers`                |
+| `mcp-gateway.permission.revoked`          | as `permission_granted`                                                                                             | user, account, gateway      | `manage_servers`                |
+| `mcp-gateway.kill_switch.triggered`       | `killSwitchId`, `scope` (`server`, `tool`, `prompt`, `person`), the stopped item's ids; never the person, no reason | user, account               | `use_kill_switch`               |
+| `mcp-gateway.kill_switch.released`        | as `kill_switch_triggered`                                                                                          | user, account, gateway      | `use_kill_switch`               |
+| `mcp-gateway.connection.created`          | `serverId`; never the connection's id                                                                               | pseudonym, account          | `read_audit`                    |
+| `mcp-gateway.connection.revoked`          | `serverId`                                                                                                          | pseudonym, account, gateway | `read_audit`                    |
+| `mcp-gateway.audit_records.exported`      | `format` (`json`, `ocsf`), `from`, `to`, `recordCount`; no other filters                                            | user, account               | `read_audit`                    |
+| `mcp-gateway.audit_records.expired`       | `cutoff`, `recordCount`, `reidentificationCount`, `pseudonymCount`                                                  | gateway                     | `read_audit`                    |
+| `mcp-gateway.tenant_data.purged`          | `dataRetainedUntil`: when the purge started                                                                         | gateway                     | `read_audit`                    |
+| `mcp-gateway.person.erased`               | `grantCount`, `killSwitchCount`, `connectionCount`, `reidentificationCount`; never the person                       | gateway                     | `read_audit`                    |
+| `mcp-gateway.reidentification.requested`  | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit`              |
+| `mcp-gateway.reidentification.approved`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit`              |
+| `mcp-gateway.reidentification.rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit`              |
+| `mcp-gateway.reidentification.closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit`              |
+| `mcp-gateway.pseudonym.reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit`              |
 
 A call of an MCP tool, prompt or resource changes nothing and is no event:
 it goes only to the audit log (`audit_record`), which is read through the

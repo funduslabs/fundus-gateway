@@ -74,6 +74,8 @@ First release:
   as secrets of the platform (`secret://…`), of which the gateway stores only the reference
 - Tool definitions pinned by hash, with re-approval on change, and checked inside the gateway for hidden
   instructions to the AI before every approval
+- An optional second person for server approvals, per organisation: nobody approves their own server, and every
+  change of the rule is recorded
 - Audit log of every call, pseudonymised by default (people by pseudonym, MCP clients by a label such as
   "Client 2"), re-identification by two people, export as JSON and OCSF; changes of state as events through
   the platform's webhooks
@@ -110,6 +112,7 @@ changes nothing, so it is no event: it goes only to the audit log. fundus-platfo
 type, `mcp_gateway.server_registered` for `mcp-gateway.server.registered`.
 
 - Gateway: `mcp-gateway.gateway.provisioned`
+- Settings: `mcp-gateway.settings.changed`
 - Servers: `mcp-gateway.server.registered`, `mcp-gateway.server.updated`, `mcp-gateway.server.credentials_changed`,
   `mcp-gateway.server.removed`, `mcp-gateway.server.approved`, `mcp-gateway.server.rejected`, `mcp-gateway.server.blocked`,
   `mcp-gateway.server.unblocked`, `mcp-gateway.server.observe_mode_changed`

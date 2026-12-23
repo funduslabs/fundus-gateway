@@ -21,4 +21,6 @@ export const PERMISSIONS = {
   connectAccounts: "mcp-gateway.connect_accounts",
   /** Stop and release a server, tool, prompt or person. */
   useKillSwitch: "mcp-gateway.use_kill_switch",
+  /** Change the tenant's gateway settings, such as the second person for server approvals; no other permission includes it. */
+  manageSettings: "mcp-gateway.manage_settings",
 } as const;

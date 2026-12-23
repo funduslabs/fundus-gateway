@@ -61,6 +61,7 @@ const agent = { type: "service_account", id: resourceId() } as const;
 /** At least one valid `data` per event type; the type makes sure none is missing. */
 const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] } = {
   "mcp-gateway.gateway.provisioned": [{}],
+  "mcp-gateway.settings.changed": [{ changes: { isSecondApproverRequired: { from: false, to: true } } }],
   "mcp-gateway.server.registered": [{ serverId }],
   "mcp-gateway.server.updated": [
     { serverId, changedFields: ["url", "displayName"] },
@@ -208,6 +209,7 @@ describe("event types", () => {
 
   it("include the initial set of the README and every other named type", () => {
     const named = [
+      "settings.changed",
       "server.registered",
       "server.approved",
       "server.blocked",

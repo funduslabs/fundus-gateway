@@ -14,6 +14,8 @@ const APPROVAL_READERS = [PERMISSIONS.manageServers, PERMISSIONS.approveServers]
 const MANAGERS = [spiceDbPermissionNameOf(PERMISSIONS.manageServers)];
 const KILL_SWITCH_USERS = [spiceDbPermissionNameOf(PERMISSIONS.useKillSwitch)];
 const AUDIT_READERS = [spiceDbPermissionNameOf(PERMISSIONS.readAudit)];
+/** Whoever may read the settings and their changes: `manage_settings` or `read_audit` (api.md rule 4). */
+const SETTINGS_READERS = [PERMISSIONS.manageSettings, PERMISSIONS.readAudit].map(spiceDbPermissionNameOf);
 const REIDENTIFIERS = [spiceDbPermissionNameOf(PERMISSIONS.reidentifyAudit)];
 
 /** An administrative action of a person or an agent. */
@@ -30,6 +32,7 @@ const GATEWAY = ["system"] as const;
 /** Actors and audience of every event type. */
 const DEFINITIONS: Record<IMcpGatewayEventType, Omit<IEventDefinition, "data">> = {
   "mcp-gateway.gateway.provisioned": { actors: ADMINISTRATOR_OR_GATEWAY, audience: MANAGERS },
+  "mcp-gateway.settings.changed": { actors: ADMINISTRATOR, audience: SETTINGS_READERS },
   "mcp-gateway.server.registered": { actors: ADMINISTRATOR, audience: SERVER_READERS },
   "mcp-gateway.server.updated": { actors: ADMINISTRATOR, audience: SERVER_READERS },
   "mcp-gateway.server.credentials_changed": { actors: ADMINISTRATOR, audience: SERVER_READERS },
@@ -87,6 +90,7 @@ function entryOf<TType extends IMcpGatewayEventType>(
  */
 export const eventCatalogue: IEventCatalogue = {
   "mcp-gateway.gateway.provisioned": entryOf("mcp-gateway.gateway.provisioned"),
+  "mcp-gateway.settings.changed": entryOf("mcp-gateway.settings.changed"),
   "mcp-gateway.server.registered": entryOf("mcp-gateway.server.registered"),
   "mcp-gateway.server.updated": entryOf("mcp-gateway.server.updated"),
   "mcp-gateway.server.credentials_changed": entryOf("mcp-gateway.server.credentials_changed"),
