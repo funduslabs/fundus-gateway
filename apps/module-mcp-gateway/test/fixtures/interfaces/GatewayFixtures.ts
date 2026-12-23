@@ -6,10 +6,12 @@ import type {
   ICredentialMode,
   IKillSwitch,
   IPermission,
+  IReadSettings,
   IRecommendedPermission,
   IReidentification,
   IRevealedIdentity,
   IServer,
+  ISettingChange,
   ITemplate,
   IVirtualServer,
   IWouldBeDenialsSummary,
@@ -51,6 +53,10 @@ export interface GatewayFixtures {
   readonly auditRecords: readonly IAuditRecord[];
   /** The re-identifications of pseudonyms in the audit log. */
   readonly reidentifications: readonly IReidentification[];
+  /** The gateway settings, and how many people may approve servers. */
+  readonly settings: Pick<IReadSettings, "isSecondApproverRequired" | "serverApprovers">;
+  /** The changes of the settings, newest first. */
+  readonly settingChanges: readonly ISettingChange[];
   /** Who is behind each pseudonym, as a reveal shows it. */
   readonly identities: Readonly<Record<string, Omit<IRevealedIdentity, "clients">>>;
 }

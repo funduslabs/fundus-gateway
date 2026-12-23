@@ -17,4 +17,5 @@ export const consoleAreas = {
   access: { id: "access", path: "/access", permission: PERMISSIONS.manageServers },
   killSwitches: { id: "kill-switches", path: "/kill-switches", permission: PERMISSIONS.useKillSwitch },
   audit: { id: "audit", path: "/audit", permission: PERMISSIONS.readAudit },
+  settings: { id: "settings", path: "/settings", permission: PERMISSIONS.manageSettings },
 } as const satisfies Record<string, IConsoleArea>;

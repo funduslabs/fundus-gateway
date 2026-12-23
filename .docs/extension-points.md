@@ -59,6 +59,7 @@ definePlugin(serverTabs, {
 | Access          | `/mcp-gateway/access`          | `mcp-gateway.manage_servers`  |
 | Kill switches   | `/mcp-gateway/kill-switches`   | `mcp-gateway.use_kill_switch` |
 | Audit           | `/mcp-gateway/audit`           | `mcp-gateway.read_audit`      |
+| Settings        | `/mcp-gateway/settings`        | `mcp-gateway.manage_settings` |
 
 Permissions only hide: the service enforces every one. The host runs `isEnabled` again when the
 user's permissions change, so the navigation follows without a reload.

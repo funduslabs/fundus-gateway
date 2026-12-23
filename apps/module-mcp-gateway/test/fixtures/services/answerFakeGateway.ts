@@ -12,6 +12,7 @@ import { answerFakeOverview } from "./answerFakeOverview.ts";
 import { answerFakePermissions } from "./answerFakePermissions.ts";
 import { answerFakeReidentifications } from "./answerFakeReidentifications.ts";
 import { answerFakeServers } from "./answerFakeServers.ts";
+import { answerFakeSettings } from "./answerFakeSettings.ts";
 import { answerFakeTemplates } from "./answerFakeTemplates.ts";
 import { answerFakeVirtualServers } from "./answerFakeVirtualServers.ts";
 import { answerFakeWouldBeDenials } from "./answerFakeWouldBeDenials.ts";
@@ -72,6 +73,8 @@ const collectionAnswers = new Map<string, CollectionAnswer>([
     "templates",
     (state, request, rest) => (request.method === "GET" ? answerFakeTemplates(state, rest) : undefined),
   ],
+  ["settings", (state, request) => answerFakeSettings(state, request)],
+  ["setting-changes", (state) => fakeList("setting-changes", state.settingChanges)],
   [
     "credential-modes",
     (state, request, rest) =>

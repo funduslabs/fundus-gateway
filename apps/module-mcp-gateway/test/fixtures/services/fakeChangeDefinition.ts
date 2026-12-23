@@ -80,6 +80,7 @@ export function fakeChangeDefinition(
     subjectType: "tools",
     status: "pending",
     requester: { type: "system", id: "fundus-mcp-gateway" },
+    author: null,
     reason: "The definition of the tool changed.",
     policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
     snapshot: snapshotOf(server.id, tool, changed, pin),

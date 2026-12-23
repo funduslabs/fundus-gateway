@@ -52,6 +52,8 @@ export function createFakeGatewayState(
     caller: options.caller ?? testPrincipalId,
     credentials: byId((options.credentials ?? []).map((item) => ({ ...noCredentials, ...item }))),
     pinned: pinnedOf(fixtures),
+    isSecondApproverRequired: fixtures.settings.isSecondApproverRequired,
+    settingChanges: [...fixtures.settingChanges],
     versions: new Map(),
     created: 100,
     replays: new Map(),

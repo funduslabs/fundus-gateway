@@ -46,14 +46,17 @@ export function AuditPage(): ReactElement {
   );
 }
 
-/** The export of the filtered range and, for who may re-identify, their requests. */
+/** The export of the filtered range, the changes of the settings and, for who may re-identify, their requests. */
 function AuditActions({ filter }: { readonly filter: IAuditFilter }) {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const path = useConsolePath();
   return (
     <>
-      <ExportButtons filter={filter} />
+      <ExportButtons filter={filter} />{" "}
+      <Button asChild variant="secondary">
+        <RouterLink to={path(consoleAreas.settings)}>{i18n.t("pages.audit.settingChanges")}</RouterLink>
+      </Button>
       {granted.has(PERMISSIONS.reidentifyAudit) ? (
         <>
           {" "}

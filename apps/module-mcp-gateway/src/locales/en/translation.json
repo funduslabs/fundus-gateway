@@ -372,6 +372,7 @@
           "pendingApprovalTitle_other": "The discovery found {{count}} tools; they wait for approval",
           "pendingApprovalApprover": "Review the server and its tool definitions, then approve or reject it. Nothing of it is available until then.",
           "pendingApprovalDescription": "An approver reviews the server and its tool definitions. Nothing of it is available until then; you see the decision here.",
+          "pendingApprovalOwn": "Your organisation asks for a second person: another approver reviews the server and its tool definitions. Nothing of it is available until then.",
           "reviewAction": "Review the approval",
           "blockedTitle": "Blocked: no agent can call its tools",
           "blockedReason": "Reason: {{reason}} An approver unblocks it when this is resolved.",
@@ -693,6 +694,7 @@
         },
         "status": "Status",
         "requester": "Asked by",
+        "author": "Server or change of",
         "reason": "Why",
         "createdAt": "Opened",
         "server": "Server",
@@ -760,7 +762,7 @@
           "approval_closed": "The request was closed in the meantime, for example because the server changed again. The page shows where it stands now.",
           "approval_already_decided": "You decided this request already. The page shows your decision.",
           "approval_expired": "The request expired. A new one is opened when the server is checked again.",
-          "approver_is_requester": "You asked for this approval, and its policy needs another person to decide. Ask another approver.",
+          "approver_is_requester": "This is your own server or change, and a second person has to decide. Ask another approver.",
           "tool_schema_too_large": "A tool's schema is too large for the gateway to pin. Reject the request and ask the server's vendor to shorten the schema."
         },
         "errorReason": "This decision needs a reason. Enter one and try again.",
@@ -781,7 +783,7 @@
         "waitingTitle": "Waits for an approver",
         "waitingDescription": "People who may approve MCP servers decide this request.",
         "fourEyesTitle": "Another approver decides",
-        "fourEyesDescription": "You asked for this approval, and its policy needs a second person. Ask another approver to review it."
+        "fourEyesDescription": "This is your own server or change, and your organisation asks for a second person. Ask another approver to review it."
       }
     },
     "virtualServers": {
@@ -1239,6 +1241,7 @@
       "breadcrumb": "Breadcrumb",
       "pseudonym": "Pseudonym",
       "reidentifications": "Re-identifications",
+      "settingChanges": "Changes of the settings",
       "range": {
         "fromMissing": "Choose the start of the time range.",
         "toBeforeFrom": "The end must be after the start.",
@@ -1579,6 +1582,73 @@
         "identityClient": "Client of",
         "identityClientLabel": "({{label}})",
         "identityClientUnknown": "Not recorded"
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "The rules of your organisation's gateway, and who changed them.",
+      "emptyTitle": "Nobody has changed a setting yet",
+      "emptyDescription": "The first change is listed here with who made it.",
+      "loading": "Loading the settings",
+      "loadFailedTitle": "The settings cannot be loaded",
+      "loadFailedDescription": "Try again in a moment. If this persists, ask your administrator to check the gateway service.",
+      "retry": "Try again",
+      "approvalsTitle": "Server approvals",
+      "approvalsDescription": "Who may approve a server, and changes of it or its tools.",
+      "secondApprover": {
+        "label": "Nobody approves their own server",
+        "on": "On: a second person approves every server",
+        "off": "Off: people may approve their own servers",
+        "onDescription": "On: whoever registered a server or last changed its URL cannot approve it, nor later changes of its tools.",
+        "offDescription": "Off: people who may approve servers can approve their own, and a server they register is approved at once.",
+        "enableTitle": "Ask for a second person?",
+        "enableDescription": "From now on, a server waits until someone else approves it, also after a change of its URL or tools. Requests that are open keep the rule they were opened with. Kill switches still work at once and alone.",
+        "enableConfirm": "Ask for a second person",
+        "disableTitle": "Let people approve their own servers?",
+        "disableDescription": "From now on, one person alone can register and approve a server. Requests that are open keep the rule they were opened with. The change is recorded with your name.",
+        "disableConfirm": "Switch the rule off",
+        "failedTitle": "The rule was not changed",
+        "errorChanged": "Someone else changed the settings in the meantime. Close this dialog and try again.",
+        "errorForbidden": "You may not change the settings any more.",
+        "errorUnknown": "The gateway refused the change. Try again in a moment.",
+        "cancel": "Cancel",
+        "switchedOn": "Servers need a second person now",
+        "switchedOff": "People may approve their own servers now"
+      },
+      "approvers": {
+        "none": {
+          "title": "Nobody may approve servers yet",
+          "on": "Every server waits until someone may approve it. Give at least two people the permission to approve servers.",
+          "off": "Every server waits until someone may approve it. With this rule you need at least two people who may approve servers."
+        },
+        "one": {
+          "title": "Only one person may approve servers",
+          "on": "Their own servers and changes wait, because nobody else can approve them. Give a second person the permission to approve servers.",
+          "off": "If you switch this rule on, their own servers and changes will wait, because nobody else can approve them. Give a second person the permission to approve servers first."
+        },
+        "unknown": {
+          "title": "Check that at least two people may approve servers",
+          "on": "The gateway could not check it. If only one person may approve servers, their own servers and changes wait, because nobody else can approve them.",
+          "off": "The gateway could not check it. If only one person may approve servers and you switch this rule on, their own servers and changes will wait, because nobody else can approve them."
+        }
+      },
+      "changes": {
+        "title": "Changes",
+        "description": "Who changed a setting, when, and from which value to which.",
+        "columnChangedAt": "When",
+        "columnChangedBy": "Who",
+        "columnSetting": "Setting",
+        "columnPreviousValue": "Before",
+        "columnNewValue": "After",
+        "valueOn": "On",
+        "valueOff": "Off",
+        "setting": {
+          "isSecondApproverRequired": "Nobody approves their own server"
+        },
+        "loadFailedTitle": "The changes cannot be loaded",
+        "pages": "Pages of the changes",
+        "previousPage": "Previous page",
+        "nextPage": "Next page"
       }
     }
   }

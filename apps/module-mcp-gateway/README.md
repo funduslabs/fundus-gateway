@@ -107,6 +107,7 @@ docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
 | Access          | `/mcp-gateway/access`          | `mcp-gateway.manage_servers`        |
 | Kill switches   | `/mcp-gateway/kill-switches`   | `mcp-gateway.use_kill_switch`       |
 | Audit           | `/mcp-gateway/audit`           | `mcp-gateway.read_audit`            |
+| Settings        | `/mcp-gateway/settings`        | `mcp-gateway.manage_settings`       |
 
 The sidebar entries are the navigation plugins of `src/module.ts`, each
 enabled only with its area's permission; `src/constants/consoleAreas.ts` lists
@@ -315,6 +316,23 @@ directly, not as a TanStack mutation, its answer lives in component state
 keyed by tenant, session and request, and only the request (without the
 identity) goes into the query cache; opened again, the request says it was
 revealed.
+
+## Settings
+
+`src/modules/settings/` is the page `/mcp-gateway/settings` on
+`/v1/settings` and `/v1/setting-changes`: the switch "Nobody approves their
+own server", changed after a confirmation by holders of
+`mcp-gateway.manage_settings`, and the table of every change with who, when,
+the value before and after. Holders of `mcp-gateway.read_audit` read both
+without the switch; the audit log links there, since the navigation item
+follows `manage_settings`. A hint says when only one person, or nobody, may
+approve servers: with the rule on, that person's own servers wait for good.
+When the gateway cannot count them (without `platform.view_directory`), the
+hint asks to check it.
+
+With the rule on, the page of a server and of its approval request tell its
+author (`author` of the request) that another approver decides, and offer
+them no decision.
 
 ## Adding a page
 

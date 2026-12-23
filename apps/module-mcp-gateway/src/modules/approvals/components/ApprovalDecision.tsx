@@ -16,7 +16,7 @@ const DETAIL = "pages.approvals.detail";
 
 /**
  * Approve or reject, for approvers, while the request is pending. Where
- * the request's policy keeps the requester from deciding, or the request
+ * the request's policy keeps the author of the server from deciding, or the request
  * is closed, it says who decides or what happened instead.
  * @param props The request to decide.
  * @returns The decision, or the notice that replaces it.
@@ -33,7 +33,10 @@ export function ApprovalDecision({ approval }: IApprovalDecisionProps): ReactEle
       </Alert>
     );
   }
-  if (approval.policy.separation === "four_eyes" && approval.requester.id === principal.id) {
+  if (
+    approval.policy.separation === "four_eyes" &&
+    (approval.author ?? approval.requester).id === principal.id
+  ) {
     return (
       <Alert tone="info" title={i18n.t(`${DETAIL}.fourEyesTitle`)}>
         {i18n.t(`${DETAIL}.fourEyesDescription`)}

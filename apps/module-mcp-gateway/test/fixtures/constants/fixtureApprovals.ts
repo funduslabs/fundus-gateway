@@ -34,6 +34,7 @@ export const fixtureApprovals: IApproval[] = [
     subjectType: "tools",
     status: "pending",
     requester: { type: "system", id: "fundus-mcp-gateway" },
+    author: null,
     reason: "The definition of the tool changed.",
     policy: { ...serverPolicy, decisionReason: "always" },
     snapshot: {
@@ -67,6 +68,7 @@ export const fixtureApprovals: IApproval[] = [
     subjectType: "servers",
     status: "pending",
     requester: { type: "user", id: fixtureId("usr", 7) },
+    author: null,
     reason: "The server was registered.",
     policy: serverPolicy,
     snapshot: {
@@ -96,6 +98,7 @@ export const fixtureApprovals: IApproval[] = [
     subjectType: "servers",
     status: "approved",
     requester: { type: "user", id: testPrincipalId },
+    author: null,
     reason: "The server was registered.",
     policy: serverPolicy,
     snapshot: { url: jira.url, credentialMode: jira.credentialMode, tools: [] },

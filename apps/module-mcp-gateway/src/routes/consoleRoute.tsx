@@ -24,6 +24,7 @@ import { killSwitchesRoute } from "./killSwitchesRoute.tsx";
 import { auditRoute } from "./auditRoute.tsx";
 import { reidentificationsRoute } from "./reidentificationsRoute.tsx";
 import { reidentificationRoute } from "./reidentificationRoute.tsx";
+import { settingsRoute } from "./settingsRoute.tsx";
 
 /**
  * The pages of the console, the value of its `platformRoutes` plugin
@@ -72,6 +73,7 @@ export const consoleRoute: ICreateModuleRoutes = (parentRoute) => {
       auditRoute(route),
       reidentificationsRoute(route),
       reidentificationRoute(route),
+      settingsRoute(route),
     ]),
   ];
 };

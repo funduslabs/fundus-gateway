@@ -24,4 +24,6 @@ export const emptyGatewayFixtures: GatewayFixtures = {
   catalog: [],
   auditRecords: [],
   reidentifications: [],
+  settings: { isSecondApproverRequired: false, serverApprovers: "none" },
+  settingChanges: [],
 };

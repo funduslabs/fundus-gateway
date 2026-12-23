@@ -104,19 +104,26 @@ function NextStepApproval({
 }) {
   const i18n = useI18n();
   const path = useConsolePath();
+  const { principal } = usePlatform();
+  const isOwn = approval !== undefined && approval.author?.id === principal.id;
+  const text = isOwn
+    ? "pendingApprovalOwn"
+    : canApprove
+      ? "pendingApprovalApprover"
+      : "pendingApprovalDescription";
   return (
     <Alert
       tone="warning"
       title={i18n.t(`${NEXT}.pendingApprovalTitle`, { count: toolCount })}
       actions={
-        canApprove && approval !== undefined ? (
+        canApprove && !isOwn && approval !== undefined ? (
           <Button asChild variant="primary">
             <Link to={path(consoleAreas.approvals, approval.id)}>{i18n.t(`${NEXT}.reviewAction`)}</Link>
           </Button>
         ) : undefined
       }
     >
-      {i18n.t(`${NEXT}.${canApprove ? "pendingApprovalApprover" : "pendingApprovalDescription"}`)}
+      {i18n.t(`${NEXT}.${text}`)}
     </Alert>
   );
 }

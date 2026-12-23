@@ -1,6 +1,7 @@
 import type { IApproval as ApprovalRequest } from "@fundusstack/mcp-gateway-sdk";
 import type { Meta } from "@storybook/react-vite";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
+import { testPrincipal } from "../../test/fixtures/constants/testPrincipal.ts";
 import { approver, at, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fakeFailure } from "../../test/fixtures/services/fakeFailure.ts";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
@@ -148,3 +149,20 @@ export const LongDescription = toolChange({
   },
   changedFields: ["description"],
 });
+
+/** The approver's own server while the organisation asks for a second person: another approver decides. */
+export const OwnServer = at(
+  { path: `/approvals/${fixtureId("apv", 2)}`, permissions: approver },
+  {
+    ...gatewayFixtures,
+    approvals: gatewayFixtures.approvals.map((request) =>
+      request.id === fixtureId("apv", 2)
+        ? {
+            ...request,
+            author: testPrincipal,
+            policy: { ...request.policy, separation: "four_eyes" as const },
+          }
+        : request,
+    ),
+  },
+);

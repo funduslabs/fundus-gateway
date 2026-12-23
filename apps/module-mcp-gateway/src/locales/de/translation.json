@@ -434,6 +434,7 @@
           "pendingApprovalTitle_other": "Die Erkennung hat {{count}} Tools gefunden; sie warten auf Freigabe",
           "pendingApprovalApprover": "Prüfen Sie den Server und seine Tool-Definitionen und geben Sie ihn frei oder lehnen Sie ihn ab. Bis dahin ist nichts davon verfügbar.",
           "pendingApprovalDescription": "Eine freigebende Person prüft den Server und seine Tool-Definitionen. Bis dahin ist nichts davon verfügbar; die Entscheidung sehen Sie hier.",
+          "pendingApprovalOwn": "Ihre Organisation verlangt eine zweite Person: Eine andere freigebende Person prüft den Server und seine Tool-Definitionen. Bis dahin ist nichts davon verfügbar.",
           "reviewAction": "Freigabe prüfen",
           "blockedTitle": "Gesperrt: Kein Agent kann seine Tools aufrufen",
           "blockedReason": "Grund: {{reason}} Eine freigebende Person hebt die Sperre auf, wenn das geklärt ist.",
@@ -693,6 +694,7 @@
         },
         "status": "Status",
         "requester": "Angefragt von",
+        "author": "Server oder Änderung von",
         "reason": "Warum",
         "createdAt": "Geöffnet",
         "server": "Server",
@@ -760,7 +762,7 @@
           "approval_closed": "Die Anfrage wurde inzwischen geschlossen, zum Beispiel weil sich der Server erneut geändert hat. Die Seite zeigt den aktuellen Stand.",
           "approval_already_decided": "Sie haben diese Anfrage bereits entschieden. Die Seite zeigt Ihre Entscheidung.",
           "approval_expired": "Die Anfrage ist abgelaufen. Eine neue wird geöffnet, wenn der Server erneut geprüft wird.",
-          "approver_is_requester": "Sie haben diese Freigabe angefragt, und ihre Regel verlangt eine andere Person. Bitten Sie eine andere freigebende Person.",
+          "approver_is_requester": "Das ist Ihr eigener Server oder Ihre eigene Änderung, und eine zweite Person muss entscheiden. Bitten Sie eine andere freigebende Person.",
           "tool_schema_too_large": "Das Schema eines Tools ist zu groß zum Festschreiben. Lehnen Sie die Anfrage ab und bitten Sie den Hersteller des Servers, das Schema zu kürzen."
         },
         "errorReason": "Diese Entscheidung braucht eine Begründung. Geben Sie eine ein und versuchen Sie es erneut.",
@@ -781,7 +783,7 @@
         "waitingTitle": "Wartet auf eine freigebende Person",
         "waitingDescription": "Personen, die MCP-Server freigeben dürfen, entscheiden diese Anfrage.",
         "fourEyesTitle": "Eine andere Person entscheidet",
-        "fourEyesDescription": "Sie haben diese Freigabe angefragt, und ihre Regel verlangt eine zweite Person. Bitten Sie eine andere freigebende Person um die Prüfung."
+        "fourEyesDescription": "Das ist Ihr eigener Server oder Ihre eigene Änderung, und Ihre Organisation verlangt eine zweite Person. Bitten Sie eine andere freigebende Person um die Prüfung."
       }
     },
     "virtualServers": {
@@ -1239,6 +1241,7 @@
       "breadcrumb": "Brotkrumennavigation",
       "pseudonym": "Pseudonym",
       "reidentifications": "Re-Identifizierungen",
+      "settingChanges": "Änderungen der Einstellungen",
       "range": {
         "fromMissing": "Wählen Sie den Beginn des Zeitraums.",
         "toBeforeFrom": "Das Ende muss nach dem Beginn liegen.",
@@ -1579,6 +1582,73 @@
         "identityClient": "Client von",
         "identityClientLabel": "({{label}})",
         "identityClientUnknown": "Nicht aufgezeichnet"
+      }
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "description": "Die Regeln des Gateways Ihrer Organisation und wer sie geändert hat.",
+      "emptyTitle": "Noch hat niemand eine Einstellung geändert",
+      "emptyDescription": "Die erste Änderung steht hier mit der Person, die sie gemacht hat.",
+      "loading": "Einstellungen werden geladen",
+      "loadFailedTitle": "Die Einstellungen können nicht geladen werden",
+      "loadFailedDescription": "Versuchen Sie es gleich noch einmal. Wenn das Problem bleibt, bitten Sie Ihre Administration, den Gateway-Dienst zu prüfen.",
+      "retry": "Erneut versuchen",
+      "approvalsTitle": "Server-Freigaben",
+      "approvalsDescription": "Wer einen Server und Änderungen an ihm oder seinen Tools freigeben darf.",
+      "secondApprover": {
+        "label": "Niemand gibt den eigenen Server frei",
+        "on": "An: Eine zweite Person gibt jeden Server frei",
+        "off": "Aus: Eigene Server dürfen selbst freigegeben werden",
+        "onDescription": "An: Wer einen Server registriert oder zuletzt seine URL geändert hat, kann ihn nicht freigeben, auch nicht spätere Änderungen seiner Tools.",
+        "offDescription": "Aus: Wer Server freigeben darf, kann auch eigene freigeben, und selbst registrierte Server sind sofort freigegeben.",
+        "enableTitle": "Eine zweite Person verlangen?",
+        "enableDescription": "Ab jetzt wartet ein Server, bis jemand anderes ihn freigibt, auch nach einer Änderung seiner URL oder Tools. Offene Anfragen behalten die Regel, mit der sie geöffnet wurden. Notabschaltungen wirken weiter sofort und allein.",
+        "enableConfirm": "Zweite Person verlangen",
+        "disableTitle": "Freigabe eigener Server erlauben?",
+        "disableDescription": "Ab jetzt kann eine Person allein einen Server registrieren und freigeben. Offene Anfragen behalten die Regel, mit der sie geöffnet wurden. Die Änderung wird mit Ihrem Namen aufgezeichnet.",
+        "disableConfirm": "Regel ausschalten",
+        "failedTitle": "Die Regel wurde nicht geändert",
+        "errorChanged": "Jemand anderes hat die Einstellungen inzwischen geändert. Schließen Sie diesen Dialog und versuchen Sie es erneut.",
+        "errorForbidden": "Sie dürfen die Einstellungen nicht mehr ändern.",
+        "errorUnknown": "Das Gateway hat die Änderung abgelehnt. Versuchen Sie es gleich noch einmal.",
+        "cancel": "Abbrechen",
+        "switchedOn": "Server brauchen jetzt eine zweite Person",
+        "switchedOff": "Eigene Server dürfen jetzt selbst freigegeben werden"
+      },
+      "approvers": {
+        "none": {
+          "title": "Noch darf niemand Server freigeben",
+          "on": "Jeder Server wartet, bis jemand ihn freigeben darf. Geben Sie mindestens zwei Personen die Berechtigung, Server freizugeben.",
+          "off": "Jeder Server wartet, bis jemand ihn freigeben darf. Mit dieser Regel brauchen Sie mindestens zwei Personen, die Server freigeben dürfen."
+        },
+        "one": {
+          "title": "Nur eine Person darf Server freigeben",
+          "on": "Die eigenen Server und Änderungen dieser Person warten, weil niemand sonst sie freigeben kann. Geben Sie einer zweiten Person die Berechtigung, Server freizugeben.",
+          "off": "Wenn Sie diese Regel einschalten, warten die eigenen Server und Änderungen dieser Person, weil niemand sonst sie freigeben kann. Geben Sie vorher einer zweiten Person die Berechtigung, Server freizugeben."
+        },
+        "unknown": {
+          "title": "Prüfen Sie, ob mindestens zwei Personen Server freigeben dürfen",
+          "on": "Das Gateway konnte es nicht prüfen. Darf nur eine Person Server freigeben, warten ihre eigenen Server und Änderungen, weil niemand sonst sie freigeben kann.",
+          "off": "Das Gateway konnte es nicht prüfen. Darf nur eine Person Server freigeben und Sie schalten diese Regel ein, warten ihre eigenen Server und Änderungen, weil niemand sonst sie freigeben kann."
+        }
+      },
+      "changes": {
+        "title": "Änderungen",
+        "description": "Wer eine Einstellung wann geändert hat, und von welchem Wert auf welchen.",
+        "columnChangedAt": "Wann",
+        "columnChangedBy": "Wer",
+        "columnSetting": "Einstellung",
+        "columnPreviousValue": "Vorher",
+        "columnNewValue": "Nachher",
+        "valueOn": "An",
+        "valueOff": "Aus",
+        "setting": {
+          "isSecondApproverRequired": "Niemand gibt den eigenen Server frei"
+        },
+        "loadFailedTitle": "Die Änderungen können nicht geladen werden",
+        "pages": "Seiten der Änderungen",
+        "previousPage": "Vorherige Seite",
+        "nextPage": "Nächste Seite"
       }
     }
   }

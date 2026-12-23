@@ -1,4 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
+import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
 import { failingPartnersModule } from "../../test/fixtures/constants/failingPartnersModule.ts";
 import { partnersModule } from "../../test/fixtures/constants/partnersModule.ts";
 import { approver, at, manager, routeMeta } from "../../test/fixtures/routeStories.tsx";
@@ -25,5 +26,12 @@ export const UrlSourceFails = at({
 export const RegistrantMayApprove = at(
   { path: "/servers/new", permissions: [...manager, ...approver] },
   undefined,
+  { registrantMayApprove: true },
+);
+
+/** The same person while the organisation asks for a second person: the server waits. */
+export const RegistrantNeedsSecondPerson = at(
+  { path: "/servers/new", permissions: [...manager, ...approver] },
+  { ...gatewayFixtures, settings: { isSecondApproverRequired: true, serverApprovers: "several" } },
   { registrantMayApprove: true },
 );

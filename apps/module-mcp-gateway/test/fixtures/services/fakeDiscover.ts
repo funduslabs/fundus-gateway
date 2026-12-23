@@ -43,8 +43,13 @@ export function fakeDiscover(state: IFakeGatewayState, server: IServer): void {
     subjectType: "servers",
     status: "pending",
     requester: me,
+    author: state.isSecondApproverRequired ? me : null,
     reason: "The server was registered.",
-    policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
+    policy: {
+      requiredApprovals: 1,
+      separation: state.isSecondApproverRequired ? "four_eyes" : "none",
+      decisionReason: "rejection",
+    },
     snapshot: {
       url: server.url,
       credentialMode: server.credentialMode,
@@ -67,5 +72,6 @@ export function fakeDiscover(state: IFakeGatewayState, server: IServer): void {
     withdrawalReason: null,
   };
   state.approvals.set(approval.id, approval);
-  if (state.options.registrantMayApprove === true) fakeDecide(state, approval, "approved", undefined);
+  if (state.options.registrantMayApprove === true && !state.isSecondApproverRequired)
+    fakeDecide(state, approval, "approved", undefined);
 }

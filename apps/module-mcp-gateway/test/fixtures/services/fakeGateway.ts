@@ -22,6 +22,7 @@ import { gatewayFetch } from "./gatewayFetch.ts";
  * names, blocking only approved servers, `If-Match`, `Idempotency-Key`
  * replays), the grants and the permission check (direct and team grants,
  * observe mode, kill switches), the kill switches, the would-be denials,
+ * the settings with their changes (a second person for registrations),
  * the recommended permissions, the audit log with its export, the
  * re-identifications with four eyes (the caller is the test user, or whom
  * `actAs` names) the platform's directory and its secrets. Registered

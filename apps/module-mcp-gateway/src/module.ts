@@ -69,5 +69,9 @@ export default defineModule({
       isEnabled: holding(PERMISSIONS.readAudit),
       meta: { label: { en: "Audit", de: "Audit" }, icon: "scroll-text", path: "/audit" },
     }),
+    definePlugin(platformNavigationItems, {
+      isEnabled: holding(PERMISSIONS.manageSettings),
+      meta: { label: { en: "Settings", de: "Einstellungen" }, icon: "settings", path: "/settings" },
+    }),
   ],
 });

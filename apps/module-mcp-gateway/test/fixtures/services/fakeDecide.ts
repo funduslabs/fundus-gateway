@@ -53,6 +53,7 @@ export function fakeDecide(
   reason: string | undefined,
 ): Response {
   if (approval.status !== "pending") return fakeFailure(409, "approval_closed");
+  if (approval.author?.id === me.id) return fakeFailure(409, "approver_is_requester");
   if ((outcome === "rejected" || approval.policy.decisionReason === "always") && (reason ?? "").trim() === "")
     return fakeFailure(400, "invalid_request", "/meta/reason");
   const decided: IApproval = {

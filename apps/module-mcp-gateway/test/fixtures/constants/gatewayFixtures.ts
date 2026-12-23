@@ -10,6 +10,7 @@ import { fixturePermissions } from "./fixturePermissions.ts";
 import { fixtureRecommendations } from "./fixtureRecommendations.ts";
 import { fixtureReidentifications } from "./fixtureReidentifications.ts";
 import { fixtureServers } from "./fixtureServers.ts";
+import { fixtureSettingChanges } from "./fixtureSettingChanges.ts";
 import { fixtureTemplates } from "./fixtureTemplates.ts";
 import { fixtureTools } from "./fixtureTools.ts";
 import { fixtureVirtualServers } from "./fixtureVirtualServers.ts";
@@ -49,6 +50,8 @@ export const gatewayFixtures: GatewayFixtures = {
   connections: fixtureConnections,
   auditRecords: fixtureAuditRecords,
   reidentifications: fixtureReidentifications,
+  settings: { isSecondApproverRequired: false, serverApprovers: "several" },
+  settingChanges: fixtureSettingChanges,
   identities: {
     [pseudonyms[0]]: { userId: fixtureId("usr", 2), displayName: "Ben Builder" },
     [pseudonyms[1]]: { userId: fixtureId("usr", 7), displayName: "Chris Requester" },

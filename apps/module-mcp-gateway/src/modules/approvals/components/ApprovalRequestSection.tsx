@@ -5,13 +5,14 @@ import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IApprovalRequestSectionProps } from "../interfaces/IApprovalRequestSectionProps.ts";
 
 /** Texts of `pages.approvals.detail`. */
 const DETAIL = "pages.approvals.detail";
 
 /**
- * Who asked, why, when, and what the approver should look at twice.
+ * Who asked, whose server it is while a second person has to decide, why, when, and what the approver should look at twice.
  * @param props The request whose requester and reason are shown.
  * @returns The section.
  */
@@ -37,6 +38,7 @@ export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProp
             term: i18n.t(`${DETAIL}.requester`),
             details: <PrincipalName principal={approval.requester} />,
           },
+          ...authorItemsOf(approval, i18n),
           { key: "reason", term: i18n.t(`${DETAIL}.reason`), details: approval.reason },
           {
             key: "createdAt",
@@ -48,6 +50,12 @@ export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProp
       />
     </PageSection>
   );
+}
+
+/** Whose server or change it is, while a second person has to decide; nothing otherwise. */
+function authorItemsOf({ author }: IApprovalRequestSectionProps["approval"], i18n: IConsoleI18n) {
+  if (author === null) return [];
+  return [{ key: "author", term: i18n.t(`${DETAIL}.author`), details: <PrincipalName principal={author} /> }];
 }
 
 /** "Open the server", to the server the request belongs to. */

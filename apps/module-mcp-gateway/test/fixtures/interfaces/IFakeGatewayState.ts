@@ -7,6 +7,7 @@ import type {
   IReidentification,
   IServer,
   IServerCredentials,
+  ISettingChange,
   IVirtualServer,
 } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "./FixtureTool.ts";
@@ -45,6 +46,10 @@ export interface IFakeGatewayState {
   readonly credentials: Map<string, IServerCredentials>;
   /** The definition each tool's pin is the hash of, once approved. */
   readonly pinned: Map<string, { definition: Record<string, unknown>; definitionHash: string }>;
+  /** Whether a server needs the approval of a second person. */
+  isSecondApproverRequired: boolean;
+  /** The changes of the settings, newest first. */
+  readonly settingChanges: ISettingChange[];
   /** The version of each resource with an `ETag`, by key; 1 when missing. */
   readonly versions: Map<string, number>;
   /** The number of the last id the gateway issued. */
