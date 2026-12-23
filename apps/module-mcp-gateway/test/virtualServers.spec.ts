@@ -53,6 +53,60 @@ test.describe("virtual servers in the console: the status of the tools", () => {
   });
 });
 
+test.describe("virtual servers in the console: the size of the tool list", () => {
+  const longest = "Tools with the longest descriptions";
+
+  test("estimates the size of the tools clients see and names the longest descriptions", async ({ page }) => {
+    await openStory(page, "routes-virtual-server--virtual-server");
+
+    // Without the blocked server's tool and the one whose changed definition awaits re-approval.
+    await expect(page.getByText(/^Estimated size: about \d+ tokens for 3 available tools\.$/u)).toBeVisible();
+    const rows = page.getByRole("table", { name: longest }).getByRole("row");
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(1)).toContainText("jira__get_issue");
+    await expect(rows.nth(2)).toContainText("jira__search_issues");
+    await expect(rows.nth(3)).toContainText("confluence__search_pages");
+    await expect(rows.nth(1).getByRole("link", { name: "Jira" })).toHaveAttribute(
+      "href",
+      `/mcp-gateway/servers/${fixtureId("srv", 1)}`,
+    );
+    await expect(page.getByText("This tool list is unusually large")).toHaveCount(0);
+  });
+
+  test("counts the definition as clients receive it", async ({ page }) => {
+    await openStory(page, "routes-virtual-server--engineering");
+
+    const listed = {
+      name: "jira__create_issue",
+      description: "Create an issue in a project.",
+      inputSchema: { type: "object" },
+    };
+    const tokens = Math.ceil(JSON.stringify(listed).length / 4);
+    await expect(
+      page.getByText(`Estimated size: about ${tokens} tokens for 1 available tool.`),
+    ).toBeVisible();
+  });
+
+  test("counts every page of the tools and hints at an unusually large list", async ({ page }) => {
+    await openStory(page, "routes-virtual-server--large-tool-list");
+
+    await expect(page.getByText("This tool list is unusually large")).toBeVisible();
+    await expect(page.getByText(/^Estimated size: .* for 250 available tools\.$/u)).toBeVisible();
+    const rows = page.getByRole("table", { name: longest }).getByRole("row");
+    await expect(rows).toHaveCount(6);
+    await expect(rows.nth(1)).toContainText("jira__report_250");
+  });
+
+  test("gives no size when the definitions cannot be read", async ({ page }) => {
+    await openStory(page, "routes-virtual-server--tools-unknown");
+
+    await expect(
+      page.getByText("The size cannot be estimated while the status of a tool is unknown."),
+    ).toBeVisible();
+    await expect(page.getByText(/^Estimated size/u)).toHaveCount(0);
+  });
+});
+
 test.describe("virtual servers in the console: a blocked server", () => {
   test("shows the tools of a blocked server as unavailable and who has access to its tools", async ({
     page,

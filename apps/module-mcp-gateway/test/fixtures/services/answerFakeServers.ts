@@ -91,17 +91,25 @@ async function changeServer(state: IFakeGatewayState, request: Request, server: 
   return fakeVersioned(state, "servers", state.servers.get(id)!);
 }
 
+/** `GET /v1/servers/{id}/tools`, by name, in pages of `page[size]` as the service answers them. */
+function listTools(state: IFakeGatewayState, request: Request, server: IServer): Response {
+  const url = new URL(request.url);
+  const start = Number(url.searchParams.get("page[after]") ?? 0);
+  const end = start + Number(url.searchParams.get("page[size]") ?? 50);
+  const tools = [...state.tools.values()]
+    .filter((tool) => tool.serverId === server.id)
+    .map(({ serverId: _serverId, ...tool }) => tool)
+    .toSorted((left, right) => left.name.localeCompare(right.name));
+  return fakeDocument({
+    data: tools.slice(start, end).map((tool) => fakeResource("tools", tool)),
+    links: { next: end < tools.length ? `${url.pathname}?page[after]=${end}` : null, prev: null },
+  });
+}
+
 /** The answers below `/v1/servers/{id}/…`. */
 function answerChild(state: IFakeGatewayState, request: Request, server: IServer, child: string) {
   const method = request.method;
-  if (child === "tools" && method === "GET")
-    return fakeList(
-      "tools",
-      [...state.tools.values()]
-        .filter((tool) => tool.serverId === server.id)
-        .map(({ serverId: _serverId, ...tool }) => tool)
-        .toSorted((left, right) => left.name.localeCompare(right.name)),
-    );
+  if (child === "tools" && method === "GET") return listTools(state, request, server);
   if (child === "recommended-permissions" && method === "GET") return listRecommendations(state, server.id);
   if (child === "apply-recommended-permissions" && method === "POST")
     return applyRecommendations(state, request, server);

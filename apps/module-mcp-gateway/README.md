@@ -222,6 +222,17 @@ the last change; the last call follows once the audit log records calls.
 Its "Who has access" lists the grants on its tools and on their servers'
 tools, each linked to its server's access.
 
+"Size of the tool list" on the detail page estimates how many tokens the
+list takes in the AI model's context (`toolListSizeOf`): the JSON of every
+tool clients see, as `tools/list` sends it (exposed name, title,
+description, input and output schema, annotations), at four bytes per
+token. It is an estimate, because every model counts differently, and the
+most a person can get, because `tools/list` leaves out the tools they may
+not use. Tools clients do not see do not count, nor do members the API does
+not return, such as icons. The section names the five tools with the
+longest descriptions, and from 10,000 tokens it hints that the list is
+unusually large.
+
 ## Access, observe mode and kill switches
 
 `src/modules/access/` decides who may call which tool. `/access` lists the approved and blocked servers with whether their

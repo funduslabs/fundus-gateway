@@ -851,7 +851,20 @@
         "statusUnknownTitle": "The status of the tools cannot be checked",
         "statusUnknownDescription": "Whether their definitions are approved could not be read, so the tools are not shown as available. Try again in a moment.",
         "permissionsCaption": "Grants on its tools",
-        "noPermissions": "Nobody has access to its tools yet. Grant access on the servers' access pages."
+        "noPermissions": "Nobody has access to its tools yet. Grant access on the servers' access pages.",
+        "size": {
+          "title": "Size of the tool list",
+          "description": "Clients load the list of tools into the AI model's context, which costs tokens. This is an estimate for someone who may use every available tool: each model counts differently, and people with fewer permissions get a shorter list.",
+          "loading": "Estimating the size of the tool list",
+          "unknown": "The size cannot be estimated while the status of a tool is unknown.",
+          "estimate_one": "Estimated size: about {{tokens}} tokens for {{count}} available tool.",
+          "estimate_other": "Estimated size: about {{tokens}} tokens for {{count}} available tools.",
+          "largeTitle": "This tool list is unusually large",
+          "largeDescription": "It takes up much of the AI model's context, which raises costs and can make answers worse. Remove tools nobody needs, or split them into several virtual servers.",
+          "longestCaption": "Tools with the longest descriptions",
+          "columnDescription": "Description (characters)",
+          "columnTokens": "Whole tool (tokens, estimated)"
+        }
       },
       "form": {
         "detailsTitle": "Name and URL",

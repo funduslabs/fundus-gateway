@@ -309,7 +309,10 @@ the same through the API and is what CI runs.
       everyone connects again.
    3. **Virtual servers → New:** pick tools from approved servers. The
       virtual server's MCP URL is
-      `<base URL>/api/mcp-gateway/v1/mcp/<slug>`.
+      `<base URL>/api/mcp-gateway/v1/mcp/<slug>`. The virtual server's
+      page estimates how many tokens its tool list takes in the AI
+      model's context, names the tools with the longest descriptions and
+      hints at an unusually large list, from 10,000 tokens.
    4. **Access** (`manage_servers`): grant tools to people, teams or
       service accounts. An approver can instead switch a server to observe
       mode to see who would be blocked before enforcing. See

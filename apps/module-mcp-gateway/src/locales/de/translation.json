@@ -851,7 +851,20 @@
         "statusUnknownTitle": "Der Status der Tools kann nicht geprüft werden",
         "statusUnknownDescription": "Ob ihre Definitionen freigegeben sind, konnte nicht gelesen werden, daher werden die Tools nicht als verfügbar angezeigt. Versuchen Sie es gleich noch einmal.",
         "permissionsCaption": "Berechtigungen auf seine Tools",
-        "noPermissions": "Noch niemand hat Zugriff auf seine Tools. Gewähren Sie Zugriff auf den Zugriffsseiten der Server."
+        "noPermissions": "Noch niemand hat Zugriff auf seine Tools. Gewähren Sie Zugriff auf den Zugriffsseiten der Server.",
+        "size": {
+          "title": "Größe der Tool-Liste",
+          "description": "Clients laden die Liste der Tools in den Kontext des KI-Modells, und das kostet Token. Dies ist eine Schätzung für eine Person, die jedes verfügbare Tool nutzen darf: Jedes Modell zählt anders, und Personen mit weniger Berechtigungen erhalten eine kürzere Liste.",
+          "loading": "Die Größe der Tool-Liste wird geschätzt",
+          "unknown": "Die Größe kann nicht geschätzt werden, solange der Status eines Tools unbekannt ist.",
+          "estimate_one": "Geschätzte Größe: etwa {{tokens}} Token für {{count}} verfügbares Tool.",
+          "estimate_other": "Geschätzte Größe: etwa {{tokens}} Token für {{count}} verfügbare Tools.",
+          "largeTitle": "Diese Tool-Liste ist ungewöhnlich groß",
+          "largeDescription": "Sie belegt viel vom Kontext des KI-Modells. Das erhöht die Kosten und kann die Antworten verschlechtern. Entfernen Sie Tools, die niemand braucht, oder verteilen Sie sie auf mehrere virtuelle Server.",
+          "longestCaption": "Tools mit den längsten Beschreibungen",
+          "columnDescription": "Beschreibung (Zeichen)",
+          "columnTokens": "Ganzes Tool (Token, geschätzt)"
+        }
       },
       "form": {
         "detailsTitle": "Name und URL",

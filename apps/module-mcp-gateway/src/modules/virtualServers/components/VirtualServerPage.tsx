@@ -11,6 +11,7 @@ import { VirtualServerMissing } from "./VirtualServerMissing.tsx";
 import { VirtualServerPermissionsSection } from "./VirtualServerPermissionsSection.tsx";
 import { VirtualServerPropertiesSection } from "./VirtualServerPropertiesSection.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
+import { VirtualServerToolListSizeSection } from "./VirtualServerToolListSizeSection.tsx";
 import { VirtualServerToolsSection } from "./VirtualServerToolsSection.tsx";
 import type { ReactElement } from "react";
 
@@ -19,8 +20,9 @@ const DETAIL = "pages.virtualServers.detail";
 
 /**
  * One virtual server: the MCP URL clients connect to, its tools with the
- * status of their servers (a tool of a blocked server is unavailable), where
- * its permissions are managed, and edit and delete.
+ * status of their servers (a tool of a blocked server is unavailable), the
+ * estimated size of its tool list, where its permissions are managed, and
+ * edit and delete.
  * @param props The id of the virtual server.
  * @returns The page.
  */
@@ -78,6 +80,7 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
     <>
       <VirtualServerConnectSection virtualServer={virtualServer.data} />
       <VirtualServerToolsSection virtualServer={virtualServer.data} />
+      <VirtualServerToolListSizeSection virtualServer={virtualServer.data} />
       <VirtualServerPermissionsSection virtualServer={virtualServer.data} />
       <VirtualServerPropertiesSection virtualServer={virtualServer.data} />
     </>

@@ -18,18 +18,19 @@ export function useVirtualServerToolRows(virtualServer: IVirtualServer): IVirtua
   const servers = useAllServers();
   // The definitions' approval: a tool whose definition is not approved is not served either.
   const selectable = useSelectableTools(servers.data ?? []);
-  const toolStatus = new Map(
-    selectable.servers.flatMap(({ tools }) => tools.map((tool) => [tool.id, tool.status] as const)),
+  const definitions = new Map(
+    selectable.servers.flatMap(({ tools }) => tools.map((tool) => [tool.id, tool] as const)),
   );
   const rows: IToolRow[] = virtualServer.tools.map((tool) => ({
     tool,
     serverName: servers.data?.find((server) => server.id === tool.serverId)?.name ?? "",
     unavailable: unavailabilityOf(
-      { tool, servers: servers.data ?? [], toolStatus: toolStatus.get(tool.toolId) },
+      { tool, servers: servers.data ?? [], toolStatus: definitions.get(tool.toolId)?.status },
       i18n,
     ),
+    definition: definitions.get(tool.toolId),
     // "Available" only once the definition's approval is confirmed too.
-    isUnknown: tool.isAvailable && !toolStatus.has(tool.toolId),
+    isUnknown: tool.isAvailable && !definitions.has(tool.toolId),
   }));
   return {
     rows,
