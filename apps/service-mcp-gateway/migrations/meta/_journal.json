@@ -225,6 +225,13 @@
       "when": 1798053449758,
       "tag": "0031_approval_findings",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798056070201,
+      "tag": "0032_second_person",
+      "breakpoints": true
     }
   ]
 }

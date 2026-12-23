@@ -30,6 +30,7 @@ import { lifecycleRowSteps } from "../modules/lifecycle/constants/lifecycleRowSt
 import { permissionLifecycleSteps } from "../modules/permissions/constants/permissionLifecycleSteps.ts";
 import { reidentificationLifecycleSteps } from "../modules/reidentifications/constants/reidentificationLifecycleSteps.ts";
 import { serverLifecycleSteps } from "../modules/servers/constants/serverLifecycleSteps.ts";
+import { settingsLifecycleSteps } from "../modules/settings/constants/settingsLifecycleSteps.ts";
 import { pauseDefinitionChecks } from "../modules/servers/repositories/pauseDefinitionChecks.ts";
 import { provisionEnabledGateway } from "../modules/gateway/services/provisionEnabledGateway.ts";
 import { virtualServerLifecycleSteps } from "../modules/virtualServers/constants/virtualServerLifecycleSteps.ts";
@@ -84,6 +85,7 @@ function lifecycleOperations(): ILifecycleOperations {
     permissions: permissionLifecycleSteps,
     reidentifications: reidentificationLifecycleSteps,
     servers: serverLifecycleSteps,
+    settings: settingsLifecycleSteps,
     virtualServers: virtualServerLifecycleSteps,
   });
   if (!ordered.isOk) throw new Error(ordered.error.detail);

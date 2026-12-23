@@ -22,6 +22,7 @@ export const LIFECYCLE_ORDER = {
     "killSwitches",
     "virtualServers",
     "servers",
+    "settings",
     "dataKeys",
     "gateway",
     "lifecycle",

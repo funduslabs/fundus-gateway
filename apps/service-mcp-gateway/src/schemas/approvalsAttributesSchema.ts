@@ -45,6 +45,7 @@ export const approvalsAttributesSchema = z.strictObject({
   subjectType: z.enum(APPROVAL_SUBJECT_TYPES),
   status: z.enum(APPROVAL_STATUSES),
   requester: approvalActorSchema,
+  author: approvalActorSchema.nullable(),
   reason: z.string(),
   policy: z.strictObject({
     requiredApprovals: z.int().min(1),

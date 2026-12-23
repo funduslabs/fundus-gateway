@@ -4,14 +4,13 @@ import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
-import { openApproval } from "../../../services/openApproval.ts";
+import { openServerApproval } from "../../../services/openServerApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { deleteTools } from "../repositories/deleteTools.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
 import { insertTools } from "../../../repositories/insertTools.ts";
-import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
 import { approvalUpdatesOf } from "./approvalUpdatesOf.ts";
 import { creationUpdatesOf } from "../../../services/creationUpdatesOf.ts";
 import { toolApprovalSnapshotOf } from "./toolApprovalSnapshotOf.ts";
@@ -63,9 +62,9 @@ export async function followToolDefinitions(
   const removedToolIds = changes.removed.map((tool) => tool.id);
   await deleteTools(transaction, removedToolIds);
   await insertTools(transaction, changes.added);
-  const added = await openAddedTools(transaction, { outbox, serverId, added: changes.added });
+  const added = await openAddedTools(transaction, { outbox, server, added: changes.added });
   if (!added.isOk) return added;
-  const withdrawn = await followChangedTools(transaction, { outbox, serverId, stored, kept: changes.kept });
+  const withdrawn = await followChangedTools(transaction, { outbox, server, stored, kept: changes.kept });
   if (!withdrawn.isOk) return withdrawn;
   return ok({
     writes: [
@@ -121,30 +120,30 @@ async function withdrawRemovedTools(
  * Opens a request for each new tool and emits its addition.
  *
  * @param transaction - The tenant transaction that holds the server's lock.
- * @param input - The transaction's outbox, the server's ID and the added tools.
+ * @param input - The transaction's outbox, the locked server's row and the added tools.
  * @returns Nothing, or the error of opening a request.
  */
 async function openAddedTools(
   transaction: ITenantTransaction,
   input: {
     readonly outbox: IOutboxTransaction;
-    readonly serverId: string;
+    readonly server: IServerRow;
     readonly added: readonly INewTool[];
   },
 ): Promise<IResult<void, IRequestError>> {
   for (const tool of input.added) {
-    const opened = await openApproval(transaction, {
+    const opened = await openServerApproval(transaction, {
+      server: input.server,
       subjectType: "tools",
       subjectId: tool.id,
       requester: GATEWAY_APPROVAL_ACTOR,
       reason: "The server lists a new tool.",
-      policy: serverApprovalPolicy,
       snapshot: toolApprovalSnapshotOf(tool, null),
       warnings: [],
     });
     if (!opened.isOk) return opened;
     await emitDefinitionChange(input.outbox, {
-      serverId: input.serverId,
+      serverId: input.server.id,
       toolId: tool.id,
       change: "added",
       definitionHash: tool.definitionHash,

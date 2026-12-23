@@ -8,6 +8,10 @@ export interface IServerChanges {
   readonly description?: string;
   /** The new MCP endpoint (Streamable HTTP). */
   readonly url?: string;
+  /** Who set the new URL, `user` or `service_account`. */
+  readonly urlSetByType?: string;
+  /** The id of who set the new URL. */
+  readonly urlSetById?: string;
   /** The new owner, written to the row's owner type and owner ID. */
   readonly owner?: IServerOwner;
   /** The new status, such as `discovery_pending` or `blocked`. */

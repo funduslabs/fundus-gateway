@@ -72,6 +72,14 @@ export const manifest: IFundusManifestSource = {
         de: "Einen Server, ein Tool, einen Prompt oder eine Person sofort stoppen und wieder freigeben.",
       },
     },
+    {
+      name: "manage_settings",
+      title: { en: "Manage the MCP gateway's settings", de: "Einstellungen des MCP-Gateways verwalten" },
+      description: {
+        en: "Change the rules of the gateway, such as a second person for server approvals. Not for people who approve servers: they could switch the rule off for their own.",
+        de: "Die Regeln des Gateways ändern, etwa die zweite Person für Server-Freigaben. Nicht für Personen, die Server freigeben: Sie könnten die Regel für eigene Server abschalten.",
+      },
+    },
   ],
   schema: schemaFragment,
   notifications: [

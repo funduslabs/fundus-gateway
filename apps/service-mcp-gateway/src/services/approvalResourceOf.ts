@@ -41,6 +41,16 @@ function approvalActorOf(type: string, id: string): IApprovalActor {
 }
 
 /**
+ * The actor of a stored type and id that a request may lack.
+ * @param type - The stored type, or `null`.
+ * @param id - The stored id, or `null`.
+ * @returns The actor, or `null` without one.
+ */
+function optionalActorOf(type: string | null, id: string | null): IApprovalActor | null {
+  return type === null || id === null ? null : approvalActorOf(type, id);
+}
+
+/**
  * The snapshot of a server's or a tool's request as the API answers it.
  * @param snapshot - The stored snapshot.
  * @returns The snapshot; throws for a re-identification's, which `/v1/approvals` never reads.
@@ -71,6 +81,7 @@ export function approvalResourceOf(stored: IApprovalRow): IApprovalResource {
       subjectType,
       status: approvalStatusOf(row.status),
       requester: approvalActorOf(row.requesterType, row.requesterId),
+      author: optionalActorOf(row.authorType, row.authorId),
       reason: row.reason,
       policy: row.policy,
       snapshot: snapshotOf(row.snapshot),
@@ -85,10 +96,7 @@ export function approvalResourceOf(stored: IApprovalRow): IApprovalResource {
       })),
       createdAt: row.createdAt.toISOString(),
       closedAt: row.closedAt?.toISOString() ?? null,
-      closedBy:
-        row.closedByType === null || row.closedById === null
-          ? null
-          : approvalActorOf(row.closedByType, row.closedById),
+      closedBy: optionalActorOf(row.closedByType, row.closedById),
       withdrawalReason: row.withdrawalReason,
     },
     relationships: {

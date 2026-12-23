@@ -2,10 +2,10 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { IRequestError } from "@fundusstack/server";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
-import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
+import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IToolRow } from "../../../interfaces/IToolRow.ts";
-import { openApproval } from "../../../services/openApproval.ts";
+import { openServerApproval } from "../../../services/openServerApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
 import type { IToolSnapshotChanges } from "../interfaces/IToolSnapshotChanges.ts";
 import { updateToolDefinition } from "../repositories/updateToolDefinition.ts";
@@ -21,14 +21,14 @@ import { toolApprovalSnapshotOf } from "./toolApprovalSnapshotOf.ts";
  * is emitted. A tool listed with its stored hash changes nothing.
  *
  * @param transaction - The tenant transaction that holds the server's lock.
- * @param input - The transaction's outbox, the server's ID, its stored tools and the tools it lists again.
+ * @param input - The transaction's outbox, the locked server's row, its stored tools and the tools it lists again.
  * @returns The IDs of the changed tools, whose approval SpiceDB withdraws, or the error of an approval request.
  */
 export async function followChangedTools(
   transaction: ITenantTransaction,
   input: {
     readonly outbox: IOutboxTransaction;
-    readonly serverId: string;
+    readonly server: IServerRow;
     readonly stored: readonly IToolRow[];
     readonly kept: IToolSnapshotChanges["kept"];
   },
@@ -50,14 +50,14 @@ export async function followChangedTools(
  * Follows one tool listed with a new definition.
  *
  * @param transaction - The tenant transaction that holds the server's lock.
- * @param input - The transaction's outbox, the server's ID, the stored tool and its new definition.
+ * @param input - The transaction's outbox, the locked server's row, the stored tool and its new definition.
  * @returns Nothing, or the error of an approval request.
  */
 async function followChangedTool(
   transaction: ITenantTransaction,
   input: {
     readonly outbox: IOutboxTransaction;
-    readonly serverId: string;
+    readonly server: IServerRow;
     readonly row: IToolRow;
     readonly kept: IToolSnapshotChanges["kept"][number];
   },
@@ -75,18 +75,18 @@ async function followChangedTool(
     reason: "The tool's definition changed again.",
   });
   if (!closed.isOk) return closed;
-  const opened = await openApproval(transaction, {
+  const opened = await openServerApproval(transaction, {
+    server: input.server,
     subjectType: "tools",
     subjectId: kept.id,
     requester: GATEWAY_APPROVAL_ACTOR,
     reason: "The tool's definition changed.",
-    policy: serverApprovalPolicy,
     snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),
     warnings: [],
   });
   if (!opened.isOk) return opened;
   await emitDefinitionChange(input.outbox, {
-    serverId: input.serverId,
+    serverId: input.server.id,
     toolId: kept.id,
     change: "changed",
     definitionHash: kept.definitionHash,

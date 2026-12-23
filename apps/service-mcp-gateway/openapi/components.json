@@ -152,7 +152,7 @@
     },
     "responses": {
       "ApprovalConflict": {
-        "description": "The request can no longer be decided (`code`: `approval_closed`, `approval_expired`, `approval_already_decided`), or its server is no longer waiting for it (`server_status_transition_forbidden`).",
+        "description": "The request can no longer be decided (`code`: `approval_closed`, `approval_expired`, `approval_already_decided`), needs a second person (`approver_is_requester`), or its server is no longer waiting for it (`server_status_transition_forbidden`).",
         "content": {
           "application/vnd.api+json": {
             "schema": {
@@ -387,6 +387,7 @@
           "subjectType",
           "status",
           "requester",
+          "author",
           "reason",
           "policy",
           "snapshot",
@@ -412,13 +413,24 @@
           "requester": {
             "$ref": "#/components/schemas/ApprovalActor"
           },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalActor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whose server or change it is, when the tenant asked for a second person as the request was opened (`policy.separation` `four_eyes`): the principal that registered the server or last set its URL. It can neither approve nor reject the request, whoever asked. `null` without that rule."
+          },
           "reason": {
             "type": "string",
             "description": "Why the approval was asked for."
           },
           "policy": {
             "type": "object",
-            "description": "The rules the request follows, fixed when it was opened. Servers and tools: one approval, the requester may approve, a rejection needs a reason (`decisionReason` `rejection`). With `findings`, an approval needs one too (`always`).",
+            "description": "The rules the request follows, fixed when it was opened. Servers and tools: one approval, and a rejection needs a reason (`decisionReason` `rejection`); with `findings`, an approval needs one too (`always`). `separation` `none`: whoever asked may approve. `four_eyes`: the `author` may not decide, since the tenant asks for a second person (`isSecondApproverRequired` of `/v1/settings`).",
             "required": ["requiredApprovals", "separation", "decisionReason"],
             "properties": {
               "requiredApprovals": {
@@ -553,7 +565,7 @@
                 },
                 "isByRequester": {
                   "type": "boolean",
-                  "description": "The approver is the requester, which the servers' policy allows."
+                  "description": "The approver is the requester, which `separation` `none` allows."
                 }
               }
             }
@@ -3891,6 +3903,141 @@
                     }
                   }
                 ]
+              }
+            }
+          }
+        }
+      },
+      "SettingChanges": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "setting-changes"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "attributes": {
+            "type": "object",
+            "required": ["setting", "previousValue", "newValue", "changedBy", "changedAt"],
+            "properties": {
+              "setting": {
+                "type": "string",
+                "enum": ["isSecondApproverRequired"],
+                "description": "The changed attribute of `settings`."
+              },
+              "previousValue": {
+                "type": "boolean"
+              },
+              "newValue": {
+                "type": "boolean"
+              },
+              "changedBy": {
+                "type": "object",
+                "required": ["type", "id"],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["user", "service_account"]
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/PlatformId"
+                  }
+                }
+              },
+              "changedAt": {
+                "$ref": "#/components/schemas/Timestamp"
+              }
+            }
+          }
+        }
+      },
+      "SettingChangesListDocument": {
+        "type": "object",
+        "required": ["data", "links"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettingChanges"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "required": ["type", "id", "attributes"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "settings"
+          },
+          "id": {
+            "$ref": "#/components/schemas/PlatformId"
+          },
+          "attributes": {
+            "type": "object",
+            "required": ["isSecondApproverRequired"],
+            "properties": {
+              "isSecondApproverRequired": {
+                "type": "boolean",
+                "description": "Whether nobody approves their own server: the principal that registered a server or last set its URL can decide neither its approval nor that of its changed tools. Off by default."
+              }
+            }
+          }
+        }
+      },
+      "SettingsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "meta": {
+            "type": "object",
+            "description": "Only of `getSettings`.",
+            "required": ["serverApprovers"],
+            "properties": {
+              "serverApprovers": {
+                "type": "string",
+                "enum": ["none", "one", "several", "unknown"],
+                "description": "How many active people may approve servers. `unknown` when the caller may not read the platform's directory or it is too large to check."
+              }
+            }
+          }
+        }
+      },
+      "SettingsUpdateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "settings"
+              },
+              "id": {
+                "$ref": "#/components/schemas/PlatformId"
+              },
+              "attributes": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "isSecondApproverRequired": {
+                    "type": "boolean"
+                  }
+                }
               }
             }
           }

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, pgPolicy, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, pgPolicy, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 
@@ -17,6 +17,11 @@ export const gatewayTenant = mcpGatewaySchema.table(
     id: text("id").notNull(),
     /** ZedToken of the last relationship write of the gateway object, for later checks. */
     zedToken: text("zed_token"),
+    /**
+     * Whether a server or a changed tool needs the approval of a second person (`serverApprovalRuleOf`). A request
+     * keeps the policy it was opened with.
+     */
+    isSecondApproverRequired: boolean("second_approver_required").notNull().default(false),
     /** When the gateway was provisioned. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** When the row last changed. */

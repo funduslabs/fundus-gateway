@@ -76,6 +76,10 @@ export const serversServer = mcpGatewaySchema.table(
     registeredByType: text("registered_by_type").notNull(),
     /** The registering principal's id. */
     registeredById: text("registered_by_id").notNull(),
+    /** Who last changed the URL (`user` or `service_account`); `null` while it is the registered one. */
+    urlSetByType: text("url_set_by_type"),
+    /** Their id. */
+    urlSetById: text("url_set_by_id"),
     /** The catalog template the server was registered from; `null` without one. */
     templateId: text("template_id"),
     /** The template's version at registration. */
@@ -120,6 +124,7 @@ export const serversServer = mcpGatewaySchema.table(
       "servers_server_discovery_next_step",
       sql`(status = 'discovery_pending') = (discovery_next_step is not null)`,
     ),
+    check("servers_server_url_set_by", sql`(url_set_by_type is null) = (url_set_by_id is null)`),
     check("servers_server_template", sql`(template_id is null) = (template_version is null)`),
     tenantIsolationPolicy(),
   ],

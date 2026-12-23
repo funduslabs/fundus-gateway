@@ -12,6 +12,8 @@ export interface IOpenApprovalArgs {
   readonly subjectId: string;
   /** Who asks, from the verified product JWT. */
   readonly requester: IIdentifiedActor;
+  /** Whose server or change it is and who may therefore not decide it under four eyes; absent: the requester. */
+  readonly author?: IIdentifiedActor;
   /** Why; must not be blank. */
   readonly reason: string;
   /** The rules of the subject's type. */

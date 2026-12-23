@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IRequestError } from "@fundusstack/server";
-import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
+import type { IApprovalRow } from "../../../interfaces/IApprovalRow.ts";
 import type { ICallerPrincipal } from "../../../interfaces/ICallerPrincipal.ts";
 import type { INewTool } from "../../../interfaces/INewTool.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -14,7 +14,7 @@ import { creationUpdatesOf } from "../../../services/creationUpdatesOf.ts";
 import { decideApproval } from "../../../services/decideApproval.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { newToolsOf } from "../../../services/newToolsOf.ts";
-import { openApproval } from "../../../services/openApproval.ts";
+import { openServerApproval } from "../../../services/openServerApproval.ts";
 import { queueRelationshipChanges } from "../../../services/queueRelationshipChanges.ts";
 import type { IRegisterServerArgs } from "../interfaces/IRegisterServerArgs.ts";
 import { insertDefinitionCheck } from "../repositories/insertDefinitionCheck.ts";
@@ -28,7 +28,8 @@ import { newServerOf } from "./newServerOf.ts";
  * tools, its definition checks, `mcp-gateway.server.registered` and the
  * creation of their SpiceDB objects. A discovered server gets an approval
  * request, approved on registration when the registering principal may
- * approve servers and the check of its definitions found nothing suspicious.
+ * approve servers, the check of its definitions found nothing suspicious
+ * and the tenant does not ask for a second person.
  *
  * @param transaction - The tenant transaction to write in.
  * @param context - The request, with the caller who registers and the definition check interval.
@@ -101,8 +102,20 @@ async function insertRegistration(
 }
 
 /**
+ * Whether the registrant may approve the new request at once: no definition has a finding, and the tenant does not
+ * ask for a second person.
+ *
+ * @param approval - The request as it was opened.
+ * @returns True if nothing needs another look or another person.
+ */
+function isDecidableByRequester(approval: IApprovalRow): boolean {
+  return approval.findings?.length === 0 && approval.policy.separation === "none";
+}
+
+/**
  * Opens the approval request of a discovered server and approves it on registration when the registrant may and no
- * definition has a finding; a finding needs a person who looks at it and gives a reason, so the server waits. With
+ * definition has a finding; a finding needs a person who looks at it and gives a reason, so the server waits, as it does
+ * for a tenant that asks for a second person. With
  * more than one required approval, the registrant's approval is recorded and the server still waits.
  *
  * @param transaction - The tenant transaction to write in.
@@ -119,17 +132,17 @@ async function openRegistrationApproval(
   },
 ): Promise<IResult<IServerRow | undefined, IRequestError>> {
   const { row, tools, actor } = input;
-  const opened = await openApproval(transaction, {
+  const opened = await openServerApproval(transaction, {
+    server: row,
     subjectType: "servers",
     subjectId: row.id,
     requester: actor,
     reason: "The server was registered.",
-    policy: serverApprovalPolicy,
     ...approvalSnapshotOf(row, tools),
   });
   if (!opened.isOk) return opened;
   const approval = opened.value;
-  const canDecideNow = input.canApprove && approval.findings?.length === 0;
+  const canDecideNow = input.canApprove && isDecidableByRequester(approval);
   const decision = canDecideNow
     ? await decideApproval(transaction, {
         row: approval,

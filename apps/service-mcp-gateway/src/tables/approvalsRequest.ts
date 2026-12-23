@@ -31,6 +31,13 @@ export const approvalsRequest = mcpGatewaySchema.table(
     requesterType: text("requester_type").notNull(),
     /** The requesting principal's id. */
     requesterId: text("requester_id").notNull(),
+    /**
+     * `user` or `service_account` whose server or change it is and who may not decide it; `null` without the rule that
+     * asks for a second person.
+     */
+    authorType: text("author_type"),
+    /** Their id. */
+    authorId: text("author_id"),
     /** Why the approval is asked for. */
     reason: text("reason").notNull(),
     /** The rules the request follows, fixed when it was created. */
@@ -72,6 +79,7 @@ export const approvalsRequest = mcpGatewaySchema.table(
       sql`status in ('pending', 'approved', 'rejected', 'withdrawn', 'expired')`,
     ),
     check("approvals_request_requester_type", sql`requester_type in ('user', 'service_account', 'system')`),
+    check("approvals_request_author", sql`(author_type is null) = (author_id is null)`),
     check("approvals_request_closed", sql`(status = 'pending') = (closed_at is null)`),
     tenantIsolationPolicy(),
   ],

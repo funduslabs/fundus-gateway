@@ -130,7 +130,9 @@ single user still links that user's calls to each other.
 ### 2.5 Other data the gateway holds
 
 Configuration (servers, virtual servers, grants, kill switches, approvals
-with the approver's comment), and, during a call with follow-up questions,
+with the approver's comment and whose server it is, and every change of the
+gateway settings with who made it, by user id, as evidence that two people
+were involved; both are kept until the organisation's data is deleted), and, during a call with follow-up questions,
 the question's schema until the call ends. Who the people are (name,
 email, teams) is held by the platform, not the gateway.
 
@@ -242,6 +244,7 @@ audit log.
 | `mcp-gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
 | `mcp-gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                                                      |
 | `mcp-gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |
+| `mcp-gateway.manage_settings`                       | the gateway settings and who changed them, by user id; `read_audit` reads both too                                                                                                                                                                              |
 | `mcp-gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                                                          |
 | Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
 | Operators of the installation                       | the database, backups, the master key that protects every tenant's pseudonym key, and the logs of every service                                                                                                                                                 |

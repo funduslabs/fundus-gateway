@@ -268,16 +268,21 @@ the same through the API and is what CI runs.
    page with the gateway's permissions and assign them to people or teams
    (in SpiceDB they are `mcp_gateway_<name>`):
 
-   | Permission                     | Allows                                                                                                   |
-   | ------------------------------ | -------------------------------------------------------------------------------------------------------- |
-   | `mcp-gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                |
-   | `mcp-gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions    |
-   | `mcp-gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode    |
-   | `mcp-gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                           |
-   | `mcp-gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode            |
-   | `mcp-gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case |
-   | `mcp-gateway.connect_accounts` | with `use`: connecting one's own account at a server that each person signs in to (My connections)       |
+   | Permission                     | Allows                                                                                                                                                            |
+   | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `mcp-gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                                                                         |
+   | `mcp-gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions                                                             |
+   | `mcp-gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode                                                             |
+   | `mcp-gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                                                                                    |
+   | `mcp-gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode                                                                     |
+   | `mcp-gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case                                                          |
+   | `mcp-gateway.connect_accounts` | with `use`: connecting one's own account at a server that each person signs in to (My connections)                                                                |
+   | `mcp-gateway.manage_settings`  | reading and changing the gateway settings, such as the [second person for server approvals](#second-person-for-server-approvals); no other permission includes it |
 
+   Give `manage_settings` to people who do **not** hold `approve_servers`:
+   whoever holds both can switch the second person off, approve their own
+   server and switch it on again. The `owner` role always holds both. The
+   list of changes shows it.
    Give `read_audit`, `reidentify_audit`, `use_kill_switch` and tenant
    administration to different people where you can; the
    [data protection guide](./data-protection.md#6-who-can-see-what)
@@ -295,7 +300,8 @@ the same through the API and is what CI runs.
       server's page, or OAuth per person. The gateway discovers the
       tools and pins each definition by its hash. With `approve_servers`
       the server is approved on registration when the discovery succeeded
-      and the check of the definitions marked nothing; otherwise it waits
+      and the check of the definitions marked nothing, unless the organisation asks
+      for a [second person](#second-person-for-server-approvals); otherwise it waits
       in **Approvals** ([suspicious definitions](#suspicious-definitions)). A server that needs a credential
       first (a shared secret not chosen yet, or OAuth per person,
       where the registering person connects their account) waits for it,
@@ -382,6 +388,35 @@ without one, in the console and over the API.
 harmless passage, and it does not find an instruction that is worded
 differently or written in another language. Definitions approved before the
 gateway had this check are checked when they change.
+
+### Second person for server approvals
+
+By default, people who may approve servers can approve their own. An
+organisation that wants two people involved switches on **Settings → Nobody
+approves their own server** (`mcp-gateway.manage_settings`). The rule is
+the organisation's own and off by default.
+
+- A server registered by someone who may approve servers is saved and waits
+  in **Approvals** for someone else.
+- Whoever registered a server or last changed its URL can neither approve
+  nor reject it, nor any later change of its tools, also when the gateway's
+  own check found the change or another person configured the credential.
+- Requests that are open keep the rule they were opened with.
+- Kill switches, blocking a server and observe mode work at once and alone.
+
+At least two people need `approve_servers`: the servers and changes of a
+single approver wait for good. The settings page warns about it; for the
+check, whoever opens the page needs `platform.view_directory`. The page also
+lists every change of the rule with who, when, the value before and after,
+which holders of `read_audit` can read too. Each change is the event
+`mcp-gateway.settings.changed` for your webhooks.
+
+What the rule does not stop: a person who holds both `approve_servers` and
+`manage_settings` can switch it off for a moment, and two accounts of the
+same person, such as a service account they control, count as two. For a
+server whose URL was changed before the upgrade and that waits for its
+credential or connection since, the registering person counts as the
+author.
 
 ## 6. Configuration reference
 

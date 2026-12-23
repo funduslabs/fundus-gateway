@@ -15,7 +15,7 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * subject has an open request already.
  *
  * @param transaction - The tenant transaction to write in.
- * @param input - The request of `@fundusstack/approvals`, its identified requester, the snapshot of its subject, its
+ * @param input - The request of `@fundusstack/approvals`, its identified requester and author, the snapshot of its subject, its
  *   warnings and the findings in its definitions.
  * @returns The inserted row, or `internal` when no row was returned.
  */
@@ -24,6 +24,7 @@ export async function insertApproval(
   input: {
     readonly request: IApprovalRequest;
     readonly requester: IIdentifiedActor;
+    readonly author: IIdentifiedActor | undefined;
     readonly snapshot: IApprovalSnapshot;
     readonly warnings: readonly string[];
     readonly findings: readonly IDefinitionFinding[];
@@ -40,6 +41,8 @@ export async function insertApproval(
         subjectId: request.subject.id,
         requesterType: input.requester.type,
         requesterId: input.requester.id,
+        authorType: input.author?.type ?? null,
+        authorId: input.author?.id ?? null,
         reason: request.reason,
         policy: request.policy,
         snapshot: input.snapshot,

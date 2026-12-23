@@ -19,7 +19,7 @@ import { createUuidV7 } from "./createUuidV7.ts";
  * (`withdrawOpenApproval`).
  *
  * @param transaction - The tenant transaction to write in.
- * @param input - The subject, requester, reason, policy, optional expiry, snapshot and warnings of the request.
+ * @param input - The subject, requester, optional author, reason, policy, optional expiry, snapshot and warnings of the request.
  * @returns The stored request, or an internal error when it could not be created or inserted.
  */
 export async function openApproval(
@@ -42,6 +42,7 @@ export async function openApproval(
   return insertApproval(transaction, {
     request: created.value.request,
     requester: input.requester,
+    author: input.author,
     snapshot: input.snapshot,
     warnings: check.warnings,
     findings: check.findings,

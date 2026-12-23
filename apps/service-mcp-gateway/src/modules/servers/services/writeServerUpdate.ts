@@ -2,7 +2,7 @@ import { err, type IResult, ok } from "@fundusstack/core";
 import { checkIfMatch, computeEtag, type IRequestError } from "@fundusstack/server";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
-import { openApproval } from "../../../services/openApproval.ts";
+import { openServerApproval } from "../../../services/openServerApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
 import type { IDiscovery } from "../../../interfaces/IDiscovery.ts";
 import type { IServerChanges } from "../../../interfaces/IServerChanges.ts";
@@ -10,7 +10,6 @@ import { serverResourceOf } from "./serverResourceOf.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { findServerTools } from "../../../repositories/findServerTools.ts";
 import { updateServerRow } from "../../../repositories/updateServerRow.ts";
-import { serverApprovalPolicy } from "../../../constants/serverApprovalPolicy.ts";
 import { approvalSnapshotOf } from "../../../services/approvalSnapshotOf.ts";
 import { requestedChangesOf } from "./requestedChangesOf.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
@@ -59,7 +58,12 @@ export async function writeServerUpdate(
   if (!snapshot.isOk) return snapshot;
   const rowWritten = await updateServerRow(transaction, {
     serverId,
-    changes: { ...locking.changes, ...(discovery === undefined ? {} : discoveredStateOf(discovery)) },
+    changes: {
+      ...locking.changes,
+      ...(discovery === undefined
+        ? {}
+        : { ...discoveredStateOf(discovery), urlSetByType: actor.type, urlSetById: actor.id }),
+    },
   });
   if (!rowWritten.isOk) return rowWritten;
   const row = rowWritten.value;
@@ -142,12 +146,12 @@ async function renewServerApproval(
   });
   if (!withdrawn.isOk) return withdrawn;
   if (discovery.kind !== "discovered") return ok(undefined);
-  const opened = await openApproval(transaction, {
+  const opened = await openServerApproval(transaction, {
+    server: row,
     subjectType: "servers",
     subjectId: row.id,
     requester: actor,
     reason: URL_CHANGED,
-    policy: serverApprovalPolicy,
     ...approvalSnapshotOf(row, await findServerTools(transaction, row.id)),
   });
   return opened.isOk ? ok(undefined) : opened;

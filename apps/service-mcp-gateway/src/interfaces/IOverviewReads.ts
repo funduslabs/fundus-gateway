@@ -1,5 +1,6 @@
 import type { KILL_SWITCH_SCOPES } from "../constants/KILL_SWITCH_SCOPES.ts";
 import type { IAuditTimeRange } from "./IAuditTimeRange.ts";
+import type { ICallerPrincipal } from "./ICallerPrincipal.ts";
 import type { IDenialCounts } from "./IDenialCounts.ts";
 import type { IKillSwitchRow } from "./IKillSwitchRow.ts";
 import type { IPendingApprovalCounts } from "./IPendingApprovalCounts.ts";
@@ -23,8 +24,11 @@ export interface IOverviewReads {
   readonly canManageVirtualServers: IReadCheck;
   /** Whether the caller may decide re-identifications; reidentifications'. */
   readonly canReidentify: IReadCheck;
-  /** The open approval requests, by kind; approvals'. */
-  readonly countPendingApprovals: (transaction: ITenantTransaction) => Promise<IPendingApprovalCounts>;
+  /** The open approval requests the principal may decide, by kind; approvals'. */
+  readonly countPendingApprovals: (
+    transaction: ITenantTransaction,
+    input: { readonly principal: ICallerPrincipal },
+  ) => Promise<IPendingApprovalCounts>;
   /** The re-identifications the person may decide, and the oldest; reidentifications'. */
   readonly countDecidableReidentifications: (
     transaction: ITenantTransaction,

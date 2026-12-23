@@ -34,6 +34,18 @@ export async function insertTenantRows(url: string, tenantId: string): Promise<v
   const rows = (sql: (value: unknown) => unknown): readonly (readonly [string, Row])[] => [
     ["gateway_tenant", { tenant_id: tenantId, id: tenantId }],
     [
+      "settings_change",
+      {
+        tenant_id: tenantId,
+        id: randomResourceId(),
+        setting: "isSecondApproverRequired",
+        previous_value: false,
+        new_value: true,
+        changed_by_type: "user",
+        changed_by_id: userId,
+      },
+    ],
+    [
       "servers_server",
       {
         tenant_id: tenantId,

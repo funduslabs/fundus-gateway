@@ -2,13 +2,12 @@ import { type IResult, ok } from "@fundusstack/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
-import { openApproval } from "./openApproval.ts";
+import { openServerApproval } from "./openServerApproval.ts";
 import type { IServerRow } from "../interfaces/IServerRow.ts";
 import { findServerTools } from "../repositories/findServerTools.ts";
 import { insertTools } from "../repositories/insertTools.ts";
 import { scheduleDefinitionCheck } from "../repositories/scheduleDefinitionCheck.ts";
 import { updateServerRow } from "../repositories/updateServerRow.ts";
-import { serverApprovalPolicy } from "../constants/serverApprovalPolicy.ts";
 import { approvalSnapshotOf } from "./approvalSnapshotOf.ts";
 import { newToolsOf } from "./newToolsOf.ts";
 
@@ -46,12 +45,12 @@ export async function storeDiscoveredTools(
   });
   if (!rowWritten.isOk) return rowWritten;
   const row = rowWritten.value;
-  const opened = await openApproval(transaction, {
+  const opened = await openServerApproval(transaction, {
+    server: row,
     subjectType: "servers",
     subjectId: serverId,
     requester: input.requester,
     reason: input.reason,
-    policy: serverApprovalPolicy,
     ...approvalSnapshotOf(row, tools),
   });
   if (!opened.isOk) return opened;

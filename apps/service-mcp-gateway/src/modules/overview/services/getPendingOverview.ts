@@ -39,7 +39,8 @@ function attributesOf(
 
 /**
  * `getPendingOverview`: "What is waiting for me?". The open
- * approval requests of servers and tools, for a caller who may decide them
+ * approval requests of servers and tools but the caller's own that need a
+ * second person, for a caller who may decide them
  * (`mcp-gateway.approve_servers`, which `server#approve` requires), and
  * the re-identifications another person requested, for a person who may
  * decide them (`reidentify_audit` and `read_audit`). It needs
@@ -68,7 +69,9 @@ export async function getPendingOverview(
   }
   const read = await withTenantSnapshot(context, async (transaction) =>
     ok({
-      approvals: approves ? await context.overview.countPendingApprovals(transaction) : null,
+      approvals: approves
+        ? await context.overview.countPendingApprovals(transaction, { principal: context.caller.principal })
+        : null,
       reidentifications: reidentifies
         ? await context.overview.countDecidableReidentifications(transaction, {
             userId: context.caller.principal.id,

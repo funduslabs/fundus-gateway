@@ -22,7 +22,11 @@ export function approvalRequestOf(row: IApprovalRow): IApprovalRequest {
     id: row.id,
     tenantId: row.tenantId,
     subject: { type: row.subjectType, id: row.subjectId },
-    requester: actorOf(row.requesterType, row.requesterId),
+    // The rules know one person who may not decide: the author where the request names one, else who asked.
+    requester:
+      row.authorType === null || row.authorId === null
+        ? actorOf(row.requesterType, row.requesterId)
+        : actorOf(row.authorType, row.authorId),
     reason: row.reason,
     policy: row.policy,
     status: approvalStatusOf(row.status),
