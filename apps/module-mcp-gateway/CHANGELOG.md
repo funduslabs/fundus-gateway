@@ -1,5 +1,18 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.17.0
+
+### Minor Changes
+
+- c9eada6: The new page "Settings" switches the rule that nobody approves their own server, shows who changed it, and warns when only one person may approve servers. A server and its approval request tell their author that another approver decides. Needs a gateway that answers `/v1/settings` and the `author` of an approval request.
+
+### Patch Changes
+
+- Updated dependencies [b6d7bb1]
+- Updated dependencies [a95ab7c]
+  - @fundusstack/mcp-gateway-contracts@0.13.0
+  - @fundusstack/mcp-gateway-sdk@0.19.0
+
 ## 0.16.0
 
 ### Minor Changes

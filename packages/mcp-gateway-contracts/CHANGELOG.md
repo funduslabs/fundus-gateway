@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.13.0
+
+### Minor Changes
+
+- b6d7bb1: The permission `mcp-gateway.manage_settings` (`PERMISSIONS.manageSettings`) and the event `mcp-gateway.settings.changed`, with the old and the new value of each changed gateway setting.
+
 ## 0.12.0
 
 ### Minor Changes
