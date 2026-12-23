@@ -46,29 +46,28 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: pnpm check:commits "$BASE" "$HEAD"
-      # The version PR only changes what a release commit may change, and the
-      # push to main after its merge runs every check (§ 4.3 (3)).
-      - name: Push checks
-        if: github.head_ref == 'changeset-release/main' || github.ref_name == 'changeset-release/main'
-        run: pnpm check:push
       # The module tests of the console run in Chromium against its built
       # Storybook (06 Testing § 6.4).
       - name: Install Chromium for the module tests
-        if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
         run: pnpm --filter @fundusstack/module-mcp-gateway exec playwright install --with-deps chromium
       # The @platform features run the platform's images, which are private
       # on ghcr.io: GITHUB_TOKEN pulls them, as the repository has read
       # access to each package.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # The Cucumber features build the image from the Dockerfile and run
-      # against it (06 Testing § 6.3 (1)); then the module tests.
+      # Every branch runs the smoke tests; a branch release/* runs every test (§ 4.3).
+      - name: Smoke checks
+        if: "!startsWith(github.head_ref || github.ref_name, 'release/')"
+        run: pnpm check:smoke
+        env:
+          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
+          # Two workers, each with its gateway and data store containers, fit the runner's memory.
+          FEATURES_PARALLEL: "2"
       - name: Full checks
-        if: github.head_ref != 'changeset-release/main' && github.ref_name != 'changeset-release/main'
+        if: startsWith(github.head_ref || github.ref_name, 'release/')
         run: pnpm check
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
