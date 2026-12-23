@@ -71,11 +71,27 @@ function isDependencyChange(change: Change, parent: string, commit: string): boo
   return onlyLines(change, parent, commit, allowed);
 }
 
+/** A Chart.yaml without its versions and the versions of the repository's own charts among its dependencies. */
+function chartWithoutVersions(content: string): Record<string, unknown> {
+  const document = parse(content) as Record<string, unknown>;
+  delete document.version;
+  delete document.appVersion;
+  if (!Array.isArray(document.dependencies)) return document;
+  for (const dependency of document.dependencies as Record<string, unknown>[]) {
+    const { repository } = dependency;
+    if (typeof repository === "string" && repository.startsWith("file://")) delete dependency.version;
+  }
+  return document;
+}
+
 /** Whether a change is one of a commit scoped `release` (§ 3.2 (5)). */
 function isReleaseChange(change: Change): boolean {
   const name = change.path.slice(change.path.lastIndexOf("/") + 1);
   if (name === "package.json") return onlyFields(change, ["version"]);
-  if (name === "Chart.yaml") return onlyFields(change, ["version", "appVersion"]);
+  if (name === "Chart.yaml") {
+    if (change.before === undefined || change.after === undefined) return false;
+    return isDeepStrictEqual(chartWithoutVersions(change.before), chartWithoutVersions(change.after));
+  }
   if (name === "CHANGELOG.md") return change.status !== "D";
   return /^\.changeset\/[^/]+\.md$/.test(change.path) && change.status === "D";
 }
