@@ -1,5 +1,17 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.16.0
+
+### Minor Changes
+
+- c74b711: An approval request marks the passages of its tool definitions that may be hidden instructions to the AI, with their place and the reason, and asks for a written reason to approve despite them. The page always says that the check does not find everything. More invisible characters are shown in the diff of a definition. Needs a gateway that answers the `findings` of an approval request.
+- 6dbf949: The page of a virtual server shows the estimated size of its tool list in tokens, names the tools with the longest descriptions and hints at an unusually large list, from 10,000 tokens.
+
+### Patch Changes
+
+- Updated dependencies [4a24b9d]
+  - @fundusstack/mcp-gateway-sdk@0.18.0
+
 ## 0.15.0
 
 ### Minor Changes
