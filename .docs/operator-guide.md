@@ -40,7 +40,7 @@ runs both:
 | PostgreSQL 18          |                                          | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
 | SpiceDB                | `authzed/spicedb`                        | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
 | Valkey (two instances) | `valkey/valkey`                          | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
-| Mail (SMTP)            |                                          | Sign-in codes and invitations; the compose bundle catches them in Mailpit                                                                         |
+| SMTP mail service      | `ghcr.io/funduslabs/service-smtp-mail`   | The platform's mail service: takes every mail from the platform and sends it to your mail server; the compose bundle hands them to Mailpit        |
 
 Every request, MCP clients included, goes to the platform's gateway. It
 has the platform authenticate it and forwards `/api/mcp-gateway/…` to a gateway replica
@@ -60,11 +60,12 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.74.0, from its
-published images pinned by version and digest: `service-platform` 0.74.0,
-`service-gateway` 0.74.0 and `app-platform` 0.27.0 (the Helm chart through
-the platform chart `fundus-platform` 0.74.0). `app-platform` 0.27.0 shares
-`@fundusstack/module-sdk` 0.74.0 and `@fundusstack/ui` 3.7.0 with its
+The compose bundle and the Helm chart run the platform 0.77.0, from its
+published images pinned by version and digest: `service-platform` 0.77.0,
+`service-gateway` 0.77.0, `app-platform` 0.27.5 and the SMTP mail service
+`service-smtp-mail` 0.2.0 (the Helm chart through the platform chart
+`fundus-platform` 0.77.0). `app-platform` 0.27.5 shares
+`@fundusstack/module-sdk` 0.77.0 and `@fundusstack/ui` 3.7.1 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -120,7 +121,7 @@ The compose bundle in [`deploy/`](../deploy/README.md) runs everything on
 one machine: a Caddy proxy in front of the platform's gateway
 (`service-gateway`), two platform replicas with the host page of
 `app-platform`, two gateway replicas and two of its console module,
-PostgreSQL, SpiceDB, two Valkeys and Mailpit, one tenant on
+PostgreSQL, SpiceDB, two Valkeys, the SMTP mail service and Mailpit, one tenant on
 `http://fundus.localhost:3000`, created at the platform's first start, and
 mutual TLS between the services with the bundle's own authority. It is meant for
 evaluation and small installations; PostgreSQL, SpiceDB and Valkey run as
@@ -146,9 +147,12 @@ anything else names the step that failed.
 - `platform.setup`: the organisation and the owner's email address of the
   tenant the first start creates (default `Example`, `owner@example.com`);
   used only at the first start.
-- `platform.mail`: your SMTP server and sender, if mail should leave the
-  machine. With Mailpit, sign-in codes are read at `http://localhost:8025`.
-  Then `docker compose up -d --force-recreate platform mcp-gateway`.
+- `platform.mail.from`: the sender. Then
+  `docker compose up -d --force-recreate platform mcp-gateway`.
+- Your mail server, if mail should leave the machine: in
+  [`smtp-mail.config.yaml`](../deploy/smtp-mail.config.yaml), or a mail
+  service of your own ([Mail](../deploy/README.md#mail)). With Mailpit,
+  sign-in codes are read at `http://localhost:8025`.
 
 **One machine only.** The bundle publishes its port on `127.0.0.1`, over
 plain HTTP (Caddy's automatic HTTPS is off), at
@@ -182,8 +186,8 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.74.0 (with `service-platform`, `service-gateway` and
-`app-platform`), the gateway with the chart
+`fundus-platform` 0.77.0 (with `service-platform`, `service-gateway`,
+`app-platform` and the SMTP mail service `service-smtp-mail`), the gateway with the chart
 [`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
 its console module with the chart `module-mcp-gateway`, two replicas of each
 by default. Their READMEs are the reference for every value; the short path.
@@ -216,7 +220,7 @@ and charts
 2. **Production:** bring PostgreSQL (with the roles of
    [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey (with the
    gateway's ACL user, [Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)),
-   SpiceDB and SMTP, create the platform's and the gateway's Secrets
+   SpiceDB and a mail server ([Mail](../deploy/charts/fundus-mcp-gateway/README.md#mail)), create the platform's and the gateway's Secrets
    ([Secrets](../deploy/charts/fundus-mcp-gateway/README.md#secrets)), and
    install with your values
    ([Production](../deploy/charts/fundus-mcp-gateway/README.md#production),
@@ -588,7 +592,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.74`: the platform 0.74.x,
+   manifest's `requiredPlatformVersion`, `^0.77`: the platform 0.77.x,
    which the bundle and the chart run).
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the

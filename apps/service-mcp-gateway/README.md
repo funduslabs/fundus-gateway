@@ -548,10 +548,11 @@ Scenarios tagged `@platform` (`features/platform/` and the folders that
 have moved over: `approvals/`, `audit/`, `me/`, `overview/`, `templates/`, `virtual-servers/`) run against the real platform instead of the
 fake one (06 Testing § 6.3 (7)). Each worker starts
 it on a Docker network of its own (`test/support/platform/`): the images of
-`service-platform` and `service-gateway` that `deploy/compose.yaml` pins
-(`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_GATEWAY_IMAGE`, so they follow every move
-to another platform), with SpiceDB, Mailpit, PostgreSQL and Valkey of their
-own and mutual TLS of one internal authority, as the Compose bundle runs
+`service-platform`, `service-gateway` and `service-smtp-mail` that
+`deploy/compose.yaml` pins (`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_GATEWAY_IMAGE`,
+`FUNDUS_SMTP_MAIL_IMAGE`, so they follow every move to another platform),
+with SpiceDB, Mailpit behind the SMTP mail service, PostgreSQL and Valkey of
+their own and mutual TLS of one internal authority, as the Compose bundle runs
 them, and a recording webhook endpoint (`webhook-receiver`, a plain Node
 container). The platform's deliveries to it leave through
 `service-gateway`'s way out, whose cluster network is therefore a

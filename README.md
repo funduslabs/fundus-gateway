@@ -141,8 +141,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `packages/mcp-gateway-authz`        | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                                 |
 | `packages/mcp-gateway-sdk`          | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                        |
 | `packages/mcp-gateway-upstream`     | Internal: client for upstream MCP servers ([README](./packages/mcp-gateway-upstream/README.md))                                    |
-| `deploy/`                           | Compose bundle: the platform 0.74.0 (its three images) and two replicas of each gateway image ([README](./deploy/README.md))       |
-| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.74.0, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
+| `deploy/`                           | Compose bundle: the platform 0.77.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))        |
+| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.77.0, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
 | `deploy/charts/service-mcp-gateway` | Helm chart of the service, a dependency of `fundus-mcp-gateway` ([README](./deploy/charts/service-mcp-gateway/README.md))          |
 | `deploy/charts/module-mcp-gateway`  | Helm chart of the console module, a dependency of `fundus-mcp-gateway`                                                             |
 | `tooling/mcp-gateway-installation`  | Internal: client of a running installation for the benchmark and the demo's seed                                                   |
@@ -164,7 +164,7 @@ The service and the console ship as two images, each with its own version, so ei
 other: `ghcr.io/funduslabs/service-mcp-gateway` (`apps/service-mcp-gateway/Dockerfile`, a Nitro server without any
 file of the console) and `ghcr.io/funduslabs/module-mcp-gateway` (`apps/module-mcp-gateway/Dockerfile`, the
 console's build served as static files). Both serve only mutual TLS with the installation's internal authority.
-[`deploy/`](./deploy/README.md) runs them with the platform, PostgreSQL, SpiceDB, Valkey and Mailpit.
+[`deploy/`](./deploy/README.md) runs them with the platform, its SMTP mail service, PostgreSQL, SpiceDB, Valkey and Mailpit.
 
 ## Development
 

@@ -1,8 +1,10 @@
 #!/bin/sh
 # Checks a running bundle (CI runs it after `docker compose up`): every
-# platform, gateway and module replica is healthy, the gateway's networks
-# hold only what it may reach, the platform is ready through its gateway and
-# the proxy, serves the tenant's sign-in page (the host page of app-platform)
+# platform, gateway and module replica is healthy, and so is the SMTP mail
+# service unless it was scaled to 0 for another mail service, the gateway's
+# networks hold only what it may reach, no gateway replica reaches the mail
+# service or Mailpit (both hold sign-in codes), the platform is ready
+# through its gateway and the proxy, serves the tenant's sign-in page (the host page of app-platform)
 # and has registered the gateway, the module serves its files over mutual
 # TLS to the platform's gateway and refuses a client without a certificate,
 # and every gateway replica reaches the platform's JWKS at its internal
@@ -44,6 +46,16 @@ for service in platform mcp-gateway mcp-gateway-module; do
     exit 1
   }
 done
+# The SMTP mail service, unless the bundle runs without it (`--scale
+# smtp-mail=0`, another mail service at MAIL_SERVICE_URL).
+mail_replicas=$(docker compose ps --all --quiet smtp-mail | wc -w)
+if [ "$mail_replicas" -gt 0 ]; then
+  echo "Waiting for $mail_replicas smtp-mail replicas to be healthy"
+  retry 120 all_healthy smtp-mail "$mail_replicas" || {
+    echo "Not every smtp-mail replica became healthy." >&2
+    exit 1
+  }
+fi
 
 # Every replica joined every network of its service: Compose before 2.20
 # attaches the further replicas of a scaled service to only one, and the
@@ -63,14 +75,16 @@ for service in platform mcp-gateway; do
   done
 done
 
-# The gateway's networks must not hold Mailpit or SpiceDB; the gateway must
-# not be in the platform's network nor in the one of the platform's gateway
-# and Valkey (the cached JWTs). It shares Valkey, but its ACL user reaches
-# only keys `mcp-gateway:*`, and Valkey has no user without a password.
+# The gateway's networks must not hold the SMTP mail service, Mailpit or
+# SpiceDB; the gateway must not be in the platform's network, in those of
+# the mail service and Mailpit (`mail`, `smtp`), nor in the one of the
+# platform's gateway and Valkey (the cached JWTs). It shares Valkey, but its
+# ACL user reaches only keys `mcp-gateway:*`, and Valkey has no user without
+# a password.
 for network in fundus database gateway; do
   members=" $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")"
   case "$members" in
-    *mailpit* | *spicedb*)
+    *smtp-mail* | *mailpit* | *spicedb*)
       echo "${project}_$network holds more than it may: $members" >&2
       exit 1
       ;;
@@ -92,7 +106,7 @@ case "$(valkey_answer '--user mcp-gateway --pass "$MCP_GATEWAY_VALKEY_PASSWORD" 
     exit 1
     ;;
 esac
-for network in platform exchange; do
+for network in platform mail smtp exchange; do
   case " $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")" in
     *" ${project}-mcp-gateway-"[0-9]*)
       echo "The gateway is in ${project}_$network." >&2
@@ -100,6 +114,27 @@ for network in platform exchange; do
       ;;
   esac
 done
+
+# No gateway replica reaches the mail service, wherever MAIL_SERVICE_URL
+# points, nor Mailpit: a TCP connection from inside each replica must fail.
+# `reaches URL` exits 0 when it connects within 3 seconds.
+reaches='const url = new URL(process.argv[1]);
+const port = Number(url.port || (url.protocol === "https:" ? 443 : 80));
+require("node:net").connect({ host: url.hostname, port, timeout: 3000 })
+  .on("connect", () => process.exit(0)).on("error", () => process.exit(1)).on("timeout", () => process.exit(1));'
+mail_service=$(printf '%s\n' "$config" | jq -r '.services.platform.environment.MAIL_SERVICE_URL')
+gateway_replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
+index=1
+while [ "$index" -le "$gateway_replicas" ]; do
+  for target in "$mail_service" http://mailpit:1025 http://mailpit:8025; do
+    if docker compose exec -T --index "$index" mcp-gateway node -e "$reaches" "$target"; then
+      echo "Gateway replica $index reaches $target, which holds sign-in codes." >&2
+      exit 1
+    fi
+  done
+  index=$((index + 1))
+done
+echo "No gateway replica reaches the mail service or Mailpit."
 
 echo "Waiting for $base/health/ready"
 retry 180 curl -sf "$base/health/ready" || { echo "The platform did not become ready." >&2; exit 1; }

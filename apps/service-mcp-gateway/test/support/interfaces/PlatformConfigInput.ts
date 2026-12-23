@@ -17,8 +17,8 @@ export interface PlatformConfigInput {
   readonly database: { readonly url: string; readonly ownerUrl: string };
   /** SpiceDB on the run's network. */
   readonly spiceDb: { readonly url: string; readonly presharedKey: string };
-  /** Mailpit's SMTP server on the run's network. */
-  readonly smtp: { readonly host: string; readonly port: number };
+  /** The URL of the SMTP mail service on the run's network, which hands every mail to Mailpit. */
+  readonly mailServiceUrl: string;
   /** Valkey on the run's network. */
   readonly valkeyUrl: string;
   readonly tls: PlatformTls;

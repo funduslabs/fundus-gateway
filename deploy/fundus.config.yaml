@@ -47,11 +47,15 @@ platform:
   # a reverse proxy that terminates TLS (FUNDUS_SCHEME in .env). Its issuer
   # on the internal address has the same scheme.
   publicScheme: ${env:FUNDUS_PUBLIC_SCHEME}
+  # The sender of every system mail, and the mail service that delivers it
+  # (README: Mail): the SMTP mail service of compose.yaml unless .env sets
+  # MAIL_SERVICE_URL. Both sign with MAIL_SIGNING_SECRET of .env. The SMTP
+  # server is set in smtp-mail.config.yaml.
   mail:
     from: Fundus <no-reply@example.com>
-    smtp:
-      host: mailpit
-      port: 1025
+    service:
+      url: ${env:MAIL_SERVICE_URL}
+      secret: ${env:MAIL_SIGNING_SECRET}
   # Encrypts the data keys that encrypt people's tokens (envelope
   # encryption). The file is the Compose secret `platform-master-key`.
   keyManagement:

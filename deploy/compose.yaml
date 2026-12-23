@@ -1,5 +1,6 @@
-# The open-source bundle: the Fundus platform 0.74.0 of fundusstack (the
-# published images service-platform, service-gateway and app-platform) and
+# The open-source bundle: the Fundus platform 0.77.0 of fundusstack (the
+# published images service-platform, service-gateway and app-platform, and
+# its SMTP mail service service-smtp-mail) and
 # the MCP gateway's two deployables, service-mcp-gateway and
 # module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
 # Valkey (one ACL user per service) and Mailpit. Built on the platform's compose setup (fundusstack
@@ -101,20 +102,44 @@ services:
     restart: unless-stopped
     networks: [platform, exchange, gateway]
 
-  # Catches every mail (sign-in codes, invitations): http://localhost:8025.
+  # The mail service of the installation, the published image
+  # service-smtp-mail of fundusstack: the platform hands it every system mail
+  # (sign-in codes, invitations) through its queue, and it sends them over
+  # SMTP, here to Mailpit (smtp-mail.config.yaml). Only the platform reaches
+  # it (network `mail`), and only it reaches Mailpit (network `smtp`). The
+  # platform does not wait for it: mails wait in the queue until it is up.
+  # Replace it by setting MAIL_SERVICE_URL in .env and starting the bundle
+  # with `--scale smtp-mail=0` (README: Mail).
+  smtp-mail:
+    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.2.0@sha256:6506337f3fc6dc86b447b3e02262d3469aa3e2c3162f88ca0c7dde98f834dde6}
+    environment:
+      MAIL_SIGNING_SECRET: ${MAIL_SIGNING_SECRET:?run ./generate-env.sh first, or add it to .env as README.md says}
+      # The password of a real mail server's login (smtp-mail.config.yaml).
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    volumes:
+      - ./smtp-mail.config.yaml:/etc/fundus/fundus.config.yaml:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [mail, smtp]
+
+  # Catches every mail the SMTP mail service sends (sign-in codes,
+  # invitations): http://localhost:8025.
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     restart: unless-stopped
-    networks: [platform]
+    networks: [smtp]
 
   # The host page: the build of app-platform, served as static files over
   # mutual TLS to the platform's gateway alone, which sets its Content
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the gateway, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.27.0@sha256:3709b1d128cf2142dc2c8c021d3cd58fd1e1caf6ca66c52f615fb982b245a0cc}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.27.5@sha256:f4dee35bbf6ab573d9be255f2ee6d50426e099b5e9420fe35cf88bfca8b16b1b}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -128,7 +153,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.74.0@sha256:57c7e96aa9897a2c6be10d2778a007872f020d11b4d875c96383063dd1d0a51b}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.77.0@sha256:68e707730dfdbf1c8a246dc0dafa6b63ff6c03414f95d5c6993fceaf05bca69c}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -147,6 +172,11 @@ services:
       MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET:?run ./generate-env.sh first}
       # Signs the platform events delivered to the gateway (platform.internalSubscribers).
       MCP_GATEWAY_WEBHOOK_SECRET: ${MCP_GATEWAY_WEBHOOK_SECRET:?run ./generate-env.sh first}
+      # The mail service (platform.mail in fundus.config.yaml, README: Mail):
+      # the SMTP mail service unless .env names another, and the secret the
+      # platform signs every mail with.
+      MAIL_SERVICE_URL: ${MAIL_SERVICE_URL:-http://smtp-mail:3000/api/smtp-mail/v1}
+      MAIL_SIGNING_SECRET: ${MAIL_SIGNING_SECRET:?run ./generate-env.sh first, or add it to .env as README.md says}
       # The platform posts its events to the gateway without its client
       # certificate and checks the gateway's server certificate against
       # Node's trusted authorities, to which this adds the internal one.
@@ -165,17 +195,15 @@ services:
         condition: service_started
       valkey:
         condition: service_healthy
-      mailpit:
-        condition: service_started
     restart: unless-stopped
-    networks: [platform, fundus]
+    networks: [platform, fundus, mail]
 
   # The single entry point of the platform, the published image
   # service-gateway of fundusstack: every request from outside passes it,
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.74.0@sha256:0126370fff58bc892be790f19a1229a8aed279db41435fb571e51bf3f640cdb0}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.77.0@sha256:fa89cb0649951218151832d871b681227deee93d5454e8b6c380a0a05a8cd309}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:
@@ -295,15 +323,18 @@ services:
     # (wayOut in fundus.config.yaml).
     networks: [fundus, database, gateway]
 
-# Seven networks, so that each container sees only what it needs: `fundus`
+# Nine networks, so that each container sees only what it needs: `fundus`
 # (the proxy, the platform's gateway, the platform and the MCP gateway),
 # `database` (PostgreSQL and the MCP gateway), `gateway` (the MCP gateway
 # and Valkey, where its ACL user reaches its own keys only), `platform`
-# (everything the platform uses; the MCP gateway never joins it: Mailpit
-# holds sign-in codes), `exchange` (the platform's gateway and
-# Valkey, for the cached JWTs), `host` (the platform's gateway,
-# app-platform and the MCP gateway's module, whose files only the gateway
-# serves) and `edge` (the proxy's published port). The networks of the MCP
+# (everything the platform uses; the MCP gateway never joins it), `mail`
+# (the platform and the SMTP mail service, which takes the mails with
+# sign-in codes), `smtp` (the SMTP mail service and Mailpit, which holds
+# them; not internal, as a real mail server is outside), `exchange` (the
+# platform's gateway and Valkey, for the cached JWTs), `host` (the
+# platform's gateway, app-platform and the MCP gateway's module, whose files
+# only the gateway serves) and `edge` (the proxy's published port). The MCP
+# gateway joins neither `mail` nor `smtp` (check-health.sh checks it). The networks of the MCP
 # gateway are `internal`: no route leads outside from them, so it reaches
 # a tenant's URLs only through the way out of the platform's gateway, which
 # reaches them over `exchange` and `host`.
@@ -341,6 +372,15 @@ networks:
     ipam:
       config:
         - subnet: 10.89.255.0/24
+  mail:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.89.247.0/24
+  smtp:
+    ipam:
+      config:
+        - subnet: 10.89.248.0/24
 
 # The token that installs the @fundusstack packages while building the
 # gateway image, never part of the image, and the master key files that

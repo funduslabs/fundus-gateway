@@ -2,8 +2,9 @@
 # Checks an evaluation install of the umbrella chart fundus-mcp-gateway (CI
 # runs it on kind after `helm install -f
 # deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml`): every replica
-# of the platform, its gateway, its host app, the MCP gateway and its module
-# is ready; the gateway's ACL user in the platform's bundled Valkey reaches
+# of the platform, its gateway, its host app, its SMTP mail service, the MCP
+# gateway and its module is ready; no MCP gateway replica reaches the SMTP
+# mail service or Mailpit, which hold sign-in codes (NetworkPolicy); the gateway's ACL user in the platform's bundled Valkey reaches
 # only keys `mcp-gateway:*`, and Valkey refuses a client without a user; the
 # tenant's sign-in page (the host page of app-platform) is
 # served through the platform's gateway; every module replica serves the
@@ -41,6 +42,7 @@ platform_gateway="$release-service-gateway"
 host_app="$release-app-platform"
 gateway="$release-service-mcp-gateway"
 module="$release-module-mcp-gateway"
+mail_service="$release-service-smtp-mail"
 base="http://fundus.localhost:3000"
 platform_port=${PLATFORM_PORT:-3000}
 mailpit_port=${MAILPIT_PORT:-8025}
@@ -68,7 +70,9 @@ all_ready() {
   ready=$(k get deployment "$1" -o jsonpath='{.status.readyReplicas}')
   [ "$replicas" -ge 2 ] && [ "${ready:-0}" = "$replicas" ]
 }
-for deployment in "$platform" "$platform_gateway" "$host_app" "$gateway" "$module"; do
+# The SMTP mail service only where it is installed (`service-smtp-mail.enabled`).
+mail_deployment=$(k get deployment "$mail_service" -o name 2> /dev/null || true)
+for deployment in "$platform" "$platform_gateway" "$host_app" ${mail_deployment:+"$mail_service"} "$gateway" "$module"; do
   echo "Waiting for every replica of $deployment"
   retry 180 all_ready "$deployment" || {
     echo "Not every replica of $deployment is ready (at least 2 expected)." >&2
@@ -124,6 +128,23 @@ for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.i
   run wget -q -O /dev/null http://127.0.0.1:9464/metrics || { echo "$pod serves no /metrics." >&2; exit 1; }
   echo "$pod serves $(run node -e "$get" https://127.0.0.1:3000/api/mcp-gateway/v1/version "$gateway")"
 done
+
+# No MCP gateway replica reaches the SMTP mail service or Mailpit: only the
+# platform's pods reach the one, only the mail service the other
+# (NetworkPolicy, enforced by kind's network plugin). `reaches URL` exits 0
+# when a TCP connection succeeds within 3 seconds.
+reaches='const url = new URL(process.argv[1]);
+require("node:net").connect({ host: url.hostname, port: Number(url.port), timeout: 3000 })
+  .on("connect", () => process.exit(0)).on("error", () => process.exit(1)).on("timeout", () => process.exit(1));'
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
+  for target in "http://$mail_service:3000" "http://$shared-mailpit:1025" "http://$shared-mailpit:8025"; do
+    if run node -e "$reaches" "$target"; then
+      echo "$pod reaches $target, which holds sign-in codes." >&2
+      exit 1
+    fi
+  done
+done
+echo "No MCP gateway replica reaches the SMTP mail service or Mailpit."
 
 # The gateway shares the platform's bundled Valkey as the ACL user
 # `mcp-gateway`, which reaches only keys `mcp-gateway:*`; Valkey has no user

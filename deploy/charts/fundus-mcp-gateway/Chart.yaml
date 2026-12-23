@@ -3,7 +3,8 @@ name: fundus-mcp-gateway
 description: >-
   The Fundus MCP Gateway on Kubernetes, with everything it needs: the chart
   fundus-platform (the platform's service-platform, service-gateway and
-  app-platform, and for evaluation PostgreSQL, SpiceDB, Valkey and Mailpit),
+  app-platform, its SMTP mail service service-smtp-mail, and for evaluation
+  PostgreSQL, SpiceDB, Valkey and Mailpit),
   the chart service-mcp-gateway of its backend and the chart
   module-mcp-gateway of its console module, two replicas of each by
   default. The gateway is registered as a product and an internal
@@ -32,9 +33,9 @@ dependencies:
   # One platform per installation. An exact version: the gateway is tested
   # with it. Helm takes no digest here; CI and the release check that
   # `helm dependency build` pulls this one:
-  # digest: sha256:cf2273b8a0fb07b054565628f7e3fd75e5f933ea92802fb1299ee09137c8039a
+  # digest: sha256:f87ee777aabd7fc5c054b057d59eda07b11ceee94f91cd05c20f377935e320cb
   - name: fundus-platform
-    version: 0.74.0
+    version: 0.77.0
     repository: oci://ghcr.io/funduslabs/charts
   # The backend and the console module, from this repository; their
   # versions follow apps/service-mcp-gateway and apps/module-mcp-gateway

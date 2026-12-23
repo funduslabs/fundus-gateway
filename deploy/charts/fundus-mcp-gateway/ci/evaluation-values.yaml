@@ -1,6 +1,7 @@
 # Evaluation install of the platform and the gateway, used by CI on kind
 # (scripts/smoke-test/chart.sh) for the release `fundus`: everything in the
-# cluster, generated secrets, mutual TLS with the platform's internal
+# cluster, generated secrets, the SMTP mail service handing every mail to
+# the bundled Mailpit, mutual TLS with the platform's internal
 # authority (cert-manager), and one tenant on http://fundus.localhost:3000,
 # which the platform's gateway, `fundus-service-gateway`, serves to the host
 # through a port-forward.
@@ -50,14 +51,20 @@ fundus-platform:
           url: "http://{{ .Release.Name }}-fundus-platform-spicedb:8443"
         mail:
           from: Fundus <no-reply@example.com>
-          smtp:
-            host: "{{ .Release.Name }}-fundus-platform-mailpit"
-            port: 1025
         # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml)
         # speaks plain HTTP; the way out reaches its address, which
         # global.fundus.clusterNetworks leaves out.
         webhooks:
           isHttpAllowed: true
+  # The SMTP mail service hands every mail to the bundled Mailpit, which
+  # takes mails from it alone.
+  service-smtp-mail:
+    config:
+      smtp:
+        host: "{{ .Release.Name }}-fundus-platform-mailpit"
+        port: 1025
+        # Mailpit offers no TLS.
+        isTlsRequired: false
   secrets:
     generate: true
   postgresql:

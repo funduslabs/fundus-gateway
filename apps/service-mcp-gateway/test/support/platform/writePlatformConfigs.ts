@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { testClientSecret } from "../testClientSecret.ts";
+import { testMailSigningSecret } from "../testMailSigningSecret.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 import { gatewayPorts } from "../service/gatewayPorts.ts";
 import type { PlatformConfigInput } from "../interfaces/PlatformConfigInput.ts";
@@ -30,9 +31,9 @@ const MCP_GATEWAY_ORIGIN = `https://mcp-gateway:${gatewayPorts.http}`;
  * `service-gateway`, as the Compose bundle has them: the platform in
  * operator mode (`platformOperatorEmail`) on the base domain
  * `platformBaseHost` at the public port, with mutual TLS on its internal
- * address `platform:<port>`, SpiceDB, Mailpit, PostgreSQL and Valkey of the
- * run, the gateway under test as the product `mcp-gateway` at
- * `https://mcp-gateway` with the test client and webhook secrets, and short
+ * address `platform:<port>`, SpiceDB, the SMTP mail service (which hands
+ * every mail to Mailpit), PostgreSQL and Valkey of the run, the gateway
+ * under test as the product `mcp-gateway` at `https://mcp-gateway` with the test client and webhook secrets, and short
  * durations; `service-gateway` in front of it on the public port, with its
  * way out. Returns both files' paths.
  */
@@ -58,7 +59,10 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
     spiceDb: input.spiceDb,
     http: { shouldValidateResponses: true, trustedProxies: PRIVATE_NETWORKS, tls: input.tls.platform },
     operators: [platformOperatorEmail],
-    mail: { from: "Fundus Test <no-reply@platform.test>", smtp: input.smtp },
+    mail: {
+      from: "Fundus Test <no-reply@platform.test>",
+      service: { url: input.mailServiceUrl, secret: testMailSigningSecret },
+    },
     mfa: { issuer: "Fundus Test" },
     // The recording webhook endpoint of the run serves plain HTTP (`startWebhookReceiver`).
     webhooks: { isHttpAllowed: true },

@@ -1,0 +1,18 @@
+# fundus.config.yaml of the SMTP mail service (compose.yaml, README: Mail),
+# the entry `extensions.smtp-mail` that service-smtp-mail reads. Mounted
+# read-only. Secrets are never written here: the signing secret comes from
+# .env through compose.yaml.
+extensions:
+  smtp-mail:
+    logLevel: info
+    # The secret the platform signs every mail with (platform.mail.service
+    # in fundus.config.yaml).
+    signingSecret: ${env:MAIL_SIGNING_SECRET}
+    # Mailpit catches every mail. For a real mail server, set its host, port
+    # and user here, with `password: ${env:SMTP_PASSWORD}` (SMTP_PASSWORD in
+    # .env), and remove isTlsRequired: false (README: Mail).
+    smtp:
+      host: mailpit
+      port: 1025
+      # Mailpit offers no TLS.
+      isTlsRequired: false

@@ -3,11 +3,12 @@
 The MCP Gateway on Kubernetes with everything it needs: the umbrella chart of
 an installation. It depends on three charts:
 
-- `fundus-platform` 0.74.0, the platform: its three deployables, each from
+- `fundus-platform` 0.77.0, the platform: its four deployables, each from
   its published image pinned by version and digest in this chart's values
-  (`service-platform` 0.74.0, `service-gateway` 0.74.0, the single entry
-  point in front of the platform and the gateway, and `app-platform` 0.27.0,
-  the host page), and for evaluation PostgreSQL, SpiceDB, Valkey and Mailpit;
+  (`service-platform` 0.77.0, `service-gateway` 0.77.0, the single entry
+  point in front of the platform and the gateway, `app-platform` 0.27.5,
+  the host page, and `service-smtp-mail` 0.2.0, the mail service
+  ([Mail](#mail))), and for evaluation PostgreSQL, SpiceDB, Valkey and Mailpit;
 - [`service-mcp-gateway`](../service-mcp-gateway/README.md), the gateway's
   backend;
 - [`module-mcp-gateway`](../module-mcp-gateway/README.md), its console module
@@ -115,7 +116,8 @@ helm install fundus oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway --version
   --set 'module-mcp-gateway.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --wait
+  --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
+  --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --wait
 kubectl port-forward service/fundus-service-gateway 3000:3000 &
 kubectl port-forward deployment/fundus-fundus-platform-mailpit 8025 &   # its UI listens on loopback only
 curl -s http://fundus.localhost:3000/health/ready
@@ -192,6 +194,10 @@ fundus-platform:
     imagePullSecrets: [{ name: ghcr }]
   app-platform:
     imagePullSecrets: [{ name: ghcr }]
+  service-smtp-mail: # the mail service (Mail)
+    imagePullSecrets: [{ name: ghcr }]
+    config:
+      smtp: { host: smtp.example.com, user: fundus } # its password: smtp-password of the platform's Secret
   service-platform:
     imagePullSecrets: [{ name: ghcr }]
     products:
@@ -210,7 +216,6 @@ fundus-platform:
           url: http://spicedb.authz.svc:8443
         mail:
           from: Fundus <no-reply@example.com>
-          smtp: { host: smtp.example.com }
 ```
 
 The defaults register the gateway (`products`, `internalSubscribers`) and
@@ -324,6 +329,51 @@ released and updated without the service, and the other way round.
   `https://<release>-module-mcp-gateway:8080` (the chart fails to render
   otherwise).
 
+## Mail
+
+The platform hands every mail (sign-in codes, invitations, welcome mails,
+the reminder of deletions) to one mail service, through an encrypted queue
+of its own, and knows no SMTP; the platform chart's README, "Mail",
+describes it. By default the chart `fundus-platform` installs the SMTP mail
+service `service-smtp-mail`, which the platform finds without further
+settings, and both read the signing secret `mail-signing-secret` of the
+platform's Secret (`global.fundus.secretName`; generated with
+`fundus-platform.secrets.generate`). Give it your mail server:
+
+```yaml
+fundus-platform:
+  service-smtp-mail:
+    config:
+      smtp:
+        host: smtp.example.com
+        port: 587 # 465 with tls: implicit
+        user: fundus # its password: the key smtp-password of the platform's Secret
+    networkPolicy:
+      smtpTo: [{ ipBlock: { cidr: 203.0.113.25/32 } }] # the mail server; every address when empty
+```
+
+For evaluation, [`ci/evaluation-values.yaml`](./ci/evaluation-values.yaml)
+points it at the bundled Mailpit. For a mail service of your own, turn the
+SMTP mail service off and name yours, with its signing secret in a Secret:
+
+```yaml
+fundus-platform:
+  service-smtp-mail:
+    enabled: false
+  service-platform:
+    mailService:
+      url: https://mail.example.com/fundus
+      secretRef: { name: fundus-mail-service, key: signing-secret }
+```
+
+The mail service can read sign-in codes and invitation links. Only the
+platform's pods reach the SMTP mail service, and only it reaches Mailpit
+(NetworkPolicies of `fundus-platform`); the MCP gateway reaches neither,
+which [`scripts/smoke-test/chart.sh`](../../../scripts/smoke-test/chart.sh)
+checks. Let only the platform's pods (`app.kubernetes.io/name:
+service-platform`, `app.kubernetes.io/component: platform`) reach a mail
+service of your own in the cluster.
+
 ## Secrets
 
 The gateway's Secret and its keys are described in the
@@ -345,6 +395,15 @@ cluster can read; rendered without the cluster (`helm template`, many
 GitOps tools), bring your own Secret.
 
 ## Upgrades
+
+**Moving to `fundus-platform` 0.77.0**: the platform sends every mail
+through a mail service, and `platform.mail.smtp` is gone
+([Mail](#mail)). Move the SMTP settings from
+`fundus-platform.service-platform.config.platform.mail.smtp` to
+`fundus-platform.service-smtp-mail.config.smtp`, add the key
+`mail-signing-secret` (`whsec_` and 32 random bytes in base64) to the
+platform's Secret and, with a login, `smtp-password`. A generated Secret
+gets `mail-signing-secret` on the upgrade.
 
 **Moving from 0.24 or earlier**, when the chart was the gateway's chart and
 the umbrella at once:
@@ -404,8 +463,10 @@ and `products[].rateLimits`. The platform's own health checks are at
 | `global.fundus.*`                                                                      | the platform chart's                                              | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the installation                             |
 | `secrets.generate`                                                                     | `false`                                                           | Evaluation: generate the gateway's Secret; needs the platform's bundled PostgreSQL and Valkey and its generated secrets |
 | `databaseInit.image`                                                                   | `postgres:18.7-alpine`                                            | Evaluation: the image of the Job that creates the gateway's roles                                                       |
-| `fundus-platform.service-platform.image`                                               | `service-platform` 0.74.0, by digest                              | The platform's image                                                                                                    |
-| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image`          | 0.74.0, 0.27.0, by digest                                         | The images of the platform's gateway and of the host page                                                               |
+| `fundus-platform.service-platform.image`                                               | `service-platform` 0.77.0, by digest                              | The platform's image                                                                                                    |
+| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image`          | 0.77.0, 0.27.5, by digest                                         | The images of the platform's gateway and of the host page                                                               |
+| `fundus-platform.service-smtp-mail.image`                                              | `service-smtp-mail` 0.2.0, by digest                              | The image of the SMTP mail service ([Mail](#mail))                                                                      |
+| `fundus-platform.service-smtp-mail.config.smtp`                                        |                                                                   | The mail server; `host` is required while the SMTP mail service is on ([Mail](#mail))                                   |
 | `fundus-platform.service-platform.extraEnv`                                            | `NODE_EXTRA_CA_CERTS`                                             | The platform trusts the internal authority for its deliveries to the gateway                                            |
 | `fundus-platform.service-platform.products.mcp-gateway`                                | the release `fundus`'s Services                                   | The registration ([Configuration](#configuration))                                                                      |
 | `fundus-platform.service-platform.internalSubscribers.mcp-gateway`                     | the release `fundus`'s webhook path                               | The platform events the gateway handles ([Configuration](#configuration))                                               |
@@ -476,7 +537,7 @@ after the image of its version. A change to this chart or to
 service-mcp-gateway, a change to `module-mcp-gateway` with the next version
 of the module: add a changeset for `@fundusstack/service-mcp-gateway` or
 `@fundusstack/module-mcp-gateway`. The platform chart's version is pinned
-exactly (0.74.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
+exactly (0.77.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
 the versions of the local charts can change without a new lock. Helm takes
 no digest for a dependency, so `Chart.yaml` names the chart's digest in a
 comment, which CI and the release compare with the one `helm dependency

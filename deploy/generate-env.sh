@@ -46,6 +46,7 @@ MCP_GATEWAY_JOURNAL_APP_PASSWORD=$(openssl rand -hex 24)
 MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY=$(openssl rand -base64 32)
 MCP_GATEWAY_MASTER_KEY_FILE=$key_file
 MCP_GATEWAY_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)
+MAIL_SIGNING_SECRET=whsec_$(openssl rand -base64 32)
 ENV
 # The section `setup`, when the caller's environment sets it (README: Run it).
 for name in FUNDUS_ADDRESS FUNDUS_SCHEME FUNDUS_ORGANISATION FUNDUS_OWNER_EMAIL; do

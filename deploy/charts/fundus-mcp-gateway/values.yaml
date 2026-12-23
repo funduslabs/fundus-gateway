@@ -32,9 +32,10 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.74.0 (its README describes every key): the
-# charts of service-platform, service-gateway and app-platform, each under
-# its own name, and for evaluation the bundled services. Values are not
+# The fundus-platform chart 0.77.0 (its README describes every key): the
+# charts of service-platform, service-gateway, app-platform and
+# service-smtp-mail, each under its own name, and for evaluation the bundled
+# services. Values are not
 # templated: names below are those of the release `fundus`; set them for
 # yours (the chart fails to render when they do not match).
 fundus-platform:
@@ -43,8 +44,8 @@ fundus-platform:
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.74.0"
-      digest: sha256:57c7e96aa9897a2c6be10d2778a007872f020d11b4d875c96383063dd1d0a51b
+      tag: "0.77.0"
+      digest: sha256:68e707730dfdbf1c8a246dc0dafa6b63ff6c03414f95d5c6993fceaf05bca69c
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -86,13 +87,23 @@ fundus-platform:
   service-gateway:
     image:
       repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.74.0"
-      digest: sha256:0126370fff58bc892be790f19a1229a8aed279db41435fb571e51bf3f640cdb0
+      tag: "0.77.0"
+      digest: sha256:fa89cb0649951218151832d871b681227deee93d5454e8b6c380a0a05a8cd309
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.27.0"
-      digest: sha256:3709b1d128cf2142dc2c8c021d3cd58fd1e1caf6ca66c52f615fb982b245a0cc
+      tag: "0.27.5"
+      digest: sha256:f4dee35bbf6ab573d9be255f2ee6d50426e099b5e9420fe35cf88bfca8b16b1b
+  # The mail service of the installation (README: Mail): the SMTP mail
+  # service, on by default, which the platform finds without further
+  # settings and which only the platform's pods reach (NetworkPolicy). The
+  # operator sets `config.smtp` (its host is required); for a mail service
+  # of your own, set `enabled: false` and `service-platform.mailService`.
+  service-smtp-mail:
+    image:
+      repository: ghcr.io/funduslabs/service-smtp-mail
+      tag: "0.2.0"
+      digest: sha256:6506337f3fc6dc86b447b3e02262d3469aa3e2c3162f88ca0c7dde98f834dde6
   # The installation's one Valkey (evaluation: the bundled one; README:
   # Valkey). The gateway signs in as the ACL user `mcp-gateway`, which
   # touches only keys `mcp-gateway:*` and no pub/sub channel; its password
