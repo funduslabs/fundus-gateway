@@ -63,7 +63,7 @@ const decisionSchema = z.object({
 
 /**
  * The attributes of an approval request with its id: everything a caller
- * decides on (status, subject type, requester, decisions, snapshot, findings,
+ * decides on (status, subject type, requester, author, decisions, snapshot, findings,
  * times) checked, the policy as an object and the warnings as strings.
  */
 const approvalSchema: z.ZodType<Omit<IApproval, "subject">> = z.object({
@@ -71,6 +71,7 @@ const approvalSchema: z.ZodType<Omit<IApproval, "subject">> = z.object({
   subjectType: z.enum(["servers", "tools"]),
   status: z.enum(["pending", "approved", "rejected", "withdrawn", "expired"]),
   requester: actorSchema,
+  author: actorSchema.nullable(),
   reason: z.string(),
   policy: z.object({
     requiredApprovals: uncheckedSchema<IApproval["policy"]["requiredApprovals"]>(),

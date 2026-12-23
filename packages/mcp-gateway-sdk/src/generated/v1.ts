@@ -95,7 +95,7 @@ export interface paths {
     put?: never;
     /**
      * Approve an approval
-     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional, unless the request has `findings` (its policy's `decisionReason` is `always`): approving despite a suspicious passage without a reason is `400` with `source.pointer` `/meta/reason`.
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). When the tenant asked for a second person as the request was opened (`policy.separation` `four_eyes`), its `author` may not: `409` `approver_is_requester`. One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional, unless the request has `findings` (its policy's `decisionReason` is `always`): approving despite a suspicious passage without a reason is `400` with `source.pointer` `/meta/reason`.
      */
     post: operations["approveApproval"];
     delete?: never;
@@ -115,7 +115,7 @@ export interface paths {
     put?: never;
     /**
      * Reject an approval
-     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. For a server's request the server becomes `rejected` and `mcp-gateway.server.rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp-gateway.tool.rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
+     * @description Rejects a pending approval request with a reason. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The `author` of a request with the policy `four_eyes` may not reject it either (`409` `approver_is_requester`). For a server's request the server becomes `rejected` and `mcp-gateway.server.rejected` is emitted; a new URL asks for approval again. For a tool's request the tool becomes `rejected` and stays withheld, `mcp-gateway.tool.rejected` is emitted and the server is unchanged; a new definition of the tool asks again.
      */
     post: operations["rejectApproval"];
     delete?: never;
@@ -541,7 +541,7 @@ export interface paths {
     };
     /**
      * Count what waits for the caller's decision
-     * @description "What is waiting for me?" for the console's overview: the open approval requests of servers and of tools with the oldest of each, for a caller with `mcp-gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`. Needs `mcp-gateway.use`. A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.
+     * @description "What is waiting for me?" for the console's overview: the open approval requests of servers and of tools with the oldest of each, without those the caller is the `author` of, for a caller with `mcp-gateway.approve_servers`, and the re-identifications other people requested, for a person with `mcp-gateway.reidentify_audit` and `mcp-gateway.read_audit`. Needs `mcp-gateway.use`. A part the caller may not decide is `null`; a caller who may decide neither is `403`. Who asked is never shown.
      */
     get: operations["getPendingOverview"];
     put?: never;
@@ -759,7 +759,7 @@ export interface paths {
     put?: never;
     /**
      * Register a remote MCP server
-     * @description Registers a remote MCP server (Streamable HTTP; MCP 2026-07-28, or 2025-03-26 to 2025-11-25 after an `initialize` handshake when the server does not speak 2026-07-28) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too and no tool definition holds a suspicious passage (`findings` of the approval), the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.
+     * @description Registers a remote MCP server (Streamable HTTP; MCP 2026-07-28, or 2025-03-26 to 2025-11-25 after an `initialize` handshake when the server does not speak 2026-07-28) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too and no tool definition holds a suspicious passage (`findings` of the approval) and the tenant does not ask for a second person (`isSecondApproverRequired` of `/v1/settings`), the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.
      */
     post: operations["createServer"];
     delete?: never;
@@ -878,6 +878,50 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/mcp-gateway/v1/setting-changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the changes of the gateway settings
+     * @description Every change of the gateway settings, with who changed it, when, and the old and the new value. Administrators appear by id, not by pseudonym. Needs `mcp-gateway.use` and `mcp-gateway.manage_settings` or `mcp-gateway.read_audit` (`403`). Entries can be neither changed nor deleted; they go with the tenant. Default order: newest first.
+     */
+    get: operations["listSettingChanges"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/mcp-gateway/v1/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the gateway settings
+     * @description The settings of the tenant's gateway, whose id is the tenant id. Needs `mcp-gateway.use` and `mcp-gateway.manage_settings` or `mcp-gateway.read_audit` (`403`). `meta.serverApprovers` says whether no, one or several active people may approve servers: with `one`, that person's own servers wait for good while `isSecondApproverRequired` is on. It names nobody and is `unknown` when the caller may not read the platform's directory.
+     */
+    get: operations["getSettings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the gateway settings
+     * @description Changes the settings of the tenant's gateway. Needs `mcp-gateway.manage_settings` (`403`); `mcp-gateway.approve_servers` does not include it. With `isSecondApproverRequired`, nobody approves their own server: an approval request opened from then on follows the policy `four_eyes`, and the principal that registered the server or last set its URL can neither approve nor reject it, a later change of its tools included. Open requests keep the policy they were opened with. Kill switches are not affected. A change is recorded with who, when, the old and the new value (`GET /v1/setting-changes`) and emits `mcp-gateway.settings.changed`; nothing when nothing changed.
+     */
+    patch: operations["updateSettings"];
     trace?: never;
   };
   "/api/mcp-gateway/v1/templates": {
@@ -1127,9 +1171,11 @@ export interface components {
        */
       status: "pending" | "approved" | "rejected" | "withdrawn" | "expired";
       requester: components["schemas"]["ApprovalActor"];
+      /** @description Whose server or change it is, when the tenant asked for a second person as the request was opened (`policy.separation` `four_eyes`): the principal that registered the server or last set its URL. It can neither approve nor reject the request, whoever asked. `null` without that rule. */
+      author: components["schemas"]["ApprovalActor"] | null;
       /** @description Why the approval was asked for. */
       reason: string;
-      /** @description The rules the request follows, fixed when it was opened. Servers and tools: one approval, the requester may approve, a rejection needs a reason (`decisionReason` `rejection`). With `findings`, an approval needs one too (`always`). */
+      /** @description The rules the request follows, fixed when it was opened. Servers and tools: one approval, and a rejection needs a reason (`decisionReason` `rejection`); with `findings`, an approval needs one too (`always`). `separation` `none`: whoever asked may approve. `four_eyes`: the `author` may not decide, since the tenant asks for a second person (`isSecondApproverRequired` of `/v1/settings`). */
       policy: {
         requiredApprovals: number;
         /** @enum {string} */
@@ -1172,7 +1218,7 @@ export interface components {
         outcome: "approved" | "rejected";
         reason: string | null;
         decidedAt: components["schemas"]["Timestamp"];
-        /** @description The approver is the requester, which the servers' policy allows. */
+        /** @description The approver is the requester, which `separation` `none` allows. */
         isByRequester: boolean;
       }[];
       createdAt: components["schemas"]["Timestamp"];
@@ -2338,6 +2384,60 @@ export interface components {
             };
       };
     };
+    SettingChanges: {
+      /** @constant */
+      type: "setting-changes";
+      id: components["schemas"]["Id"];
+      attributes: {
+        /**
+         * @description The changed attribute of `settings`.
+         * @enum {string}
+         */
+        setting: "isSecondApproverRequired";
+        previousValue: boolean;
+        newValue: boolean;
+        changedBy: {
+          /** @enum {string} */
+          type: "user" | "service_account";
+          id: components["schemas"]["PlatformId"];
+        };
+        changedAt: components["schemas"]["Timestamp"];
+      };
+    };
+    SettingChangesListDocument: {
+      data: components["schemas"]["SettingChanges"][];
+      links: components["schemas"]["ListLinks"];
+    };
+    Settings: {
+      /** @constant */
+      type: "settings";
+      id: components["schemas"]["PlatformId"];
+      attributes: {
+        /** @description Whether nobody approves their own server: the principal that registered a server or last set its URL can decide neither its approval nor that of its changed tools. Off by default. */
+        isSecondApproverRequired: boolean;
+      };
+    };
+    SettingsDocument: {
+      data: components["schemas"]["Settings"];
+      /** @description Only of `getSettings`. */
+      meta?: {
+        /**
+         * @description How many active people may approve servers. `unknown` when the caller may not read the platform's directory or it is too large to check.
+         * @enum {string}
+         */
+        serverApprovers: "none" | "one" | "several" | "unknown";
+      };
+    };
+    SettingsUpdateDocument: {
+      data: {
+        /** @constant */
+        type: "settings";
+        id: components["schemas"]["PlatformId"];
+        attributes: {
+          isSecondApproverRequired?: boolean;
+        };
+      };
+    };
     StoppedOverviewsDocument: {
       /** @description What is stopped now. The id is the tenant's. */
       data: {
@@ -2688,7 +2788,7 @@ export interface components {
     };
   };
   responses: {
-    /** @description The request can no longer be decided (`code`: `approval_closed`, `approval_expired`, `approval_already_decided`), or its server is no longer waiting for it (`server_status_transition_forbidden`). */
+    /** @description The request can no longer be decided (`code`: `approval_closed`, `approval_expired`, `approval_already_decided`), needs a second person (`approver_is_requester`), or its server is no longer waiting for it (`server_status_transition_forbidden`). */
     ApprovalConflict: {
       headers: {
         [name: string]: unknown;
@@ -4793,6 +4893,109 @@ export interface operations {
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  listSettingChanges: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated attributes of `setting-changes` to return; the others are left out. */
+        "fields[setting-changes]"?: string;
+        "page[size]"?: components["parameters"]["PageSize"];
+        /** @description Cursor from `links.next`. */
+        "page[after]"?: components["parameters"]["PageAfter"];
+        /** @description Cursor from `links.prev`. */
+        "page[before]"?: components["parameters"]["PageBefore"];
+        /** @description Comma-separated, `-` for descending. Fields: `changedAt`. */
+        sort?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["SettingChangesListDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  getSettings: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated attributes of `settings` to return; the others are left out. */
+        "fields[settings]"?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["SettingsDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  updateSettings: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["SettingsUpdateDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["SettingsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      412: components["responses"]["PreconditionFailed"];
+      /** @description The document names another tenant's settings (`code`: `validation_failed`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   listTemplates: {

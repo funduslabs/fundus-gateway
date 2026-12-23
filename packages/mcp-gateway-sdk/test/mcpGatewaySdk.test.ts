@@ -1593,6 +1593,7 @@ describe("approvals", () => {
       subjectType: "servers",
       status: "approved",
       requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      author: null,
       reason: "The server was registered.",
       policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
       snapshot: {
@@ -1743,6 +1744,7 @@ describe("approvals", () => {
             ...APPROVAL_RESOURCE.attributes,
             subjectType: "tools",
             requester: { type: "system", id: "fundus-mcp-gateway" },
+            author: null,
             snapshot,
           },
           relationships: { subject: { data: { type: "tools", id: "0193a000-0000-7003-8000-000000000001" } } },
@@ -1838,6 +1840,7 @@ describe("reidentifications", () => {
       pseudonym: "psn_01kbx2b7a0q9m4ngr5y8h3c6zt",
       reason: "Suspected data exfiltration through the ticket search.",
       requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      author: null,
       decision: {
         approver: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zw" },
         outcome: "approved",
@@ -3372,5 +3375,99 @@ describe("auditRecords", () => {
     );
 
     expect([error.code, error.status]).toEqual(["invalid_request", 400]);
+  });
+});
+
+describe("settings", () => {
+  const TENANT_ID = "0193a000-0000-7000-8000-000000000001";
+  const CHANGE_ID = "0193a000-0000-7000-8000-000000000002";
+  const SETTINGS = "/api/mcp-gateway/v1/settings";
+  const CHANGES = "/api/mcp-gateway/v1/setting-changes";
+  const resource = (isSecondApproverRequired: boolean) => ({
+    type: "settings",
+    id: TENANT_ID,
+    attributes: { isSecondApproverRequired },
+  });
+  const CHANGE = {
+    type: "setting-changes",
+    id: CHANGE_ID,
+    attributes: {
+      setting: "isSecondApproverRequired",
+      previousValue: false,
+      newValue: true,
+      changedBy: { type: "user", id: TENANT_ID },
+      changedAt: "2026-12-23T08:00:00.000Z",
+    },
+  };
+
+  it("reads the settings with their version and how many people approve", async () => {
+    gateway.answer(SETTINGS, () => ({
+      status: 200,
+      body: { data: resource(false), meta: { serverApprovers: "one" } },
+      headers: { etag: '"v1"' },
+    }));
+
+    expect(await serversClient().settings.get()).toEqual({
+      id: TENANT_ID,
+      isSecondApproverRequired: false,
+      etag: '"v1"',
+      serverApprovers: "one",
+    });
+  });
+
+  it.each([
+    ["no meta", { data: resource(false) }, { etag: '"v1"' }],
+    ["no ETag", { data: resource(false), meta: { serverApprovers: "one" } }, {}],
+    ["another type", { data: { ...resource(false), type: "servers" }, meta: {} }, { etag: '"v1"' }],
+  ])("refuses an answer with %s", async (_, body, headers) => {
+    gateway.answer(SETTINGS, () => ({ status: 200, body, headers }));
+
+    const error = await rejectionOf(serversClient().settings.get());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+
+  it("changes the rule based on the version read", async () => {
+    let sent: { method: string; ifMatch: string | undefined; body: unknown } | undefined;
+    gateway.answer(SETTINGS, (request) => {
+      const ifMatch = request.headers["if-match"];
+      sent = { method: request.method, ifMatch: String(ifMatch), body: JSON.parse(request.body) };
+      return { status: 200, body: { data: resource(true) }, headers: { etag: '"v2"' } };
+    });
+
+    const settings = await serversClient().settings.update(
+      TENANT_ID,
+      { isSecondApproverRequired: true },
+      { ifMatch: '"v1"' },
+    );
+
+    expect(settings).toMatchObject({ isSecondApproverRequired: true, etag: '"v2"' });
+    expect(sent).toEqual({ method: "PATCH", ifMatch: '"v1"', body: { data: resource(true) } });
+  });
+
+  it("fails with the gateway's error without the permission", async () => {
+    gateway.answer(SETTINGS, () => ({
+      status: 403,
+      body: { errors: [{ status: "403", code: "permission_missing", title: "Forbidden", detail: "No." }] },
+    }));
+
+    const error = await rejectionOf(
+      serversClient().settings.update(TENANT_ID, { isSecondApproverRequired: false }, { ifMatch: '"v1"' }),
+    );
+
+    expect([error.code, error.status]).toEqual(["permission_missing", 403]);
+  });
+
+  it("reads a page of the changes", async () => {
+    gateway.answer(CHANGES, () => ({
+      status: 200,
+      body: { data: [CHANGE], links: { next: `${CHANGES}?page%5Bafter%5D=cursor-2`, prev: null } },
+    }));
+
+    const page = await serversClient().settings.changes.page({ sort: "changedAt" });
+
+    expect(page.items).toEqual([{ id: CHANGE_ID, ...CHANGE.attributes }]);
+    expect(page.after).toBe("cursor-2");
+    expect(gateway.requests[0]?.url.searchParams.get("sort")).toBe("changedAt");
   });
 });

@@ -15,6 +15,7 @@ import { createOverviewResource } from "./createOverviewResource.ts";
 import { createPermissionsResource } from "./createPermissionsResource.ts";
 import { createReidentificationsResource } from "./createReidentificationsResource.ts";
 import { createServersResource } from "./createServersResource.ts";
+import { createSettingsResource } from "./createSettingsResource.ts";
 import { createTemplatesResource } from "./createTemplatesResource.ts";
 import { createVirtualServersResource } from "./createVirtualServersResource.ts";
 
@@ -45,5 +46,6 @@ export function createGatewayResources(
     reidentifications: createReidentificationsResource(api),
     auditRecords: createAuditRecordsResource(api),
     overview: createOverviewResource(api),
+    settings: createSettingsResource(api),
   };
 }

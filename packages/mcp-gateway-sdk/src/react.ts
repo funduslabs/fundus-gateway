@@ -33,6 +33,8 @@ export { useServer } from "./hooks/useServer.ts";
 export { useServerCredentials } from "./hooks/useServerCredentials.ts";
 export { useServerTools } from "./hooks/useServerTools.ts";
 export { useServers } from "./hooks/useServers.ts";
+export { useSettingChanges } from "./hooks/useSettingChanges.ts";
+export { useSettings } from "./hooks/useSettings.ts";
 export { useStoppedOverview } from "./hooks/useStoppedOverview.ts";
 export { useTemplate } from "./hooks/useTemplate.ts";
 export { useTemplates } from "./hooks/useTemplates.ts";

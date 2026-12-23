@@ -22,6 +22,8 @@ import {
   useMcpGatewayClient,
   useMe,
   usePendingOverview,
+  useSettingChanges,
+  useSettings,
   useStoppedOverview,
   useUsageOverview,
   useServer,
@@ -375,6 +377,7 @@ describe("approval hooks", () => {
       subjectType: "servers",
       status: "pending",
       requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      author: null,
       reason: "The server was registered.",
       policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
       snapshot: { url: "https://jira.example.com/mcp", credentialMode: "none", tools: [] },
@@ -451,6 +454,7 @@ describe("re-identification hooks", () => {
       pseudonym: "psn_01kbx2b7a0q9m4ngr5y8h3c6zt",
       reason: "Suspected data exfiltration through the ticket search.",
       requester: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zu" },
+      author: null,
       decision: null,
       createdAt: "2026-12-02T08:00:00.000Z",
       approvedAt: null,
@@ -1140,5 +1144,47 @@ describe("valueOrThrow", () => {
     })();
     expect(thrown).toBeInstanceOf(Error);
     expect(apiErrorOf(thrown)).toMatchObject({ code: "internal" });
+  });
+});
+
+describe("settings hooks", () => {
+  it("read the settings and their changes", async () => {
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async (request) =>
+        new URL(request.url).pathname.endsWith("/settings")
+          ? Response.json(
+              {
+                data: { type: "settings", id: "ten_A1", attributes: { isSecondApproverRequired: true } },
+                meta: { serverApprovers: "several" },
+              },
+              { headers: { etag: '"v1"' } },
+            )
+          : Response.json({ data: [], links: { next: null, prev: null } }),
+      ),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    const settings = renderHook(() => useSettings(), { wrapper });
+    const changes = renderHook(() => useSettingChanges(), { wrapper });
+
+    await waitFor(() =>
+      expect(settings.result.current.isSuccess && changes.result.current.isSuccess).toBe(true),
+    );
+
+    expect(settings.result.current.data).toMatchObject({
+      isSecondApproverRequired: true,
+      serverApprovers: "several",
+    });
+    expect(changes.result.current.data?.items).toEqual([]);
   });
 });

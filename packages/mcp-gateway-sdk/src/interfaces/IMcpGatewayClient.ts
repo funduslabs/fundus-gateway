@@ -11,6 +11,7 @@ import type { IOverviewResource } from "./IOverviewResource.ts";
 import type { IPermissionsResource } from "./IPermissionsResource.ts";
 import type { IReidentificationsResource } from "./IReidentificationsResource.ts";
 import type { IServersResource } from "./IServersResource.ts";
+import type { ISettingsResource } from "./ISettingsResource.ts";
 import type { ITemplatesResource } from "./ITemplatesResource.ts";
 import type { IVirtualServersResource } from "./IVirtualServersResource.ts";
 
@@ -49,4 +50,6 @@ export interface IMcpGatewayClient {
   readonly auditRecords: IAuditRecordsResource;
   /** The aggregates of the console's overview: what was blocked, which systems are used, what waits, what is stopped. */
   readonly overview: IOverviewResource;
+  /** The settings of the tenant's gateway and the record of their changes. */
+  readonly settings: ISettingsResource;
 }
