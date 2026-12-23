@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.19.0
+
+### Minor Changes
+
+- a95ab7c: `settings` reads and changes the gateway settings (`isSecondApproverRequired`, whether nobody approves their own server) and lists who changed them; `useSettings` and `useSettingChanges` for React. `IApproval` has `author`, the principal that may not decide the request while a second person is asked for, otherwise `null`. Needs a gateway that answers `author`.
+
 ## 0.18.0
 
 ### Minor Changes

@@ -14,8 +14,8 @@ type: application
 # Both follow apps/service-mcp-gateway/package.json: `pnpm changeset:version`
 # sets them (scripts/syncChartVersion.ts), and the release workflow publishes
 # the chart with the image of the same version.
-version: 0.32.0
-appVersion: "0.32.0"
+version: 0.33.0
+appVersion: "0.33.0"
 kubeVersion: ">=1.29.0-0"
 home: https://github.com/funduslabs/fundus-mcp-gateway/tree/main/deploy/charts/fundus-mcp-gateway
 # The first source becomes the package's link to this repository in the
@@ -40,8 +40,8 @@ dependencies:
   # versions follow apps/service-mcp-gateway and apps/module-mcp-gateway
   # (scripts/syncChartVersion.ts), and the published chart carries them.
   - name: service-mcp-gateway
-    version: 0.32.0
+    version: 0.33.0
     repository: file://../service-mcp-gateway
   - name: module-mcp-gateway
-    version: 0.16.0
+    version: 0.17.0
     repository: file://../module-mcp-gateway
