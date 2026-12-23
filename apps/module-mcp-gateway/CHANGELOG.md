@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.18.0
+
+### Minor Changes
+
+- bbcd04e: Built with `@fundusstack/module-sdk` 0.77.0 and `@fundusstack/ui` 3.7.1: needs the platform 0.77 (`app-platform` 0.27.5).
+
 ## 0.17.0
 
 ### Minor Changes
