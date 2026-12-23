@@ -1,0 +1,77 @@
+import {
+  Code,
+  PageSection,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@fundusstack/ui";
+import type { ReactElement } from "react";
+import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IApprovalFindingsSectionProps } from "../interfaces/IApprovalFindingsSectionProps.ts";
+import type { IFinding } from "../interfaces/IFinding.ts";
+import { visibleCharacters } from "../services/visibleCharacters.ts";
+
+/** Texts of `pages.approvals.findings`. */
+const FINDINGS = "pages.approvals.findings";
+
+/**
+ * The passages of the definitions that may be hidden instructions, each with its tool, its place and why it is
+ * suspicious. Without a finding nothing is shown: that the check found nothing says nothing about the definitions.
+ * @param props The request whose suspicious passages are shown.
+ * @returns The section, or nothing without a finding.
+ */
+export function ApprovalFindingsSection({ approval }: IApprovalFindingsSectionProps): ReactElement | null {
+  const i18n = useI18n();
+  const { findings, snapshot } = approval;
+  if (findings === null || findings.length === 0) return null;
+  const tools = "tool" in snapshot ? [snapshot.tool] : snapshot.tools;
+  const names = new Map(tools.map((tool) => [tool.id, tool.exposedName]));
+  return (
+    <PageSection title={i18n.t(`${FINDINGS}.title`)} description={i18n.t(`${FINDINGS}.description`)}>
+      <Table>
+        <TableCaption>{i18n.t(`${FINDINGS}.caption`)}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{i18n.t(`${FINDINGS}.columnPassage`)}</TableHead>
+            <TableHead>{i18n.t(`${FINDINGS}.columnReason`)}</TableHead>
+            <TableHead>{i18n.t(`${FINDINGS}.columnPlace`)}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {findings.map((finding) => (
+            <FindingRow
+              key={`${finding.toolId} ${finding.pointer} ${finding.reason}`}
+              finding={finding}
+              toolName={names.get(finding.toolId) ?? finding.toolId}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </PageSection>
+  );
+}
+
+/** One finding: the passage marked in its text, why it is suspicious and where it stands. */
+function FindingRow({ finding, toolName }: { readonly finding: IFinding; readonly toolName: string }) {
+  const i18n = useI18n();
+  return (
+    <TableRow>
+      <TableCell>
+        {/* Spaces are kept as they are: they belong to the definition. */}
+        <Code style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {visibleCharacters(finding.before)}
+          <mark>{visibleCharacters(finding.passage)}</mark>
+          {visibleCharacters(finding.after)}
+        </Code>
+      </TableCell>
+      <TableCell>{i18n.t(`${FINDINGS}.reason.${finding.reason}`)}</TableCell>
+      <TableCell>
+        <Code className="break-all">{toolName}</Code> <Code className="break-all">{finding.pointer}</Code>
+      </TableCell>
+    </TableRow>
+  );
+}

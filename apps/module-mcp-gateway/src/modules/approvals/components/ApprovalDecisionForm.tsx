@@ -10,8 +10,9 @@ import { ApprovalDecisionDialog } from "./ApprovalDecisionDialog.tsx";
 const DETAIL = "pages.approvals.detail";
 
 /**
- * "Approve" and "Reject" on a pending request, the refusal of the last
- * decision, and the dialog that asks for the reason.
+ * "Approve" and "Reject" on a pending request, with the reminder that the
+ * gateway's check does not replace reading the definitions, the refusal of
+ * the last decision, and the dialog that asks for the reason.
  * @param props The pending request to decide, and the state of its decision.
  * @returns The notice with its buttons and the dialog.
  */
@@ -34,7 +35,7 @@ export function ApprovalDecisionForm({ approval, decision }: IApprovalDecisionFo
           </>
         }
       >
-        {i18n.t(`${DETAIL}.pendingDescription.${approvalKindOf(approval)}`)}
+        {i18n.t(`${DETAIL}.pendingDescription.${approvalKindOf(approval)}`)} {i18n.t(`${DETAIL}.checkLimits`)}
       </Alert>
       {decide.isError && outcome === undefined ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.failedTitle`)}>

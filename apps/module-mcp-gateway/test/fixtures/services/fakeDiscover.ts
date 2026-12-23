@@ -59,6 +59,7 @@ export function fakeDiscover(state: IFakeGatewayState, server: IServer): void {
       ],
     },
     warnings: [],
+    findings: [],
     decisions: [],
     createdAt: now(),
     closedAt: null,

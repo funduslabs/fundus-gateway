@@ -84,6 +84,7 @@ export function fakeChangeDefinition(
     policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
     snapshot: snapshotOf(server.id, tool, changed, pin),
     warnings: [],
+    findings: [],
     decisions: [],
     createdAt: now(),
     closedAt: null,

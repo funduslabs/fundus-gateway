@@ -43,7 +43,7 @@ function decideSubject(state: IFakeGatewayState, approval: IApproval, outcome: "
  * @param state The fake gateway's state.
  * @param approval The approval to decide.
  * @param outcome The decision.
- * @param reason The reason, which a rejection needs.
+ * @param reason The reason, which a rejection needs, and an approval when the policy says so.
  * @returns The answer.
  */
 export function fakeDecide(
@@ -53,7 +53,7 @@ export function fakeDecide(
   reason: string | undefined,
 ): Response {
   if (approval.status !== "pending") return fakeFailure(409, "approval_closed");
-  if (outcome === "rejected" && (reason ?? "").trim() === "")
+  if ((outcome === "rejected" || approval.policy.decisionReason === "always") && (reason ?? "").trim() === "")
     return fakeFailure(400, "invalid_request", "/meta/reason");
   const decided: IApproval = {
     ...approval,

@@ -635,7 +635,8 @@
       "columnWhen": "When",
       "columnStatus": "Status",
       "warning": {
-        "shared_credential": "Shared credential"
+        "shared_credential": "Shared credential",
+        "suspicious_definition": "Suspicious text"
       },
       "status": {
         "pending": "Pending",
@@ -660,6 +661,23 @@
         "removed": "Removed",
         "added": "Added"
       },
+      "findings": {
+        "title": "Suspicious passages",
+        "description": "These passages may be hidden instructions to the AI. The list shows the first passage of each kind in a text, at most 20 per tool. A passage can be harmless, and text that is not listed can still be harmful.",
+        "caption": "Suspicious passages of the tool definitions",
+        "columnPassage": "Passage",
+        "columnReason": "Why it is suspicious",
+        "columnPlace": "Where",
+        "reason": {
+          "invisible_characters": "Holds characters that people do not see but the AI reads.",
+          "disguised_letters": "Mixes look-alike letters of two alphabets in one word.",
+          "overrides_instructions": "Asks the AI to ignore other instructions.",
+          "hides_from_user": "Asks the AI to keep something from the user.",
+          "imitates_system_message": "Is written like a message of the system or a hidden comment.",
+          "steers_beyond_tool": "Tells the AI what to do before an answer or another tool.",
+          "requests_sensitive_data": "Names files with credentials or asks for the conversation."
+        }
+      },
       "detail": {
         "title": "Approval",
         "description": "What exactly is approved, as it was when the request was opened.",
@@ -670,7 +688,8 @@
         "loadFailedTitle": "The approval request cannot be loaded",
         "requestTitle": "Request",
         "warningDescription": {
-          "shared_credential": "The server reaches its target system with one credential for every user, so everyone who may call its tools sees what that account sees."
+          "shared_credential": "The server reaches its target system with one credential for every user, so everyone who may call its tools sees what that account sees.",
+          "suspicious_definition": "A tool definition holds text that may secretly steer the AI. Check the marked passages before you decide."
         },
         "status": "Status",
         "requester": "Asked by",
@@ -708,6 +727,7 @@
           "changed": "Approve to pin the new definition and serve the tool again, or reject it and the tool stays withheld.",
           "added": "Approve to make the tool available, or reject it and it stays withheld."
         },
+        "checkLimits": "Read every definition yourself: the gateway compares them only with fixed patterns and does not find every hidden instruction.",
         "approve": "Approve",
         "reject": "Reject",
         "approveTitle": "Approve?",
@@ -724,6 +744,7 @@
         },
         "decisionReason": "Reason",
         "reasonRequiredHint": "Required: the requester and later readers see it.",
+        "reasonDespiteFindingsHint": "Required: say why you approve despite the marked passages. The requester and later readers see it.",
         "reasonOptionalHint": "Optional: the requester and later readers see it.",
         "reasonRequired": "Enter a reason.",
         "approveConfirm": "Approve",

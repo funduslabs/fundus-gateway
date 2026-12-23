@@ -190,12 +190,16 @@ approval history. Approvers block and unblock it with a reason, kept as
 
 `src/modules/approvals/` is the inbox of `/v1/approvals` for approvers:
 pending requests first, with what, who asked, why and when, and warnings
-such as a shared credential. A request's page shows what is approved
+such as a shared credential or suspicious text. A request's page shows what is approved
 exactly as it was when it was opened: a server's URL, credential mode and
 tool definitions, or the line diff of a changed or new tool definition,
 member by member (descriptions first), with removed and added lines named
-in words. Approve takes an optional reason, reject a required one, as the
-request's policy says; a requester whom the policy keeps from deciding is
+in words. Passages of the definitions that may be hidden instructions
+(`findings`) are marked in a table with their place and why they are
+suspicious. Without a finding the page shows none and does not call the
+definitions safe: it always says that the check does not find everything.
+Approve takes an optional reason, or a required one despite a finding,
+reject a required one, as the request's policy says; a requester whom the policy keeps from deciding is
 told who decides.
 
 Buttons follow the session's permissions (`approve_servers` for

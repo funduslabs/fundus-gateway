@@ -8,6 +8,7 @@ import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { ReactElement } from "react";
 import type { IApprovalDetailProps } from "../interfaces/IApprovalDetailProps.ts";
 import { ApprovalDecision } from "./ApprovalDecision.tsx";
+import { ApprovalFindingsSection } from "./ApprovalFindingsSection.tsx";
 import { ApprovalHistorySection } from "./ApprovalHistorySection.tsx";
 import { ApprovalRequestSection } from "./ApprovalRequestSection.tsx";
 import { ApprovalServerSnapshotSection } from "./ApprovalServerSnapshotSection.tsx";
@@ -17,8 +18,9 @@ import { ApprovalToolChangeSection } from "./ApprovalToolChangeSection.tsx";
 const DETAIL = "pages.approvals.detail";
 
 /**
- * The decision, the request, its snapshot and its history, once the request
- * is read; a spinner before, a notice when it cannot be read.
+ * The decision, the request, its suspicious passages, its snapshot and its
+ * history, once the request is read; a spinner before, a notice when it
+ * cannot be read.
  * @param props The request whose details are shown.
  * @returns The sections of the request.
  */
@@ -34,6 +36,7 @@ export function ApprovalDetail({ approvalId }: IApprovalDetailProps): ReactEleme
     <>
       <ApprovalDecision approval={approval.data} />
       <ApprovalRequestSection approval={approval.data} />
+      <ApprovalFindingsSection approval={approval.data} />
       {"tool" in snapshot ? (
         <ApprovalToolChangeSection snapshot={snapshot} />
       ) : (

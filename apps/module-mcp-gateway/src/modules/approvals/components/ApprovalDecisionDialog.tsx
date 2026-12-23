@@ -56,7 +56,7 @@ export function ApprovalDecisionDialog({ approval, decision }: IApprovalDecision
               {i18n.t(`${DETAIL}.${outcome ?? "approve"}Description.${approvalKindOf(approval)}`)}
             </DialogDescription>
           </DialogHeader>
-          <ReasonBody decision={decision} />
+          <ReasonBody approval={approval} decision={decision} />
           <Footer decision={decision} />
         </form>
       </DialogContent>
@@ -65,15 +65,15 @@ export function ApprovalDecisionDialog({ approval, decision }: IApprovalDecision
 }
 
 /** The reason of the decision and the refusal of a failed one. */
-function ReasonBody({ decision }: { readonly decision: IApprovalDecision }) {
+function ReasonBody({ approval, decision }: IApprovalDecisionDialogProps) {
   const i18n = useI18n();
+  const isDespiteFindings = decision.outcome === "approve" && (approval.findings ?? []).length > 0;
+  const requiredHint = isDespiteFindings ? "reasonDespiteFindingsHint" : "reasonRequiredHint";
   return (
     <DialogBody>
       <Field
         label={i18n.t(`${DETAIL}.decisionReason`)}
-        description={i18n.t(
-          decision.isReasonRequired ? `${DETAIL}.reasonRequiredHint` : `${DETAIL}.reasonOptionalHint`,
-        )}
+        description={i18n.t(`${DETAIL}.${decision.isReasonRequired ? requiredHint : "reasonOptionalHint"}`)}
         error={decision.reasonError}
         required={decision.isReasonRequired}
       >

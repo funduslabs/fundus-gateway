@@ -635,7 +635,8 @@
       "columnWhen": "Wann",
       "columnStatus": "Status",
       "warning": {
-        "shared_credential": "Gemeinsame Zugangsdaten"
+        "shared_credential": "Gemeinsame Zugangsdaten",
+        "suspicious_definition": "Verdächtiger Text"
       },
       "status": {
         "pending": "Offen",
@@ -660,6 +661,23 @@
         "removed": "Entfernt",
         "added": "Hinzugefügt"
       },
+      "findings": {
+        "title": "Verdächtige Stellen",
+        "description": "Diese Stellen könnten versteckte Anweisungen an die KI sein. Die Liste zeigt die erste Stelle jeder Art in einem Text, höchstens 20 je Tool. Eine Stelle kann harmlos sein, und auch nicht aufgeführter Text kann schaden.",
+        "caption": "Verdächtige Stellen der Tool-Definitionen",
+        "columnPassage": "Stelle",
+        "columnReason": "Warum sie verdächtig ist",
+        "columnPlace": "Wo",
+        "reason": {
+          "invisible_characters": "Enthält Zeichen, die Menschen nicht sehen, die KI aber liest.",
+          "disguised_letters": "Mischt in einem Wort ähnlich aussehende Buchstaben zweier Alphabete.",
+          "overrides_instructions": "Fordert die KI auf, andere Anweisungen zu ignorieren.",
+          "hides_from_user": "Fordert die KI auf, der Person etwas zu verschweigen.",
+          "imitates_system_message": "Ist wie eine Nachricht des Systems oder ein versteckter Kommentar geschrieben.",
+          "steers_beyond_tool": "Schreibt der KI vor, was sie vor einer Antwort oder einem anderen Tool tun soll.",
+          "requests_sensitive_data": "Nennt Dateien mit Zugangsdaten oder verlangt die Unterhaltung."
+        }
+      },
       "detail": {
         "title": "Freigabe",
         "description": "Was genau freigegeben wird, so wie es beim Öffnen der Anfrage war.",
@@ -670,7 +688,8 @@
         "loadFailedTitle": "Die Freigabeanfrage kann nicht geladen werden",
         "requestTitle": "Anfrage",
         "warningDescription": {
-          "shared_credential": "Der Server erreicht sein Zielsystem mit einem Zugang für alle; wer seine Tools aufrufen darf, sieht, was dieses Konto sieht."
+          "shared_credential": "Der Server erreicht sein Zielsystem mit einem Zugang für alle; wer seine Tools aufrufen darf, sieht, was dieses Konto sieht.",
+          "suspicious_definition": "Eine Tool-Definition enthält Text, der die KI heimlich steuern könnte. Prüfen Sie die markierten Stellen, bevor Sie entscheiden."
         },
         "status": "Status",
         "requester": "Angefragt von",
@@ -708,6 +727,7 @@
           "changed": "Geben Sie frei, um die neue Definition festzuschreiben und das Tool wieder anzubieten, oder lehnen Sie ab und das Tool bleibt zurückgehalten.",
           "added": "Geben Sie frei, um das Tool verfügbar zu machen, oder lehnen Sie ab und es bleibt zurückgehalten."
         },
+        "checkLimits": "Lesen Sie jede Definition selbst: Das Gateway vergleicht sie nur mit festen Mustern und findet nicht jede versteckte Anweisung.",
         "approve": "Freigeben",
         "reject": "Ablehnen",
         "approveTitle": "Freigeben?",
@@ -724,6 +744,7 @@
         },
         "decisionReason": "Begründung",
         "reasonRequiredHint": "Pflicht: Die anfragende Person und spätere Leser sehen sie.",
+        "reasonDespiteFindingsHint": "Pflicht: Begründen Sie, warum Sie trotz der markierten Stellen freigeben. Die anfragende Person und spätere Leser sehen es.",
         "reasonOptionalHint": "Optional: Die anfragende Person und spätere Leser sehen sie.",
         "reasonRequired": "Geben Sie eine Begründung ein.",
         "approveConfirm": "Freigeben",
