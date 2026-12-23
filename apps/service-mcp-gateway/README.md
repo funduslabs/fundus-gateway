@@ -461,6 +461,11 @@ The data layer:
   under the earlier type, `earlierPlatformEventOf`) and relationship changes
   to `/authz/relationships`, with the service account's JWT of the tenant; the
   service also applies a change's relationships right after its commit.
+  Relationship changes of a tenant are delivered strictly in order. When an
+  older one waits in backoff, the change after it does not wait for the next
+  retry: the service delivers the older one first and then its own
+  (`src/services/expediteQueuedRelationships.ts`). One that is refused again
+  keeps its attempts and its schedule.
 - The audit module keeps one `audit_record` per call, the deadline of each
   `in_flight` one in `audit_in_flight` (read by the sweeper), and the mapping tables
   of `@fundusstack/pseudonymization` (`audit_pseudonym_*`, a custom

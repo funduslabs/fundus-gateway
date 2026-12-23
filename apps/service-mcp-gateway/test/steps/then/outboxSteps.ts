@@ -8,6 +8,9 @@ import { requireOrganization } from "../../support/requireOrganization.ts";
 /** How long the dispatcher may take to deliver an event it holds. */
 const DELIVERY_TIMEOUT_MS = 10_000;
 
+/** How long a relationship change may take to be refused as often as a scenario needs. */
+const REFUSAL_TIMEOUT_MS = 20_000;
+
 /** The members of the plain envelope, sorted. */
 const ENVELOPE_MEMBERS = ["actor", "audience", "data", "id", "occurredAt", "tenantId", "type"];
 
@@ -98,6 +101,48 @@ Then(
       },
       { timeoutMs: DELIVERY_TIMEOUT_MS, description: `the outbox of ${name} to be delivered` },
     );
+  },
+);
+
+/** The oldest relationship change of an organisation that is not delivered: its failures and for how long it still waits. */
+async function heldRelationshipOf(
+  world: GatewayWorld,
+  name: string,
+): Promise<{ attempts: number; waitsMs: number } | undefined> {
+  const tenantId = requireOrganization(world, name).tenantId;
+  const [row] = await useDatabase(
+    world.databaseUrl,
+    (sql) => sql<{ attempts: number; waitsMs: number }[]>`
+      select attempts, case when locked_until is null
+          then (extract(epoch from available_at - now()) * 1000)::int else 0 end as "waitsMs"
+      from mcp_gateway.outbox_message
+      where tenant_id = ${tenantId} and status = 'pending' and payload->>'kind' <> 'event'
+      order by position limit 1`,
+  );
+  return row;
+}
+
+Given(
+  "the platform refused the oldest relationship change of {string} {int} times",
+  { timeout: REFUSAL_TIMEOUT_MS + 5_000 },
+  async function (this: GatewayWorld, name: string, attempts: number) {
+    // Waits for the failure itself, so the change stays in backoff for the steps that follow.
+    await waitUntil(
+      async () => {
+        const held = await heldRelationshipOf(this, name);
+        return held !== undefined && held.attempts >= attempts && held.waitsMs > 0 ? true : undefined;
+      },
+      { timeoutMs: REFUSAL_TIMEOUT_MS, description: `${attempts} refusals of a relationship of ${name}` },
+    );
+  },
+);
+
+Then(
+  "the oldest relationship change of {string} still waits after {int} attempts",
+  async function (this: GatewayWorld, name: string, attempts: number) {
+    const held = await heldRelationshipOf(this, name);
+    strictEqual(held?.attempts, attempts);
+    ok(held.waitsMs > 0, `The relationship change of ${name} does not wait.`);
   },
 );
 

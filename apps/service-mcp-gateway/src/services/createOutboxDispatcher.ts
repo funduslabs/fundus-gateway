@@ -10,6 +10,7 @@ import {
 import { withOutboxDispatcherTransaction } from "../repositories/withOutboxDispatcherTransaction.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { executeStatement } from "../repositories/executeStatement.ts";
+import { expediteQueuedRelationships } from "./expediteQueuedRelationships.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
 import { PLATFORM_TARGET_NAME } from "../constants/PLATFORM_TARGET_NAME.ts";
 import { storeZedToken } from "../repositories/storeZedToken.ts";
@@ -41,7 +42,8 @@ function relationshipsTargetOf(context: Omit<IApplicationContext, "outboxDispatc
  * (`earlierPlatformEventOf`), and relationship changes to its authorisation
  * API (`/authz/relationships`), both with the gateway's service account
  * credential of the message's tenant; the ZedToken of a change is stored with its resource.
- * Settings from `outbox` of the configuration.
+ * A change applied right after its commit does not wait for the backoff of
+ * an older one (`expediteQueuedRelationships`). Settings from `outbox` of the configuration.
  *
  * @param context - The application context so far: configuration, platform, service credentials and logger.
  * @returns The dispatcher, or the error of its invalid settings.
@@ -80,5 +82,9 @@ export function createOutboxDispatcher(
     pollMs: config.outbox.poll,
     retentionMs: config.outbox.retention,
   });
-  return dispatcher.isOk ? dispatcher : err(requestErrorOfStack(dispatcher.error));
+  if (!dispatcher.isOk) return err(requestErrorOfStack(dispatcher.error));
+  return ok({
+    ...dispatcher.value,
+    applyQueuedRelationships: (input) => expediteQueuedRelationships(context, dispatcher.value, input),
+  });
 }
