@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.18.0
+
+### Minor Changes
+
+- 4a24b9d: `IApproval` has `findings`, the suspicious passages of the tool definitions to approve, `null` for a request closed before the gateway checked definitions, and the warning `suspicious_definition`. Approving a request with findings needs a reason. Needs a gateway that answers `findings`.
+
 ## 0.17.0
 
 ### Minor Changes
