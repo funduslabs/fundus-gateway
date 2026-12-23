@@ -19,7 +19,7 @@ defineRouteMeta({
     tags: ["approvals"],
     summary: "Approve an approval",
     description:
-      "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.",
+      "Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional, unless the request has `findings` (its policy's `decisionReason` is `always`): approving despite a suspicious passage without a reason is `400` with `source.pointer` `/meta/reason`.",
     servers: [
       {
         url: "https://{tenantHost}",

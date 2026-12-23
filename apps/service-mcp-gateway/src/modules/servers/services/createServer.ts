@@ -34,7 +34,8 @@ import { registerServer } from "./registerServer.ts";
  * SpiceDB objects are written. A discovered server gets an
  * approval request and is `pending_approval`, so nothing of
  * it is available until it is approved; when the registering principal
- * holds `mcp-gateway.approve_servers`, the request is approved on
+ * holds `mcp-gateway.approve_servers` and no definition has a finding
+ * (`definitionFindingsOf`), the request is approved on
  * registration, the server is `approved` and `mcp-gateway.server.approved`
  * says it was approved by its requester, with its tools'
  * definitions pinned. The server's definition checks are

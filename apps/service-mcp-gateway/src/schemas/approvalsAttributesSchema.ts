@@ -4,6 +4,7 @@ import { APPROVAL_STATUSES } from "../constants/APPROVAL_STATUSES.ts";
 import { APPROVAL_SUBJECT_TYPES } from "../constants/APPROVAL_SUBJECT_TYPES.ts";
 import { APPROVAL_WARNINGS } from "../constants/APPROVAL_WARNINGS.ts";
 import { approvalActorSchema } from "./approvalActorSchema.ts";
+import { definitionFindingSchema } from "./definitionFindingSchema.ts";
 
 const time = z.iso.datetime({ offset: true });
 
@@ -52,6 +53,8 @@ export const approvalsAttributesSchema = z.strictObject({
   }),
   snapshot: z.union([serverSnapshot, toolSnapshot]),
   warnings: z.array(z.enum(APPROVAL_WARNINGS)),
+  // Unknown (`null`) in requests closed before definitions were checked.
+  findings: z.array(definitionFindingSchema).nullable(),
   decisions: z.array(
     z.strictObject({
       approver: approvalActorSchema,

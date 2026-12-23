@@ -5,6 +5,7 @@ import type { IApprovalResource } from "../interfaces/IApprovalResource.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
 import { approvalStatusOf } from "./approvalStatusOf.ts";
+import { checkedApprovalOf } from "./checkedApprovalOf.ts";
 
 /** The actor types an `approvals` resource names. */
 const APPROVAL_ACTOR_TYPES = ["user", "service_account", "system"] as const;
@@ -54,10 +55,11 @@ function snapshotOf(snapshot: IApprovalSnapshot): IApprovalResource["attributes"
 /**
  * Turns an approval row into its `approvals` resource; the subject is a relationship.
  *
- * @param row - The stored approval request of a server or a tool.
+ * @param stored - The stored approval request of a server or a tool.
  * @returns The resource; throws for a re-identification's request, which has none.
  */
-export function approvalResourceOf(row: IApprovalRow): IApprovalResource {
+export function approvalResourceOf(stored: IApprovalRow): IApprovalResource {
+  const row = checkedApprovalOf(stored);
   const { subjectType } = row;
   if (!isApprovalSubjectType(subjectType)) {
     throw new Error("A re-identification's request has no approvals resource.");
@@ -73,6 +75,7 @@ export function approvalResourceOf(row: IApprovalRow): IApprovalResource {
       policy: row.policy,
       snapshot: snapshotOf(row.snapshot),
       warnings: row.warnings.filter(isApprovalWarning),
+      findings: row.findings,
       decisions: row.decisions.map((decision) => ({
         approver: approvalActorOf(decision.approver.type, decision.approver.id),
         outcome: decision.outcome,

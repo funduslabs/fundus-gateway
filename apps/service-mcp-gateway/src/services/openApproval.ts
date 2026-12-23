@@ -6,13 +6,17 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import type { IOpenApprovalArgs } from "../interfaces/IOpenApprovalArgs.ts";
 import { insertApproval } from "../repositories/insertApproval.ts";
+import { approvalCheckOf } from "./approvalCheckOf.ts";
 import { createUuidV7 } from "./createUuidV7.ts";
 
 /**
  * Opens a pending approval request for a subject in the caller's
  * transaction, with `@fundusstack/approvals` and the policy of the subject's
- * type. The subject's own state change emits the event; a subject with an
- * open request must withdraw it first (`withdrawOpenApproval`).
+ * type. The tool definitions of the snapshot are checked for hidden
+ * instructions first (`approvalCheckOf`), so no request is opened, and none
+ * approved, without the check. The subject's own state change emits the
+ * event; a subject with an open request must withdraw it first
+ * (`withdrawOpenApproval`).
  *
  * @param transaction - The tenant transaction to write in.
  * @param input - The subject, requester, reason, policy, optional expiry, snapshot and warnings of the request.
@@ -22,13 +26,14 @@ export async function openApproval(
   transaction: ITenantTransaction,
   input: IOpenApprovalArgs,
 ): Promise<IResult<IApprovalRow, IRequestError>> {
+  const check = approvalCheckOf(input);
   const created = createApprovalRequest({
     id: createUuidV7(),
     tenantId: transaction.tenantId,
     subject: { type: input.subjectType, id: input.subjectId },
     requester: { type: input.requester.type, id: input.requester.id },
     reason: input.reason,
-    policy: input.policy,
+    policy: check.policy,
     ...(input.expiresAt === undefined ? {} : { expiresAt: input.expiresAt }),
   });
   if (!created.isOk) {
@@ -38,6 +43,7 @@ export async function openApproval(
     request: created.value.request,
     requester: input.requester,
     snapshot: input.snapshot,
-    warnings: input.warnings,
+    warnings: check.warnings,
+    findings: check.findings,
   });
 }

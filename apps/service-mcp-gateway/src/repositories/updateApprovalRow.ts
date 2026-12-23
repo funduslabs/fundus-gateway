@@ -13,16 +13,18 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  *
  * @param transaction - The tenant transaction to write in.
  * @param request - The request of `@fundusstack/approvals` as it is after the decision or withdrawal.
+ * @param check - The findings, policy and warnings a decision was made with; without them the stored ones stay.
  * @returns The changed row, or `internal` when no row was updated.
  */
 export async function updateApprovalRow(
   transaction: ITenantTransaction,
   request: IApprovalRequest,
+  check?: Pick<IApprovalRow, "policy" | "warnings" | "findings">,
 ): Promise<IResult<IApprovalRow, IRequestError>> {
   return rowOf(
     await transaction.database
       .update(approvalsRequest)
-      .set({ ...approvalChangesOf(request), updatedAt: sql`now()` })
+      .set({ ...approvalChangesOf(request), ...check, updatedAt: sql`now()` })
       .where(and(eq(approvalsRequest.tenantId, transaction.tenantId), eq(approvalsRequest.id, request.id)))
       .returning(),
     `The approval ${request.id} was not updated.`,

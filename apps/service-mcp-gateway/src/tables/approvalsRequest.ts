@@ -4,6 +4,7 @@ import type { IApprovalDecision, IApprovalPolicy } from "@fundusstack/approvals"
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
+import type { IDefinitionFinding } from "../interfaces/IDefinitionFinding.ts";
 import { uuidV7IdCheck } from "./uuidV7IdCheck.ts";
 
 /**
@@ -40,6 +41,8 @@ export const approvalsRequest = mcpGatewaySchema.table(
     snapshot: jsonb("snapshot").$type<IApprovalSnapshot>().notNull(),
     /** What the approver should look at twice. */
     warnings: jsonb("warnings").$type<string[]>().notNull(),
+    /** The suspicious passages of the definitions to approve; `null` in requests opened before they were checked. */
+    findings: jsonb("findings").$type<IDefinitionFinding[]>(),
     /** When the request was created. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     /** When a pending request expires; `null` for requests that wait until decided. */

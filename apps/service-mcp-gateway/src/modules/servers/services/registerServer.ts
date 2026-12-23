@@ -28,7 +28,7 @@ import { newServerOf } from "./newServerOf.ts";
  * tools, its definition checks, `mcp-gateway.server.registered` and the
  * creation of their SpiceDB objects. A discovered server gets an approval
  * request, approved on registration when the registering principal may
- * approve servers.
+ * approve servers and the check of its definitions found nothing suspicious.
  *
  * @param transaction - The tenant transaction to write in.
  * @param context - The request, with the caller who registers and the definition check interval.
@@ -101,7 +101,8 @@ async function insertRegistration(
 }
 
 /**
- * Opens the approval request of a discovered server and approves it on registration when the registrant may; with
+ * Opens the approval request of a discovered server and approves it on registration when the registrant may and no
+ * definition has a finding; a finding needs a person who looks at it and gives a reason, so the server waits. With
  * more than one required approval, the registrant's approval is recorded and the server still waits.
  *
  * @param transaction - The tenant transaction to write in.
@@ -128,7 +129,8 @@ async function openRegistrationApproval(
   });
   if (!opened.isOk) return opened;
   const approval = opened.value;
-  const decision = input.canApprove
+  const canDecideNow = input.canApprove && approval.findings?.length === 0;
+  const decision = canDecideNow
     ? await decideApproval(transaction, {
         row: approval,
         approver: actor,

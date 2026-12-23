@@ -9,6 +9,7 @@ import type { IRequestError } from "@fundusstack/server";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { approvalFailureError } from "../errors/approvalFailureError.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
+import { checkedApprovalOf } from "./checkedApprovalOf.ts";
 import { approvalRequestOf } from "./approvalRequestOf.ts";
 import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
 
@@ -17,7 +18,8 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  * (`findApproval` with `lock`), with `@fundusstack/approvals`, and stores
  * the result. The caller has checked the approver's permission on the
  * subject and emits the subject's event for `change.kind`. A refusal is
- * its error (`approvalFailureError`).
+ * its error (`approvalFailureError`), also an approval without a reason
+ * while the definitions to approve have findings (`checkedApprovalOf`).
  *
  * @param transaction - The tenant transaction that locked the request.
  * @param input - The locked request's row, the approver, the outcome and the approver's optional reason.
@@ -32,16 +34,20 @@ export async function decideApproval(
     readonly reason: string | undefined;
   },
 ): Promise<IResult<{ readonly row: IApprovalRow; readonly change: IApprovalChange }, IRequestError>> {
+  const row = checkedApprovalOf(input.row);
   const decide = input.outcome === "approved" ? approveApprovalRequest : rejectApprovalRequest;
   const decided = decide({
-    request: approvalRequestOf(input.row),
+    request: approvalRequestOf(row),
     approver: { type: input.approver.type, id: input.approver.id },
     tenantId: transaction.tenantId,
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   });
   if (!decided.isOk) return err(approvalFailureError(decided.error));
-  const rowWritten = await updateApprovalRow(transaction, decided.value.request);
+  const rowWritten = await updateApprovalRow(transaction, decided.value.request, {
+    policy: row.policy,
+    warnings: row.warnings,
+    findings: row.findings,
+  });
   if (!rowWritten.isOk) return rowWritten;
-  const row = rowWritten.value;
-  return ok({ row, change: decided.value });
+  return ok({ row: rowWritten.value, change: decided.value });
 }

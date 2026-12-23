@@ -5,6 +5,7 @@ import type { IApprovalRequest } from "@fundusstack/approvals";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
+import type { IDefinitionFinding } from "../interfaces/IDefinitionFinding.ts";
 import { approvalChangesOf } from "../services/approvalChangesOf.ts";
 import { approvalsRequest } from "../tables/approvalsRequest.ts";
 
@@ -14,7 +15,8 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * subject has an open request already.
  *
  * @param transaction - The tenant transaction to write in.
- * @param input - The request of `@fundusstack/approvals`, its identified requester, the snapshot of its subject and its warnings.
+ * @param input - The request of `@fundusstack/approvals`, its identified requester, the snapshot of its subject, its
+ *   warnings and the findings in its definitions.
  * @returns The inserted row, or `internal` when no row was returned.
  */
 export async function insertApproval(
@@ -24,6 +26,7 @@ export async function insertApproval(
     readonly requester: IIdentifiedActor;
     readonly snapshot: IApprovalSnapshot;
     readonly warnings: readonly string[];
+    readonly findings: readonly IDefinitionFinding[];
   },
 ): Promise<IResult<IApprovalRow, IRequestError>> {
   const { request } = input;
@@ -41,6 +44,7 @@ export async function insertApproval(
         policy: request.policy,
         snapshot: input.snapshot,
         warnings: [...input.warnings],
+        findings: [...input.findings],
         createdAt: new Date(request.createdAt),
         expiresAt: request.expiresAt === undefined ? null : new Date(request.expiresAt),
         ...approvalChangesOf(request),

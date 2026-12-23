@@ -83,7 +83,10 @@ Feature: Changed tool definitions
     And the response value "/data/0/attributes/snapshot/changedFields/0" is "description"
     And I remember the response value "/data/0/id" as "approval"
     And I remember the response value "/data/0/attributes/snapshot/current/definitionHash" as "newHash"
-    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
+    When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway" with:
+      """
+      { "meta": { "reason": "A test of the team." } }
+      """
     Then the response status is 200
     And the response matches the documented schema
     And the response value "/data/attributes/status" is "approved"
