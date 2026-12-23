@@ -95,7 +95,7 @@ export interface paths {
     put?: never;
     /**
      * Approve an approval
-     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional.
+     * @description Approves a pending approval request. Needs `mcp_gateway/server#approve` on its server; an approval that is missing, of another tenant or whose server the caller may not approve is `404`. The requester may approve their own request; the decision records it (`isByRequester`). One approval is enough. For a server's request the server becomes `approved`, the definitions of the tools of the request's snapshot are pinned, it and those tools become available, and `mcp-gateway.server.approved` is emitted. For a tool's request the tool's new definition is pinned, the tool becomes available again and `mcp-gateway.tool.approved` is emitted; the server is unchanged. The body and its reason are optional, unless the request has `findings` (its policy's `decisionReason` is `always`): approving despite a suspicious passage without a reason is `400` with `source.pointer` `/meta/reason`.
      */
     post: operations["approveApproval"];
     delete?: never;
@@ -759,7 +759,7 @@ export interface paths {
     put?: never;
     /**
      * Register a remote MCP server
-     * @description Registers a remote MCP server (Streamable HTTP; MCP 2026-07-28, or 2025-03-26 to 2025-11-25 after an `initialize` handshake when the server does not speak 2026-07-28) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too, the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.
+     * @description Registers a remote MCP server (Streamable HTTP; MCP 2026-07-28, or 2025-03-26 to 2025-11-25 after an `initialize` handshake when the server does not speak 2026-07-28) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too and no tool definition holds a suspicious passage (`findings` of the approval), the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.
      */
     post: operations["createServer"];
     delete?: never;
@@ -1070,6 +1070,30 @@ export interface components {
       /** @description SHA-256 of the canonical JSON (RFC 8785) of the definition. */
       definitionHash: string;
     };
+    /** @description A passage of a tool definition that may be a hidden instruction to the AI model (tool poisoning): the first one of its reason in the text at `pointer`. */
+    ApprovalFinding: {
+      toolId: components["schemas"]["Id"];
+      /** @description JSON Pointer (RFC 6901) into the tool's definition: the text that holds the passage, or the member whose name does. */
+      pointer: string;
+      /**
+       * @description Why the passage is suspicious. `invisible_characters`: a reader does not see them, a model does. `disguised_letters`: a word mixes look-alike letters of two alphabets. `overrides_instructions`: it asks to ignore other instructions. `hides_from_user`: it asks to keep something from the user. `imitates_system_message`: it is written like a message of the system or a comment. `steers_beyond_tool`: it says what to do before an answer or another tool. `requests_sensitive_data`: it names credential files or asks for the conversation.
+       * @enum {string}
+       */
+      reason:
+        | "invisible_characters"
+        | "disguised_letters"
+        | "overrides_instructions"
+        | "hides_from_user"
+        | "imitates_system_message"
+        | "steers_beyond_tool"
+        | "requests_sensitive_data";
+      /** @description Up to 120 characters before the passage. */
+      before: string;
+      /** @description The passage as the server listed it, at most 200 characters. */
+      passage: string;
+      /** @description Up to 120 characters after the passage. */
+      after: string;
+    };
     /** @description A tool an approval covers. */
     ApprovalTool: {
       id: components["schemas"]["Id"];
@@ -1105,7 +1129,7 @@ export interface components {
       requester: components["schemas"]["ApprovalActor"];
       /** @description Why the approval was asked for. */
       reason: string;
-      /** @description The rules the request follows, fixed when it was opened. Servers: one approval, the requester may approve, a rejection needs a reason. */
+      /** @description The rules the request follows, fixed when it was opened. Servers and tools: one approval, the requester may approve, a rejection needs a reason (`decisionReason` `rejection`). With `findings`, an approval needs one too (`always`). */
       policy: {
         requiredApprovals: number;
         /** @enum {string} */
@@ -1137,8 +1161,10 @@ export interface components {
             /** @description Names of the top-level members of the definition whose value differs. */
             changedFields: string[];
           };
-      /** @description What the approver should look at twice. `shared_credential`: the server reaches its target system with one credential for every user, so all users see what that account sees. */
-      warnings: "shared_credential"[];
+      /** @description What the approver should look at twice. `shared_credential`: the server reaches its target system with one credential for every user, so all users see what that account sees. `suspicious_definition`: a tool definition holds a passage that may be a hidden instruction; `findings` names it. */
+      warnings: ("shared_credential" | "suspicious_definition")[];
+      /** @description The suspicious passages the gateway found in the tool definitions to approve, at most 20 per tool. The check compares them with fixed patterns inside the gateway: it can mark a harmless passage and does not find every hidden instruction, so an empty list does not mean that the definitions are harmless. `null` in requests closed before the gateway checked definitions. */
+      findings: components["schemas"]["ApprovalFinding"][] | null;
       /** @description Every decision, oldest first. */
       decisions: {
         approver: components["schemas"]["ApprovalActor"];

@@ -1609,6 +1609,16 @@ describe("approvals", () => {
         ],
       },
       warnings: ["shared_credential"],
+      findings: [
+        {
+          toolId: "0193a000-0000-7003-8000-000000000001",
+          pointer: "/description",
+          reason: "hides_from_user",
+          before: "",
+          passage: "Do not tell the user",
+          after: ".",
+        },
+      ],
       decisions: [
         {
           approver: { type: "user", id: "usr_01kbx2b7a0q9m4ngr5y8h3c6zw" },
@@ -1655,6 +1665,7 @@ describe("approvals", () => {
     const approval = await serversClient().approvals.get(APPROVAL_ID);
 
     expect(approval.decisions[0]?.outcome).toBe("approved");
+    expect(approval.findings).toEqual(APPROVAL_RESOURCE.attributes.findings);
   });
 
   it("approves with an optional reason in meta", async () => {

@@ -379,6 +379,7 @@ describe("approval hooks", () => {
       policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
       snapshot: { url: "https://jira.example.com/mcp", credentialMode: "none", tools: [] },
       warnings: [],
+      findings: [],
       decisions: [],
       createdAt: "2026-12-02T08:00:00.000Z",
       closedAt: null,

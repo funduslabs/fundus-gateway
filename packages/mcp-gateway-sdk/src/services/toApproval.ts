@@ -40,6 +40,18 @@ const toolSnapshotSchema = z.object({
   changedFields: z.array(z.string()),
 });
 
+/** A suspicious passage of a tool definition; a reason this version does not know stays as the gateway sent it. */
+const findingSchema = z.object({
+  toolId: z.string(),
+  pointer: z.string(),
+  reason: z.custom<NonNullable<IApproval["findings"]>[number]["reason"]>(
+    (value) => typeof value === "string",
+  ),
+  before: z.string(),
+  passage: z.string(),
+  after: z.string(),
+});
+
 /** One decision of an approval request. */
 const decisionSchema = z.object({
   approver: actorSchema,
@@ -51,8 +63,8 @@ const decisionSchema = z.object({
 
 /**
  * The attributes of an approval request with its id: everything a caller
- * decides on (status, subject type, requester, decisions, snapshot, times)
- * checked, the policy as an object and the warnings as strings.
+ * decides on (status, subject type, requester, decisions, snapshot, findings,
+ * times) checked, the policy as an object and the warnings as strings.
  */
 const approvalSchema: z.ZodType<Omit<IApproval, "subject">> = z.object({
   id: z.string(),
@@ -69,6 +81,7 @@ const approvalSchema: z.ZodType<Omit<IApproval, "subject">> = z.object({
   warnings: z.custom<IApproval["warnings"]>(
     (value) => Array.isArray(value) && value.every((warning) => typeof warning === "string"),
   ),
+  findings: z.array(findingSchema).nullable(),
   decisions: z.array(decisionSchema),
   createdAt: timestampSchema,
   closedAt: timestampSchema.nullable(),
