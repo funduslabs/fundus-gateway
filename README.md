@@ -50,6 +50,7 @@ NIS2 Art. 21 (supply chain, access control), ISO/IEC 27001:2022 Annex A
 - Default-deny; every call has a person, a client and a permission.
 - Pseudonymous by default; re-identification needs a second person.
 - Nothing changes silently: a changed tool or prompt definition is withheld until it is re-approved.
+- Suspicious tool descriptions wait for a person, who gives a reason to approve them anyway.
 - Integrate instead of replace (vaults, SIEMs, vendor MCP servers).
 - Simple UI and an API for the same objects; observe before enforcing.
 - Open standards: MCP, OAuth 2.1, OpenTelemetry, OCSF.
@@ -71,7 +72,8 @@ First release:
   PKCE for clients; automation uses service accounts
 - Credentials: OAuth per person to the target system, with "My connections" and revocation; shared credentials
   as secrets of the platform (`secret://…`), of which the gateway stores only the reference
-- Tool definitions pinned by hash, with re-approval on change
+- Tool definitions pinned by hash, with re-approval on change, and checked inside the gateway for hidden
+  instructions to the AI before every approval
 - Audit log of every call, pseudonymised by default (people by pseudonym, MCP clients by a label such as
   "Client 2"), re-identification by two people, export as JSON and OCSF; changes of state as events through
   the platform's webhooks

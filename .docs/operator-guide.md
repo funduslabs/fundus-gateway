@@ -294,8 +294,9 @@ the same through the API and is what CI runs.
       none, a shared secret of the platform, chosen or created on the
       server's page, or OAuth per person. The gateway discovers the
       tools and pins each definition by its hash. With `approve_servers`
-      the server is approved on registration when the discovery succeeded;
-      otherwise it waits in **Approvals**. A server that needs a credential
+      the server is approved on registration when the discovery succeeded
+      and the check of the definitions marked nothing; otherwise it waits
+      in **Approvals** ([suspicious definitions](#suspicious-definitions)). A server that needs a credential
       first (a shared secret not chosen yet, or OAuth per person,
       where the registering person connects their account) waits for it,
       and its page says which step is next. With OAuth per person the
@@ -351,6 +352,36 @@ bundle's smoke test; needs the bundle's port and subnet free):
 ```bash
 pnpm test:smoke:compose
 ```
+
+### Suspicious definitions
+
+A tool description can hold an instruction that secretly steers the AI
+(tool poisoning). The gateway checks every new or changed tool definition
+before it is approved: its name, title and description and every text of
+its schemas. The check compares them with fixed patterns in English and
+German inside the gateway. It calls no other service and no AI model, and
+there is nothing to configure.
+
+| Reason                    | Marks                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| Invisible characters      | zero-width, direction, tag and control characters that the AI reads              |
+| Disguised letters         | words that mix Latin and Cyrillic letters                                        |
+| Overrides instructions    | "ignore all previous instructions" and similar                                   |
+| Hides from the user       | "do not tell the user" and similar                                               |
+| Imitates a system message | tags such as `<system>` or `<IMPORTANT>`, "System note:", hidden comments        |
+| Steers beyond the tool    | what to do before an answer or before any other tool                             |
+| Requests sensitive data   | credential files such as `~/.ssh` or `.env`, the system prompt, the conversation |
+
+A finding decides nothing. The server or tool waits in **Approvals**, also
+when the person who registered it may approve servers, and the request
+shows the passage and the reason. Rejecting always needs a written reason;
+with a finding, approving does too. The gateway refuses the approval
+without one, in the console and over the API.
+
+**The check does not replace reading the definitions.** It can mark a
+harmless passage, and it does not find an instruction that is worded
+differently or written in another language. Definitions approved before the
+gateway had this check are checked when they change.
 
 ## 6. Configuration reference
 

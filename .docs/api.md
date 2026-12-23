@@ -282,10 +282,16 @@ Rules that hold across the table:
    accounts; automation runs as a service account, which can do none of
    the steps. The rest of the workflow is in
    [Data and pseudonymisation](./data-protection.md).
-9. **Deferred decisions.** Operation-level details (filters, attributes,
-   commands, the exact events of updates and removals) belong to the
-   feature that builds them; the event catalogue is in `mcp-gateway-contracts`. A person does not
-   read their own audit records: `read_audit` is required for every audit read.
+9. **A finding needs a reason.** `openApproval` checks the tool definitions
+   of every request with fixed patterns (`approvalCheckOf`), so no path
+   opens a request, or approves a server on registration, unchecked. With
+   `findings` the request's `policy.decisionReason` is `always`: approving
+   without `meta.reason` is `400`. An empty list does not mean that the
+   definitions are harmless.
+10. **Deferred decisions.** Operation-level details (filters, attributes,
+    commands, the exact events of updates and removals) belong to the
+    feature that builds them; the event catalogue is in `mcp-gateway-contracts`. A person does not
+    read their own audit records: `read_audit` is required for every audit read.
 
 ## 4. Adding an operation
 
