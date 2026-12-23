@@ -497,7 +497,7 @@ stay apart. `pnpm test:smoke`
 builds the image and runs only these, without the check of the contract coverage, which needs every scenario. Tag the
 main scenario of a new capability `@smoke`; leave out refusals, variants and scenario outlines, and keep the set at
 40 scenarios at most. Every other scenario needs no tag: `pnpm test:features` runs them all, the smoke tests
-included, and is what CI and `pnpm check` run.
+included, and is part of `pnpm check`, which CI runs on `release/*` branches.
 
 The features are black-box: PostgreSQL and Valkey run in
 containers, and the service runs as the image built from its `Dockerfile`
