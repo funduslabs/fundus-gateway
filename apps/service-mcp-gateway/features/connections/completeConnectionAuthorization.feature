@@ -21,7 +21,7 @@ Feature: Complete connecting your account to a target system
     And an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read, write"
     And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
 
-  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+  @smoke @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
   @operation:getServer:200 @operation:listApprovals:200 @operation:listServerTools:200
   @event:mcp-gateway.connection.created @event:mcp-gateway.server.updated
   Scenario: The registering person connects, and the waiting server is discovered with their token

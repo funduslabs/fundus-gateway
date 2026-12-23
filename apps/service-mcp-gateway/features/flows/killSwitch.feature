@@ -42,7 +42,7 @@ Feature: The kill switch stops a server, a tool or a person on the next request
     And the outbox of "acme" delivered everything
     And a second gateway
 
-  @operation:callMcp:200 @operation:listCatalogVirtualServers:200 @operation:releaseKillSwitch:200
+  @smoke @operation:callMcp:200 @operation:listCatalogVirtualServers:200 @operation:releaseKillSwitch:200
   Scenario: A stopped tool is refused on every instance and listed nowhere; releasing it restores it
     Given "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     And the event stream's last message has the value "complete" at "/result/resultType"

@@ -47,7 +47,7 @@ Feature: The gateway checks the permissions of its operations itself
     And the response value "/errors/0/code" is "permission_missing"
     And the response matches the documented schema
 
-  @operation:getMe:200
+  @smoke @operation:getMe:200
   Scenario: The same person is let through once they hold mcp-gateway.use
     Given "dave" holds the permission "mcp-gateway.use"
     And "dave" holds the permission "mcp-gateway.connect_accounts"

@@ -28,7 +28,7 @@ Feature: The MCP endpoint of a virtual server
         "tools": [ { "toolId": "{jiraSearch}" } ] } } }
       """
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: A client discovers the virtual server through the platform
     When "bob" sends the MCP request "server/discover" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200

@@ -37,7 +37,7 @@ Feature: Call a tool of a virtual server
       """
     And the outbox of "acme" delivered everything
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: A call is forwarded to the upstream tool and its result streams back
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "printer"}'
     Then the response status is 200

@@ -21,7 +21,7 @@ Feature: Approve an approval
     And "alice" calls GET "/v1/approvals?filter[subject]={server}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "approval"
 
-  @operation:approveApproval:200 @operation:getServer:200 @operation:listServerTools:200
+  @smoke @operation:approveApproval:200 @operation:getServer:200 @operation:listServerTools:200
   @event:mcp-gateway.server.approved
   Scenario: An approver approves a server, and it and its tools become available
     When "bob" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"

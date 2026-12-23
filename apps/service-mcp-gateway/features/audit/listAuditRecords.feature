@@ -41,7 +41,7 @@ Feature: List the audit records
         "outcome": "denied", "errorCode": -31003 }
       """
 
-  @operation:listAuditRecords:200
+  @smoke @operation:listAuditRecords:200
   Scenario: An auditor sees every record, newest first, under pseudonyms and client labels
     When "ada" calls GET "/v1/audit-records" on "mcp-gateway"
     Then the response status is 200

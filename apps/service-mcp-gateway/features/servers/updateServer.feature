@@ -14,7 +14,7 @@ Feature: Update a server
     And an MCP server "jira" with the tools "search, create_issue"
     And "alice" registered the MCP server "jira" as "server"
 
-  @operation:updateServer:200 @event:mcp-gateway.server.updated
+  @smoke @operation:updateServer:200 @event:mcp-gateway.server.updated
   Scenario: An administrator renames a server and hands it to a team
     When "alice" calls PATCH "/v1/servers/{server}" on "mcp-gateway" with the header "If-Match" "{serverEtag}" and:
       """

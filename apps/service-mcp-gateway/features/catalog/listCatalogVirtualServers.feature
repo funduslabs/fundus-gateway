@@ -39,7 +39,7 @@ Feature: List the virtual servers of the catalog
       """
     And I remember the response value "/data/id" as "docs"
 
-  @operation:listCatalogVirtualServers:200
+  @smoke @operation:listCatalogVirtualServers:200
   Scenario: A business user sees the tools of the tenant's virtual servers and that they may not use them yet
     When "bob" calls GET "/v1/catalog/virtual-servers" on "mcp-gateway"
     Then the response status is 200

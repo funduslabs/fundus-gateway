@@ -486,10 +486,18 @@ pnpm build             # Nitro build into .output/
 pnpm start             # node .output/server/index.mjs; PORT (default 3000), FUNDUS_CONFIG
 pnpm openapi:export    # after pnpm build: writes openapi/v1.json
 pnpm openapi:check     # export, then fail on a diff
+pnpm test:smoke        # build the image, then only the scenarios tagged @smoke, a quick check while developing
 pnpm test:features     # build the image, then Cucumber against it (needs Docker and NPM_READ_TOKEN)
 pnpm test:files features/mcp/callTool.feature   # only the feature files named, against the image built last
 pnpm db:generate       # the next migration from the tables/ folders
 ```
+
+The scenarios tagged `@smoke` are the smoke tests: one happy path per capability, the call path and one check that tenants
+stay apart. `pnpm test:smoke`
+builds the image and runs only these, without the check of the contract coverage, which needs every scenario. Tag the
+main scenario of a new capability `@smoke`; leave out refusals, variants and scenario outlines, and keep the set at
+40 scenarios at most. Every other scenario needs no tag: `pnpm test:features` runs them all, the smoke tests
+included, and is what CI and `pnpm check` run.
 
 The features are black-box: PostgreSQL and Valkey run in
 containers, and the service runs as the image built from its `Dockerfile`

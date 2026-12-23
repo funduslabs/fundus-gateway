@@ -50,7 +50,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
       """
     And the outbox of "acme" delivered everything
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: A person calls with their own token, never the client's
     Given "bob" connected their account to the server "wikiServer"
     When "bob" calls the MCP tool "wiki__read" at "/v1/mcp/knowledge" on "mcp-gateway" with the arguments '{}'

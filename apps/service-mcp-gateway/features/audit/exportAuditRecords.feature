@@ -38,7 +38,7 @@ Feature: Export the audit records as JSON lines and as OCSF
       { }
       """
 
-  @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
+  @smoke @operation:exportAuditRecords:200 @event:mcp-gateway.audit_records.exported
   Scenario: A JSON export holds the records of the range, oldest first, with client labels only
     When "ada" calls GET "/v1/audit-records/export?filter[from]=2026-11-30T00:00:00Z&filter[to]=2026-12-01T00:00:00Z" on "mcp-gateway" with the header "Accept" "application/x-ndjson"
     Then the response status is 200

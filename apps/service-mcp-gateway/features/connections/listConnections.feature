@@ -27,7 +27,7 @@ Feature: List your connections
     And "alice" calls POST "/v1/approvals/{approval}/approve" on "mcp-gateway"
     And "bob" connected their account to the server "wikiServer"
 
-  @operation:listConnections:200
+  @smoke @operation:listConnections:200
   Scenario: A person lists their own connections, without tokens
     When "bob" calls GET "/v1/connections" on "mcp-gateway"
     Then the response status is 200

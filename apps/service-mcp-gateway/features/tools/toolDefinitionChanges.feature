@@ -35,7 +35,7 @@ Feature: Changed tool definitions
     And I remember the response value "/data/1/attributes/definitionHash" as "searchHash"
     And the response value "/data/1/attributes/approvedDefinitionHash" is "{searchHash}"
 
-  @operation:approveApproval:200 @operation:getServer:200 @operation:getToolPermissionCheck:200
+  @smoke @operation:approveApproval:200 @operation:getServer:200 @operation:getToolPermissionCheck:200
   @operation:listApprovals:200 @operation:listServerTools:200 @event:mcp-gateway.tool.approved
   @event:mcp-gateway.tool.definition_changed
   Scenario: A changed description withholds that tool until it is approved again

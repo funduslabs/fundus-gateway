@@ -25,7 +25,7 @@ Feature: Create a virtual server
     And "alice" calls GET "/v1/servers/{snowServer}/tools" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "snowCreate"
 
-  @operation:createVirtualServer:201 @event:mcp-gateway.virtual_server.created
+  @smoke @operation:createVirtualServer:201 @event:mcp-gateway.virtual_server.created
   Scenario: An administrator bundles tools of two servers with the same name, and they do not collide
     When "alice" calls POST "/v1/virtual-servers" on "mcp-gateway" with:
       """

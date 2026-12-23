@@ -23,7 +23,7 @@ Feature: Trigger a kill switch
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
-  @operation:createKillSwitch:201 @event:mcp-gateway.kill_switch.triggered
+  @smoke @operation:createKillSwitch:201 @event:mcp-gateway.kill_switch.triggered
   Scenario: An administrator stops a tool for everyone
     When "kim" calls POST "/v1/kill-switches" on "mcp-gateway" with:
       """

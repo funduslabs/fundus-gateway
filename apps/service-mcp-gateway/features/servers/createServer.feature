@@ -15,7 +15,7 @@ Feature: Register a remote MCP server
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "jira" with the tools "search, create_issue"
 
-  @operation:createServer:201 @operation:listServerTools:200 @event:mcp-gateway.server.registered
+  @smoke @operation:createServer:201 @operation:listServerTools:200 @event:mcp-gateway.server.registered
   Scenario: An administrator registers a server, and the gateway discovers its tools
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """

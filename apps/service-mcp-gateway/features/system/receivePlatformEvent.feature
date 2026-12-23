@@ -11,7 +11,7 @@ Feature: Receive a platform event
     Given the product "mcp-gateway" is enabled for the organization "acme"
     And "bob" is a user of "acme"
 
-  @operation:receivePlatformEvent:204 @event:platform.user.deleted
+  @smoke @operation:receivePlatformEvent:204 @event:platform.user.deleted
   Scenario: A signed event is accepted
     When the platform delivers "platform.user.deleted" for "bob"
     Then the response status is 204

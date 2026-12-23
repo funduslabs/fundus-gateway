@@ -32,6 +32,7 @@ mise install                       # the command-line tools of mise.toml (gitlea
 pnpm install                       # needs a read:packages token, see README.md
 pnpm check:push                    # OpenAPI, format, lint, secrets, shell and YAML, types, tests, missing scenarios, build (pre-push hook, needs Docker)
 pnpm check                         # check:push, then the Cucumber features and the module tests
+pnpm test:smoke                    # the features tagged @smoke, a quick check while developing (needs Docker and NPM_READ_TOKEN)
 pnpm check:commits <base> <head>   # message, scope, secrets, changesets and breaking changes of every commit
 pnpm scan:dependencies             # Trivy over the installed dependencies: vulnerabilities and licences (CI, not check:push)
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-mcp-gateway/openapi/v1.json

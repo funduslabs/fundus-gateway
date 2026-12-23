@@ -12,7 +12,7 @@ Feature: Register a remote MCP server from a catalog template
     And "alice" calls POST "/v1/gateway" on "mcp-gateway"
     And an MCP server "tracker" with the tools "search, get_issue, create_issue"
 
-  @operation:createServer:201 @operation:getServer:200 @event:mcp-gateway.server.registered
+  @smoke @operation:createServer:201 @operation:getServer:200 @event:mcp-gateway.server.registered
   Scenario: An administrator registers a server from a template
     When "alice" calls POST "/v1/servers" on "mcp-gateway" with:
       """

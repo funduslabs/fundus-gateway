@@ -26,7 +26,7 @@ Feature: Authorisation in the call path
     And I remember the response value "/data/1/id" as "jiraSearch"
     And the outbox of "acme" delivered everything
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: A person without a grant sees no tool and is told what to do next
     When "carol" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200
@@ -41,7 +41,7 @@ Feature: Authorisation in the call path
     And the response value "/error/message" matches "^Calling the tool jira__search needs the permission mcp_gateway/tool#call; ask an administrator of the MCP gateway to grant it to you\. The catalog shows the tools you can use: http://"
     And the MCP server "jira" received no call
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: A team grant reaches the team's members and nobody else
     Given the team "platform" of "acme"
     And "bob" is a member of the team "platform"
@@ -61,7 +61,7 @@ Feature: Authorisation in the call path
     When "carol" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the response value "/error/code" is "-31001"
 
-  @operation:callMcp:200 @operation:deletePermission:204
+  @smoke @operation:callMcp:200 @operation:deletePermission:204
   Scenario: A revoked grant denies the next call without delay
     Given "alice" granted the permission "bobSearch" with:
       """
@@ -96,7 +96,7 @@ Feature: Authorisation in the call path
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
     Then the event stream's last message has the value "complete" at "/result/resultType"
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: A service account with a grant calls the tool like a person
     Given "reportBot" is a service account of "acme"
     And "reportBot" holds the permission "mcp-gateway.use"

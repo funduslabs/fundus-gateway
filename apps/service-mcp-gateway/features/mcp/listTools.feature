@@ -46,7 +46,7 @@ Feature: List the tools of a virtual server
       """
     And the outbox of "acme" delivered everything
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: The tools of both servers are listed under their namespaced names
     When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway"
     Then the response status is 200

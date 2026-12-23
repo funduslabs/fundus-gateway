@@ -2,7 +2,7 @@ Feature: Readiness of the service
   Probes call /api/mcp-gateway/v1/health/ready at the service address without a credential.
   It checks PostgreSQL and Valkey.
 
-  @operation:getReadiness:200
+  @smoke @operation:getReadiness:200
   Scenario: The gateway is ready when PostgreSQL and Valkey answer
     When I call GET "/api/mcp-gateway/v1/health/ready" on the gateway
     Then the response status is 200

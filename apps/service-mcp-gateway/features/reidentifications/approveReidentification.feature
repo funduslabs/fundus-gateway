@@ -46,7 +46,7 @@ Feature: Approve a re-identification
     And I remember the latest audit record of "acme" as "bobCall"
     And "carol" requested the re-identification "request" of the audit record "bobCall"
 
-  @operation:approveReidentification:200 @event:mcp-gateway.reidentification.approved
+  @smoke @operation:approveReidentification:200 @event:mcp-gateway.reidentification.approved
   Scenario: A second person approves the request
     When "dave" calls POST "/v1/reidentifications/{request}/approve" on "mcp-gateway" with:
       """

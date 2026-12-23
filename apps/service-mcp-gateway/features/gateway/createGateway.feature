@@ -12,7 +12,7 @@ Feature: Provision the tenant's gateway
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 
-  @operation:createGateway:201 @event:mcp-gateway.gateway.provisioned
+  @smoke @operation:createGateway:201 @event:mcp-gateway.gateway.provisioned
   Scenario: An administrator provisions the gateway, and the platform receives its event and relationship
     Given "alice" holds the permission "mcp-gateway.manage_servers"
     When "alice" calls POST "/v1/gateway" on "mcp-gateway"

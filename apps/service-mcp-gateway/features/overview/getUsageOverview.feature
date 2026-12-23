@@ -36,7 +36,7 @@ Feature: Count the calls per server and virtual server
     And the audit log of "acme" holds 1 denied call of "dave" to the tool "{jiraCreateIssue}" for "permission_missing"
     And the audit log of "acme" holds 1 allowed call of "carol" to the tool "{wikiReadPage}"
 
-  @operation:getUsageOverview:200
+  @smoke @operation:getUsageOverview:200
   Scenario: An auditor sees the calls per server and virtual server
     When "rita" calls GET "/v1/overview/usage" on "mcp-gateway"
     Then the response status is 200

@@ -44,7 +44,7 @@ Feature: Request a re-identification
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     And I remember the latest audit record of "acme" as "bobCall"
 
-  @operation:createReidentification:201 @operation:listApprovals:200
+  @smoke @operation:createReidentification:201 @operation:listApprovals:200
   @event:mcp-gateway.reidentification.requested
   Scenario: A person requests the re-identification of a pseudonym
     When "carol" calls POST "/v1/reidentifications" on "mcp-gateway" with:

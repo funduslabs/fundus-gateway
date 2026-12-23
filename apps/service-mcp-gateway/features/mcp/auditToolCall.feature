@@ -34,7 +34,7 @@ Feature: Every tool call leaves one audit record and no event
     And the outbox of "acme" delivered everything
     And I mark the end of the outbox of "acme"
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: An allowed call is recorded under a pseudonym without an event
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{"query": "salary of jane"}'
     Then the event stream's last message has the value "complete" at "/result/resultType"

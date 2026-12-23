@@ -10,7 +10,7 @@ Feature: Only the platform's product JWT reaches the gateway
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 
-  @operation:getMe:200
+  @smoke @operation:getMe:200
   Scenario: A product JWT of the platform is accepted
     When "alice" calls GET "/v1/me" on the gateway directly
     Then the response status is 200

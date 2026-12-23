@@ -18,7 +18,7 @@ Feature: Check whether a person may call a tool
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
-  @operation:getToolPermissionCheck:200
+  @smoke @operation:getToolPermissionCheck:200
   Scenario: A granted person may call the tool
     Given "alice" granted the permission "permission" with:
       """

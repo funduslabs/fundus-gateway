@@ -16,6 +16,7 @@
     "openapi:check": "pnpm openapi:export && git diff --exit-code -- openapi/v1.json && test -z \"$(git ls-files --others --exclude-standard -- openapi/v1.json)\" && node scripts/checkOpenApiShape.ts",
     "typecheck": "tsc --noEmit",
     "test:features": "rm -rf coverage && test/buildImage.sh && cucumber-js ${FEATURES_PARALLEL:+--parallel $FEATURES_PARALLEL} && node scripts/checkContractCoverage.ts",
+    "test:smoke": "test/buildImage.sh && cucumber-js --tags @smoke ${FEATURES_PARALLEL:+--parallel $FEATURES_PARALLEL}",
     "test:files": "cucumber-js --profile files"
   },
   "dependencies": {

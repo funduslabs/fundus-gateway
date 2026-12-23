@@ -22,7 +22,7 @@ Feature: Apply the recommended permissions of a server
     And I remember the response value "/data/1/attributes/tools/0/id" as "createIssue"
     And I remember the response header "ETag" as "recommendationsEtag"
 
-  @operation:applyRecommendedPermissions:200 @event:mcp-gateway.permission.granted
+  @smoke @operation:applyRecommendedPermissions:200 @event:mcp-gateway.permission.granted
   Scenario: An administrator applies the recommendations in one confirmed action
     When "alice" calls POST "/v1/servers/{server}/apply-recommended-permissions" on "mcp-gateway" with the header "If-Match" "{recommendationsEtag}" and:
       """

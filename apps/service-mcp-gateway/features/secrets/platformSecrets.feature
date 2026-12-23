@@ -29,7 +29,7 @@ Feature: Server credentials are secrets of the platform
         """
       And the response status is 200
 
-    @operation:updateServerCredentials:200
+    @smoke @operation:updateServerCredentials:200
     Scenario: The platform shows which server uses a secret and keeps it from being deleted
       Then the platform secret "secret://mcp/VAULT_TOKEN" of "acme" is used by the server "vaultServer" alone
       And the platform refuses to delete the secret "secret://mcp/VAULT_TOKEN" of "acme", which the server "vaultServer" uses

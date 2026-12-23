@@ -183,7 +183,7 @@ Feature: Tenants stay apart in the gateway's data
     And the outbox holds 1 event "mcp-gateway.permission.granted" of "globex"
     And the outbox holds 0 events "mcp-gateway.permission.revoked" of "globex"
 
-  @operation:getToolPermissionCheck:200
+  @smoke @operation:getToolPermissionCheck:200
   Scenario: No grant, approval or observe mode reaches across tenants in SpiceDB
     Given "alice" holds the permission "mcp-gateway.approve_servers"
     And "dave" is a user of "acme"
@@ -405,7 +405,7 @@ Feature: Tenants stay apart in the gateway's data
     Then the resource of the other organization is not found
     And the response value "/error/data/reason" is "not_found"
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: Two tenants each reach their own virtual server under the same slug
     Given "erin" calls POST "/v1/gateway" on "mcp-gateway"
     And "erin" calls POST "/v1/virtual-servers" on "mcp-gateway" with:

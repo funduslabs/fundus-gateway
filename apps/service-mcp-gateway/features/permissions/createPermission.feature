@@ -20,7 +20,7 @@ Feature: Grant a permission
     And I remember the response value "/data/0/id" as "tool"
     And the outbox of "acme" delivered everything
 
-  @operation:createPermission:201 @operation:getToolPermissionCheck:200 @event:mcp-gateway.permission.granted
+  @smoke @operation:createPermission:201 @operation:getToolPermissionCheck:200 @event:mcp-gateway.permission.granted
   Scenario: An administrator grants a user a tool, and the user may call it right away
     When "alice" calls POST "/v1/permissions" on "mcp-gateway" with:
       """

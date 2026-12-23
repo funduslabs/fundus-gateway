@@ -22,7 +22,7 @@ Feature: List the approvals
     And "alice" calls GET "/v1/approvals?filter[subject]={wikiServer}" on "mcp-gateway"
     And I remember the response value "/data/0/id" as "wikiApproval"
 
-  @operation:listApprovals:200
+  @smoke @operation:listApprovals:200
   Scenario: An approver lists the open approvals, newest first
     Given "bob" calls POST "/v1/approvals/{jiraApproval}/approve" on "mcp-gateway"
     When "bob" calls GET "/v1/approvals" on "mcp-gateway"

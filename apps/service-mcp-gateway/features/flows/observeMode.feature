@@ -35,7 +35,7 @@ Feature: Observe mode records would-be denials without enforcing them
       """
     And the outbox of "acme" delivered everything
 
-  @operation:callMcp:200
+  @smoke @operation:callMcp:200
   Scenario: In observe mode a call without a grant goes through and is recorded as a would-be denial
     Given "alice" switched observe mode of "{jiraServer}" "on"
     And I mark the end of the outbox of "acme"

@@ -26,7 +26,7 @@ Feature: Get the client setup of a virtual server
       """
     And I remember the response value "/data/id" as "support"
 
-  @operation:getClientSetup:200
+  @smoke @operation:getClientSetup:200
   Scenario: A business user gets the URL and the configuration of every client
     When "bob" calls GET "/v1/catalog/virtual-servers/{support}/client-setup" on "mcp-gateway"
     Then the response status is 200

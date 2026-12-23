@@ -8,7 +8,7 @@ Feature: Get the caller
     And "alice" is a user of "acme"
     And "alice" holds the permission "mcp-gateway.use"
 
-  @operation:getMe:200
+  @smoke @operation:getMe:200
   Scenario: A user reaches the gateway through the platform proxy
     When "alice" calls GET "/v1/me" on "mcp-gateway"
     Then the response status is 200
