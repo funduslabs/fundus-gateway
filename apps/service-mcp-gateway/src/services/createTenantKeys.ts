@@ -38,7 +38,7 @@ async function rewrapAll(
  * returns its failure with the code `@fundusstack/secrets` gave it.
  *
  * @param config - The gateway's configuration with `keyManagement` and the data key cache's duration.
- * @param context - The database that stores the data keys and the start state.
+ * @param context - The pool of the data keys, never the one of the transactions that need a key, and the start state.
  * @returns The keys, or the error of a key management that cannot be created.
  */
 export function createTenantKeys(

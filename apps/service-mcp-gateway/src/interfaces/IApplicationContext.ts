@@ -51,6 +51,8 @@ export interface IApplicationContext
   readonly callerCredentials: ICallerCredentials;
   /** The Drizzle database on the connection pool of the application role. */
   readonly database: IGatewayDatabase;
+  /** The pool of the data keys, apart from `database`: requests read them inside their transaction of `database`. */
+  readonly dataKeyDatabase: IGatewayDatabase;
   /** The pool of audit exports' snapshots (`database.exportPoolSize`), apart from `database`. */
   readonly exportDatabase: IGatewayDatabase;
   /** The dispatcher of the outbox; its loop starts once the database is migrated. */

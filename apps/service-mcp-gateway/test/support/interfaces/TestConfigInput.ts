@@ -31,6 +31,8 @@ export interface TestConfigInput {
   readonly valkeyUrl?: string;
   /** Another database URL, e.g. a malformed one. */
   readonly databaseUrl?: string;
+  /** Settings of `database` next to its URLs, e.g. a small pool. */
+  readonly database?: Readonly<Record<string, unknown>>;
   /** `wayOut.url` instead of the stub way out's. */
   readonly wayOutUrl?: string;
   /** Settings of `upstream`, e.g. an invalid limit. */

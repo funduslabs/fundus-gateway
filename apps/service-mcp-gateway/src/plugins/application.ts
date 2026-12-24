@@ -138,6 +138,7 @@ async function stopService(
     await Promise.all(running.map((started) => started.stop()));
     await Promise.allSettled([
       application.database.$client.end({ timeout: 5 }),
+      application.dataKeyDatabase.$client.end({ timeout: 5 }),
       application.exportDatabase.$client.end({ timeout: 5 }),
       application.erasureJournalDatabase.end({ timeout: 5 }),
       application.valkey.quit(),

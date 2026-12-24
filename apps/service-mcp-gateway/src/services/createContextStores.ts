@@ -14,12 +14,12 @@ import { errorFieldsOf } from "./errorFieldsOf.ts";
  * `Idempotency-Key` store and the catalog templates.
  *
  * @param foundation - The configuration, the logger, the platform and the gateway's credentials.
- * @param database - The database pool that stores the data keys.
+ * @param databases - The database pool and the pool of the data keys.
  * @returns The parts, or the error of the first that cannot be created.
  */
 export function createContextStores(
   foundation: Pick<IApplicationContext, "config" | "logger" | "platform" | "serviceCredentials">,
-  database: IApplicationContext["database"],
+  databases: Pick<IApplicationContext, "database" | "dataKeyDatabase">,
 ): IResult<
   Pick<
     IApplicationContext,
@@ -35,13 +35,14 @@ export function createContextStores(
   IError | IRequestError
 > {
   const { config, logger } = foundation;
+  const { database, dataKeyDatabase } = databases;
   const valkey = createValkeyConnection(config);
   if (!valkey.isOk) return valkey;
   valkey.value.on("error", (error: Error) => {
     logger.warn("valkey connection failed", errorFieldsOf(error));
   });
   const start = { isDatabaseReady: false };
-  const tenantKeys = createTenantKeys(config, { database, start });
+  const tenantKeys = createTenantKeys(config, { database: dataKeyDatabase, start });
   if (!tenantKeys.isOk) return tenantKeys;
   const idempotencyStore = createValkeyIdempotencyStore({ valkey: valkey.value, service: SLUG });
   if (!idempotencyStore.isOk) return idempotencyStore;
