@@ -168,6 +168,7 @@ products:
       ownerUrl: "${env:MCP_GATEWAY_DATABASE_OWNER_URL}" # migration role: creates mcp_gateway, owns its tables
       poolSize: 10
       exportPoolSize: 2 # connections of audit exports, apart from poolSize
+      connectionTimeout: 10s # how long a request waits for a connection before it fails
     valkey:
       url: "${env:MCP_GATEWAY_VALKEY_URL}" # shared by every replica
     logLevel: info

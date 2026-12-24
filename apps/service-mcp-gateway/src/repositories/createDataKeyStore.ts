@@ -42,7 +42,10 @@ function replaceDataKey(
  * The data keys in `secrets_data_key`. Every call runs in a transaction of
  * its owner, a tenant, so row-level security admits only that tenant's keys.
  * It is not refused while the tenant is purged: the purge removes the keys
- * last. `IDataKeyStore` rejects on a failure, so a failed transaction is
+ * last. A key is often needed inside a transaction of `database`, so the
+ * pool here is another one (`dataKeyDatabase`): the calls that hold every
+ * connection of `database` never keep the key they wait for from being
+ * read or stored. `IDataKeyStore` rejects on a failure, so a failed transaction is
  * thrown.
  *
  * @param context - The database context whose pool runs each call's tenant transaction.

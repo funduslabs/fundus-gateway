@@ -4,48 +4,19 @@ import { createPlatformJwtVerifier, createTelemetry, type IRequestError } from "
 import { createCallerCredentials } from "./createCallerCredentials.ts";
 import { createContextFoundation } from "./createContextFoundation.ts";
 import { createContextStores } from "./createContextStores.ts";
-import { createDatabase } from "../repositories/createDatabase.ts";
+import { createDatabases } from "./createDatabases.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
-import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import type { ICreateApplicationContextArgs } from "../interfaces/ICreateApplicationContextArgs.ts";
 import { createOutboxDispatcher } from "./createOutboxDispatcher.ts";
-import { createErasureJournalDatabase } from "../repositories/createErasureJournalDatabase.ts";
 import { createGatewayPseudonymizer } from "./createGatewayPseudonymizer.ts";
 import { createMigrationReadinessCheck } from "./createMigrationReadinessCheck.ts";
 import { createDatabaseReadinessCheck } from "./createDatabaseReadinessCheck.ts";
 import { createKeyManagementReadinessChecks } from "./createKeyManagementReadinessChecks.ts";
 import { createValkeyReadinessCheck } from "./createValkeyReadinessCheck.ts";
+import { measureConnectionTimeouts } from "./measureConnectionTimeouts.ts";
 import { createOAuthConnections } from "./createOAuthConnections.ts";
 import { createUpstream } from "./createUpstream.ts";
 import { tenantIssuers } from "./tenantIssuers.ts";
-
-/**
- * The database pool, the pool of exports and the pool of the erasure journal.
- *
- * @param config - The gateway's configuration.
- * @returns The pools, or the error of the first that cannot be created.
- */
-function databasesOf(
-  config: IGatewayConfig,
-): IResult<
-  Pick<IApplicationContext, "database" | "exportDatabase" | "erasureJournalDatabase">,
-  IError | IRequestError
-> {
-  const database = createDatabase(config);
-  if (!database.isOk) return database;
-  const exportDatabase = createDatabase(config, {
-    size: config.database.exportPoolSize,
-    name: "service-mcp-gateway-export",
-  });
-  if (!exportDatabase.isOk) return exportDatabase;
-  const erasureJournalDatabase = createErasureJournalDatabase(config);
-  if (!erasureJournalDatabase.isOk) return erasureJournalDatabase;
-  return ok({
-    database: database.value,
-    exportDatabase: exportDatabase.value,
-    erasureJournalDatabase: erasureJournalDatabase.value,
-  });
-}
 
 /**
  * The telemetry, the server's settings, the platform, the verifier of the
@@ -129,7 +100,7 @@ function readinessChecksOf(
  * (failing fast when it is invalid), the logger, the telemetry, the
  * verifier of the platform JWT (JWKS of the configured platform, audience
  * `mcp-gateway`), the gateway's service account credentials for its own
- * calls to the platform and the token exchange for calls for the caller, the database pool, the Valkey connection with the shared
+ * calls to the platform and the token exchange for calls for the caller, the database pools, the Valkey connection with the shared
  * `Idempotency-Key` store, the outbox dispatcher with the modules' ZedToken
  * stores, the modules' lifecycle steps and overview reads, the readiness checks of PostgreSQL (connection and migrations)
  * and Valkey and of the address guard's first resolution of the protected
@@ -152,9 +123,9 @@ export function createApplicationContext(
   const founded = createContextFoundation();
   if (!founded.isOk) return founded;
   const foundation = founded.value;
-  const databases = databasesOf(foundation.config);
+  const databases = createDatabases(foundation.config);
   if (!databases.isOk) return databases;
-  const stores = createContextStores(foundation, databases.value.database);
+  const stores = createContextStores(foundation, databases.value);
   if (!stores.isOk) return stores;
   const parts = { ...foundation, ...databases.value, ...stores.value };
   const services = servicesOf(parts);
@@ -169,6 +140,7 @@ export function createApplicationContext(
     overview: input.overview,
     readinessChecks: readinessChecksOf(parts),
   };
+  measureConnectionTimeouts(context.telemetry, context);
   const outboxDispatcher = createOutboxDispatcher(context);
   if (!outboxDispatcher.isOk) return outboxDispatcher;
   return ok({ ...context, outboxDispatcher: outboxDispatcher.value });

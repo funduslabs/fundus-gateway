@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { timerDurationSchema } from "./timerDurationSchema.ts";
 
 /** zod schema of `database` of the gateway's section. */
 export const databaseConfigSchema = z.object({
@@ -19,4 +20,10 @@ export const databaseConfigSchema = z.object({
    * wait for a free one.
    */
   exportPoolSize: z.number().int().positive().default(2),
+  /**
+   * How long a transaction may wait for a connection, written like `5s`;
+   * after it the request fails with `database_unavailable`. Audit exports
+   * wait for as long as it takes.
+   */
+  connectionTimeout: timerDurationSchema.prefault("10s"),
 });
