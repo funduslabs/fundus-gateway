@@ -149,6 +149,12 @@ expect() {
 }
 # A URL without its query, which may hold a code or a token.
 without_query() { printf '%s\n' "${1%%\?*}"; }
+# The OAuth error URL $1 brings back, as ` (error …)`; empty without one. Only
+# the error and its description: a code in the same query stays unnamed.
+oauth_error() {
+  error=$(query_param "$1" error)
+  [ -z "$error" ] || printf ' (error %s: %s)' "$error" "$(query_param "$1" error_description)"
+}
 # The value of response header $1 of the last call.
 header() {
   grep -i "^$1:" "$tmp/headers" | tail -1 | sed 's/^[^:]*: *//' | tr -d '\r'
@@ -279,19 +285,24 @@ fi
 # console and an MCP client use it: its API and its OAuth resources (the
 # metadata of the MCP endpoint, which the client's sign-in needs). A replica
 # whose first reading came before the gateway was up reads it again within a
-# minute. The platform's gateway spreads calls over the replicas.
+# minute. The platform's gateway keeps its connections, so calls one after
+# another all reach the same replica. Calls at the same time need a
+# connection each, and those spread over the replicas: with 24 of them, two
+# replicas are both asked but for a chance of one in millions. curl drops
+# the fragment, which only makes it repeat the URL.
 step "Waiting until every platform replica serves the gateway"
-successes=0
-seconds=90
-while [ "$successes" -lt 8 ]; do
-  call GET "$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/first-run" none
-  metadata_status=$status
+metadata="$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/first-run"
+rounds=30
+while :; do
+  metadata_statuses=$(fcurl -s -Z --parallel-immediate --parallel-max 24 -o /dev/null -w '%{http_code}\n' \
+    "$metadata#[1-24]" | sort | uniq -c | awk '{ printf "%s%s times %s", (NR > 1 ? ", " : ""), $1, $2 }') || true
   call GET "$gateway/me" console
-  if [ "$status" = 200 ] && [ "$metadata_status" = 200 ]; then successes=$((successes + 1)); else successes=0; fi
-  seconds=$((seconds - 1))
-  [ "$seconds" -gt 0 ] ||
-    fail "The gateway did not become usable on every platform replica: $status $(errors), metadata $metadata_status"
-  [ "$successes" -gt 0 ] || sleep 1
+  if [ "$status" = 200 ] && [ "$metadata_statuses" = "24 times 200" ]; then break; fi
+  rounds=$((rounds - 1))
+  [ "$rounds" -gt 0 ] ||
+    fail "The gateway did not become usable on every platform replica: $status $(errors), metadata $metadata_statuses"
+  # Three seconds keep the calls below the platform's limit of 600 a minute per client.
+  sleep 3
 done
 [ "$(jq -r .data.id "$tmp/body")" = "$owner_id" ] || fail "The gateway sees another caller."
 tenant_id=$(jq -er .data.attributes.tenantId "$tmp/body")
@@ -432,14 +443,14 @@ state=$(openssl rand -hex 16)
 call GET "$(jq -r .authorization_endpoint "$tmp/as")?response_type=code&client_id=$(uri "$client_id")&redirect_uri=$(uri "$redirect_uri")&code_challenge=$challenge&code_challenge_method=S256&state=$state&resource=$(uri "$mcp_url")" client
 case "$status" in 302 | 303) ;; *) fail "The authorization answered $status instead of a redirect." ;; esac
 location=$(header location)
-case "$location" in "$base/sign-in?"* | /sign-in\?*) ;; *) fail "The browser was not sent to sign in: $(without_query "$location")" ;; esac
+case "$location" in "$base/sign-in?"* | /sign-in\?*) ;; *) fail "The browser was not sent to sign in: $(without_query "$location")$(oauth_error "$location")" ;; esac
 return_to=$(query_param "$location" returnTo)
 case "$return_to" in /api/platform/v1/auth/oauth/authorize\?*) ;; *) fail "The sign-in returns to $(without_query "$return_to")." ;; esac
 sign_in client "$owner"
 call GET "$base$return_to" client
 case "$status" in 302 | 303) ;; *) fail "The authorization after the sign-in answered $status." ;; esac
 location=$(header location)
-case "$location" in "$base/consent?"* | /consent\?*) ;; *) fail "The browser was not sent to the consent screen: $(without_query "$location")" ;; esac
+case "$location" in "$base/consent?"* | /consent\?*) ;; *) fail "The browser was not sent to the consent screen: $(without_query "$location")$(oauth_error "$location")" ;; esac
 authorization=$(query_param "$location" authorization)
 call GET "$platform/auth/authorizations/$authorization" client
 expect 200 "The consent"
@@ -453,7 +464,7 @@ case "$callback" in "$redirect_uri?"*) ;; *) fail "The browser was sent to $(wit
 [ "$(query_param "$callback" state)" = "$state" ] || fail "The callback holds another state."
 [ "$(query_param "$callback" iss)" = "$issuer" ] || fail "The callback holds another issuer."
 code=$(query_param "$callback" code)
-[ -n "$code" ] || fail "The callback holds no code."
+[ -n "$code" ] || fail "The callback holds no code$(oauth_error "$callback")."
 
 step "The MCP client exchanges the code for a token"
 call POST "$(jq -r .token_endpoint "$tmp/as")" none \
