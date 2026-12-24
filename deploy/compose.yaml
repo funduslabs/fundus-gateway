@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.77.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.78.0 of fundusstack (the
 # published images service-platform, service-gateway and app-platform, and
 # its SMTP mail service service-smtp-mail) and
 # the MCP gateway's two deployables, service-mcp-gateway and
@@ -139,7 +139,7 @@ services:
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the gateway, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.27.5@sha256:f4dee35bbf6ab573d9be255f2ee6d50426e099b5e9420fe35cf88bfca8b16b1b}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.27.6@sha256:fbc2f81e0ca9d4b4212b4b65013ff0330eb0e8cfb63e0da33f87c0f23963e066}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -153,7 +153,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.77.0@sha256:68e707730dfdbf1c8a246dc0dafa6b63ff6c03414f95d5c6993fceaf05bca69c}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.78.0@sha256:ff0ad06d98a78ba7f6e2fdfb7ac8771f37bc905f989a672a6b66517b501786ad}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -203,7 +203,7 @@ services:
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.77.0@sha256:fa89cb0649951218151832d871b681227deee93d5454e8b6c380a0a05a8cd309}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.78.0@sha256:64559fbcf7f76bcd6b81c3abd4b9d34c00ca613b1075bd70a3a2daf615d97b8c}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:
