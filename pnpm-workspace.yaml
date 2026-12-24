@@ -28,8 +28,8 @@ catalog:
   "@fundusstack/static-server": ^0.1.19
   "@fundusstack/core": ^0.18.0
   "@fundusstack/secrets": ^0.15.1
-  "@fundusstack/module-sdk": 0.78.0
-  "@fundusstack/platform-sdk": ^0.37.1
+  "@fundusstack/module-sdk": 0.79.1
+  "@fundusstack/platform-sdk": ^0.38.0
   "@fundusstack/testing": ^0.36.2
   "@fundusstack/tsconfig": ^0.2.0
   "@fundusstack/ui": 3.7.1
