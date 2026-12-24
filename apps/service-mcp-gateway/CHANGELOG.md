@@ -1,5 +1,15 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.36.0
+
+### Minor Changes
+
+- ca60172: Needs the platform 0.79 (`requiredPlatformVersion` `^0.79`): upgrade the platform first, best to 0.79.1. The platform 0.79.0 can block when many requests arrive at once, and its console does not load this gateway's console module, which is built for 0.79.1. The Compose bundle and the chart run the platform 0.79.1 (`fundus-platform` 0.79.1: `service-platform` and `service-gateway` 0.79.1, `app-platform` 0.27.8 and the SMTP mail service `service-smtp-mail` 0.2.1).
+
+### Patch Changes
+
+- cf9cd0f: Many first tool calls at once no longer block the gateway. A call reads its organisation's data key while it holds a database connection, and the key was read through the same connections, so with `database.poolSize` such calls at once every connection waited for another one and the replica answered nobody until a restart. The data keys now have two connections of their own per replica. A request that gets no connection within the new `database.connectionTimeout` (`10s`) fails with `503` `database_unavailable`, and the metric `db.client.connection.timeouts` counts it by pool.
+
 ## 0.35.0
 
 ### Minor Changes
