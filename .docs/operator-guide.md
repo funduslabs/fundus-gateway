@@ -60,12 +60,12 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.78.0, from its
-published images pinned by version and digest: `service-platform` 0.78.0,
-`service-gateway` 0.78.0, `app-platform` 0.27.6 and the SMTP mail service
-`service-smtp-mail` 0.2.0 (the Helm chart through the platform chart
-`fundus-platform` 0.78.0). `app-platform` 0.27.6 shares
-`@fundusstack/module-sdk` 0.78.0 and `@fundusstack/ui` 3.7.1 with its
+The compose bundle and the Helm chart run the platform 0.79.1, from its
+published images pinned by version and digest: `service-platform` 0.79.1,
+`service-gateway` 0.79.1, `app-platform` 0.27.8 and the SMTP mail service
+`service-smtp-mail` 0.2.1 (the Helm chart through the platform chart
+`fundus-platform` 0.79.1). `app-platform` 0.27.8 shares
+`@fundusstack/module-sdk` 0.79.1 and `@fundusstack/ui` 3.7.1 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -186,7 +186,7 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.78.0 (with `service-platform`, `service-gateway`,
+`fundus-platform` 0.79.1 (with `service-platform`, `service-gateway`,
 `app-platform` and the SMTP mail service `service-smtp-mail`), the gateway with the chart
 [`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
 its console module with the chart `module-mcp-gateway`, two replicas of each
@@ -593,8 +593,10 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.78`: the platform 0.78.x,
-   which the bundle and the chart run).
+   manifest's `requiredPlatformVersion`, `^0.79`: the platform 0.79.x).
+   Use 0.79.1 or later, which the bundle and the chart run: 0.79.0 can
+   block when many requests arrive at once, and its console does not load
+   this gateway's console module.
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
    gateway:
