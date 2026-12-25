@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["mcp"],
     summary: "Send an MCP message to a virtual server",
     description:
-      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API. The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp-gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request. Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call. A virtual server of another tenant is `404` like an unknown one.",
+      "The MCP endpoint of a virtual server: MCP 2026-07-28 over Streamable HTTP, the one exception to JSON:API. The body is one JSON-RPC request or notification; `MCP-Protocol-Version` (only `2026-07-28`) is required, `Mcp-Method` must repeat `method` and `Mcp-Name` the item of `tools/call`, `prompts/get` and `resources/read`. Every request needs `mcp-gateway.use` and must not be stopped by a kill switch (`gateway#admitted`); per-item permissions are checked inside the request. Errors are JSON-RPC errors, not JSON:API documents: refusals before the method runs with the status below, refusals about the item or the call as a `200` JSON-RPC error. `server/discover`, `tools/list` (the approved, pinned tool definitions) and `tools/call` are served; every other method answers `404` `-32601` until it is built. `tools/call` forwards the call to the tool's upstream server once the tool is available, its `Mcp-Param-*` headers and arguments match the pinned input schema, and answers on an event stream that begins at once, carries keep-alive comments and relayed progress, and ends with the response; closing it cancels the upstream call. A virtual server of another tenant is `404` like an unknown one. A page of the console may call a tool with the person's session, under the same checks: the platform refuses a request with a session cookie whose `Origin` is missing or not the tenant origin (`403` as a JSON:API document) before it reaches the gateway, and the audit log shows the call with the client `Console`.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -98,7 +98,7 @@ defineRouteMeta({
       },
       "403": {
         description:
-          "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`); a notification of a person who is not admitted (`-31001` or `-31003`).",
+          "An `Origin` other than the tenant origin (`-32600`, `data.reason`: `origin_forbidden`); a notification of a person who is not admitted (`-31001` or `-31003`). With a session cookie the platform refuses an `Origin` that is missing or another one before the request reaches the gateway, with its JSON:API error `forbidden` instead.",
         content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
       },
       "404": {
@@ -116,8 +116,13 @@ defineRouteMeta({
           "A request body above `mcp.requestBodyLimit` (`-32600`, `data.reason`: `request_too_large`).",
         content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
       },
+      "415": {
+        description:
+          "A request body of another media type than `application/json` (`data.reason`: `unsupported_media_type`).",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/McpErrorResponse" } } },
+      },
     },
-    security: [{ bearerToken: [] }, { oauth: [] }],
+    security: [{ bearerToken: [] }, { oauth: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.use",
     "x-fundus-protocol": "https://modelcontextprotocol.io/specification",
     "x-fundus-events": [],

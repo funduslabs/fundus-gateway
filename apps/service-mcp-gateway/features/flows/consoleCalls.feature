@@ -66,25 +66,37 @@ Feature: A person calls a tool from the console, with their browser session
     Then every line of the export is a valid OCSF 1.10.0 API Activity event
     And line 2 of the export has the value "\"Console\"" at "/src_endpoint/name"
 
-  Scenario: A request of another origin is refused before the session counts
+  Scenario: A request of another origin is refused by service-gateway, before the session counts
+    # The MCP gateway checks the Origin too, but answers JSON-RPC (origin_forbidden): this code is service-gateway's.
     Given the product "mcp-gateway" is enabled for the organization "globex"
     And the service for demos created the demo "demo" with the invented owner "helene"
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the header "Origin" "https://attacker.example"
     Then the response status is 403
+    And the response value "/errors/0/code" is "forbidden"
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the header "Origin" "{globexOrigin}"
     Then the response status is 403
+    And the response value "/errors/0/code" is "forbidden"
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the header "Origin" "{demoOrigin}"
     Then the response status is 403
+    And the response value "/errors/0/code" is "forbidden"
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the header "Origin" "null"
     Then the response status is 403
-    When "bob" sends the MCP request "tools/list" to "/v1/mcp/support" on "mcp-gateway" without the header "Origin"
+    And the response value "/errors/0/code" is "forbidden"
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and without the header "Origin"
     Then the response status is 403
+    And the response value "/errors/0/code" is "forbidden"
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the headers "Origin" "https://attacker.example" and "Authorization" "Bearer foat_somebody"
+    Then the response status is 403
+    And the response value "/errors/0/code" is "forbidden"
     And the MCP server "jira" received no call
     And the audit log of "acme" holds 0 records
 
+  @operation:callMcp:415
   Scenario Outline: What a form of another page could send is no MCP message
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the header "Content-Type" "<type>"
     Then the response status is 415
+    And the response value "/error/data/reason" is "unsupported_media_type"
+    And the response matches the documented schema
     And the MCP server "jira" received no call
     And the audit log of "acme" holds 0 records
 
@@ -93,6 +105,33 @@ Feature: A person calls a tool from the console, with their browser session
       | text/plain                        |
       | application/x-www-form-urlencoded |
       | multipart/form-data; boundary=x   |
+
+  Scenario: A message without a media type is no MCP message
+    When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and without the header "Content-Type"
+    Then the response status is 415
+    And the MCP server "jira" received no call
+    And the audit log of "acme" holds 0 records
+
+  @operation:callMcp:200
+  Scenario: Neither a service account nor an invented person of a demo is taken for the console
+    Given "robot" is a service account of "acme"
+    And "robot" holds the permission "mcp-gateway.use"
+    When "robot" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
+    Then the latest audit record of "acme" has:
+      """
+      { "principalType": "service_account", "clientId": null, "clientNumber": null }
+      """
+    Given the service for demos created the demo "demo" with the invented owner "helene"
+    And an MCP server "tickets" with the tools "search"
+    And "helene" registered the MCP server "tickets" as "ticketsServer"
+    And "helene" switched observe mode of "{ticketsServer}" "on"
+    And "helene" created the virtual server "cases" with every tool of "{ticketsServer}"
+    When "helene" calls the MCP tool "tickets__search" at "/v1/mcp/cases" on "mcp-gateway" with the arguments '{}'
+    Then the event stream's last message has the value "complete" at "/result/resultType"
+    And the latest audit record of "demo" has:
+      """
+      { "principalType": "user", "clientNumber": 1 }
+      """
 
   @operation:callMcp:200
   Scenario: A missing grant refuses the call, and observe mode lets it through as a would-be denial
