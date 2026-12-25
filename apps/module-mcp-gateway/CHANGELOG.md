@@ -1,5 +1,11 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.23.0
+
+### Minor Changes
+
+- a8934a9: Built with `@fundusstack/module-sdk` 0.82.0: needs the platform 0.82.0 (`app-platform` 0.30.0), whose console refuses a module built for 0.81.
+
 ## 0.22.0
 
 ### Minor Changes
