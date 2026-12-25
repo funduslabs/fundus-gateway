@@ -20,6 +20,8 @@ const CODE_REFUSALS = {
   upstream_unauthorized: { key: "errorUpstreamUnauthorized" },
   tool_schema_too_large: { key: "errorToolSchemaTooLarge" },
   gateway_not_provisioned: { key: "errorNotProvisioned" },
+  feature_off_in_demo: { key: "errorOffInDemo" },
+  demo_mode_unknown: { key: "errorDemoModeUnknown" },
 } as const satisfies Readonly<Record<string, IRegistrationRefusal>>;
 
 /**

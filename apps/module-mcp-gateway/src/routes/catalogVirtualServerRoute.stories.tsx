@@ -1,6 +1,6 @@
 import type { Meta } from "@storybook/react-vite";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
-import { at, businessUser, routeMeta } from "../../test/fixtures/routeStories.tsx";
+import { at, businessUser, inDemo, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fakeFailure } from "../../test/fixtures/services/fakeFailure.ts";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
 import { fetchHandlers } from "../../test/fixtures/services/fetchHandlers.ts";
@@ -52,3 +52,9 @@ export const ConnectionsUnavailable: typeof CatalogVirtualServer = {
 
 /** A virtual server that is not in the catalog. */
 export const NotInCatalog = at({ path: `/catalog/${fixtureId("vsr", 9)}`, permissions: businessUser });
+
+/** The virtual server in a demo: the explanation stands in place of connecting an account. */
+export const InDemo = at(
+  { path: supportDesk, permissions: businessUser, demoMode: inDemo },
+  { ...gatewayFixtures, connections: [] },
+);

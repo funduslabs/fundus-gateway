@@ -189,6 +189,13 @@ administrators enter, change or remove), the virtual servers using it and its
 approval history. Approvers block and unblock it with a reason, kept as
 `statusReason`.
 
+In a demo of the platform the features `connect_servers` and
+`connect_accounts` are off. `FeatureOffNotice` shows the platform's shared
+explanation, with "Talk to us" when the installation names an address, in
+place of the button and the page for a new server, the forms of its
+credentials and the buttons that connect an account. While the platform does
+not say whether this is a demo they stay, and the service decides.
+
 `src/modules/approvals/` is the inbox of `/v1/approvals` for approvers:
 pending requests first, with what, who asked, why and when, and warnings
 such as a shared credential or suspicious text. A request's page shows what is approved

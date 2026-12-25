@@ -1,8 +1,9 @@
-import { PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
+import { DEMO_FEATURES, PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { Language } from "@fundusstack/module-sdk";
 import {
   createModulePagesRouter,
   createTestPlatform,
+  type ICreateTestPlatformArgs,
   TestPlatformProvider,
   uncoveredRoutes,
 } from "@fundusstack/module-sdk/testing";
@@ -28,7 +29,16 @@ export interface RouteParameter {
   readonly principal?: string;
   /** Modules of other products the platform registers besides the console, such as one that adds a server tab. */
   readonly modules?: readonly unknown[];
+  /** What the platform says about demos; no demo by default. */
+  readonly demoMode?: ICreateTestPlatformArgs["demoMode"];
 }
+
+/** The platform's answer in a demo: everything the gateway declares is off. */
+export const inDemo = {
+  status: "active",
+  offFeatures: DEMO_FEATURES.map(({ name }) => `${SLUG}.${name}`),
+  contactUrl: "https://example.com/contact",
+} as const;
 
 /** A person with `mcp-gateway.use` only: the catalog and their connections. */
 export const businessUser: readonly string[] = [];
@@ -82,6 +92,7 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
       permissions: [PERMISSIONS.use, ...route.permissions],
       ...(route.language === undefined ? {} : { language: route.language }),
       ...(route.principal === undefined ? {} : { principal: { id: route.principal } }),
+      ...(route.demoMode === undefined ? {} : { demoMode: route.demoMode }),
     });
     Reflect.set(window, "storyPlatform", test);
     for (const other of route.modules ?? []) void test.register(other);

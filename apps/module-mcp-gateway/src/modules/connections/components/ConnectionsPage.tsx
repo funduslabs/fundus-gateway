@@ -1,8 +1,10 @@
 import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
+import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import { connectFailureKeyOf } from "../../../services/connectFailureKeyOf.ts";
 import type { IConnectionsPageProps } from "../interfaces/IConnectionsPageProps.ts";
 import { ConnectionList } from "./ConnectionList.tsx";
@@ -43,15 +45,16 @@ export function ConnectionsPage({ serverId, connectedServerId, error }: IConnect
         </Alert>
       ) : null}
       {serverId !== undefined ? <ConnectAccount serverId={serverId} /> : null}
-      <ConnectionList />
+      <ConnectionList isOffExplained={serverId !== undefined} />
     </ConsolePage>
   );
 }
 
-/** Connecting the person's account for the server a refused call or a failed callback named. */
+/** Connecting the person's account for the server a refused call or a failed callback named; off in a demo. */
 function ConnectAccount({ serverId }: { readonly serverId: string }) {
   const i18n = useI18n();
   const authorize = useConnectAccount(serverId);
+  if (useIsFeatureOff("connect_accounts")) return <FeatureOffNotice feature="connect_accounts" />;
   return (
     <PageSection title={i18n.t(`${TEXTS}.connectTitle`)}>
       <Text>{i18n.t(`${TEXTS}.connectDescription`)}</Text>

@@ -1,7 +1,9 @@
 import { SecretField } from "@fundusstack/module-sdk";
 import { Code, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IOAuthClientProps } from "../interfaces/IOAuthClientProps.ts";
 import type { IServerOAuth } from "../interfaces/IServerOAuth.ts";
@@ -13,16 +15,17 @@ const OAUTH = "pages.servers.credentials.oauth";
 /**
  * The OAuth client people connect their accounts with: whether an
  * administrator registered one at the provider by hand, and the form that
- * sets, changes or removes it.
+ * sets, changes or removes it, which is off in a demo.
  * @param props The server, its OAuth configuration and how it is saved.
  * @returns The section.
  */
 export function OAuthClientSection(props: IOAuthClientProps): ReactElement {
   const i18n = useI18n();
+  const isOff = useIsFeatureOff("connect_servers");
   return (
     <PageSection title={i18n.t(`${OAUTH}.title`)} description={i18n.t(`${OAUTH}.description`)}>
       <DescriptionList items={[...clientItemsOf(i18n, props.oauth), ...targetItemsOf(i18n, props.oauth)]} />
-      <OAuthClientForm {...props} />
+      {isOff ? <FeatureOffNotice feature="connect_servers" /> : <OAuthClientForm {...props} />}
     </PageSection>
   );
 }
