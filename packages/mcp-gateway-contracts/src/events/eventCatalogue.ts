@@ -17,6 +17,8 @@ const AUDIT_READERS = [spiceDbPermissionNameOf(PERMISSIONS.readAudit)];
 /** Whoever may read the settings and their changes: `manage_settings` or `read_audit` (api.md rule 4). */
 const SETTINGS_READERS = [PERMISSIONS.manageSettings, PERMISSIONS.readAudit].map(spiceDbPermissionNameOf);
 const REIDENTIFIERS = [spiceDbPermissionNameOf(PERMISSIONS.reidentifyAudit)];
+/** Nobody in realtime: how somebody takes the guided tour is no business of their colleagues. */
+const NOBODY = [] as const;
 
 /** An administrative action of a person or an agent. */
 const ADMINISTRATOR = ["user", "service_account"] as const;
@@ -26,7 +28,7 @@ const ADMINISTRATOR_OR_GATEWAY = ["user", "service_account", "system"] as const;
 const USER_OF_THE_GATEWAY = ["pseudonym", "service_account"] as const;
 /** Only a real user: service accounts can neither request, approve nor reveal (api.md rule 8). */
 const PERSON = ["user"] as const;
-/** Only the gateway: closing, retention, erasure and purge. */
+/** Only the gateway: closing, retention, erasure and purge, and the guided tour, so that its events name nobody. */
 const GATEWAY = ["system"] as const;
 
 /** Actors and audience of every event type. */
@@ -66,6 +68,11 @@ const DEFINITIONS: Record<IMcpGatewayEventType, Omit<IEventDefinition, "data">> 
   "mcp-gateway.reidentification.rejected": { actors: PERSON, audience: REIDENTIFIERS },
   "mcp-gateway.reidentification.closed": { actors: GATEWAY, audience: REIDENTIFIERS },
   "mcp-gateway.pseudonym.reidentified": { actors: PERSON, audience: REIDENTIFIERS },
+  "mcp-gateway.tour.started": { actors: GATEWAY, audience: NOBODY },
+  "mcp-gateway.tour.step_reached": { actors: GATEWAY, audience: NOBODY },
+  "mcp-gateway.tour.tool_called": { actors: GATEWAY, audience: NOBODY },
+  "mcp-gateway.tour.left": { actors: GATEWAY, audience: NOBODY },
+  "mcp-gateway.tour.finished": { actors: GATEWAY, audience: NOBODY },
 };
 
 /**
@@ -124,4 +131,9 @@ export const eventCatalogue: IEventCatalogue = {
   "mcp-gateway.reidentification.rejected": entryOf("mcp-gateway.reidentification.rejected"),
   "mcp-gateway.reidentification.closed": entryOf("mcp-gateway.reidentification.closed"),
   "mcp-gateway.pseudonym.reidentified": entryOf("mcp-gateway.pseudonym.reidentified"),
+  "mcp-gateway.tour.started": entryOf("mcp-gateway.tour.started"),
+  "mcp-gateway.tour.step_reached": entryOf("mcp-gateway.tour.step_reached"),
+  "mcp-gateway.tour.tool_called": entryOf("mcp-gateway.tour.tool_called"),
+  "mcp-gateway.tour.left": entryOf("mcp-gateway.tour.left"),
+  "mcp-gateway.tour.finished": entryOf("mcp-gateway.tour.finished"),
 };

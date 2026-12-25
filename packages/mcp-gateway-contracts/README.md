@@ -14,6 +14,9 @@ internal package `@fundusstack/mcp-gateway-authz`.
 | `PERMISSIONS`              | The tenant-wide permissions, `mcp-gateway.<verb>_<noun>`                                                      |
 | `spiceDbPermissionNameOf`  | The SpiceDB name of such a permission: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`                   |
 | `DEMO_FEATURES`            | The features that are off in demos, each with a `name` and a `title` (below)                                  |
+| `TOUR_STEPS`               | The steps of the guided tour for each focus (`ITourFocus`, `ITourStep`)                                       |
+| `TOUR_CALLS`               | How a person made their own tool call in the tour (`ITourCall`)                                               |
+| `isStepOfFocus`            | Whether a step belongs to a focus of the tour                                                                 |
 | `IDemoFeatureName`         | Type of the `name` of one of them                                                                             |
 | `eventCatalogue`           | Every event type with the zod schema of its `data`, its actors and its audience (below)                       |
 | `eventTypes`               | The keys of `eventCatalogue`, each `mcp-gateway.<resource>.<event>`                                           |
@@ -130,6 +133,19 @@ rule 4).
 | `mcp-gateway.reidentification.rejected`   | `reidentificationId`, `approvalId`                                                                                  | user                        | `reidentify_audit`              |
 | `mcp-gateway.reidentification.closed`     | `reidentificationId`, `approvalId`, `reason` (`expired`, `not_revealed`, `subject_erased`, `restored`)              | gateway                     | `reidentify_audit`              |
 | `mcp-gateway.pseudonym.reidentified`      | `approvalId` only                                                                                                   | user                        | `reidentify_audit`              |
+| `mcp-gateway.tour.started`                | `focus`, `step`, `call`, `isContinued`: whether the person continued a tour they had left                           | gateway                     | nobody                          |
+| `mcp-gateway.tour.step_reached`           | `focus`, `step`, `call`                                                                                             | gateway                     | nobody                          |
+| `mcp-gateway.tour.tool_called`            | `focus`, `step`, `call`                                                                                             | gateway                     | nobody                          |
+| `mcp-gateway.tour.left`                   | `focus`, `step`, `call`                                                                                             | gateway                     | nobody                          |
+| `mcp-gateway.tour.finished`               | `focus`, `step`, `call`                                                                                             | gateway                     | nobody                          |
+
+The five events of the guided tour carry `focus`, `step` and `call` (`none`,
+`client`, `browser`), values of `TOUR_STEPS` and `TOUR_CALLS`. Their actor is
+the gateway and their audience is empty: they say how a tour went, never
+whose it was, and nobody sees them in realtime. `tool_called` is the first
+own tool call of a person in the tour, which counts as an activated demo
+whichever way it was made; `call` keeps the ways apart. Going back emits
+nothing.
 
 A call of an MCP tool, prompt or resource changes nothing and is no event:
 it goes only to the audit log (`audit_record`), which is read through the

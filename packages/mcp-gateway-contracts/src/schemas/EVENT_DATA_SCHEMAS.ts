@@ -20,6 +20,8 @@ import { settingsChangedDataSchema } from "./settingsChangedDataSchema.ts";
 import { tenantDataPurgedDataSchema } from "./tenantDataPurgedDataSchema.ts";
 import { toolDecidedDataSchema } from "./toolDecidedDataSchema.ts";
 import { toolDefinitionChangedDataSchema } from "./toolDefinitionChangedDataSchema.ts";
+import { tourDataSchema } from "./tourDataSchema.ts";
+import { tourStartedDataSchema } from "./tourStartedDataSchema.ts";
 import { virtualServerDataSchema } from "./virtualServerDataSchema.ts";
 import { virtualServerUpdatedDataSchema } from "./virtualServerUpdatedDataSchema.ts";
 
@@ -65,4 +67,9 @@ export const EVENT_DATA_SCHEMAS: IEventDataSchemas = {
   "mcp-gateway.reidentification.rejected": reidentificationDataSchema,
   "mcp-gateway.reidentification.closed": reidentificationClosedDataSchema,
   "mcp-gateway.pseudonym.reidentified": pseudonymReidentifiedDataSchema,
+  "mcp-gateway.tour.started": tourStartedDataSchema,
+  "mcp-gateway.tour.step_reached": tourDataSchema,
+  "mcp-gateway.tour.tool_called": tourDataSchema,
+  "mcp-gateway.tour.left": tourDataSchema,
+  "mcp-gateway.tour.finished": tourDataSchema,
 };
