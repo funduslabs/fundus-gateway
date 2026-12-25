@@ -4,7 +4,7 @@ import type { components } from "../generated/v1.ts";
  * An audit record (`audit-records`): its id and attributes, flat, with the
  * explanation of its decision and the ids of its virtual server, server,
  * tool and prompt, `null` when the record has none. A person is named by
- * their pseudonym only, the MCP client by its label (`Client 2`).
+ * their pseudonym only, the MCP client by its label (`Client 2`, `Console`).
  */
 export type IAuditRecord = { readonly id: string } & Readonly<
   components["schemas"]["AuditRecordsAttributes"]

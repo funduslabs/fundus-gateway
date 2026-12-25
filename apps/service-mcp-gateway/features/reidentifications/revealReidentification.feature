@@ -73,6 +73,18 @@ Feature: Reveal a re-identification
     And the response does not contain "{bob}"
     And the outbox holds 1 event "mcp-gateway.pseudonym.reidentified" of "acme"
 
+  @operation:revealReidentification:200
+  Scenario: A cited call from the console names the console, which is nobody's client
+    Given "erin" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}'
+    And I remember the latest audit record of "acme" as "consoleCall"
+    And "carol" requested the re-identification "consoleRequest" of the audit record "consoleCall"
+    And "dave" approved the re-identification "consoleRequest"
+    When "carol" calls POST "/v1/reidentifications/{consoleRequest}/reveal" on "mcp-gateway"
+    Then the response status is 200
+    And the response matches the documented schema
+    And the response value "/meta/identity/clients/0/client" is "Console"
+    And the response value "/meta/identity/clients/0/clientId" is "platform"
+
   @operation:revealReidentification:200 @operation:revealReidentification:409
   @event:mcp-gateway.pseudonym.reidentified
   Scenario: Two reveals at once disclose the identity once

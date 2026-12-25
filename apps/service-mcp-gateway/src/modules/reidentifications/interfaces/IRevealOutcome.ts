@@ -15,7 +15,7 @@ export type IRevealOutcome =
       readonly clients: readonly {
         /** The cited audit record, UUIDv7. */
         readonly auditRecordId: string;
-        /** The label of the record's client number; `null` without one. */
+        /** The label the audit log shows; `null` without a client. */
         readonly client: string | null;
         /** The client's id as the record holds it. */
         readonly clientId: string | null;

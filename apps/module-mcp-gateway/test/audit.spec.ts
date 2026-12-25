@@ -328,11 +328,16 @@ test.describe("the audit explorer's MCP clients", () => {
     const field = page.getByRole("searchbox", { name: "MCP client" });
 
     await field.fill("app_claude");
-    await expect(page.getByText("Enter a label such as Client 2.")).toBeVisible();
+    await expect(page.getByText("Enter a label such as Client 2 or Console.")).toBeVisible();
     expect((await consoleLocationOf(page)).search).toEqual({});
 
     await field.fill("Client 1");
     await expect.poll(async () => (await consoleLocationOf(page)).search).toEqual({ client: "Client 1" });
     await expectCalls(page, 3);
+
+    // No call of the fixtures was made in the console, whose label is a word of its own.
+    await field.fill("Console");
+    await expect.poll(async () => (await consoleLocationOf(page)).search).toEqual({ client: "Console" });
+    await expect(page.getByText("No call matches the filters.")).toBeVisible();
   });
 });

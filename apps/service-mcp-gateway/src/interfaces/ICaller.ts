@@ -8,6 +8,8 @@ export interface ICaller {
   readonly principal: ICallerPrincipal;
   /** The OAuth client that calls for a person, such as an MCP client; absent for the platform's own session client. */
   readonly actingClientId?: string;
+  /** Whether the person calls with their browser session, so from the console. */
+  readonly isConsoleSession: boolean;
   /**
    * The received platform JWT, only ever the `subject_token` of a token
    * exchange (`CallerCredentials`); it is sent to no other service.

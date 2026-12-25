@@ -51,7 +51,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   from the decision (`Allowed`, `Denied`/`Blocked`, `Observed`/`Detected`),
   `severity` Informational, Low or Medium, `status` from the outcome,
   `actor.user.uid` the pseudonym, `src_endpoint.name` the client's label
-  (`Client 2`, `none` without a client). The full mapping is
+  (`Client 2`, `Console` for a call from the console, `none` without a client). The full mapping is
   in the service (`ocsfApiActivityOf.ts`).
 - Every export is itself recorded as the event
   `mcp-gateway.audit_records.exported` (who, format, range, count).

@@ -1,5 +1,6 @@
-import { and, eq, gte, inArray, lt, lte, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, or, type SQL } from "drizzle-orm";
 import type { IAuditRecordFilters } from "../interfaces/IAuditRecordFilters.ts";
+import { SESSION_CLIENT_ID } from "../../../constants/SESSION_CLIENT_ID.ts";
 import { auditRecord } from "../../../tables/auditRecord.ts";
 
 /** A condition that the column is one of the values; none filters nothing. */
@@ -31,6 +32,10 @@ export function auditRecordConditionsOf(tenantId: string, filters: IAuditRecordF
       ? and(eq(auditRecord.itemType, "tool"), anyOf(auditRecord.itemId, filters.toolIds))
       : undefined,
     anyOf(auditRecord.principal, filters.principals),
-    anyOf(auditRecord.clientNumber, filters.clientNumbers),
+    // `or` leaves out what was not asked for; without either it filters nothing.
+    or(
+      anyOf(auditRecord.clientNumber, filters.clientNumbers),
+      filters.isConsoleIncluded ? eq(auditRecord.clientId, SESSION_CLIENT_ID) : undefined,
+    ),
   );
 }

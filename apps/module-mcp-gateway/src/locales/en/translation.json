@@ -1368,8 +1368,8 @@
         "callerDescription": "A pseudonym (psn_…) or the id of a service account. Names are never shown here.",
         "callerInvalid": "Enter a pseudonym starting with psn_ or the id of a service account, a UUID.",
         "client": "MCP client",
-        "clientDescription": "A label such as Client 2. The log never names a client by its id or name.",
-        "clientInvalid": "Enter a label such as Client 2.",
+        "clientDescription": "A label such as Client 2, or Console. The log never names a client by its id or name.",
+        "clientInvalid": "Enter a label such as Client 2 or Console.",
         "clear": "Clear filters"
       },
       "export": {

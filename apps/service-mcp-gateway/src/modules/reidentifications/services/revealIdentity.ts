@@ -140,7 +140,7 @@ async function clientsOf(
     const record = records.find((candidate) => candidate.id === auditRecordId);
     return {
       auditRecordId,
-      client: clientLabelOf(record?.clientNumber ?? null),
+      client: record === undefined ? null : clientLabelOf(record),
       clientId: record?.clientId ?? null,
       clientName: record?.clientName ?? null,
     };

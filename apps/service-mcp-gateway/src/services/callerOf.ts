@@ -1,9 +1,7 @@
 import type { IPlatformCaller } from "@fundusstack/server";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import type { ITokenClaims } from "../interfaces/ITokenClaims.ts";
-
-/** `client_id` of the platform's browser sessions, which is not a client acting for the person. */
-const SESSION_CLIENT_ID = "platform";
+import { SESSION_CLIENT_ID } from "../constants/SESSION_CLIENT_ID.ts";
 
 /**
  * The gateway's caller from the verified platform JWT. The JWT names no kind
@@ -22,6 +20,7 @@ export function callerOf(caller: IPlatformCaller, token: string): ICaller {
     tenantId: caller.tenantId,
     principal: { type: isServiceAccount ? "service_account" : "user", id: caller.sub },
     ...(acting ? { actingClientId: caller.clientId } : {}),
+    isConsoleSession: !isServiceAccount && isSession(caller),
     token,
     // Without `exp` the JWT is never reused.
     tokenExpiresAt: typeof claims.exp === "number" ? claims.exp * 1000 : 0,
@@ -33,6 +32,11 @@ export function callerOf(caller: IPlatformCaller, token: string): ICaller {
       typeof claims.scope === "string" ? claims.scope : null,
     ]),
   };
+}
+
+/** Whether the JWT was issued for a browser session, in which nobody acts for the person. */
+function isSession(caller: IPlatformCaller): boolean {
+  return caller.clientId === SESSION_CLIENT_ID && caller.act === undefined;
 }
 
 /** The payload of a verified JWT. */

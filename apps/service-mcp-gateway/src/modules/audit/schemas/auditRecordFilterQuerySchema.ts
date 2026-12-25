@@ -7,7 +7,7 @@ const time = z.iso
 
 /**
  * The filters of `listAuditRecords` and `exportAuditRecords`. A client is
- * filtered by its label ("Client 2"), never by its id.
+ * filtered by its label ("Client 2", "Console"), never by its id.
  */
 export const auditRecordFilterQuerySchema = z.object({
   /** Records started at or after this time. */
@@ -28,6 +28,6 @@ export const auditRecordFilterQuerySchema = z.object({
   "filter[tool]": z.string().optional(),
   /** Comma-separated principals: pseudonyms `psn_…` or service account ids. */
   "filter[principal]": z.string().optional(),
-  /** Comma-separated client labels: `Client 1`, `Client 2`, …. */
+  /** Comma-separated client labels: `Client 1`, `Client 2`, …, and `Console`. */
   "filter[client]": z.string().optional(),
 });

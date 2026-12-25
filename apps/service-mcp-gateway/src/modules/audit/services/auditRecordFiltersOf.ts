@@ -3,6 +3,7 @@ import { parseFilters, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { AUDIT_DECISIONS } from "../constants/AUDIT_DECISIONS.ts";
 import { AUDIT_OUTCOMES } from "../constants/AUDIT_OUTCOMES.ts";
+import { CONSOLE_LABEL } from "../../../constants/CONSOLE_LABEL.ts";
 import { AUDIT_REASONS } from "../../../constants/AUDIT_REASONS.ts";
 import type { IAuditRecordFilters } from "../interfaces/IAuditRecordFilters.ts";
 import type { auditRecordFilterQuerySchema } from "../schemas/auditRecordFilterQuerySchema.ts";
@@ -21,20 +22,29 @@ const LIST_FILTERS = [
   "client",
 ] as const;
 
-/** A client's label: `Client` and its number. */
+/** The label of an MCP client: `Client` and its number. */
 const CLIENT_LABEL = /^Client ([1-9]\d{0,8})$/u;
 
-/** The numbers of client labels: `400` for a value that is not a label. */
-function clientNumbersOf(labels: readonly string[]): IResult<number[], IRequestError> {
-  const invalid = labels.filter((label) => !CLIENT_LABEL.test(label));
+/** The clients of the labels, by number, and the console: `400` for a value that is not a label. */
+function clientsOf(
+  labels: readonly string[],
+): IResult<Pick<IAuditRecordFilters, "clientNumbers" | "isConsoleIncluded">, IRequestError> {
+  const numbered = labels.filter((label) => label !== CONSOLE_LABEL);
+  const invalid = numbered.filter((label) => !CLIENT_LABEL.test(label));
   if (invalid.length > 0) {
     return err(
       invalidQueryError([
-        { parameter: "filter[client]", detail: "Must name clients by their label, such as Client 2." },
+        {
+          parameter: "filter[client]",
+          detail: "Must name clients by their label, such as Client 2 or Console.",
+        },
       ]),
     );
   }
-  return ok(labels.map((label) => Number(CLIENT_LABEL.exec(label)?.[1])));
+  return ok({
+    clientNumbers: numbered.map((label) => Number(CLIENT_LABEL.exec(label)?.[1])),
+    isConsoleIncluded: numbered.length < labels.length,
+  });
 }
 
 /** The filters whose values must be declared, with the values they accept. */
@@ -132,8 +142,8 @@ export function auditRecordFiltersOf(
   if (!declared.isOk) return declared;
   const range = rangeOf(query);
   if (!range.isOk) return range;
-  const clientNumbers = clientNumbersOf(valuesOf(filters, "client"));
-  if (!clientNumbers.isOk) return clientNumbers;
+  const clients = clientsOf(valuesOf(filters, "client"));
+  if (!clients.isOk) return clients;
   return ok({
     ...range.value,
     decisions: valuesOf(filters, "decision"),
@@ -143,6 +153,6 @@ export function auditRecordFiltersOf(
     serverIds: valuesOf(filters, "server"),
     toolIds: valuesOf(filters, "tool"),
     principals: valuesOf(filters, "principal"),
-    clientNumbers: clientNumbers.value,
+    ...clients.value,
   });
 }

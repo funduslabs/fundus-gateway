@@ -1368,8 +1368,8 @@
         "callerDescription": "Ein Pseudonym (psn_…) oder die ID eines Dienstkontos. Namen werden hier nie angezeigt.",
         "callerInvalid": "Geben Sie ein Pseudonym mit psn_ oder die ID eines Dienstkontos ein, eine UUID.",
         "client": "MCP-Client",
-        "clientDescription": "Ein Label wie Client 2. Das Protokoll nennt einen Client nie mit ID oder Namen.",
-        "clientInvalid": "Geben Sie ein Label wie Client 2 ein.",
+        "clientDescription": "Ein Label wie Client 2 oder Console. Das Protokoll nennt einen Client nie mit ID oder Namen.",
+        "clientInvalid": "Geben Sie ein Label wie Client 2 oder Console ein.",
         "clear": "Filter zurücksetzen"
       },
       "export": {
