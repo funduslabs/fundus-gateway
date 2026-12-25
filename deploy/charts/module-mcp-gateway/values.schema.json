@@ -41,6 +41,15 @@
     "logLevel": {
       "enum": ["debug", "info", "warn", "error"]
     },
+    "tour": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
     "extraVolumes": {
       "type": "array"
     },

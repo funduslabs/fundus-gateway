@@ -13,7 +13,12 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-a11y"],
   framework: "@storybook/react-vite",
   core: { disableTelemetry: true },
-  viteFinal: (vite) => mergeConfig(vite, { plugins: [mockServiceWorker()] }),
+  viteFinal: (vite) =>
+    mergeConfig(vite, {
+      // The stories show the guided tour, which releases leave out until its texts are approved.
+      define: { "globalThis.isTourOffered": "true" },
+      plugins: [mockServiceWorker()],
+    }),
 };
 
 export default config;

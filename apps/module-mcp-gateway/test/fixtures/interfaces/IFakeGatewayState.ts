@@ -8,6 +8,7 @@ import type {
   IServer,
   IServerCredentials,
   ISettingChange,
+  ITour,
   IVirtualServer,
 } from "@fundusstack/mcp-gateway-sdk";
 import type { FixtureTool } from "./FixtureTool.ts";
@@ -35,7 +36,7 @@ export interface IFakeGatewayState {
   /** The session's connections, by id. */
   readonly connections: Map<string, IConnection>;
   /** The audit log, newest first. */
-  readonly auditRecords: readonly IAuditRecord[];
+  auditRecords: readonly IAuditRecord[];
   /** The re-identifications, by id. */
   readonly reidentifications: Map<string, IReidentification>;
   /** The exports answered, with their format and filters. */
@@ -50,6 +51,8 @@ export interface IFakeGatewayState {
   isSecondApproverRequired: boolean;
   /** The changes of the settings, newest first. */
   readonly settingChanges: ISettingChange[];
+  /** How far the session got in the guided tour. */
+  tour: Omit<ITour, "id">;
   /** The version of each resource with an `ETag`, by key; 1 when missing. */
   readonly versions: Map<string, number>;
   /** The number of the last id the gateway issued. */

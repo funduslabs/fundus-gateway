@@ -11,7 +11,7 @@
     "import/no-cycle": "error",
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/.turbo/**"],
+  "ignorePatterns": ["**/dist/**", "**/dist-tour/**", "**/node_modules/**", "**/.turbo/**"],
   "overrides": [
     {
       "files": ["apps/service-mcp-gateway/src/**/*.ts"],

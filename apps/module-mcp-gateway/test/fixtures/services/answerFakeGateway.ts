@@ -8,12 +8,14 @@ import { answerFakeConnections } from "./answerFakeConnections.ts";
 import { fakeList } from "./fakeList.ts";
 import { answerFakeDirectory } from "./answerFakeDirectory.ts";
 import { answerFakeKillSwitches } from "./answerFakeKillSwitches.ts";
+import { answerFakeMcp } from "./answerFakeMcp.ts";
 import { answerFakeOverview } from "./answerFakeOverview.ts";
 import { answerFakePermissions } from "./answerFakePermissions.ts";
 import { answerFakeReidentifications } from "./answerFakeReidentifications.ts";
 import { answerFakeServers } from "./answerFakeServers.ts";
 import { answerFakeSettings } from "./answerFakeSettings.ts";
 import { answerFakeTemplates } from "./answerFakeTemplates.ts";
+import { answerFakeTour } from "./answerFakeTour.ts";
 import { answerFakeVirtualServers } from "./answerFakeVirtualServers.ts";
 import { answerFakeWouldBeDenials } from "./answerFakeWouldBeDenials.ts";
 import { fakePermissionCheck } from "./fakePermissionCheck.ts";
@@ -73,6 +75,8 @@ const collectionAnswers = new Map<string, CollectionAnswer>([
     "templates",
     (state, request, rest) => (request.method === "GET" ? answerFakeTemplates(state, rest) : undefined),
   ],
+  ["me", (state, request, rest) => (rest === "/tour" ? answerFakeTour(state, request) : undefined)],
+  ["mcp", (state, request) => (request.method === "POST" ? answerFakeMcp(state, request) : undefined)],
   ["settings", (state, request) => answerFakeSettings(state, request)],
   ["setting-changes", (state) => fakeList("setting-changes", state.settingChanges)],
   [

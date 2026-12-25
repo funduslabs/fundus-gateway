@@ -115,6 +115,44 @@ the same paths and permissions, and a test keeps both equal. Without an
 area's permission its page says so instead of showing content. Permissions
 only hide: the service enforces every one.
 
+## Guided tour
+
+`src/modules/tour/` leads a person through the pages above, with the real data
+and the real buttons. **It is off unless an installation switches it on**,
+with `tour.enabled` of the
+[chart](../../deploy/charts/module-mcp-gateway/README.md), or `directory:
+/srv-tour` in the section `moduleMcpGateway` of the Compose bundle. The host
+decides from the module configuration alone whether there is a tour, before
+any request, so the switch chooses between two builds of the same image:
+`dist/` (`/srv`) has nothing that shows the tour or asks for it (only its
+texts, unused, in the language files), `dist-tour/` (`/srv-tour`) has it. Both
+come from the same code: `globalThis.isTourOffered` (`src/globals.d.ts`) is a
+constant of each build. `pnpm dev` has the tour: open
+`/mcp-gateway?action=start-tour`.
+
+- **Texts:** the section `tour` of `src/locales/{en,de}/translation.json`,
+  and nowhere else. **Steps:** `TOUR_STEPS` of the contracts package, in
+  order per focus; the page of each is in `TOUR_PAGES`. A step whose page
+  the person may not open is left out.
+- **Start:** `?action=start-tour` on any page. The first card asks everybody
+  what they want to see; the general tour is preselected.
+- **Place:** the card belongs to the layout around the pages
+  (`consoleRoute.tsx`), above the page and in its flow, so it covers nothing
+  on a phone. On the way on, the focus goes to the card's heading.
+- **Progress:** kept by the service per person (`/v1/me/tour`), never in the
+  browser. Where the tour is switched on, every load of the console reads it
+  once, so a running tour is still there after a reload. A way on is stored
+  first and shown then.
+- **Changed data:** steps about a request, a stop, a blocked or an observed
+  server look at the data and explain when there is none any more.
+- **Own call:** with an MCP client by the setup page of the catalog, noticed
+  as a new record of the audit log; the log names nobody, so a colleague's
+  call at that moment counts too, and without `mcp-gateway.read_audit` none
+  is noticed. Or from the browser (`useExampleCall`): one `tools/call` to
+  the same MCP endpoint with the person's session, under the same grants,
+  approvals and kill switches, with the client "Console" in the audit log.
+  `EXAMPLE_CALL` names the example data of a demo it reads.
+
 ## Overview
 
 `src/modules/overview/` is the start page: it answers questions instead of

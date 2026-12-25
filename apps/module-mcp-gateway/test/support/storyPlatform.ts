@@ -15,7 +15,8 @@ export async function toastsOf(page: Page): Promise<PlatformToast[]> {
 
 /**
  * Every request to the gateway's API the open story sent so far, in order,
- * as `fetchHandlers` recorded it.
+ * as `fetchHandlers` recorded it, without the one with which the layout
+ * around every page reads the person's guided tour.
  * @param page The test's page, with a story open.
  * @returns The requests.
  */
@@ -23,7 +24,11 @@ export async function gatewayRequests(page: Page): Promise<IRecordedRequest[]> {
   const requests = await page.evaluate(
     () => (Reflect.get(window, "apiRequests") as IRecordedRequest[] | undefined) ?? [],
   );
-  return requests.filter((request) => new URL(request.url).pathname.startsWith("/api/mcp-gateway/"));
+  return requests.filter(({ method, url }) => {
+    const { pathname } = new URL(url);
+    if (method === "GET" && pathname === "/api/mcp-gateway/v1/me/tour") return false;
+    return pathname.startsWith("/api/mcp-gateway/");
+  });
 }
 
 /**

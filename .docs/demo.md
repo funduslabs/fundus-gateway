@@ -141,6 +141,10 @@ Use a private window per person to be signed in as several at once.
 
 ## Tour
 
+This tour is for you to follow by hand. The console's own guided tour is made
+for the demos of the platform, and is off by default
+([README of the module](../apps/module-mcp-gateway/README.md#guided-tour)).
+
 Sign in as **Olivia** first (`owner@example.com`), then open
 http://fundus.localhost:3000/mcp-gateway.
 

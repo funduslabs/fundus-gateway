@@ -50,10 +50,14 @@ app.kubernetes.io/component: module
 {{/*
 The `moduleMcpGateway` section of its fundus.config.yaml: with mutual TLS
 the files of its certificate of the internal authority, which is also the
-only authority of its clients (the platform's gateway).
+only authority of its clients (the platform's gateway); with the guided tour
+the build that has it.
 */}}
 {{- define "module-mcp-gateway.config" -}}
 {{- $section := dict "logLevel" .Values.logLevel }}
+{{- if .Values.tour.enabled }}
+{{- $_ := set $section "directory" "/srv-tour" }}
+{{- end }}
 {{- if .Values.global.fundus.mtls.enabled }}
 {{- $_ := set $section "tls" (dict "certificateFile" "/etc/fundus-tls/tls.crt" "privateKeyFile" "/etc/fundus-tls/tls.key" "authorityFile" "/etc/fundus-tls/ca.crt") }}
 {{- end }}

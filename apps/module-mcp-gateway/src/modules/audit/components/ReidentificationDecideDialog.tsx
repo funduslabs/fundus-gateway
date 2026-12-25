@@ -14,7 +14,7 @@ import {
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecideDialogProps } from "../interfaces/IReidentificationDecideDialogProps.ts";
 import type { IReidentificationDecision } from "../interfaces/IReidentificationDecision.ts";
-import { focusHeading } from "../services/focusHeading.ts";
+import { focusHeading } from "../../../services/focusHeading.ts";
 import { reidentificationRefusalKeyOf } from "../services/reidentificationRefusalKeyOf.ts";
 import { DIALOG_FORM_CLASS } from "../../../constants/DIALOG_FORM_CLASS.ts";
 import type { ReactElement } from "react";

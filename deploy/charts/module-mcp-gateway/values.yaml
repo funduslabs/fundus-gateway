@@ -23,6 +23,12 @@ replicaCount: 2
 # Minimum level of its JSON log lines.
 logLevel: info
 
+# The guided tour through the console, which the platform offers in demos.
+# Off, the console has nothing that shows it: no question at the first
+# sign-in, no entry in a menu, no request.
+tour:
+  enabled: false
+
 extraVolumes: []
 extraVolumeMounts: []
 

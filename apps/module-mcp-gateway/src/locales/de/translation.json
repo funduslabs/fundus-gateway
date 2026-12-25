@@ -1659,5 +1659,128 @@
         "nextPage": "Nächste Seite"
       }
     }
+  },
+  "tour": {
+    "label": "Geführte Tour",
+    "progress": "Schritt {{step}} von {{steps}}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "finish": "Tour beenden",
+    "leave": "Tour verlassen",
+    "close": "Schließen",
+    "openPage": "Zurück zur Seite dieses Schritts",
+    "retry": "Erneut versuchen",
+    "loadFailed": "Die Tour kann gerade nicht geladen werden. Versuchen Sie es gleich noch einmal.",
+    "saveFailed": "Ihr Stand in der Tour konnte nicht gespeichert werden. Versuchen Sie es gleich noch einmal.",
+    "left": "Sie können die Tour jederzeit über das Benutzermenü fortsetzen.",
+    "start": {
+      "title": "Was möchten Sie sehen?",
+      "description": "Die Tour führt durch die echten Seiten mit den Beispieldaten einer erfundenen Firma. Sie dauert etwa zehn Minuten, und Sie können sie jederzeit verlassen und fortsetzen.",
+      "focusLabel": "Schwerpunkt der Tour",
+      "begin": "Tour starten",
+      "notNow": "Nicht jetzt",
+      "focus": {
+        "general": {
+          "title": "Das Wichtigste",
+          "description": "Was genutzt wird, was auf eine Entscheidung wartet und was gestoppt ist."
+        },
+        "architecture": {
+          "title": "Architektur",
+          "description": "Wie das Gateway zwischen KI-Assistenten und Ihre Systeme passt."
+        },
+        "security": {
+          "title": "Sicherheit",
+          "description": "Freigeben, sperren, stoppen und beobachten."
+        },
+        "compliance": {
+          "title": "Compliance",
+          "description": "Das Audit-Log, seine Pseudonyme und wer sie aufheben darf."
+        }
+      }
+    },
+    "resume": {
+      "title": "Möchten Sie weitermachen?",
+      "description": "Sie haben bei Schritt {{step}} von {{steps}} aufgehört: „{{title}}“.",
+      "continue": "Tour fortsetzen",
+      "restart": "Neu beginnen"
+    },
+    "steps": {
+      "overview": {
+        "title": "Sehen, was Ihre KI-Assistenten tun",
+        "text": "Die Eigenholm Home Finance nutzt KI-Assistenten mit ihrem CRM und ihren Tickets. Jeder Aufruf geht durch dieses Gateway. Diese Seite zeigt, was auf eine Entscheidung wartet, was abgelehnt wurde und was gestoppt ist."
+      },
+      "servers": {
+        "title": "Jedes System einmal anbinden",
+        "text": "Das Gateway steht zwischen den KI-Assistenten und Ihren Systemen. Jedes System wird hier einmal registriert, mit seiner Adresse und seinem Zugang. Kein KI-Assistent bekommt die Zugangsdaten je zu sehen."
+      },
+      "approvals": {
+        "title": "Nichts wird ohne Freigabe genutzt",
+        "text": "Die Finanzabteilung möchte Zahlungen aus dem KI-Assistenten freigeben. Der Server „Finance ledger“ ist registriert, aber niemand kann ihn nutzen, bevor jemand seine Tools geprüft hat.",
+        "task": "Öffnen Sie die Anfrage zu „Finance ledger“, sehen Sie sich die Tools an und geben Sie den Server frei oder lehnen Sie ihn ab.",
+        "done": "Diese Anfrage ist entschieden. Das Gateway bewahrt auf, wer wann und warum entschieden hat. Ändert sich später ein Tool, fragt es erneut."
+      },
+      "bundles": {
+        "title": "Jedem Team nur, was es braucht",
+        "text": "Ein virtueller Server bündelt Tools mehrerer Systeme unter einer Adresse. „Customer cases“ verbindet das CRM und die Tickets. KI-Assistenten verbinden sich mit dieser Adresse, nie mit den Systemen selbst."
+      },
+      "access": {
+        "title": "Jeder einzelne Aufruf wird geprüft",
+        "text": "Sie geben Teams und Personen einzelne Tools oder ganze Systeme. Das Gateway prüft das bei jedem Aufruf neu. Was jemand nicht nutzen darf, sieht der KI-Assistent gar nicht erst."
+      },
+      "blocked": {
+        "title": "Nein sagen, und sagen, warum",
+        "text": "Das Personalverzeichnis antwortet mit Gehaltsbändern. Deshalb hat die Leitung IT und Sicherheit den ganzen Server gesperrt. Niemand kann ihn mehr nutzen, und die Begründung bleibt bei ihm.",
+        "changed": "Zurzeit ist kein Server gesperrt. Sie können einen Server auf seiner Seite sperren, mit einer Begründung. Ab dann kann ihn niemand mehr nutzen."
+      },
+      "stopped": {
+        "title": "Ein Tool sofort stoppen",
+        "text": "Der Export aller Kontakte hätte 56.240 Personen aus dem CRM geholt. Die Datenschutzbeauftragte hat ihn stoppen lassen. Eine Notabschaltung stoppt ein Tool, einen Server oder eine Person, und schon der nächste Aufruf wird abgelehnt.",
+        "changed": "Zurzeit ist nichts gestoppt. Mit einer Notabschaltung stoppen Sie ein Tool, einen Server oder eine Person, und schon der nächste Aufruf wird abgelehnt."
+      },
+      "observed": {
+        "title": "Erst beobachten, dann durchsetzen",
+        "text": "Das Ticketsystem ist im Beobachtungsmodus: Aufrufe, die niemand erlaubt hat, gehen durch, werden aber markiert. So sehen Sie, wen eine Regel aussperren würde, bevor sie es tut.",
+        "changed": "Zurzeit ist kein Server im Beobachtungsmodus. Darin gehen Aufrufe, die niemand erlaubt hat, durch, werden aber markiert. So sehen Sie, wen eine Regel aussperren würde, bevor sie es tut."
+      },
+      "pseudonyms": {
+        "title": "Jeder Aufruf, aber keine Namen",
+        "text": "Das Audit-Log hält jeden Aufruf fest: welches Tool, wann, erlaubt oder abgelehnt, und warum. Personen stehen dort unter einem Pseudonym, und was gesendet oder geantwortet wurde, wird nicht gespeichert. Es ist so gebaut, dass ein Betriebsrat zustimmen kann."
+      },
+      "denied": {
+        "title": "Jede Ablehnung erklärt sich selbst",
+        "text": "Das sind die Aufrufe, die das Gateway abgelehnt hat. Öffnen Sie einen davon: Er sagt, welche Regel galt, warum, und was geschehen müsste. Genau das will ein Prüfer wissen."
+      },
+      "reidentifications": {
+        "title": "Für einen Namen braucht es zwei",
+        "text": "Jemand versucht immer wieder den gestoppten Export. Die Datenschutzbeauftragte fragt, wer das ist, und sagt, warum. Allein kann das niemand nachsehen: Eine zweite Person muss zustimmen.",
+        "task": "Öffnen Sie die Anfrage und stimmen Sie zu oder lehnen Sie ab. Sie sind die zweite Person.",
+        "done": "Keine Anfrage wartet mehr auf eine Entscheidung. Das Gateway bewahrt auf, wer gefragt, wer entschieden hat und warum. Eine Anfrage, die niemand entscheidet, schließt sich nach sieben Tagen von selbst."
+      },
+      "call": {
+        "title": "Jetzt sind Sie dran",
+        "text": "Verbinden Sie Ihren eigenen KI-Assistenten mit „Customer cases“ und fragen Sie ihn: „Warum hängt der Antrag der Familie Holthaus fest?“ Wenn Sie hier nichts installieren können, machen Sie den Aufruf im Browser. Beide nehmen denselben Weg durch das Gateway.",
+        "changed": "Das Beispiel „Customer cases“ steht Ihnen hier nicht zur Verfügung. Sie können einen KI-Assistenten mit einem anderen Server des Katalogs verbinden oder ohne Aufruf weitergehen.",
+        "setUp": "KI-Assistenten einrichten",
+        "inBrowser": "Aufruf im Browser machen",
+        "waiting": "Die Tour wartet auf Ihren Aufruf und bemerkt ihn von selbst.",
+        "arrived": "Ihr Aufruf ist angekommen. Gehen Sie weiter, um ihn im Audit-Log zu sehen.",
+        "answered": "Das Ticketsystem hat geantwortet. Damit würde Ihr KI-Assistent jetzt arbeiten:",
+        "refused": "Das Gateway hat den Aufruf abgelehnt. Das Audit-Log zeigt, warum.",
+        "failed": "Der Aufruf kam nicht durch. Versuchen Sie es gleich noch einmal, oder gehen Sie ohne ihn weiter."
+      },
+      "proof": {
+        "title": "Ihr Aufruf ist festgehalten",
+        "text": "Der neueste Eintrag ist Ihr Aufruf: unter einem Pseudonym, mit dem Client, dem Tool und der Entscheidung. „Beobachtet“ heißt, dass Ihnen noch niemand dieses Tool erlaubt hat. Ohne den Beobachtungsmodus hätte das Gateway den Aufruf abgelehnt.",
+        "changed": "In dieser Tour gibt es noch keinen erfolgreichen Aufruf von Ihnen. Jeder Aufruf erscheint hier in Sekunden, auch ein abgelehnter. Gehen Sie einen Schritt zurück, um einen zu machen, oder beenden Sie die Tour."
+      }
+    },
+    "finished": {
+      "title": "Das war die Tour",
+      "text": "Probieren Sie jetzt alles aus. Nichts, was Sie hier ändern, erreicht ein echtes System.",
+      "explore": "Selbst umsehen",
+      "invite": "Kolleginnen und Kollegen einladen",
+      "talk": "Mit uns sprechen",
+      "again": "Eine andere Tour machen"
+    }
   }
 }

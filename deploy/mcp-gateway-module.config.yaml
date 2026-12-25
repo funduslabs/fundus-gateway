@@ -3,6 +3,8 @@
 # (README: Mutual TLS). Only the platform's gateway, with its certificate of
 # that authority, gets the module's files.
 moduleMcpGateway:
+  # The console with the guided tour, which the platform offers in demos:
+  # directory: /srv-tour
   tls:
     certificateFile: /run/fundus/tls/tls.crt
     privateKeyFile: /run/fundus/tls/tls.key

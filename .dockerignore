@@ -4,6 +4,7 @@
 **/.output
 **/.turbo
 **/dist
+**/dist-tour
 **/bundle
 **/coverage
 **/storybook-static
