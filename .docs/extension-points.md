@@ -43,10 +43,11 @@ definePlugin(serverTabs, {
 
 ## Plugins of the console
 
-| Extension point of the host                             | Plugins                                                                                         |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `platform.routes` (`platformRoutes`)                    | One: the console's pages below `/mcp-gateway`, loaded when the host mounts them (`src/routes/`) |
-| `platform.navigation.items` (`platformNavigationItems`) | One per area of the console, in this order, each shown only with its permission (below)         |
+| Extension point of the host                             | Plugins                                                                                             |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `platform.routes` (`platformRoutes`)                    | One: the console's pages below `/mcp-gateway`, loaded when the host mounts them (`src/routes/`)     |
+| `platform.navigation.items` (`platformNavigationItems`) | One per area of the console, in this order, each shown only with its permission (below)             |
+| `platform.tours` (`platformTours`)                      | One where the guided tour is switched on (`tour.enabled` of the chart): the host offers it in demos |
 
 | Navigation item | Path                           | Shown with                    |
 | --------------- | ------------------------------ | ----------------------------- |

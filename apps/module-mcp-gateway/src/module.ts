@@ -6,6 +6,7 @@ import {
   type IIsEnabled,
   platformNavigationItems,
   platformRoutes,
+  platformTours,
 } from "@fundusstack/module-sdk";
 import packageJson from "../package.json" with { type: "json" };
 
@@ -20,6 +21,7 @@ function holding(permission: string): IIsEnabled {
  * extension point `serverTabs` and adds the console's pages below
  * `/mcp-gateway` and one navigation item per console area
  * (`console/consoleAreas.ts`), each hidden without the area's permission.
+ * The build with the guided tour also offers it to the host.
  * It imports only the module SDK and the contracts package; the pages load
  * when the host asks for them.
  */
@@ -73,5 +75,20 @@ export default defineModule({
       isEnabled: holding(PERMISSIONS.manageSettings),
       meta: { label: { en: "Settings", de: "Einstellungen" }, icon: "settings", path: "/settings" },
     }),
+    ...(globalThis.isTourOffered === true
+      ? [
+          definePlugin(platformTours, {
+            meta: {
+              title: { en: "Tour of the MCP gateway", de: "Tour durch das MCP-Gateway" },
+              description: {
+                en: "Approve a server, stop a tool and find your own call in the audit log. About ten minutes.",
+                de: "Einen Server freigeben, ein Tool stoppen und den eigenen Aufruf im Audit-Log finden. Etwa zehn Minuten.",
+              },
+              path: "/",
+              action: "start-tour",
+            },
+          }),
+        ]
+      : []),
   ],
 });
