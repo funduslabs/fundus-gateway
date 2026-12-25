@@ -34,7 +34,7 @@ pnpm check:push                    # OpenAPI, format, lint, secrets, shell and Y
 pnpm check                         # check:push, then the Cucumber features and the module tests
 pnpm test:smoke                    # the features tagged @smoke, a quick check while developing (needs Docker and NPM_READ_TOKEN)
 pnpm check:smoke                   # check:push, the smoke tests and the module tests (CI, except on release/*)
-pnpm check:commits <base> <head>   # message, scope, secrets, changesets and breaking changes of every commit
+pnpm check:commits <base> <head>   # message, scope, secrets, changesets, migrations and breaking changes of every commit
 pnpm scan:dependencies             # Trivy over the installed dependencies: vulnerabilities and licences (CI, not check:push)
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-mcp-gateway/openapi/v1.json
 pnpm format                        # oxfmt

@@ -18,7 +18,7 @@
     "demo:reset": "scripts/demo/reset.sh",
     "demo:code": "scripts/demo/code.sh",
     "lint": "oxlint --type-aware --no-error-on-unmatched-pattern",
-    "test:lint-rules": "node --test scripts/oxlintPlugin.test.ts",
+    "test:lint-rules": "node --test scripts/oxlintPlugin.test.ts scripts/migrationJournals.test.ts",
     "secrets": "node scripts/checkSecrets.ts",
     "tests:missing": "node scripts/checkMissingTests.ts",
     "shellcheck": "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 shellcheck",
