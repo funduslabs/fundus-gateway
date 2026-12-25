@@ -1,5 +1,16 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.20.0
+
+### Minor Changes
+
+- 7f9b132: Add `tour.get` and `tour.update` and the hook `useTour`: how far the caller got in the guided tour of the console.
+
+### Patch Changes
+
+- cf29c8d: The client of an audit record can be "Console", for a call with a browser session.
+- 9a8eb2e: The generated types name the `415` of the MCP endpoint and describe that it also takes the session of the console.
+
 ## 0.19.1
 
 ### Patch Changes
