@@ -131,7 +131,7 @@ platform's scheme names:
 
 Every operation under `/v1` states
 `security: [{ bearerToken: [] }, { sessionCookie: [] }]`, the
-MCP endpoint `[{ bearerToken: [] }, { oauth: [] }]`, and each documents
+MCP endpoint `[{ bearerToken: [] }, { oauth: [] }, { sessionCookie: [] }]`, and each documents
 `401`. Health and version state `security: []`.
 
 Behind the proxy, the service accepts only the platform's product JWT
@@ -368,7 +368,12 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
   or a `text/event-stream`; a `202` (a notification from the client) has
   no body.
 
-Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`; errors as
+- a page of the console may send a message with the person's session, as
+  the guided tour does: `service-gateway` refuses it (`403`) unless `Origin`
+  is the tenant origin, and from there it is the same call path, recorded
+  with the client "Console" (`flows/consoleCalls.feature`).
+
+Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`, `415`; errors as
 JSON-RPC error objects with the codes of `MCP_ERROR_CODES`
 (`apps/service-mcp-gateway/src/constants/MCP_ERROR_CODES.ts`)
 and `data.reason`;
