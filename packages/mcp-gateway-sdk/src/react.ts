@@ -37,6 +37,7 @@ export { useSettingChanges } from "./hooks/useSettingChanges.ts";
 export { useSettings } from "./hooks/useSettings.ts";
 export { useStoppedOverview } from "./hooks/useStoppedOverview.ts";
 export { useTemplate } from "./hooks/useTemplate.ts";
+export { useTour } from "./hooks/useTour.ts";
 export { useTemplates } from "./hooks/useTemplates.ts";
 export { useToolPermissionCheck } from "./hooks/useToolPermissionCheck.ts";
 export { useUsageOverview } from "./hooks/useUsageOverview.ts";

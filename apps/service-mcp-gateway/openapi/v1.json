@@ -2441,6 +2441,156 @@
         "x-fundus-events": []
       }
     },
+    "/api/mcp-gateway/v1/me/tour": {
+      "get": {
+        "tags": ["me"],
+        "parameters": [
+          {
+            "name": "fields[tours]",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated attributes of `tours` to return; the others are left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToursDocument"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "operationId": "getTour",
+        "summary": "Get how far the caller got in the guided tour",
+        "description": "How far the caller got in the guided tour through the console, whose id is the caller's: `not_started`, `running`, `left` or `finished`, with the focus they chose and the step they are at. Only of the caller; nothing in the request can name another person. A service account takes no tour (`403`).",
+        "servers": [
+          {
+            "url": "https://{tenantHost}",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp-gateway.use",
+        "x-fundus-events": []
+      },
+      "patch": {
+        "tags": ["me"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToursDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "422": {
+            "description": "The document names another person's tour (`code`: `validation_failed`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        },
+        "operationId": "updateTour",
+        "summary": "Store how far the caller got in the guided tour",
+        "description": "Stores where the caller stands in the guided tour, always as a whole: `status`, `focus`, a `step` of that focus and how they made their own tool call. `running` after `left` with the same focus and step continues the tour, otherwise it starts one. Emits `mcp-gateway.tour.started`, `mcp-gateway.tour.tool_called` for the first own call, `mcp-gateway.tour.step_reached` for a step further on, `mcp-gateway.tour.left` and `mcp-gateway.tour.finished`; their actor is the gateway, so they name nobody, and nobody sees them in realtime. Going back emits nothing. A focus, step or other value the tour does not have is `400`. A service account takes no tour (`403`).",
+        "servers": [
+          {
+            "url": "https://{tenantHost}",
+            "variables": {
+              "tenantHost": {
+                "default": "acme.example.com"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToursUpdateDocument"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerToken": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-fundus-permission": "mcp-gateway.use",
+        "x-fundus-events": [
+          "mcp-gateway.tour.started",
+          "mcp-gateway.tour.step_reached",
+          "mcp-gateway.tour.tool_called",
+          "mcp-gateway.tour.left",
+          "mcp-gateway.tour.finished"
+        ]
+      }
+    },
     "/api/mcp-gateway/v1/overview/denials": {
       "get": {
         "tags": ["overview"],
@@ -10120,6 +10270,129 @@
           },
           "links": {
             "$ref": "#/components/schemas/ListLinks"
+          }
+        }
+      },
+      "ToursDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "How far a person got in the guided tour. The id is the person's.",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tours"
+              },
+              "id": {
+                "$ref": "#/components/schemas/PlatformId"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["status", "focus", "step", "call"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["not_started", "running", "left", "finished"]
+                  },
+                  "focus": {
+                    "type": ["string", "null"],
+                    "enum": ["general", "architecture", "security", "compliance", null],
+                    "description": "What the person wants to see; `null` before the first start."
+                  },
+                  "step": {
+                    "type": ["string", "null"],
+                    "enum": [
+                      "overview",
+                      "approvals",
+                      "stopped",
+                      "servers",
+                      "bundles",
+                      "access",
+                      "blocked",
+                      "observed",
+                      "pseudonyms",
+                      "denied",
+                      "reidentifications",
+                      "call",
+                      "proof",
+                      null
+                    ],
+                    "description": "The step of the focus the person is at; `null` before the first start."
+                  },
+                  "call": {
+                    "type": "string",
+                    "enum": ["none", "client", "browser"],
+                    "description": "How the person made their own tool call: not yet, with an MCP client, or from the console in the browser."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ToursUpdateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tours"
+              },
+              "id": {
+                "$ref": "#/components/schemas/PlatformId"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["status", "focus", "step", "call"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["running", "left", "finished"]
+                  },
+                  "focus": {
+                    "type": "string",
+                    "enum": ["general", "architecture", "security", "compliance"]
+                  },
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "overview",
+                      "approvals",
+                      "stopped",
+                      "servers",
+                      "bundles",
+                      "access",
+                      "blocked",
+                      "observed",
+                      "pseudonyms",
+                      "denied",
+                      "reidentifications",
+                      "call",
+                      "proof"
+                    ],
+                    "description": "A step of the focus (`TOUR_STEPS` of `@fundusstack/mcp-gateway-contracts`)."
+                  },
+                  "call": {
+                    "type": "string",
+                    "enum": ["none", "client", "browser"],
+                    "description": "How the person made their own tool call: not yet, with an MCP client, or from the console in the browser."
+                  }
+                }
+              }
+            }
           }
         }
       },

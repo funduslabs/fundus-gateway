@@ -3471,3 +3471,57 @@ describe("settings", () => {
     expect(gateway.requests[0]?.url.searchParams.get("sort")).toBe("changedAt");
   });
 });
+
+describe("tour", () => {
+  const TOUR = "/api/mcp-gateway/v1/me/tour";
+  const USER_ID = "0193a000-0000-7000-8000-000000000001";
+  const place = { status: "running", focus: "general", step: "call", call: "none" } as const;
+
+  it("reads how far the caller got, also when they never started", async () => {
+    const attributes = { status: "not_started", focus: null, step: null, call: "none" };
+    gateway.answer(TOUR, () => ({
+      status: 200,
+      body: { data: { type: "tours", id: USER_ID, attributes } },
+      headers: { etag: '"v1"' },
+    }));
+
+    expect(await serversClient().tour.get()).toEqual({ id: USER_ID, ...attributes, etag: '"v1"' });
+  });
+
+  it("stores where the caller stands, based on the version read", async () => {
+    let sent: { method: string; ifMatch: string | undefined; body: unknown } | undefined;
+    gateway.answer(TOUR, (request) => {
+      sent = {
+        method: request.method,
+        ifMatch: String(request.headers["if-match"]),
+        body: JSON.parse(request.body),
+      };
+      return {
+        status: 200,
+        body: { data: { type: "tours", id: USER_ID, attributes: place } },
+        headers: { etag: '"v2"' },
+      };
+    });
+
+    const tour = await serversClient().tour.update(USER_ID, place, { ifMatch: '"v1"' });
+
+    expect(tour).toEqual({ id: USER_ID, ...place, etag: '"v2"' });
+    expect(sent).toEqual({
+      method: "PATCH",
+      ifMatch: '"v1"',
+      body: { data: { type: "tours", id: USER_ID, attributes: place } },
+    });
+  });
+
+  it("refuses an answer with a step the tour does not have", async () => {
+    gateway.answer(TOUR, () => ({
+      status: 200,
+      body: { data: { type: "tours", id: USER_ID, attributes: { ...place, step: "sales" } } },
+      headers: { etag: '"v1"' },
+    }));
+
+    const error = await rejectionOf(serversClient().tour.get());
+
+    expect([error.code, error.status]).toEqual(["internal", 502]);
+  });
+});

@@ -512,6 +512,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/mcp-gateway/v1/me/tour": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get how far the caller got in the guided tour
+     * @description How far the caller got in the guided tour through the console, whose id is the caller's: `not_started`, `running`, `left` or `finished`, with the focus they chose and the step they are at. Only of the caller; nothing in the request can name another person. A service account takes no tour (`403`).
+     */
+    get: operations["getTour"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Store how far the caller got in the guided tour
+     * @description Stores where the caller stands in the guided tour, always as a whole: `status`, `focus`, a `step` of that focus and how they made their own tool call. `running` after `left` with the same focus and step continues the tour, otherwise it starts one. Emits `mcp-gateway.tour.started`, `mcp-gateway.tour.tool_called` for the first own call, `mcp-gateway.tour.step_reached` for a step further on, `mcp-gateway.tour.left` and `mcp-gateway.tour.finished`; their actor is the gateway, so they name nobody, and nobody sees them in realtime. Going back emits nothing. A focus, step or other value the tour does not have is `400`. A service account takes no tour (`403`).
+     */
+    patch: operations["updateTour"];
+    trace?: never;
+  };
   "/api/mcp-gateway/v1/overview/denials": {
     parameters: {
       query?: never;
@@ -2627,6 +2651,83 @@ export interface components {
       data: components["schemas"]["Tools"][];
       links: components["schemas"]["ListLinks"];
     };
+    ToursDocument: {
+      /** @description How far a person got in the guided tour. The id is the person's. */
+      data: {
+        /** @constant */
+        type: "tours";
+        id: components["schemas"]["PlatformId"];
+        attributes: {
+          /** @enum {string} */
+          status: "not_started" | "running" | "left" | "finished";
+          /**
+           * @description What the person wants to see; `null` before the first start.
+           * @enum {string|null}
+           */
+          focus: "general" | "architecture" | "security" | "compliance" | null;
+          /**
+           * @description The step of the focus the person is at; `null` before the first start.
+           * @enum {string|null}
+           */
+          step:
+            | "overview"
+            | "approvals"
+            | "stopped"
+            | "servers"
+            | "bundles"
+            | "access"
+            | "blocked"
+            | "observed"
+            | "pseudonyms"
+            | "denied"
+            | "reidentifications"
+            | "call"
+            | "proof"
+            | null;
+          /**
+           * @description How the person made their own tool call: not yet, with an MCP client, or from the console in the browser.
+           * @enum {string}
+           */
+          call: "none" | "client" | "browser";
+        };
+      };
+    };
+    ToursUpdateDocument: {
+      data: {
+        /** @constant */
+        type: "tours";
+        id: components["schemas"]["PlatformId"];
+        attributes: {
+          /** @enum {string} */
+          status: "running" | "left" | "finished";
+          /** @enum {string} */
+          focus: "general" | "architecture" | "security" | "compliance";
+          /**
+           * @description A step of the focus (`TOUR_STEPS` of `@fundusstack/mcp-gateway-contracts`).
+           * @enum {string}
+           */
+          step:
+            | "overview"
+            | "approvals"
+            | "stopped"
+            | "servers"
+            | "bundles"
+            | "access"
+            | "blocked"
+            | "observed"
+            | "pseudonyms"
+            | "denied"
+            | "reidentifications"
+            | "call"
+            | "proof";
+          /**
+           * @description How the person made their own tool call: not yet, with an MCP client, or from the console in the browser.
+           * @enum {string}
+           */
+          call: "none" | "client" | "browser";
+        };
+      };
+    };
     UsageOverviewsDocument: {
       /** @description The calls of the time range per server and virtual server. The id is the tenant's; the aggregate has no pages. */
       data: {
@@ -4028,6 +4129,74 @@ export interface operations {
       };
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
+    };
+  };
+  getTour: {
+    parameters: {
+      query?: {
+        /** @description Comma-separated attributes of `tours` to return; the others are left out. */
+        "fields[tours]"?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ToursDocument"];
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  updateTour: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Strong `ETag` of the resource. */
+        "If-Match": components["parameters"]["IfMatch"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ToursUpdateDocument"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ToursDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      412: components["responses"]["PreconditionFailed"];
+      /** @description The document names another person's tour (`code`: `validation_failed`). */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+        };
+      };
+      428: components["responses"]["PreconditionRequired"];
     };
   };
   getDenialsOverview: {

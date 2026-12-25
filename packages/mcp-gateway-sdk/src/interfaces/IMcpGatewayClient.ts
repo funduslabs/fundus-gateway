@@ -12,6 +12,7 @@ import type { IPermissionsResource } from "./IPermissionsResource.ts";
 import type { IReidentificationsResource } from "./IReidentificationsResource.ts";
 import type { IServersResource } from "./IServersResource.ts";
 import type { ISettingsResource } from "./ISettingsResource.ts";
+import type { ITourResource } from "./ITourResource.ts";
 import type { ITemplatesResource } from "./ITemplatesResource.ts";
 import type { IVirtualServersResource } from "./IVirtualServersResource.ts";
 
@@ -52,4 +53,6 @@ export interface IMcpGatewayClient {
   readonly overview: IOverviewResource;
   /** The settings of the tenant's gateway and the record of their changes. */
   readonly settings: ISettingsResource;
+  /** How far the caller got in the guided tour of the console. */
+  readonly tour: ITourResource;
 }
