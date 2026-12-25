@@ -16,23 +16,23 @@ catalog:
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
-  "@fundusstack/api-client": ^0.5.8
-  "@fundusstack/authz": ^0.14.1
-  "@fundusstack/approvals": ^0.6.7
-  "@fundusstack/config": ^0.4.11
-  "@fundusstack/events-server": ^0.11.1
-  "@fundusstack/manifest": ^0.11.2
-  "@fundusstack/mtls": ^0.6.7
-  "@fundusstack/pseudonymization": ^0.6.15
-  "@fundusstack/server": ^0.30.1
-  "@fundusstack/static-server": ^0.1.19
-  "@fundusstack/core": ^0.18.0
-  "@fundusstack/secrets": ^0.15.1
-  "@fundusstack/module-sdk": 0.79.1
-  "@fundusstack/platform-sdk": ^0.38.0
-  "@fundusstack/testing": ^0.36.2
+  "@fundusstack/api-client": ^0.5.9
+  "@fundusstack/authz": ^0.15.0
+  "@fundusstack/approvals": ^0.6.8
+  "@fundusstack/config": ^0.4.12
+  "@fundusstack/events-server": ^0.12.0
+  "@fundusstack/manifest": ^0.12.0
+  "@fundusstack/mtls": ^0.6.8
+  "@fundusstack/pseudonymization": ^0.6.16
+  "@fundusstack/server": ^0.30.2
+  "@fundusstack/static-server": ^0.1.20
+  "@fundusstack/core": ^0.19.0
+  "@fundusstack/secrets": ^0.15.2
+  "@fundusstack/module-sdk": 0.80.0
+  "@fundusstack/platform-sdk": ^0.39.0
+  "@fundusstack/testing": ^0.37.0
   "@fundusstack/tsconfig": ^0.2.0
-  "@fundusstack/ui": 3.7.1
+  "@fundusstack/ui": 3.8.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9

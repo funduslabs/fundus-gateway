@@ -4,10 +4,10 @@
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
-The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.79.1
-(the published images `service-platform` 0.79.1, its gateway
-`service-gateway` 0.79.1, its host page `app-platform` 0.27.8 and its SMTP
-mail service `service-smtp-mail` 0.2.1) and the
+The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.80.0
+(the published images `service-platform` 0.80.0, its gateway
+`service-gateway` 0.80.0, its host page `app-platform` 0.28.0 and its SMTP
+mail service `service-smtp-mail` 0.2.2) and the
 gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
 replicas each, with PostgreSQL,
 SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `http://fundus.localhost:3000`,
@@ -23,15 +23,15 @@ and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-mcp-gateway
 | Service              | What it is                                                                                                                                                                     | Reached at                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
 | `proxy`              | Caddy: the one published port, in front of the platform's gateway                                                                                                              | `http://fundus.localhost:3000`               |
-| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.79.1`: every request passes it                                                                                                           | through `proxy`                              |
-| `platform`           | `ghcr.io/funduslabs/service-platform:0.79.1`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
-| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.27.8`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
+| `gateway`            | `ghcr.io/funduslabs/service-gateway:0.80.0`: every request passes it                                                                                                           | through `proxy`                              |
+| `platform`           | `ghcr.io/funduslabs/service-platform:0.80.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                                 | through `gateway`                            |
+| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.28.0`: the host page as static files, over mutual TLS to `gateway` alone                                                                    | through `gateway`                            |
 | `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                              | through `gateway`: `/api/mcp-gateway/…`      |
 | `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `gateway` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `gateway`: `/_modules/mcp-gateway/…` |
 | `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal`                                                         | `docker compose exec postgres …`             |
 | `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                                                                         | inside only                                  |
 | `valkey`             | Valkey of the installation, one ACL user per service: `platform` (realtime fan-out, the JWTs its gateway caches), `mcp-gateway` (keys `mcp-gateway:*` only)                    | inside only                                  |
-| `smtp-mail`          | `ghcr.io/funduslabs/service-smtp-mail:0.2.1`: the mail service, which the platform hands every mail to and which sends it over SMTP ([Mail](#mail))                            | the platform only                            |
+| `smtp-mail`          | `ghcr.io/funduslabs/service-smtp-mail:0.2.2`: the mail service, which the platform hands every mail to and which sends it over SMTP ([Mail](#mail))                            | the platform only                            |
 | `mailpit`            | Mailpit: catches the sign-in codes and invitations the SMTP mail service sends                                                                                                 | `http://localhost:8025`                      |
 
 ## Run it
