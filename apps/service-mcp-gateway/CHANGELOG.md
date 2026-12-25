@@ -1,5 +1,18 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.37.0
+
+### Minor Changes
+
+- fc0701f: Tenants below the domain of the demos can use the gateway: set `platform.demos.baseUrl` to `https://<platform.demos.baseDomain>` when the platform has such a domain. The umbrella chart checks that both name the same one. Without the setting nothing changes.
+- 5c54383: In a demo of the platform, `createServer`, a new URL in `updateServer`, storing a configuration with `updateServerCredentials`, `createConnectionAuthorization` and its callback are refused with `403` `feature_off_in_demo`, and with `503` `demo_mode_unknown` while the platform does not say whether the organization is a demo. Nothing is called or stored then. Servers and connections that exist go on working, and every other organization is unaffected.
+- 0d85d50: Needs the platform 0.80 (`requiredPlatformVersion` `^0.80`): upgrade the platform first. The manifest names the features that are off in demos, which an older platform refuses to read.
+
+### Patch Changes
+
+- Updated dependencies [db3a65d]
+  - @fundusstack/mcp-gateway-contracts@0.14.0
+
 ## 0.36.0
 
 ### Minor Changes

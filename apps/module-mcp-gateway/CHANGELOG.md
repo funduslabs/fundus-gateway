@@ -1,5 +1,19 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.21.0
+
+### Minor Changes
+
+- 2ed8e92: In a demo, the console explains that own MCP servers and own accounts are off, with the platform's link to ask about it, in place of the buttons, the forms and the page for a new server.
+- 0d85d50: Built with `@fundusstack/module-sdk` 0.80.0: needs the platform 0.80.0 (`app-platform` 0.28.0), whose console refuses a module built for 0.79.
+
+### Patch Changes
+
+- Updated dependencies [db3a65d]
+- Updated dependencies [7a91678]
+  - @fundusstack/mcp-gateway-contracts@0.14.0
+  - @fundusstack/mcp-gateway-sdk@0.19.1
+
 ## 0.20.0
 
 ### Minor Changes
