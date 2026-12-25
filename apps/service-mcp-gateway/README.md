@@ -518,7 +518,8 @@ included, and is part of `pnpm check`, which CI runs on `release/*` branches.
 
 The features are black-box: PostgreSQL and Valkey run in
 containers, and the service runs as the image built from its `Dockerfile`
-(`test/buildImage.sh`, tag `fundus-mcp-gateway:features`, needs the read-only
+(`test/buildImage.sh`, with a tag of its own per checkout,
+`test/support/service/gatewayImage.ts`, needs the read-only
 npm token of the organisation fundusstack in `NPM_READ_TOKEN`), started with Testcontainers
 with a test configuration and reached only through its ports. Each gateway
 container shares the network namespace of a small Node container, which
@@ -546,7 +547,7 @@ a reset fake platform and empty gateway tables, so the servers of earlier
 scenarios do not keep the service's background workers busy.
 `pnpm test:files features/mcp/callTool.feature` runs only the files named
 (`callTool.feature:60` only the scenario at that line) in one worker, against the
-image `test/buildImage.sh` built last. It uses the profile `files` of
+image `test/buildImage.sh` built last in this checkout. It uses the profile `files` of
 `cucumber.json`, which has no `paths`: Cucumber adds the files on the command
 line to those of the default profile and would run the whole suite.
 
