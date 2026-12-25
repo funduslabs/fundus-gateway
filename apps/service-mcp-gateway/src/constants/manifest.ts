@@ -1,12 +1,12 @@
 import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
-import { SLUG } from "@fundusstack/mcp-gateway-contracts";
+import { DEMO_FEATURES, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import type { IFundusManifestSource } from "@fundusstack/manifest";
 
 /**
  * The gateway's manifest, served at `/.well-known/fundus-manifest`: slug,
  * names, the platform versions it works with, the tenant-wide permissions
  * besides `mcp-gateway.use` (`reidentify_audit` and `connect_accounts` only
- * for people, which the platform enforces), the SpiceDB schema fragment, the events that
+ * for people, which the platform enforces), the features that are off in demos, the SpiceDB schema fragment, the events that
  * are notifications (`mcp-gateway.<resource>.<event>`, the types the
  * gateway sends) and the OAuth protected resources below
  * `/api/mcp-gateway`. The console's pages,
@@ -81,6 +81,7 @@ export const manifest: IFundusManifestSource = {
       },
     },
   ],
+  demoFeatures: DEMO_FEATURES,
   schema: schemaFragment,
   notifications: [
     {

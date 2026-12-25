@@ -44,8 +44,21 @@ defineRouteMeta({
         },
       },
       "401": { $ref: "#/components/responses/Unauthorized" },
-      "403": { $ref: "#/components/responses/Forbidden" },
+      "403": {
+        description:
+          "The caller lacks `mcp-gateway.use` or `mcp-gateway.connect_accounts` (`code`: `permission_missing`), or the organization is a demo, where nobody connects an own account (`feature_off_in_demo`).",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
       "404": { $ref: "#/components/responses/NotFound" },
+      "503": {
+        description:
+          "The platform does not say whether the organization is a demo (`code`: `demo_mode_unknown`), so nothing was called or stored; try again, after `Retry-After` when it is there.",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp-gateway.connect_accounts",

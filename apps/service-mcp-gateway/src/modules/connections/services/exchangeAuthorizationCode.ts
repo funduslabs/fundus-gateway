@@ -1,8 +1,10 @@
 import { err, type IResult, ok } from "@fundusstack/core";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IOAuthGrant } from "@fundusstack/secrets";
 import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
+import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 import type { IExchangeAuthorizationCodeArgs } from "../interfaces/IExchangeAuthorizationCodeArgs.ts";
@@ -47,5 +49,7 @@ export async function exchangeAuthorizationCode(
     signal: context.request.signal,
   });
   if (!completed.isOk) return err(requestErrorOfStack(completed.error));
-  return ok(completed.value);
+  // The target may take long; a permission revoked meanwhile must not let the connection through.
+  const stillPermitted = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
+  return stillPermitted.isOk ? ok(completed.value) : stillPermitted;
 }
