@@ -3,6 +3,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
 import type { z } from "zod";
 import { holdsAnyTenantPermission } from "../../../services/holdsAnyTenantPermission.ts";
+import { requireFeature } from "../../../services/requireFeature.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -23,7 +24,8 @@ import { registerServer } from "./registerServer.ts";
 
 /**
  * `createServer`: registers a remote MCP server and takes a first
- * snapshot of its tools. Needs `mcp-gateway.manage_servers` and the
+ * snapshot of its tools. Needs `mcp-gateway.manage_servers`, the
+ * feature `connect_servers`, which is off in demos (`requireFeature`), and the
  * tenant's provisioned gateway (`409` `gateway_not_provisioned`); the prefix
  * is unique per tenant (`409` `server_prefix_taken`). The tool discovery
  * runs before anything is written, outside the transaction: a server whose
@@ -55,6 +57,8 @@ export async function createServer(
 ): Promise<IResult<IOperationResult, IRequestError>> {
   const permitted = await requireTenantPermission(context, PERMISSIONS.manageServers);
   if (!permitted.isOk) return permitted;
+  const available = await requireFeature(context, "connect_servers");
+  if (!available.isOk) return available;
   const registration = registrationOf(context, document.data.attributes);
   if (!registration.isOk) return registration;
   const attributes = registration.value;

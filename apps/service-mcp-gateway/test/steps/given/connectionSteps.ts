@@ -89,6 +89,23 @@ Given(
 );
 
 Given(
+  "an MCP server {string} that accepts the tokens of {string} and answers its tool list after {int} ms with the tools {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    authorizationServer: string,
+    delayMs: number,
+    tools: string,
+  ) {
+    await startMcpServer(this, name, {
+      tools: stubToolsOf(tools),
+      authorizationServer: requireAuthorizationServer(this, authorizationServer),
+      listDelayMs: delayMs,
+    });
+  },
+);
+
+Given(
   "the OAuth authorization server {string} knows the client {string} with the secret {string} for the server {string}",
   async function (this: GatewayWorld, name: string, clientId: string, secret: string, server: string) {
     const serverId = this.values.get(server) ?? "";

@@ -131,3 +131,15 @@ When(
     await callThroughProxy(this, { name, method, path, application, body });
   },
 );
+
+When(
+  "{string} starts GET {string} on {string}",
+  function (this: GatewayWorld, name: string, path: string, product: string) {
+    requireProductSlug(this, product);
+    this.backgroundRequests.push(sendThroughProxy(this, { name, method: "GET", path }));
+  },
+);
+
+When("the requests in the background have been answered", async function (this: GatewayWorld) {
+  this.exchanges.push(...(await Promise.all(this.backgroundRequests)));
+});

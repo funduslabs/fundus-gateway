@@ -21,7 +21,7 @@ defineRouteMeta({
     tags: ["servers"],
     summary: "Configure the credential of a server",
     description:
-      "Sets or removes the platform secret (`secret://<folder>/<NAME>`) of a `secret_reference` server and how its value is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. The gateway binds the secret to the server at the platform for the caller, who needs the right `use` on it (`403`), and ends the binding once the server no longer needs it. It resolves the secret for upstream requests, keeps the value in memory for a short time only and never stores, logs or answers it. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
+      "Sets or removes the platform secret (`secret://<folder>/<NAME>`) of a `secret_reference` server and how its value is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. In a demo a configuration can be removed, not stored (`403` `feature_off_in_demo`). The gateway binds the secret to the server at the platform for the caller, who needs the right `use` on it (`403`), and ends the binding once the server no longer needs it. It resolves the secret for upstream requests, keeps the value in memory for a short time only and never stores, logs or answers it. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
     servers: [
       {
         url: "https://{tenantHost}",
@@ -49,7 +49,7 @@ defineRouteMeta({
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": {
         description:
-          "The caller may see the secret but has no right to use it (`code`: `permission_missing`).",
+          "The caller may see the secret but has no right to use it (`code`: `permission_missing`), or the organization is a demo, where nobody stores a credential (`feature_off_in_demo`).",
         content: {
           "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
         },
@@ -71,6 +71,13 @@ defineRouteMeta({
         },
       },
       "428": { $ref: "#/components/responses/PreconditionRequired" },
+      "503": {
+        description:
+          "The platform does not say whether the organization is a demo (`code`: `demo_mode_unknown`), so nothing was called or stored; try again, after `Retry-After` when it is there.",
+        content: {
+          "application/vnd.api+json": { schema: { $ref: "#/components/schemas/ErrorDocument" } },
+        },
+      },
     },
     security: [{ bearerToken: [] }, { sessionCookie: [] }],
     "x-fundus-permission": "mcp_gateway/server#manage",

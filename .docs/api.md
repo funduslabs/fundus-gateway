@@ -306,6 +306,25 @@ Rules that hold across the table:
     includes it. Every change is kept with who, when, the old and the new
     value (`/v1/setting-changes`) and emitted as
     `mcp-gateway.settings.changed`.
+12. **Off in demos.** An operation that connects a system of one's own asks
+    for the declared feature by name (`requireFeature`, `DEMO_FEATURES` of
+    the contracts): `createServer`, `updateServer` with a new URL and
+    `updateServerCredentials` with a configuration to store for
+    `connect_servers`, `createConnectionAuthorization` and its callback for
+    `connect_accounts`. It asks after the permission check and before
+    anything is called or stored, never inside a transaction, since the
+    answer comes from the platform: `403` `feature_off_in_demo` in a demo,
+    `503` `demo_mode_unknown` without an answer. A new way to a target asks
+    too. Reading, removing, approving, granting, the calls and the
+    definition checks of the servers that are there never do. No code asks
+    whether a tenant is a demo.
+13. **A request counts when it is carried out.** The body may arrive long
+    after the credential was checked, and a server may take long to answer.
+    So an operation checks the permission at the platform after the body was
+    read, with the caller's own JWT, and again before it stores a server, its
+    credential, its tools or a connection after a call to the target. A
+    credential that ended meanwhile, as when a demo that is being filled is
+    handed over, changes nothing any more.
 
 ## 4. Adding an operation
 

@@ -1,5 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IOutboxTransaction } from "@fundusstack/events-server";
+import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { IRequestError } from "@fundusstack/server";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";
@@ -12,6 +13,7 @@ import { applyRelationships } from "./applyRelationships.ts";
 import { creationUpdatesOf } from "./creationUpdatesOf.ts";
 import { discoverTools } from "./discoverTools.ts";
 import { queueRelationshipChanges } from "./queueRelationshipChanges.ts";
+import { requireTenantPermission } from "./requireTenantPermission.ts";
 import { storeDiscoveredTools } from "./storeDiscoveredTools.ts";
 
 /** Why a server waiting for its registrant's connection gets an approval request. */
@@ -133,6 +135,9 @@ export async function discoverConnectedServer(
   if (!discovered.isOk) return discovered;
   const discovery = discovered.value;
   if (discovery.kind !== "discovered") return ok(undefined);
+  // The discovery may take long; a permission revoked meanwhile must not let its result through.
+  const stillPermitted = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
+  if (!stillPermitted.isOk) return stillPermitted;
   const queued = await storeDiscovery(context, { serverId, url: current.url, tools: discovery.tools });
   if (!queued.isOk) return queued;
   await applyRelationships(context, queued.value);

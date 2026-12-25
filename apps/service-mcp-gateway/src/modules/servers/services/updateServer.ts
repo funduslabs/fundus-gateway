@@ -12,6 +12,7 @@ import {
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
+import { requireFeature } from "../../../services/requireFeature.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -35,7 +36,8 @@ import { settleServerSecrets } from "./settleServerSecrets.ts";
  * observe mode alone (`changeObserveMode`). Needs
  * `mcp-gateway.use`, the operation's permission (`403`), and then
  * `mcp_gateway/server#manage`; a server that is missing, of another tenant
- * or not manageable by the caller is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at
+ * or not manageable by the caller is `404`. A new URL needs the feature `connect_servers`, which is off in demos
+ * (`requireFeature`), and is a new definition: the tools are discovered again at it first (`422` as at
  * registration, without a credential), its credential configuration is
  * removed, since it was meant for the old URL's target system
  * (`mcp-gateway.server.credentials_changed`), the server goes back to `pending_approval` (or
@@ -50,7 +52,7 @@ import { settleServerSecrets } from "./settleServerSecrets.ts";
  *
  * @param context - The request, with the caller whose permissions are checked.
  * @param input - The server's ID, the `If-Match` value and the parsed update document.
- * @returns The `200` result with the server's resource, or the `403`, `404`, `409`, `412`, `422` or write error.
+ * @returns The `200` result with the server's resource, or the `403`, `404`, `409`, `412`, `422`, `503` or write error.
  */
 export async function updateServer(
   context: IRequestContext,
@@ -122,13 +124,14 @@ async function updateAttributes(
 }
 
 /**
- * The discovery of a new URL, asked before the transaction, which then only writes; never with the configured
+ * The discovery of a new URL, asked before the transaction, which then only writes, and only while `connect_servers` is
+ * available; never with the configured
  * credential, which was configured for the old URL's target system. The discovery may take long, so the caller's
  * permission is checked again after it.
  *
  * @param context - The request, with the caller whose permission on the server is checked again.
  * @param input - The server's row as read and the new URL; undefined keeps the URL.
- * @returns The discovery, undefined without a new URL, or the `404` or the discovery's error.
+ * @returns The discovery, undefined without a new URL, or the `404`, the refusal of the feature or the discovery's error.
  */
 async function discoveryOf(
   context: IRequestContext,
@@ -136,6 +139,8 @@ async function discoveryOf(
 ): Promise<IResult<IDiscovery | undefined, IRequestError>> {
   const { current, url } = input;
   if (url === undefined) return ok(undefined);
+  const available = await requireFeature(context, "connect_servers");
+  if (!available.isOk) return available;
   const discovered = await discoverTools(context, {
     url,
     credentialMode: serversAttributesSchema.shape.credentialMode.parse(current.credentialMode),

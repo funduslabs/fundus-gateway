@@ -9,6 +9,7 @@ import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import { discoverConnectedServer } from "../../../services/discoverConnectedServer.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import { CONNECTIONS_PAGE_PATH } from "../../../constants/CONNECTIONS_PAGE_PATH.ts";
+import { requireFeature } from "../../../services/requireFeature.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { connectionRowOf } from "../../../services/connectionRowOf.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
@@ -35,7 +36,8 @@ function pageOf(
  * server's target system, reached through the platform with the person's
  * session. A caller without `mcp-gateway.use` or
  * `mcp-gateway.connect_accounts`, which only people hold, is `403`
- * `permission_missing`. The `state` must have been issued to the caller for
+ * `permission_missing`, and in a demo, where the feature `connect_accounts` is off, so is everyone
+ * (`requireFeature`). The `state` must have been issued to the caller for
  * this server and is used once, at this tenant's callback URL of the server; the code is exchanged with PKCE and the
  * grant stored encrypted as the caller's connection to the server
  * (connecting again replaces it) while the server is still reached at the
@@ -62,6 +64,8 @@ export async function completeConnectionAuthorization(
   if (!permitted.isOk) return permitted;
   const connecting = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
   if (!connecting.isOk) return connecting;
+  const available = await requireFeature(context, "connect_accounts");
+  if (!available.isOk) return available;
   const completed = await complete(context, input);
   if (completed.isOk) return completed;
   const { code } = completed.error;

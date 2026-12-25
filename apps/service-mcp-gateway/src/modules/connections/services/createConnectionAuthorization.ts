@@ -10,6 +10,7 @@ import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { connectionNotRequired } from "../errors/connectionNotRequired.ts";
+import { requireFeature } from "../../../services/requireFeature.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { insertAuthorization } from "../repositories/insertAuthorization.ts";
 import type { connectionAuthorizationsCreateDocumentSchema } from "../schemas/connectionAuthorizationsCreateDocumentSchema.ts";
@@ -109,7 +110,7 @@ async function storeAuthorization(
  * `createConnectionAuthorization`: starts a person's authorization at the
  * target system of an `oauth_per_person` server. It needs `mcp-gateway.use`
  * and `mcp-gateway.connect_accounts`, which only people hold (`403`
- * `permission_missing`); a server the person may
+ * `permission_missing`), and the feature `connect_accounts`, which is off in demos (`requireFeature`); a server the person may
  * not connect to, missing or of another tenant is `404`, one of another mode
  * `409` `connection_not_required`, and without key management for tokens or a
  * known tenant origin `409` `connections_unavailable`. The target is found
@@ -134,6 +135,8 @@ export async function createConnectionAuthorization(
   if (!permitted.isOk) return permitted;
   const connecting = await requireTenantPermission(context, PERMISSIONS.connectAccounts);
   if (!connecting.isOk) return connecting;
+  const available = await requireFeature(context, "connect_accounts");
+  if (!available.isOk) return available;
   const { serverId } = document.data.attributes;
   const connectable = await connectableServerOf(context, serverId);
   if (!connectable.isOk) return connectable;

@@ -1051,7 +1051,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The caller lacks `mcp-gateway.use` or `mcp-gateway.connect_accounts` (`code`: `permission_missing`); only people hold `mcp-gateway.connect_accounts`, so a service account cannot authorize in a browser.",
+            "description": "The caller lacks `mcp-gateway.use` or `mcp-gateway.connect_accounts` (`code`: `permission_missing`); only people hold `mcp-gateway.connect_accounts`, so a service account cannot authorize in a browser. Or the organization is a demo, where nobody connects an own account (`feature_off_in_demo`).",
             "content": {
               "application/vnd.api+json": {
                 "schema": {
@@ -1084,7 +1084,7 @@
             }
           },
           "503": {
-            "description": "The target's authorization server did not answer (`code`: `oauth_target_unavailable`).",
+            "description": "The target's authorization server did not answer (`code`: `oauth_target_unavailable`), or the platform does not say whether the organization is a demo (`demo_mode_unknown`); try again, after `Retry-After` when it is there.",
             "content": {
               "application/vnd.api+json": {
                 "schema": {
@@ -1096,7 +1096,7 @@
         },
         "operationId": "createConnectionAuthorization",
         "summary": "Start connecting your account to a target system",
-        "description": "Starts the caller's authorization at the target system of an `oauth_per_person` server: the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp-gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account). No event: the connection, once authorized, emits `mcp-gateway.connection.created`.",
+        "description": "Starts the caller's authorization at the target system of an `oauth_per_person` server: the answer's `authorizationUrl` is where the person's browser goes. The gateway finds the target's authorization server from the server's Protected Resource Metadata (or its configured issuer) and registers a client there (or uses the configured one), once per server and configuration. The authorization uses the code flow with PKCE and a `state` bound to the tenant, the person and the server, usable once until `expiresAt`. Its callback (`completeConnectionAuthorization`) stores the connection and returns to the console. Anyone with `mcp-gateway.use` connects to an `approved` server, and whoever registered a server to it in any status but `rejected`, so a server waiting for that person's connection (`connect_account`) can be discovered; any other server, one that is missing or of another tenant is `404`. Only users connect accounts (`403` for a service account), and nobody in a demo (`403` `feature_off_in_demo`); connections that exist go on working there. No event: the connection, once authorized, emits `mcp-gateway.connection.created`.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -1191,10 +1191,27 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/Forbidden"
+            "description": "The caller lacks `mcp-gateway.use` or `mcp-gateway.connect_accounts` (`code`: `permission_missing`), or the organization is a demo, where nobody connects an own account (`feature_off_in_demo`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "description": "The platform does not say whether the organization is a demo (`code`: `demo_mode_unknown`), so nothing was called or stored; try again, after `Retry-After` when it is there.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
           }
         },
         "operationId": "completeConnectionAuthorization",
@@ -3607,7 +3624,14 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/Forbidden"
+            "description": "The caller lacks `mcp-gateway.manage_servers` (`code`: `permission_missing`), or the organization is a demo, where nobody connects an own server (`feature_off_in_demo`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
           },
           "409": {
             "description": "The tenant's gateway is not provisioned (`code`: `gateway_not_provisioned`), or another server of the tenant has the prefix (`server_prefix_taken`).",
@@ -3628,11 +3652,21 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The platform does not say whether the organization is a demo (`code`: `demo_mode_unknown`), so nothing was called or stored; try again, after `Retry-After` when it is there.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
           }
         },
         "operationId": "createServer",
         "summary": "Register a remote MCP server",
-        "description": "Registers a remote MCP server (Streamable HTTP; MCP 2026-07-28, or 2025-03-26 to 2025-11-25 after an `initialize` handshake when the server does not speak 2026-07-28) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too and no tool definition holds a suspicious passage (`findings` of the approval) and the tenant does not ask for a second person (`isSecondApproverRequired` of `/v1/settings`), the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.",
+        "description": "Registers a remote MCP server (Streamable HTTP; MCP 2026-07-28, or 2025-03-26 to 2025-11-25 after an `initialize` handshake when the server does not speak 2026-07-28) and discovers its tools: the gateway lists them through its upstream client, with the address checks of upstream requests, and stores a snapshot of every definition. The discovery runs before anything is stored and without a credential, since credentials are configured later: a server that lists its tools is `pending_approval`; one that answers `401` while its `credentialMode` is not `none` is `discovery_pending`, and `discoveryNextStep` says what lets the discovery run (`connect_account` for `oauth_per_person`, `configure_credentials` otherwise). A URL the gateway may not call is a `422` `server_url_refused`; a server that does not list its tools, or wants a credential with `credentialMode` `none`, is a `422` `discovery_failed` and is not registered. In a demo nobody registers a server (`403` `feature_off_in_demo`), by URL or from a template, and the server is not called. The tenant's gateway must be provisioned first (`409` `gateway_not_provisioned`), and the prefix is unique in the tenant (`409` `server_prefix_taken`). A discovered server gets an approval request (`listApprovals`) and nothing of it is available before an approver approves it; when the caller holds `mcp-gateway.approve_servers` too and no tool definition holds a suspicious passage (`findings` of the approval) and the tenant does not ask for a second person (`isSecondApproverRequired` of `/v1/settings`), the request is approved on registration, the server is `approved` and `mcp-gateway.server.approved` says that requester and approver are the same principal.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -3814,6 +3848,16 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "description": "The caller lacks `mcp-gateway.use` (`code`: `permission_missing`), or the organization is a demo, where the URL of a server stays as it is (`feature_off_in_demo`).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -3842,11 +3886,21 @@
           },
           "428": {
             "$ref": "#/components/responses/PreconditionRequired"
+          },
+          "503": {
+            "description": "The platform does not say whether the organization is a demo (`code`: `demo_mode_unknown`), so nothing was called or stored; try again, after `Retry-After` when it is there.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
           }
         },
         "operationId": "updateServer",
         "summary": "Update a server",
-        "description": "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `isObserved` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
+        "description": "Changes the name, description, owner or URL of a server, blocks and unblocks it, or switches its observe mode. Needs `mcp-gateway.use` (`403`), and by attribute: `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. A new URL is a new definition: the tools are discovered again at it first (`422` as at registration), the server goes back to `pending_approval` (or `discovery_pending`) whatever its status, its credential configuration is removed, since it was meant for the old URL (`mcp-gateway.server.credentials_changed`), an open approval request is withdrawn and a new one opened, and the stored tools follow the new list by name, keeping the id and exposed name of every tool listed again. In a demo the URL cannot be changed (`403` `feature_off_in_demo`), everything else can. Emits `mcp-gateway.server.updated` with the names of the changed attributes; nothing when nothing changed. `status` alone blocks an approved server (`blocked`, `mcp-gateway.server.blocked`) or unblocks a blocked one (`approved`, `mcp-gateway.server.unblocked`); it needs `mcp_gateway/server#approve` instead, and any other transition is `409` `server_status_transition_forbidden`. `isObserved` alone switches observe mode on (`true`) or off (`false`) in any status: calls without `mcp_gateway/tool#call` go through and are recorded as would-be denials, while approval and every kill switch stay enforced. It needs `mcp_gateway/server#approve` too, writes `server#observed` in SpiceDB and emits `mcp-gateway.server.observe_mode_changed`; switching it off enforces the next call at once. The current value changes nothing.",
         "servers": [
           {
             "url": "https://{tenantHost}",
@@ -4082,7 +4136,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "The caller may see the secret but has no right to use it (`code`: `permission_missing`).",
+            "description": "The caller may see the secret but has no right to use it (`code`: `permission_missing`), or the organization is a demo, where nobody stores a credential (`feature_off_in_demo`).",
             "content": {
               "application/vnd.api+json": {
                 "schema": {
@@ -4119,11 +4173,21 @@
           },
           "428": {
             "$ref": "#/components/responses/PreconditionRequired"
+          },
+          "503": {
+            "description": "The platform does not say whether the organization is a demo (`code`: `demo_mode_unknown`), so nothing was called or stored; try again, after `Retry-After` when it is there.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDocument"
+                }
+              }
+            }
           }
         },
         "operationId": "updateServerCredentials",
         "summary": "Configure the credential of a server",
-        "description": "Sets or removes the platform secret (`secret://<folder>/<NAME>`) of a `secret_reference` server and how its value is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. The gateway binds the secret to the server at the platform for the caller, who needs the right `use` on it (`403`), and ends the binding once the server no longer needs it. It resolves the secret for upstream requests, keeps the value in memory for a short time only and never stores, logs or answers it. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
+        "description": "Sets or removes the platform secret (`secret://<folder>/<NAME>`) of a `secret_reference` server and how its value is sent upstream: `Authorization: Bearer <value>` or the value in a named header. The whole configuration is given each time; `reference: null` removes it. In a demo a configuration can be removed, not stored (`403` `feature_off_in_demo`). The gateway binds the secret to the server at the platform for the caller, who needs the right `use` on it (`403`), and ends the binding once the server no longer needs it. It resolves the secret for upstream requests, keeps the value in memory for a short time only and never stores, logs or answers it. A new reference must resolve now for the tenant (`422`). A server waiting for its credential (`discovery_pending` with `configure_credentials`) is discovered again with it first (`422` as at registration, also when the server refuses the credential) and then waits for approval (`pending_approval`) with a new approval request. The credential mode is set at registration, so no new approval is needed. Needs `mcp_gateway/server#manage`; a server that is missing, of another tenant or not manageable is `404`. Emits `mcp-gateway.server.credentials_changed`; nothing when nothing changed.",
         "servers": [
           {
             "url": "https://{tenantHost}",

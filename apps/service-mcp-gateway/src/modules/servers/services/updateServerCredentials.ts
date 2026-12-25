@@ -11,6 +11,7 @@ import {
 import type { z } from "zod";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
+import { requireFeature } from "../../../services/requireFeature.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { credentialsNotConfigurable } from "../errors/credentialsNotConfigurable.ts";
@@ -35,7 +36,7 @@ import type { IServerRow } from "../../../interfaces/IServerRow.ts";
  * resolved value is sent; for an `oauth_per_person` server its OAuth configuration
  * (`updateServerOAuthConfiguration`). Needs
  * `mcp_gateway/server#manage`; missing, of another tenant or not
- * manageable it is `404`, a configuration of another mode `409`
+ * manageable it is `404`. Storing a configuration is off in demos (`connect_servers`), removing one is not. A configuration of another mode is `409`
  * `credentials_not_configurable`. The secret is bound to the server for the caller, who needs the right `use` on it
  * (`403`, `saveServerSecrets`), and a new reference must then resolve now for the
  * server's tenant (`422`); the value is used for that check and dropped. A binding the server no longer needs is ended.
@@ -54,7 +55,7 @@ import type { IServerRow } from "../../../interfaces/IServerRow.ts";
  *
  * @param context - The request, with the caller whose permission on the server is checked.
  * @param input - The server's ID, the `If-Match` value and the parsed `server-credentials` document.
- * @returns The `200` result with the `server-credentials` resource, or the `404`, `409`, `412`, `422` or write error.
+ * @returns The `200` result with the `server-credentials` resource, or the `403`, `404`, `409`, `412`, `422`, `503` or write error.
  */
 export async function updateServerCredentials(
   context: IRequestContext,
@@ -69,6 +70,8 @@ export async function updateServerCredentials(
   if (!sameId.isOk) return sameId;
   const manages = await checkManages(context, serverId);
   if (!manages.isOk) return manages;
+  const available = await checkMayStore(context, input.document.data.attributes);
+  if (!available.isOk) return available;
   const redirectUri = oauthRedirectUriOf(context, serverId);
   const found = await withTenantTransaction(context, async (transaction) => {
     const row = await findServer(transaction, { serverId });
@@ -162,6 +165,21 @@ async function checkAndWriteCredential(
       discovery: checked.value,
     }),
   );
+}
+
+/**
+ * Storing a credential is part of the feature `connect_servers`, which is off in demos; removing one is not.
+ *
+ * @param context - The request, with the caller whose tenant is asked for.
+ * @param attributes - The requested configuration; `null` removes the one there is.
+ * @returns Nothing, or the `403` or `503` of the feature.
+ */
+async function checkMayStore(
+  context: IRequestContext,
+  attributes: z.output<typeof serverCredentialsUpdateDocumentSchema>["data"]["attributes"],
+): Promise<IResult<void, IRequestError>> {
+  const isRemoval = (attributes.reference ?? null) === null && (attributes.oauth ?? null) === null;
+  return isRemoval ? ok(undefined) : requireFeature(context, "connect_servers");
 }
 
 /**

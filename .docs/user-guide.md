@@ -190,6 +190,11 @@ its status, when you connected it and when it was last used:
 Only you see your connections. The gateway uses them only for your own
 calls.
 
+In a **demo**, a trial with invented data, nobody connects an account or an
+MCP server of their own. The page says so in place of the button, with a
+link to ask about it when the operator set one. What the demo came with
+works.
+
 ## 5. When a call is blocked
 
 The gateway refuses a call with a message that says why and what to do.
