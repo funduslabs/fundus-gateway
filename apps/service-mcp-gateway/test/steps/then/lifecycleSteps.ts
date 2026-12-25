@@ -7,7 +7,8 @@ import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 
 /**
- * Tables whose rows the purge keeps: the outbox delivers what was queued,
+ * Tables whose rows the purge keeps: the outbox delivers what was queued when
+ * the tenant lives on (checked by "the outbox holds …"),
  * the purge's own delivery is recorded after it (checked by "the gateway
  * handled … deliveries"), and Drizzle's journal belongs to no tenant.
  */

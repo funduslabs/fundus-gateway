@@ -263,7 +263,7 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A person is deleted in the platform                                                            | Their pseudonym mapping is deleted and noted in the erasure journal; their open re-identifications are closed, their grants and connections removed. Their past audit records and events keep the pseudonym, which no longer leads to anyone, and no new mapping is created for them |
 | Retention period passes (planned `audit.retentionDays`, proposed default 180 days)             | Audit records older than the period are deleted daily, with closed re-identifications and unused mappings, and one `audit_records_expired` event per batch                                                                                                                           |
-| The organisation is deleted, or the gateway's data of it after the gateway was disabled for it | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted (`tenant_data.purged`)                                                                                                                                                          |
+| The organisation is deleted, or the gateway's data of it after the gateway was disabled for it | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted. The ID of the organisation stays for 30 days with the ID of the event that asked for it. When only the gateway's data goes, a `tenant_data.purged` event says so               |
 | A person revokes a connection                                                                  | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
 | A server is removed                                                                            | Its connections are removed                                                                                                                                                                                                                                                          |
 
@@ -286,7 +286,12 @@ platform's events (`platform.internalSubscribers`,
 - when the platform deletes the organisation, or the gateway's data in it
   (`platform.tenant.purge_due`, `platform.product.purge_due`), the gateway
   deletes all the organisation's data, its pseudonym keys included, and
-  confirms it to the platform (`mcp-gateway.tenant_data.purged`).
+  confirms it to the platform. When only the gateway's data goes, it also
+  sends `mcp-gateway.tenant_data.purged`. For a deleted organisation it
+  sends nothing, since the platform takes no event of it any more, and
+  deletes its outbox too. For 30 days one row keeps the ID of the
+  organisation and of the event, so that an event that arrives again has
+  no second effect.
 
 Until the retention job ships, audit records are kept until the operator
 deletes them. Without `platform.webhookSecret`, deleting a person does not

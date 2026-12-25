@@ -6,7 +6,7 @@ Feature: Tenants below the domain of the demos use the gateway like every other
   tenant directly below either, and for no other.
 
   @operation:callMcp:200 @operation:createConnectionAuthorization:201 @operation:getClientSetup:200
-  @event:mcp-gateway.tenant_data.purged @event:platform.tenant.purge_due
+  @event:platform.tenant.purge_due
   Scenario: A demo is filled, used through an AI client and deleted on its own domain
     Given the service for demos created the demo "acme" with the invented owner "ida"
     And an MCP server "tickets" with the tools "search"
@@ -38,6 +38,7 @@ Feature: Tenants below the domain of the demos use the gateway like every other
     When the operator starts the final deletion of the tenant of "acme"
     Then the platform received the confirmation of the deletion of the tenant of "acme"
     And the gateway holds no row of "acme" but its outbox and deliveries
+    And the outbox holds no message of "acme"
 
   @operation:getMe:200 @operation:getMe:401
   Scenario: A JWT of a tenant on one domain does not work at the address of a tenant on the other

@@ -71,6 +71,20 @@ Then(
 );
 
 Then(
+  /^the outbox (holds no message|still holds messages) of "([^"]*)"$/,
+  async function (this: GatewayWorld, state: string, name: string) {
+    const tenantId = requireOrganization(this, name).tenantId;
+    const rows = await useDatabase(
+      this.databaseUrl,
+      (sql) => sql<{ count: number }[]>`
+        select count(*)::int as count from mcp_gateway.outbox_message where tenant_id = ${tenantId}`,
+    );
+    const count = rows[0]?.count ?? 0;
+    strictEqual(count === 0, state === "holds no message", `The outbox holds ${count} messages of ${name}.`);
+  },
+);
+
+Then(
   "the outbox holds {int} relationship write(s) of {string}",
   async function (this: GatewayWorld, count: number, name: string) {
     const tenantId = requireOrganization(this, name).tenantId;

@@ -1,0 +1,3 @@
+CREATE POLICY "lifecycle_sweeper_select" ON "mcp_gateway"."lifecycle_delivery" AS PERMISSIVE FOR SELECT TO public USING (current_setting('app.lifecycle_sweeper', true) = 'on');--> statement-breakpoint
+CREATE POLICY "lifecycle_sweeper_delete" ON "mcp_gateway"."lifecycle_delivery" AS PERMISSIVE FOR DELETE TO public USING (current_setting('app.lifecycle_sweeper', true) = 'on');--> statement-breakpoint
+CREATE POLICY "lifecycle_sweeper_age" ON "mcp_gateway"."lifecycle_delivery" AS RESTRICTIVE FOR ALL TO public USING (current_setting('app.lifecycle_sweeper', true) is distinct from 'on' or handled_at < now() - interval '30 days') WITH CHECK (true);

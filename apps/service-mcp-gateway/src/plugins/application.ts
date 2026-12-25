@@ -9,6 +9,7 @@ import { personalCredentialHeadersOf } from "../modules/connections/services/per
 import { stopArgumentValidators } from "../modules/mcp/services/stopArgumentValidators.ts";
 import { startAuditSweeper } from "../modules/audit/services/startAuditSweeper.ts";
 import { startReidentificationSweeper } from "../modules/reidentifications/services/startReidentificationSweeper.ts";
+import { startLifecycleSweeper } from "../modules/lifecycle/services/startLifecycleSweeper.ts";
 import { startSecretBindingSweeper } from "../modules/servers/services/startSecretBindingSweeper.ts";
 import { startDefinitionChecks } from "../modules/servers/services/startDefinitionChecks.ts";
 import { startApplication } from "../services/startApplication.ts";
@@ -103,6 +104,7 @@ const WORKERS: readonly ((context: IApplicationContext) => IPollingWorker)[] = [
   startAuditSweeper,
   startReidentificationSweeper,
   startSecretBindingSweeper,
+  startLifecycleSweeper,
 ];
 
 /** The modules' start tasks, each tried again until it succeeds. */

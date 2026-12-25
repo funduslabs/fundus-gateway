@@ -4,8 +4,8 @@ Feature: The gateway deletes a tenant's data when the real platform's operator d
   the product and, once the deletion period has passed, starts the final
   deletion. The platform then delivers `platform.tenant.purge_due` or
   `platform.product.purge_due` to the gateway, which deletes every row and
-  data key of the tenant, publishes `mcp-gateway.tenant_data.purged` and
-  confirms the deletion with `POST /deletion-confirmations`. Only then does
+  data key of the tenant, publishes `mcp-gateway.tenant_data.purged` when
+  the tenant itself lives on, and confirms the deletion with `POST /deletion-confirmations`. Only then does
   the platform delete the tenant, or the product's permissions and
   relationships. The run's platform has a deletion period of one second.
 
@@ -40,15 +40,16 @@ Feature: The gateway deletes a tenant's data when the real platform's operator d
     Then the platform received the confirmation of the deletion of <what> of "acme"
     And the gateway holds no row of "acme" but its outbox and deliveries
     And "acme" has 0 data keys
-    And the outbox holds 1 event "mcp-gateway.tenant_data.purged" of "acme"
+    And the outbox holds <events> event "mcp-gateway.tenant_data.purged" of "acme"
+    And the outbox of "acme" delivered everything
     And the gateway holds rows of "globex"
 
     @event:platform.tenant.purge_due
     Examples:
-      | what               |
-      | the tenant         |
+      | what               | events |
+      | the tenant         | 0      |
 
     @event:platform.product.purge_due
     Examples:
-      | what               |
-      | the gateway's data |
+      | what               | events |
+      | the gateway's data | 1      |

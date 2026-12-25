@@ -487,7 +487,9 @@ The data layer:
   explanation of its decision, and the export as JSON lines or OCSF 1.10.0
   events from one snapshot on a pool of its own.
 - The lifecycle module keeps the platform events it handled
-  (`lifecycle_delivery`, 30 days); `tenant_purge` marks a tenant whose data is
+  (`lifecycle_delivery`) for 30 days. `startLifecycleSweeper` forgets the
+  older ones of every tenant, every `durations.lifecycleSweep`, and what a
+  deleted tenant still has in the outbox. `tenant_purge` marks a tenant whose data is
   being purged, read by every request transaction together with its tenant
   setting.
 - The reidentifications module keeps `reidentifications_request` and the

@@ -74,9 +74,9 @@ const contract: IContractSteps = {
     return {
       platform: gateway.fakePlatform,
       createData: (tenantId) => insertTenantRows(gateway.environment.postgres.url, tenantId),
-      // The purge keeps both on purpose: the outbox still delivers what was queued, the purge's own
-      // mcp-gateway.tenant_data.purged among it, and the handled deliveries, the purge's own
-      // recorded after it, keep a delivery that arrives again from being handled twice.
+      // The purge keeps both on purpose: when the tenant lives on, the outbox still delivers what was
+      // queued, the purge's own mcp-gateway.tenant_data.purged among it, and the handled deliveries, the
+      // purge's own recorded after it, keep a delivery that arrives again from being handled twice.
       keptTables: ["outbox_message", "lifecycle_delivery"],
     };
   },
