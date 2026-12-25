@@ -16,9 +16,10 @@ build writes into the configuration), such as the platform 0.81.0
 1. `src/module.ts` is the module configuration, the result of
    `defineModule`: slug, version, `isEnabled` (`mcp-gateway.use`), the
    extension point it offers (`serverTabs`) and its plugins, one of
-   `platformRoutes` with the pages and one of `platformNavigationItems` per
-   area. It imports only the module SDK and the contracts package; the pages
-   load behind the routes plugin's `load`.
+   `platformRoutes` with the pages, one of `platformNavigationItems` per
+   area and, in the build with the guided tour, one of `platformTours`. It
+   imports only the module SDK and the contracts package; the pages load
+   behind the routes plugin's `load`.
 2. `pnpm build` builds it with the preset of `@fundusstack/module-sdk/build`
    (`rsbuild.config.ts`): remote `fundus_mcp_gateway`, only `./module`
    exposed, `react`, `react-dom`, TanStack Router and Query,
@@ -134,7 +135,8 @@ constant of each build. `pnpm dev` has the tour: open
   and nowhere else. **Steps:** `TOUR_STEPS` of the contracts package, in
   order per focus; the page of each is in `TOUR_PAGES`. A step whose page
   the person may not open is left out.
-- **Start:** `?action=start-tour` on any page. The first card asks everybody
+- **Start:** `?action=start-tour` on any page. The host opens it in demos,
+  from the plugin of `platformTours`. The first card asks everybody
   what they want to see; the general tour is preselected.
 - **Place:** the card belongs to the layout around the pages
   (`consoleRoute.tsx`), above the page and in its flow, so it covers nothing

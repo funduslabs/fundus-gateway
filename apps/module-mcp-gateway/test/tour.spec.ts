@@ -1,5 +1,13 @@
-import { TOUR_STEPS, type ITourFocus, type ITourStep } from "@fundusstack/mcp-gateway-contracts";
+import {
+  PERMISSIONS,
+  SLUG,
+  TOUR_STEPS,
+  type ITourFocus,
+  type ITourStep,
+} from "@fundusstack/mcp-gateway-contracts";
+import { platformTours } from "@fundusstack/module-sdk";
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
+import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/testing";
 import type { Locator, Page } from "playwright/test";
 import de from "../src/locales/de/translation.json" with { type: "json" };
 import en from "../src/locales/en/translation.json" with { type: "json" };
@@ -64,6 +72,28 @@ async function start(page: Page, focus: ITourFocus): Promise<void> {
   await cardOf(page).getByRole("radio", { name: texts.start.focus[focus].title }).click();
   await buttonOf(page, texts.start.begin).click();
 }
+
+/**
+ * The tours a host with a new platform gets from the module configuration.
+ * @param isTourOffered What the build says about the tour.
+ * @returns What it says about each.
+ */
+async function offeredTours(isTourOffered: boolean): Promise<unknown[]> {
+  globalThis.isTourOffered = isTourOffered;
+  // A copy of its own: the module configuration reads the constant once.
+  const file = new URL(`../src/module.ts?tour=${isTourOffered}`, import.meta.url).href;
+  const { default: module } = (await import(file)) as { default: Parameters<ITestPlatform["register"]>[0] };
+  const platform = createTestPlatform({ module: { slug: SLUG }, permissions: [PERMISSIONS.use] });
+  expect(await platform.register(module)).toMatchObject({ isOk: true });
+  return platform.registry.resolve(platformTours).map(({ meta }) => meta);
+}
+
+test("the host gets the tour to offer, only from the build that has it", async () => {
+  expect(await offeredTours(true)).toMatchObject([
+    { title: { en: "Tour of the MCP gateway" }, path: "/", action: "start-tour" },
+  ]);
+  expect(await offeredTours(false)).toEqual([]);
+});
 
 for (const focus of Object.keys(TOUR_STEPS) as ITourFocus[])
   test(`the tour "${focus}" leads through its pages to the own call and the end`, async ({ page }) => {

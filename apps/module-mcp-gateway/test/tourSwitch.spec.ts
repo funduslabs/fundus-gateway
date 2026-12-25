@@ -8,8 +8,8 @@ import { expect, test } from "@fundusstack/module-sdk/playwright";
 /** The module's folder, with its two builds and the bundled server. */
 const MODULE = join(import.meta.dirname, "..");
 
-/** The action that starts the guided tour, only in the build that has it. */
-const TOUR_CODE = "start-tour";
+/** The tour's start and its offer to the host, only in the build that has them. */
+const TOUR_CODE = ["start-tour", "Tour of the MCP gateway"];
 
 /** The server of the running test. */
 let server: ChildProcess | undefined;
@@ -73,10 +73,10 @@ test.afterEach(() => {
 test("the server serves the console without the guided tour unless it is configured", async () => {
   // The image's default is /srv, the copy of dist/.
   const code = await servedCode({ directory: join(MODULE, "dist") });
-  expect(code.includes(TOUR_CODE)).toBe(false);
+  expect(TOUR_CODE.filter((part) => code.includes(part))).toEqual([]);
 });
 
 test("the same server serves the guided tour once its configuration says so", async () => {
   const code = await servedCode({ directory: join(MODULE, "dist-tour") });
-  expect(code.includes(TOUR_CODE)).toBe(true);
+  expect(TOUR_CODE.filter((part) => code.includes(part))).toEqual(TOUR_CODE);
 });
