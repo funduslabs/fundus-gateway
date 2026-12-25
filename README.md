@@ -126,6 +126,8 @@ type, `mcp_gateway.server_registered` for `mcp-gateway.server.registered`.
 - Platform lifecycle: `mcp-gateway.person.erased`
 - Re-identification: `mcp-gateway.reidentification.requested`, `mcp-gateway.reidentification.approved`,
   `mcp-gateway.reidentification.rejected`, `mcp-gateway.reidentification.closed`, `mcp-gateway.pseudonym.reidentified`
+- Guided tour (names nobody): `mcp-gateway.tour.started`, `mcp-gateway.tour.step_reached`, `mcp-gateway.tour.tool_called`,
+  `mcp-gateway.tour.left`, `mcp-gateway.tour.finished`
 
 ## Architecture
 

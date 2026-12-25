@@ -9,7 +9,10 @@ import {
   type IMcpGatewayEventAudience,
   type IMcpGatewayEventData,
   type IMcpGatewayEventType,
+  isStepOfFocus,
   PERMISSIONS,
+  TOUR_CALLS,
+  TOUR_STEPS,
 } from "@fundusstack/mcp-gateway-contracts";
 
 let lastId = 0;
@@ -150,6 +153,14 @@ const samples: { [TType in IMcpGatewayEventType]: IMcpGatewayEventData<TType>[] 
   "mcp-gateway.reidentification.rejected": [{ reidentificationId, approvalId }],
   "mcp-gateway.reidentification.closed": [{ reidentificationId, approvalId, reason: "subject_erased" }],
   "mcp-gateway.pseudonym.reidentified": [{ approvalId }],
+  "mcp-gateway.tour.started": [
+    { focus: "general", step: "overview", call: "none", isContinued: false },
+    { focus: "security", step: "observed", call: "browser", isContinued: true },
+  ],
+  "mcp-gateway.tour.step_reached": [{ focus: "architecture", step: "bundles", call: "none" }],
+  "mcp-gateway.tour.tool_called": [{ focus: "general", step: "call", call: "client" }],
+  "mcp-gateway.tour.left": [{ focus: "compliance", step: "denied", call: "none" }],
+  "mcp-gateway.tour.finished": [{ focus: "compliance", step: "proof", call: "browser" }],
 };
 
 /** A whole event of `type` with `data`, its audience and a fitting actor. */
@@ -488,6 +499,23 @@ describe("eventSchema", () => {
     expect(acceptsData("mcp-gateway.permission.granted", { ...tool, shouldIncludeSubteams: true })).toBe(
       false,
     );
+  });
+
+  it("names the guided tour's steps of the focus only, and nobody who takes it", () => {
+    const type = "mcp-gateway.tour.step_reached";
+
+    expect(acceptsData(type, { focus: "general", step: "bundles", call: "none" })).toBe(false);
+    expect(acceptsData(type, { focus: "sales", step: "overview", call: "none" })).toBe(false);
+    expect(accepts(eventWith(type, sampleOf(type), admin))).toBe(false);
+    expect(accepts(eventWith(type, sampleOf(type), pseudonym))).toBe(false);
+    expect(audiencePermissionsOf(type)).toEqual([]);
+    expect(isStepOfFocus({ focus: "compliance", step: "denied" })).toBe(true);
+    expect(isStepOfFocus({ focus: "compliance", step: "servers" })).toBe(false);
+    for (const steps of Object.values(TOUR_STEPS)) {
+      expect(steps.length).toBeLessThanOrEqual(7);
+      expect(steps.slice(-2)).toEqual(["call", "proof"]);
+    }
+    expect(TOUR_CALLS).toEqual(["none", "client", "browser"]);
   });
 
   it("requires a hash unless a definition was removed", () => {

@@ -10,5 +10,11 @@ export type { IMcpGatewayEventAudience } from "./interfaces/IMcpGatewayEventAudi
 export type { IMcpGatewayEventData } from "./interfaces/IMcpGatewayEventData.ts";
 export type { IMcpGatewayEventType } from "./interfaces/IMcpGatewayEventType.ts";
 export { PERMISSIONS } from "./constants/PERMISSIONS.ts";
+export { TOUR_CALLS } from "./constants/TOUR_CALLS.ts";
+export { TOUR_STEPS } from "./constants/TOUR_STEPS.ts";
+export type { ITourCall } from "./interfaces/ITourCall.ts";
+export type { ITourFocus } from "./interfaces/ITourFocus.ts";
+export type { ITourStep } from "./interfaces/ITourStep.ts";
+export { isStepOfFocus } from "./services/isStepOfFocus.ts";
 export { SLUG } from "./constants/SLUG.ts";
 export { spiceDbPermissionNameOf } from "./services/spiceDbPermissionNameOf.ts";

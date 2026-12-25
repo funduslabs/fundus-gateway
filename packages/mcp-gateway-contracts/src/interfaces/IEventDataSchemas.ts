@@ -19,6 +19,8 @@ import type { settingsChangedDataSchema } from "../schemas/settingsChangedDataSc
 import type { tenantDataPurgedDataSchema } from "../schemas/tenantDataPurgedDataSchema.ts";
 import type { toolDecidedDataSchema } from "../schemas/toolDecidedDataSchema.ts";
 import type { toolDefinitionChangedDataSchema } from "../schemas/toolDefinitionChangedDataSchema.ts";
+import type { tourDataSchema } from "../schemas/tourDataSchema.ts";
+import type { tourStartedDataSchema } from "../schemas/tourStartedDataSchema.ts";
 import type { virtualServerDataSchema } from "../schemas/virtualServerDataSchema.ts";
 import type { virtualServerUpdatedDataSchema } from "../schemas/virtualServerUpdatedDataSchema.ts";
 
@@ -94,4 +96,14 @@ export interface IEventDataSchemas {
   readonly "mcp-gateway.reidentification.closed": typeof reidentificationClosedDataSchema;
   /** A pseudonym was revealed. */
   readonly "mcp-gateway.pseudonym.reidentified": typeof pseudonymReidentifiedDataSchema;
+  /** A person started the guided tour, or continued it. */
+  readonly "mcp-gateway.tour.started": typeof tourStartedDataSchema;
+  /** A person got to a further step of the guided tour. */
+  readonly "mcp-gateway.tour.step_reached": typeof tourDataSchema;
+  /** A person made their own tool call in the guided tour. */
+  readonly "mcp-gateway.tour.tool_called": typeof tourDataSchema;
+  /** A person left the guided tour before its end. */
+  readonly "mcp-gateway.tour.left": typeof tourDataSchema;
+  /** A person finished the guided tour. */
+  readonly "mcp-gateway.tour.finished": typeof tourDataSchema;
 }
