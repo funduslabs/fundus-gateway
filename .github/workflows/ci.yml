@@ -76,7 +76,7 @@ jobs:
 
   # The gateway's two images and every Compose file of deploy/ from empty
   # volumes (§ 4.5): the images are built from this checkout and scanned,
-  # then the published platform 0.79.1 (service-platform, service-gateway,
+  # then the published platform 0.80.0 (service-platform, service-gateway,
   # app-platform, service-smtp-mail) and two replicas of the gateway and of its module must
   # become healthy, the
   # scripted first run must pass, and the local demo must start and seed.
@@ -180,7 +180,7 @@ jobs:
   # deployables, the platform chart it pulls is the pinned one, it lints and
   # renders a valid gateway section with every values file in ci/, its
   # production-like manifests pass the API server, and an evaluation install
-  # with the published fundus-platform 0.79.1 on kind (service-platform,
+  # with the published fundus-platform 0.80.0 on kind (service-platform,
   # service-gateway, app-platform and service-smtp-mail), with mutual TLS through cert-manager
   # and the image built from this checkout, passes
   # scripts/smoke-test/chart.sh, with the scripted first run
