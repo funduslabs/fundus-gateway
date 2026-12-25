@@ -105,7 +105,7 @@ function metadataOf(row: IAuditRecordRow): Record<string, unknown> {
  * Control) of an audit record. The
  * actor is the pseudonym (`actor.user.uid`) with the principal type kept,
  * never a user id; the client is named by its label (`src_endpoint.name`
- * is "Client 2", or `none` for a call without a client), never by its id
+ * is "Client 2", "Console", or `none` for a call without a client), never by its id
  * or registered name, as in the audit API. Fields without an
  * OCSF attribute are in `unmapped` under their names in the audit record, so the
  * export holds the same fields as the JSON export.

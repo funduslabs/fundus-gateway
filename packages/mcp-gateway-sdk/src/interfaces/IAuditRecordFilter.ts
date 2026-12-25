@@ -20,6 +20,6 @@ export interface IAuditRecordFilter {
   readonly tool?: readonly string[];
   /** Pseudonyms `psn_…` or service account ids `sac_…`. */
   readonly principal?: readonly string[];
-  /** Client labels: `Client 1`, `Client 2`, …. */
+  /** Client labels: `Client 1`, `Client 2`, …, and `Console`. */
   readonly client?: readonly string[];
 }

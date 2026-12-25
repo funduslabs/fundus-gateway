@@ -133,7 +133,7 @@ export interface paths {
     };
     /**
      * List the audit records
-     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; a client by its label (`Client 2`), never its id or name; the trace id is not shown. Readable with `mcp-gateway.read_audit`; without it it is `403`. Default order: newest first.
+     * @description The tenant's audit log: one record per call, with the decision, why, and how the call ended, and the explanation of the decision. A person is named by their pseudonym only, which is never resolved here; a client by its label (`Client 2`; `Console` for a call with a browser session), never its id or name; the trace id is not shown. Readable with `mcp-gateway.read_audit`; without it it is `403`. Default order: newest first.
      */
     get: operations["listAuditRecords"];
     put?: never;
@@ -153,7 +153,7 @@ export interface paths {
     };
     /**
      * Export the audit records
-     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms and clients labels (`Client 2`, in OCSF `src_endpoint.name`); the client's id and name and the trace id are not exported. Each export emits `mcp-gateway.audit_records.exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp-gateway.read_audit`; without it it is `403` and emits no event.
+     * @description The tenant's audit records started from `filter[from]` (inclusive) to `filter[to]` (exclusive; or to the time of the export, whichever is earlier) that reached their final state by the end of that range (`finishedAt` at or before it), filtered like the list; bounds at most to the millisecond. The count of the event and the records come from one snapshot, streamed oldest first as JSON lines: the records (`format=json`) or OCSF 1.10.0 API Activity events with the Security Control profile (`format=ocsf`). Pseudonyms stay pseudonyms and clients labels (`Client 2`, `Console`, in OCSF `src_endpoint.name`); the client's id and name and the trace id are not exported. Each export emits `mcp-gateway.audit_records.exported` with the format, the range and the number of records, before the first record is sent. An export takes the records out of the gateway's retention. Needs `mcp-gateway.read_audit`; without it it is `403` and emits no event.
      */
     get: operations["exportAuditRecords"];
     put?: never;
@@ -1274,7 +1274,7 @@ export interface components {
       principalType: "user" | "service_account";
       /** @description A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
       principal: string;
-      /** @description The MCP client of the call by its label in the tenant, `Client 1`, `Client 2`, … in the order the clients first appeared; `null` for a call without a client. Never the client's id or registered name, which can name a person: the id behind a label is revealed only through a re-identification with four eyes. */
+      /** @description The MCP client of the call by its label in the tenant, `Client 1`, `Client 2`, … in the order the clients first appeared; `Console` for a call with a browser session; `null` for a call without a client. Never the client's id or registered name, which can name a person: the id behind a label is revealed only through a re-identification with four eyes. */
       client: string | null;
       /** @enum {string} */
       method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
@@ -1384,7 +1384,7 @@ export interface components {
       principalType: "user" | "service_account";
       /** @description A user's pseudonym `psn_…`, never their user id; a service account's id. Who is behind a pseudonym is revealed only through a re-identification with four eyes. */
       principal: string;
-      /** @description The MCP client of the call by its label in the tenant, `Client 1`, `Client 2`, … in the order the clients first appeared; `null` for a call without a client. Never the client's id or registered name, which can name a person: the id behind a label is revealed only through a re-identification with four eyes. */
+      /** @description The MCP client of the call by its label in the tenant, `Client 1`, `Client 2`, … in the order the clients first appeared; `Console` for a call with a browser session; `null` for a call without a client. Never the client's id or registered name, which can name a person: the id behind a label is revealed only through a re-identification with four eyes. */
       client: string | null;
       /** @enum {string} */
       method: "tools/call" | "prompts/get" | "resources/read" | "completion/complete";
@@ -2150,7 +2150,7 @@ export interface components {
           /** @description The client of each cited record: the label the audit log shows and the client behind it; `null` where the record has none. */
           clients: {
             auditRecordId: components["schemas"]["Id"];
-            /** @description The label the audit log names the client by, such as `Client 2`. */
+            /** @description The label the audit log names the client by, such as `Client 2` or `Console`. */
             client: string | null;
             clientId: string | null;
             clientName: string | null;
@@ -2879,7 +2879,7 @@ export interface components {
     };
   };
   parameters: {
-    /** @description Comma-separated client labels (`Client 1`, `Client 2`, …), as the records show them; never a client's id. */
+    /** @description Comma-separated client labels (`Client 1`, `Client 2`, …, and `Console`), as the records show them; never a client's id. */
     AuditFilterClient: string;
     /** @description Comma-separated decisions (`allowed`, `denied`, `observed`). */
     AuditFilterDecision: string;
@@ -3161,7 +3161,7 @@ export interface operations {
         "filter[tool]"?: components["parameters"]["AuditFilterTool"];
         /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids. */
         "filter[principal]"?: components["parameters"]["AuditFilterPrincipal"];
-        /** @description Comma-separated client labels (`Client 1`, `Client 2`, …), as the records show them; never a client's id. */
+        /** @description Comma-separated client labels (`Client 1`, `Client 2`, …, and `Console`), as the records show them; never a client's id. */
         "filter[client]"?: components["parameters"]["AuditFilterClient"];
         /** @description Comma-separated, `-` for descending. Fields: `startedAt`. */
         sort?: string;
@@ -3209,7 +3209,7 @@ export interface operations {
         "filter[tool]"?: components["parameters"]["AuditFilterTool"];
         /** @description Comma-separated principals: pseudonyms `psn_…` or service account ids. */
         "filter[principal]"?: components["parameters"]["AuditFilterPrincipal"];
-        /** @description Comma-separated client labels (`Client 1`, `Client 2`, …), as the records show them; never a client's id. */
+        /** @description Comma-separated client labels (`Client 1`, `Client 2`, …, and `Console`), as the records show them; never a client's id. */
         "filter[client]"?: components["parameters"]["AuditFilterClient"];
       };
       header?: never;

@@ -22,4 +22,6 @@ export interface IAuditRecordFilters {
   readonly principals: readonly string[];
   /** Client numbers, from the labels `Client <number>`. */
   readonly clientNumbers: readonly number[];
+  /** Whether calls from the console are asked for, besides those of `clientNumbers`. */
+  readonly isConsoleIncluded: boolean;
 }

@@ -7,8 +7,8 @@ export interface ICallPrincipal {
   readonly type: "user" | "service_account";
   /** `psn_…` for a user, the id for a service account. */
   readonly id: string;
-  /** The OAuth application of the JWT's `act`, when there is one. */
+  /** The OAuth application that acts for them, or `SESSION_CLIENT_ID` for a call from the console. */
   readonly clientId?: string;
-  /** The client's number in the tenant (`audit_client`), when there is a client. */
+  /** The client's number in the tenant (`audit_client`), when a client acts for them. */
   readonly clientNumber?: number;
 }

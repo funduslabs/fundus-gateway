@@ -41,7 +41,7 @@ Feature: Every tool call leaves one audit record and no event
     And the audit record of "acme" names "bob" by a pseudonym I remember as "bobPseudonym"
     And the audit record of "acme" has:
       """
-      { "state": "final", "principalType": "user", "clientId": null,
+      { "state": "final", "principalType": "user", "clientId": "platform",
         "virtualServerId": "{support}", "serverId": "{jiraServer}", "method": "tools/call",
         "itemType": "tool", "itemId": "{jiraSearch}", "exposedName": "jira__search", "upstreamName": "search",
         "decision": "allowed", "reason": "granted", "permission": "mcp_gateway/tool#call",

@@ -221,7 +221,7 @@ same reason and the next step.
 
 For every call, the gateway records which tool was called, whether it was
 allowed and how it ended, under a **pseudonym** instead of your name, and
-the MCP client you used under a label such as "Client 2" instead of its name.
+the MCP client you used under a label such as "Client 2" (or "Console") instead of its name.
 It never records what you sent to the tool or what the tool answered.
 Finding out who is behind a pseudonym needs two people to agree and is
 itself recorded. The details are in

@@ -40,9 +40,9 @@ export const auditRecord = mcpGatewaySchema.table(
     principalType: text("principal_type").notNull(),
     /** A user's pseudonym `psn_…`, never the user id; a service account's id. */
     principal: text("principal").notNull(),
-    /** The OAuth application of the JWT's `act`; `null` without one. Not shown by the audit API. */
+    /** The OAuth application that acts for the principal, or `platform` for a call from the console; `null` without either. Not shown by the audit API. */
     clientId: text("client_id"),
-    /** The client's number in `audit_client`, which the audit API shows as "Client <number>"; `null` without a client. */
+    /** The client's number in `audit_client`, which the audit API shows as "Client <number>"; `null` for the console and without a client. */
     clientNumber: integer("client_number"),
     /** The application's registered name; `null` until the platform reports names. Never shown by the audit API. */
     clientName: text("client_name"),

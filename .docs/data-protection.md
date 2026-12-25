@@ -33,7 +33,7 @@ of their own ([SIEM export](./siem-export.md)).
   ([2.6](#26-what-passes-through-and-what-leaves-the-gateway)).
 - People appear in the audit log and in its export only under a
   **pseudonym** (`psn_…`), MCP clients only under a **label** ("Client 1",
-  "Client 2", …). Readers of the audit log do not see names, email
+  "Client 2", …, or "Console"). Readers of the audit log do not see names, email
   addresses, user ids, or the id or name of the MCP client used.
 - Finding out who is behind a pseudonym needs a **re-identification**:
   one person requests it with a reason, a second person approves it, and
@@ -57,7 +57,7 @@ errors) get no record; they appear only in the request traces and metrics.
 | `startedAt`, `finishedAt`, `durationMs`, `upstreamDurationMs`                            | when, and how long (in total and waiting for the target system)                                                                      | yes                    |
 | `principalType`                                                                          | `user` or `service_account`                                                                                                          | yes                    |
 | `principal`                                                                              | a person: their **pseudonym** `psn_…`; a service account: its id `sac_…`                                                             | yes                    |
-| `client`                                                                                 | the MCP client used, by its **label** in the organisation ("Client 2"); empty for a call without a client                            | yes (see 2.4)          |
+| `client`                                                                                 | the MCP client used, by its **label** in the organisation ("Client 2"), or "Console"; empty without a client                         | yes (see 2.4)          |
 | `clientId`, `clientName`                                                                 | the MCP client (OAuth application) behind the label; `clientName` stays empty until the platform offers the lookup                   | **no** (see 2.4)       |
 | `virtualServerId`, `serverId`, `itemId`, `exposedName`, `upstreamName`, `definitionHash` | which tool on which server, in which approved version                                                                                | yes                    |
 | `method`, `itemType`                                                                     | e.g. `tools/call`, `tool`                                                                                                            | yes                    |
@@ -114,6 +114,8 @@ gateway gives every client of an organisation a **label**, "Client 1",
 "Client 2", …, numbered in the order the client first appeared in the
 audit log (`mcp_gateway.audit_client`). The label never derives from the
 client's id or name, stays the same for the client, and is not reused.
+A call a person makes in the console itself, with their browser session,
+has the label "Console", the same for everybody and without a number.
 Audit readers see the label in the list, the details, the filter
 (`filter[client]`) and both exports (in OCSF as `src_endpoint.name`).
 
