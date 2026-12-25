@@ -88,6 +88,9 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
     products: [{ slug: "mcp-gateway", origin: MCP_GATEWAY_ORIGIN, secret: testClientSecret }],
     rateLimits: { signInsPerAddress: 1000 },
     durations: {
+      // The scenarios sign the same address in again and again, each with a mail of its own.
+      signInCodeResend: "1s",
+      signInCodePauseLimit: "1s",
       // An owner invitation's lifetime starts when POST /tenants begins, which takes seconds on a busy run.
       invitation: "1m",
       readinessTimeout: "1s",

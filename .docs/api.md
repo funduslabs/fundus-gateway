@@ -103,7 +103,8 @@ this description:
 > `source.parameter`, `source.header` or `source.pointer`. Statuses every
 > operation can answer are not repeated per operation: `405` for another
 > method of a known path, `406` when `Accept` rules out the response media
-> type, `415` for a request body of another media type, `503`
+> type, `413` `request_too_large` for a body over 1 MiB, `415` for a request
+> body of another media type, `503`
 > `platform_unavailable` for an operation that needs a product JWT while
 > the platform's signing keys cannot be read, and, for requests with
 > `Idempotency-Key`, `409` `idempotency_key_in_use` while the first request
