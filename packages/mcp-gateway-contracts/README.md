@@ -13,6 +13,8 @@ internal package `@fundusstack/mcp-gateway-authz`.
 | `SLUG`                     | `mcp-gateway`: manifest `slug`, URLs and the ids of extension points                                          |
 | `PERMISSIONS`              | The tenant-wide permissions, `mcp-gateway.<verb>_<noun>`                                                      |
 | `spiceDbPermissionNameOf`  | The SpiceDB name of such a permission: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`                   |
+| `DEMO_FEATURES`            | The features that are off in demos, each with a `name` and a `title` (below)                                  |
+| `IDemoFeatureName`         | Type of the `name` of one of them                                                                             |
 | `eventCatalogue`           | Every event type with the zod schema of its `data`, its actors and its audience (below)                       |
 | `eventTypes`               | The keys of `eventCatalogue`, each `mcp-gateway.<resource>.<event>`                                           |
 | `eventSchema`              | zod schema of a whole gateway event in the plain envelope: its members, actor, `data` and `audience` per type |
@@ -53,6 +55,17 @@ audiences use it: `mcp-gateway.read_audit` is `mcp_gateway_read_audit`.
 | `reidentifyAudit` | `mcp-gateway.reidentify_audit` | Request or approve a re-identification (four eyes)                                                           |
 | `useKillSwitch`   | `mcp-gateway.use_kill_switch`  | Stop and release a server, tool, prompt or person                                                            |
 | `manageSettings`  | `mcp-gateway.manage_settings`  | Change the gateway settings, such as the second person for server approvals; no other permission includes it |
+
+## Features that are off in demos
+
+The manifest publishes `DEMO_FEATURES` as `demoFeatures`. The service refuses
+each in a demo of the platform, and the console asks `useFeature` for it and
+explains it in its place. Nothing else of the gateway knows what a demo is.
+
+| Name               | Off in a demo                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `connect_servers`  | Registering a server by URL or from a template, changing its URL, storing its credentials |
+| `connect_accounts` | Connecting one's own account at a server's target system, for the first time or again     |
 
 ## Events
 
