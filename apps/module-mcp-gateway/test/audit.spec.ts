@@ -3,7 +3,7 @@ import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Locator, Page } from "playwright/test";
 import { pseudonyms } from "./fixtures/constants/pseudonyms.ts";
 import { fixtureId } from "./fixtures/services/fixtureId.ts";
-import { consoleLocationOf, gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { consoleLocationOf, expectToastTitles, gatewayRequests } from "./support/storyPlatform.ts";
 
 /** An hour in milliseconds. */
 const HOUR = 60 * 60 * 1000;
@@ -182,9 +182,7 @@ test.describe("the audit explorer's exports", () => {
       [6003, "Denied"],
       [6003, "Denied"],
     ]);
-    await expect
-      .poll(async () => (await toastsOf(page)).map((toast) => toast.title))
-      .toContain("Exported 3 calls as OCSF. The export was recorded.");
+    await expectToastTitles(page).toContain("Exported 3 calls as OCSF. The export was recorded.");
     const exports = (await gatewayRequests(page))
       .map((request) => new URL(request.url))
       .filter((url) => url.pathname.endsWith("/audit-records/export"));
@@ -201,9 +199,7 @@ test.describe("the audit explorer's exports", () => {
     const lines = await savedLines<{ id: string }>(page, page.getByRole("button", { name: "Export JSON" }));
 
     expect(lines.map((line) => line.id)).not.toContain(fixtureId("aud", 7));
-    await expect
-      .poll(async () => (await toastsOf(page)).map((toast) => toast.title))
-      .toContain("Exported 6 calls as JSON. The export was recorded.");
+    await expectToastTitles(page).toContain("Exported 6 calls as JSON. The export was recorded.");
     // A preset range is bounded at both ends, so the file holds what its label names.
     const exported = (await gatewayRequests(page))
       .map((request) => new URL(request.url))

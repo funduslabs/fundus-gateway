@@ -1,7 +1,7 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Page } from "playwright/test";
 import { fixtureId } from "./fixtures/services/fixtureId.ts";
-import { consoleLocationOf, gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { consoleLocationOf, expectToasts, gatewayRequests } from "./support/storyPlatform.ts";
 
 /**
  * The requests of `method` the open story sent so far.
@@ -171,7 +171,7 @@ test.describe("virtual servers in the console: creating one", () => {
     );
     const [created] = await requestsOf(page, "POST");
     expect(created?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/u);
-    expect(await toastsOf(page)).toEqual([{ title: "Virtual server created", tone: "success" }]);
+    await expectToasts(page).toEqual([{ title: "Virtual server created", tone: "success" }]);
     const tools = page.getByRole("table", { name: "Tools of the virtual server" });
     await expect(tools.getByText("Available")).toHaveCount(2);
   });
