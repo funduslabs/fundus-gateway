@@ -5069,6 +5069,129 @@
             }
           }
         }
+      },
+      "ToursDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "How far a person got in the guided tour. The id is the person's.",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tours"
+              },
+              "id": {
+                "$ref": "#/components/schemas/PlatformId"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["status", "focus", "step", "call"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["not_started", "running", "left", "finished"]
+                  },
+                  "focus": {
+                    "type": ["string", "null"],
+                    "enum": ["general", "architecture", "security", "compliance", null],
+                    "description": "What the person wants to see; `null` before the first start."
+                  },
+                  "step": {
+                    "type": ["string", "null"],
+                    "enum": [
+                      "overview",
+                      "approvals",
+                      "stopped",
+                      "servers",
+                      "bundles",
+                      "access",
+                      "blocked",
+                      "observed",
+                      "pseudonyms",
+                      "denied",
+                      "reidentifications",
+                      "call",
+                      "proof",
+                      null
+                    ],
+                    "description": "The step of the focus the person is at; `null` before the first start."
+                  },
+                  "call": {
+                    "type": "string",
+                    "enum": ["none", "client", "browser"],
+                    "description": "How the person made their own tool call: not yet, with an MCP client, or from the console in the browser."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ToursUpdateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tours"
+              },
+              "id": {
+                "$ref": "#/components/schemas/PlatformId"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["status", "focus", "step", "call"],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["running", "left", "finished"]
+                  },
+                  "focus": {
+                    "type": "string",
+                    "enum": ["general", "architecture", "security", "compliance"]
+                  },
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "overview",
+                      "approvals",
+                      "stopped",
+                      "servers",
+                      "bundles",
+                      "access",
+                      "blocked",
+                      "observed",
+                      "pseudonyms",
+                      "denied",
+                      "reidentifications",
+                      "call",
+                      "proof"
+                    ],
+                    "description": "A step of the focus (`TOUR_STEPS` of `@fundusstack/mcp-gateway-contracts`)."
+                  },
+                  "call": {
+                    "type": "string",
+                    "enum": ["none", "client", "browser"],
+                    "description": "How the person made their own tool call: not yet, with an MCP client, or from the console in the browser."
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

@@ -23,6 +23,7 @@ export const LIFECYCLE_ORDER = {
     "virtualServers",
     "servers",
     "settings",
+    "tours",
     "dataKeys",
     "gateway",
     "lifecycle",
@@ -33,5 +34,6 @@ export const LIFECYCLE_ORDER = {
     "permissions/lockGrants",
     "killSwitches/endKillSwitches",
     "permissions/revokeGrants",
+    "tours/deleteTour",
   ],
 } as const;

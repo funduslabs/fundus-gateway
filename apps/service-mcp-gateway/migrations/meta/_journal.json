@@ -239,6 +239,13 @@
       "when": 1798222168646,
       "tag": "0033_lifecycle_sweeper",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798223708800,
+      "tag": "0034_guided_tour",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,10 @@ export async function insertTenantRows(url: string, tenantId: string): Promise<v
       },
     ],
     [
+      "tours_tour",
+      { tenant_id: tenantId, user_id: userId, status: "left", focus: "general", step: "call", call: "none" },
+    ],
+    [
       "servers_server",
       {
         tenant_id: tenantId,

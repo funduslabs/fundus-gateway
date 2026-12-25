@@ -24,6 +24,7 @@ import {
   usePendingOverview,
   useSettingChanges,
   useSettings,
+  useTour,
   useStoppedOverview,
   useUsageOverview,
   useServer,
@@ -1186,5 +1187,41 @@ describe("settings hooks", () => {
       serverApprovers: "several",
     });
     expect(changes.result.current.data?.items).toEqual([]);
+  });
+});
+
+describe("useTour", () => {
+  it("reads how far the caller got in the guided tour", async () => {
+    const client = createMcpGatewayClient({
+      tenantUrl: location.origin,
+      transport: moduleFetch(async () =>
+        Response.json(
+          {
+            data: {
+              type: "tours",
+              id: "usr_1",
+              attributes: { status: "left", focus: "security", step: "observed", call: "none" },
+            },
+          },
+          { headers: { etag: '"v1"' } },
+        ),
+      ),
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+      createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        createElement(
+          McpGatewayClientProvider,
+          { client, tenantId: "ten_A1", principalId: "usr_1" },
+          children,
+        ),
+      );
+    const tour = renderHook(() => useTour(), { wrapper });
+
+    await waitFor(() => expect(tour.result.current.isSuccess).toBe(true));
+
+    expect(tour.result.current.data).toMatchObject({ status: "left", step: "observed", etag: '"v1"' });
   });
 });

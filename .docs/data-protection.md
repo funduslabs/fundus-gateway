@@ -135,7 +135,11 @@ Configuration (servers, virtual servers, grants, kill switches, approvals
 with the approver's comment and whose server it is, and every change of the
 gateway settings with who made it, by user id, as evidence that two people
 were involved; both are kept until the organisation's data is deleted), and, during a call with follow-up questions,
-the question's schema until the call ends. Who the people are (name,
+the question's schema until the call ends. For whoever took the guided tour
+of the console, it holds by user id how far they got (`tours_tour`: status,
+focus, step and how they made their own call, without times), so that they can continue it; only the person can read it, and
+it is deleted with the person and with the organisation's data. The events of
+the tour name nobody. Who the people are (name,
 email, teams) is held by the platform, not the gateway.
 
 ### 2.6 What passes through, and what leaves the gateway
