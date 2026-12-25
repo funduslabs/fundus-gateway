@@ -274,8 +274,9 @@ rolls the gateway's replicas; no manual restart is needed. The platform's
 charts do the same for their own configuration.
 
 Before anything is installed, this chart checks: `platform.baseUrl` is the
-tenant's address of the platform's `setup` (or on its `baseDomain`); the
-registration and the internal subscriber name the Services of this release;
+tenant's address of the platform's `setup` (or on its `baseDomain`);
+`platform.demos.baseUrl` is the platform's `demos.baseDomain`, or neither is
+set; the registration and the internal subscriber name the Services of this release;
 with `secrets.generate`, the `secretRef`s and
 `service-mcp-gateway.secrets.existingSecret` name the generated Secret; the
 bundled PostgreSQL and Valkey admit the gateway's pods (`clientPodLabels`);
@@ -292,6 +293,13 @@ platform at its internal address, `platform.internalUrl`, where the platform
 takes the tenant from the JWT, so no pod needs to resolve the public name.
 Without it the gateway reaches the platform at `platform.url` (else
 `baseUrl`), which must reach the platform under the tenant's name.
+
+When the platform has a domain of its own for demos
+(`service-platform.config.platform.demos.baseDomain`), the gateway needs it
+as `platform.demos.baseUrl`, `<publicScheme>://<demos.baseDomain>`. The
+chart checks that both name the same domain, or neither: without it the
+gateway sends nothing to the platform for a demo, and the platform waits for
+the confirmation of its deletion.
 
 ## Valkey
 

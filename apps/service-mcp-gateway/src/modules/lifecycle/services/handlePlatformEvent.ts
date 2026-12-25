@@ -12,6 +12,7 @@ import { userEventDataSchema } from "../schemas/userEventDataSchema.ts";
 import { erasePerson } from "./erasePerson.ts";
 import { eventEnvelopeOf } from "./eventEnvelopeOf.ts";
 import { followTenantState } from "./followTenantState.ts";
+import { platformDomainsOf } from "../../../services/platformDomainsOf.ts";
 import { purgeTenantData } from "./purgeTenantData.ts";
 import { revokeDeactivatedConnections } from "./revokeDeactivatedConnections.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
@@ -112,7 +113,7 @@ async function handleDeletion(
 ): Promise<IResult<void, IRequestError>> {
   const outcome = await handleDeletionEvent({
     event: eventEnvelopeOf(event),
-    platformUrl: context.platform.platformUrl,
+    ...platformDomainsOf(context.platform),
     ...(context.platform.fetch === undefined ? {} : { fetch: context.platform.fetch }),
     serviceSlug: SLUG,
     credentials: context.serviceCredentials,

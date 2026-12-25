@@ -66,6 +66,12 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
     headers,
     body,
   };
+  if (route.send !== undefined) {
+    const response = await route.send({ port: route.port, ...request }, input.holdBack);
+    const operation = recordApiCall({ method: "POST", path: request.path, status: response.status });
+    world.exchanges.push({ request, response, ...(operation === undefined ? {} : { operation }) });
+    return;
+  }
   let timed;
   try {
     timed = await sendTimedHttpRequest({

@@ -37,6 +37,24 @@ Feature: The gateway refuses an invalid configuration
       | ftp://gateway:3001      |
       | not a url               |
 
+  Scenario Outline: A domain of the demos that is none stops the start
+    When a gateway starts with the domain "<url>" for demos
+    Then that gateway does not start
+    And its log names the problem "products.mcp-gateway.platform.demos.baseUrl"
+
+    Examples:
+      | url                          |
+      | http://demo.example.com/path |
+      | ftp://demo.example.com       |
+      | demo.example.com             |
+      | https://demo.example.com     |
+      | http://127.0.0.1             |
+
+  Scenario: A gateway starts with a domain of the demos, and without the setting, as before
+    When a gateway starts with the domain "http://demo.example.com" for demos
+    Then that gateway starts
+    Given a second gateway
+
   Scenario: An invalid catalog template stops the start
     When a gateway starts with the template:
       """

@@ -5,6 +5,7 @@ import { testMailSigningSecret } from "../testMailSigningSecret.ts";
 import { testWebhookSecret } from "../testWebhookSecret.ts";
 import { gatewayPorts } from "../service/gatewayPorts.ts";
 import type { PlatformConfigInput } from "../interfaces/PlatformConfigInput.ts";
+import { demoBaseHost } from "./demoBaseHost.ts";
 import { platformBaseHost } from "./platformBaseHost.ts";
 import { platformOperatorEmail } from "./platformOperatorEmail.ts";
 
@@ -52,6 +53,13 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
     logLevel: "info",
     operatorAddress: publicHost,
     baseDomain: publicHost,
+    // A service for demos fills them on a domain of their own (`createDemoService`).
+    demos: {
+      baseDomain: `${demoBaseHost}:${input.ports.public}`,
+      contactUrl: "https://example.com/contact",
+      products: ["mcp-gateway"],
+      service: { slug: "demo", jwks: { keys: [input.demoServiceJwk] } },
+    },
     // Installations end TLS before service-gateway, and browsers send HTTPS origins (`isOriginOfHost`).
     publicScheme: "https",
     internalAddress: `platform:${input.ports.platform}`,

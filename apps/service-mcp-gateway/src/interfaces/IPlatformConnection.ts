@@ -8,6 +8,8 @@ import type { IFetchFunction } from "@fundusstack/platform-sdk";
 export interface IPlatformConnection {
   /** The platform's base URL, whose tenants issue the JWTs the gateway sends (`platformUrl` of the SDK). */
   readonly platformUrl: string;
+  /** The address of the domain the demos are below (`platform.demos.baseUrl`), whose tenants issue such JWTs too. */
+  readonly demoPlatformUrl?: string;
   /** The platform's internal address (`platform.internalUrl`), when the gateway calls it there. */
   readonly internalUrl?: string;
   /**

@@ -63,7 +63,8 @@ function fetchJsonOf(fetch: IFetchFunction): (url: URL) => Promise<unknown> {
  * internal origin, keeping its path and query, for the callers that take
  * only a `fetch` (the outbox targets, the confirmation of deletions) and
  * name the tenant's public address. The platform takes the tenant from the
- * JWT there. Fails when the TLS files cannot be read.
+ * JWT there. Tenants are below `baseUrl` and, with `platform.demos.baseUrl`,
+ * below the domain of the demos. Fails when the TLS files cannot be read.
  *
  * @param config - The gateway's configuration.
  * @param logger - Reports TLS files that cannot be read again after a change.
@@ -73,10 +74,10 @@ export function createPlatformConnection(
   config: IGatewayConfig,
   logger: ILogger,
 ): IResult<IPlatformConnection, IError<"invalid_config">> {
-  const platformUrl = config.platform.url ?? config.platform.baseUrl;
-  const { internalUrl } = config.platform;
+  const { baseUrl, url: platformUrl = baseUrl, demos, internalUrl } = config.platform;
+  const addresses = { platformUrl, ...(demos === undefined ? {} : { demoPlatformUrl: demos.baseUrl }) };
   if (internalUrl === undefined || config.http.tls === undefined) {
-    return ok({ platformUrl, jwksUrl: platformUrl, close: async () => undefined });
+    return ok({ ...addresses, jwksUrl: platformUrl, close: async () => undefined });
   }
   const identity = loadTlsIdentity({
     files: config.http.tls,
@@ -95,7 +96,7 @@ export function createPlatformConnection(
   const internalOrigin = new URL(internalUrl).origin;
   const fetch = internalFetchOf(mtls, internalOrigin);
   return ok({
-    platformUrl,
+    ...addresses,
     internalUrl,
     fetch,
     jwksUrl: internalOrigin,

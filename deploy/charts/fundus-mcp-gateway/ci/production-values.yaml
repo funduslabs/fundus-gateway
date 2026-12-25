@@ -65,6 +65,8 @@ service-mcp-gateway:
   config:
     platform:
       baseUrl: https://acme.fundus.example.com
+      demos:
+        baseUrl: https://demo.example.com
     database:
       # From Vault, through the CSI driver's volume.
       ownerUrl: ${file:/etc/fundus-secrets/database-owner-url}
@@ -133,6 +135,8 @@ fundus-platform:
     config:
       platform:
         baseDomain: fundus.example.com
+        demos:
+          baseDomain: demo.example.com
         setup:
           address: acme.fundus.example.com
           organisation: Acme

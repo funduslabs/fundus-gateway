@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { originUrlSchema } from "./originUrlSchema.ts";
 
 /** zod schema of `platform` of the gateway's section. */
 export const platformConfigSchema = z.object({
@@ -22,6 +23,20 @@ export const platformConfigSchema = z.object({
   internalUrl: z
     .url()
     .refine((value) => new URL(value).protocol === "https:", "Must be an https:// URL.")
+    .optional(),
+  /** The demos of the installation, which the platform can put below a domain of their own (`platform.demos.baseDomain`). */
+  demos: z
+    .object({
+      /**
+       * The public address of that domain, `https://<platform.demos.baseDomain>`,
+       * with the port the demos are reached at. Direct subdomains of it are
+       * tenants of the platform next to those of `baseUrl`. Set it exactly
+       * when the platform has the domain, also when no demo uses the gateway:
+       * without it the gateway sends nothing for a demo, not even the
+       * confirmation the platform waits for before it deletes one.
+       */
+      baseUrl: originUrlSchema,
+    })
     .optional(),
   /** Secret of the gateway's client credentials grant, a reference such as `${env:NAME}`. */
   clientSecret: z.string().min(1),

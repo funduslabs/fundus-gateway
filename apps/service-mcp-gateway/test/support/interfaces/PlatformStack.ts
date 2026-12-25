@@ -1,3 +1,4 @@
+import type { DemoServiceKey } from "../platform/createDemoServiceKey.ts";
 import type { IMailpitEndpoint, ISpiceDbEndpoint } from "@fundusstack/testing";
 import type { PlatformTls } from "./PlatformTls.ts";
 import type { WebhookReceiver } from "./WebhookReceiver.ts";
@@ -10,6 +11,8 @@ export interface PlatformStack {
   readonly platformPort: number;
   /** The internal authority's files of the platform's services and of the gateway under test. */
   readonly tls: PlatformTls;
+  /** The key of the service for demos (`createDemoService`). */
+  readonly demoServiceKey: DemoServiceKey;
   /** The platform's SpiceDB, which answers every permission check. */
   readonly spiceDb: ISpiceDbEndpoint;
   /** Mailpit, where the platform's sign-in codes and invitations arrive. */

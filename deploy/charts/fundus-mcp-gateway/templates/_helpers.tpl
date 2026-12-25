@@ -272,7 +272,8 @@ fundus-mcp-gateway.clientPodLabels.
 
 {{/*
 Checks what spans the charts: the gateway's base URL is the tenant's
-address of the platform's `setup`; the registration of the product and of
+address of the platform's `setup`; the domain of the demos is the
+platform's, or neither has one; the registration of the product and of
 the internal subscriber in fundus-platform names the Services of
 service-mcp-gateway and module-mcp-gateway (values are not templated);
 generated secrets are the ones those read; the bundled PostgreSQL and
@@ -298,6 +299,14 @@ Valkey admit the gateway, and Valkey has its ACL user.
 {{- if not (or (eq (urlParse $baseUrl).hostname .) (hasSuffix (printf ".%s" .) (urlParse $baseUrl).hostname)) }}
 {{- fail (printf "service-mcp-gateway.config.platform.baseUrl must be on the platform's baseDomain (%s.config.platform.baseDomain), whose tenants issue the JWTs" $prefix) }}
 {{- end }}
+{{- end }}
+{{- $demosUrl := (dig "config" "platform" "demos" dict $service | default dict).baseUrl }}
+{{- $demosDomain := (dig "config" "platform" "demos" dict $sp | default dict).baseDomain }}
+{{- if and $demosDomain (ne (toString $demosUrl) (printf "%s://%s" $scheme $demosDomain)) }}
+{{- fail (printf "service-mcp-gateway.config.platform.demos.baseUrl must be %s://%s, the domain of the demos (%s.config.platform.demos.baseDomain): without it the gateway sends nothing to the platform for a demo, not even the confirmation of its deletion" $scheme $demosDomain $prefix) }}
+{{- end }}
+{{- if and $demosUrl (not $demosDomain) }}
+{{- fail (printf "service-mcp-gateway.config.platform.demos.baseUrl needs %s.config.platform.demos.baseDomain, the same domain: the platform has no tenants below another one" $prefix) }}
 {{- end }}
 {{- if (dig "valkey" "enabled" false $platform) }}
 {{- $users := list }}

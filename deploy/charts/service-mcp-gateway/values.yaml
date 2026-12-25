@@ -202,6 +202,8 @@ config:
     # (README: Platform address), whose issuer signs the JWTs the gateway
     # sends. Required.
     baseUrl: ""
+    # demos.baseUrl: the public address of the domain the demos are below,
+    # `<publicScheme>://<demos.baseDomain>`, exactly when the platform has one.
 
 # Settings every chart of the platform reads (fundus-platform's README,
 # "Global values"); this chart reads `mtls`.
