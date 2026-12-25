@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/module-mcp-gateway",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "private": true,
   "description": "The console of the Fundus MCP Gateway: the Module Federation remote fundus_mcp_gateway that the platform host loads below /mcp-gateway.",
   "license": "Apache-2.0",

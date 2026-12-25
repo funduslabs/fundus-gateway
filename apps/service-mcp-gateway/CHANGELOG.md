@@ -1,5 +1,11 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.39.0
+
+### Minor Changes
+
+- a8934a9: Needs the platform 0.82 (`requiredPlatformVersion` `^0.82`): upgrade the platform first. Its gateway always passes on the `413` for a body that is too large; under load a client now and then got a `502` instead.
+
 ## 0.38.0
 
 ### Minor Changes
