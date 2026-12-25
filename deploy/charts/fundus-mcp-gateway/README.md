@@ -482,6 +482,7 @@ and `products[].rateLimits`. The platform's own health checks are at
 | `fundus-platform.valkey.clientPodLabels`, `fundus-platform.postgresql.clientPodLabels` | `app.kubernetes.io/name: service-mcp-gateway`, `instance: fundus` | With the bundled services: the gateway's pods and its database Job may connect                                          |
 | `fundus-platform.*`                                                                    |                                                                   | Every other value of the platform chart                                                                                 |
 | `service-mcp-gateway.*`                                                                | 2 replicas, the Secret `<release>-fundus-mcp-gateway-secrets`     | The gateway ([its README](../service-mcp-gateway/README.md#values)); `config.platform.baseUrl` is required              |
+| `module-mcp-gateway.tour.enabled`                                                      | `false`                                                           | The console's guided tour, which the platform offers in demos                                                           |
 | `module-mcp-gateway.*`                                                                 | 2 replicas, the chart's own image tag                             | The console module ([Console module](#console-module), its chart's README)                                              |
 
 `values.schema.json` checks this chart's own values; each dependency checks

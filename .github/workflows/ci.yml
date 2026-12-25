@@ -226,6 +226,16 @@ jobs:
             echo "fundus-platform is not the chart of digest ${pinned:-?} that Chart.yaml pins." >&2
             exit 1
           }
+      # The guided tour of the console is off unless `tour.enabled` is set.
+      - name: Check the tour's switch
+        run: |
+          directory() {
+            helm template fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" "$@" \
+              --show-only charts/module-mcp-gateway/templates/configmap.yaml |
+              yq '.data["fundus.config.yaml"] | from_yaml | .moduleMcpGateway.directory'
+          }
+          [ "$(directory)" = null ]
+          [ "$(directory --set module-mcp-gateway.tour.enabled=true)" = /srv-tour ]
       # Lints the umbrella chart and checks the gateway's fundus.config.yaml
       # that service-mcp-gateway renders against the gateway's schema, with
       # the variables its Deployment sets, for every values file in ci/.

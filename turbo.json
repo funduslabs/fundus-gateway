@@ -5,7 +5,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".output/**", "bundle/**"]
+      "outputs": ["dist/**", "dist-tour/**", ".output/**", "bundle/**"]
     },
     "openapi:export": {
       "dependsOn": ["build"],
@@ -34,7 +34,7 @@
       "outputs": ["storybook-static/**"]
     },
     "test:modules": {
-      "dependsOn": ["build-storybook"],
+      "dependsOn": ["build-storybook", "build"],
       "outputs": []
     },
     "test:features": {

@@ -30,8 +30,8 @@ COPY . .
 RUN --mount=type=secret,id=npm_read_token,env=NPM_READ_TOKEN,required=true \
     --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter "@fundusstack/module-mcp-gateway..."
-# In dependency order: the workspace packages, then the module's build in
-# dist/ and its server in bundle/serve.js.
+# In dependency order: the workspace packages, then both builds of the module,
+# dist/ and with the guided tour dist-tour/, and its server in bundle/serve.js.
 RUN pnpm --filter "@fundusstack/module-mcp-gateway..." run build
 
 FROM ${NODE_IMAGE}
@@ -64,6 +64,9 @@ WORKDIR /app
 # run with a read-only root file system.
 COPY --from=build /repo/apps/module-mcp-gateway/bundle/serve.js ./serve.js
 COPY --from=build /repo/apps/module-mcp-gateway/dist /srv
+# The same console with the guided tour, served instead with
+# `moduleMcpGateway.directory: /srv-tour`.
+COPY --from=build /repo/apps/module-mcp-gateway/dist-tour /srv-tour
 # The `node` user of the base image, by id so that runtimes can verify it
 # is not root.
 USER 1000:1000

@@ -1,4 +1,4 @@
-import type { IServerCredentials } from "@fundusstack/mcp-gateway-sdk";
+import type { IServerCredentials, ITour } from "@fundusstack/mcp-gateway-sdk";
 
 /** The options of `fakeGateway`. */
 export interface IFakeGatewayOptions {
@@ -14,6 +14,8 @@ export interface IFakeGatewayOptions {
   readonly catalogPageSize?: number;
   /** The credentials servers have at the start, over those of a server without any. */
   readonly credentials?: readonly (Partial<IServerCredentials> & Pick<IServerCredentials, "id" | "mode">)[];
+  /** How far the session got in the guided tour at the start; it never started it by default. */
+  readonly tour?: Omit<ITour, "id">;
   /** Whom the gateway answers as; the test user by default. */
   readonly caller?: string;
 }

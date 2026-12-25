@@ -54,6 +54,7 @@ export function createFakeGatewayState(
     pinned: pinnedOf(fixtures),
     isSecondApproverRequired: fixtures.settings.isSecondApproverRequired,
     settingChanges: [...fixtures.settingChanges],
+    tour: options.tour ?? { status: "not_started", focus: null, step: null, call: "none" },
     versions: new Map(),
     created: 100,
     replays: new Map(),

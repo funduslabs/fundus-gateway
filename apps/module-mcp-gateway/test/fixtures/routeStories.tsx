@@ -82,6 +82,7 @@ function LoadedRouter({ created }: { readonly created: ReturnType<typeof createM
  * reach the test platform as `window.storyPlatform` (its toasts, requests
  * and permissions), read where the console is from `window.consoleLocation`,
  * move it to another path below `/mcp-gateway` with `window.consoleNavigate`,
+ * request an action of its first page, as the host's menus do, with `window.consoleStart`,
  * and ask `window.uncoveredConsoleRoutes` which of the console's routes no
  * story opens.
  */
@@ -110,6 +111,9 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
     });
     Reflect.set(window, "consoleNavigate", async (path: string) => {
       await (await pages).router.navigate({ to: `/mcp-gateway${path}` });
+    });
+    Reflect.set(window, "consoleStart", async (action: string) => {
+      await (await pages).router.navigate({ to: "/mcp-gateway", search: { action } });
     });
     return pages;
   });

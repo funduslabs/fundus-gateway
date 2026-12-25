@@ -5,6 +5,7 @@ import { gatewayFixtures } from "../constants/gatewayFixtures.ts";
 import { answerFakeGateway } from "./answerFakeGateway.ts";
 import { createFakeGatewayState } from "./createFakeGatewayState.ts";
 import { fakeChangeDefinition } from "./fakeChangeDefinition.ts";
+import { fakeRecordCall } from "./fakeRecordCall.ts";
 import { fakeSecrets } from "./fakeSecrets.ts";
 import { gatewayFetch } from "./gatewayFetch.ts";
 
@@ -44,6 +45,7 @@ export function fakeGateway(
   return Object.assign(answer, {
     changeDefinition: (prefix: string, name: string, description: string) =>
       fakeChangeDefinition(state, prefix, name, description),
+    receiveClientCall: () => fakeRecordCall(state, "Client 7"),
     actAs: (principalId: string) => {
       state.caller = principalId;
     },

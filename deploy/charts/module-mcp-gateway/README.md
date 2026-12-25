@@ -23,6 +23,11 @@ renews the certificate `renewBefore` its end, and the server reads the renewed f
 `service-gateway` holds a client certificate it accepts and reaches the pods, and it serves the files to browsers
 below `/_modules/mcp-gateway/`.
 
+**Guided tour.** The image holds the console twice, without and with the guided tour through its pages. With
+`tour.enabled` the server serves the build that has it (`directory: /srv-tour` in its configuration), and the platform
+offers the tour in demos: once at the first sign-in of the demo's owner, and in its menus. Off, the default, the
+console has nothing that shows the tour: no question, no menu entry and no request. A change rolls the replicas.
+
 ## Values
 
 | Key                                                  | Default                                        | Description                                                                 |
@@ -32,6 +37,7 @@ below `/_modules/mcp-gateway/`.
 | `imagePullSecrets`                                   | `[]`                                           | Pull secret for ghcr.io while the image is private                          |
 | `replicaCount`                                       | `2`                                            | Replicas                                                                    |
 | `logLevel`                                           | `info`                                         | Minimum level of its JSON log lines                                         |
+| `tour.enabled`                                       | `false`                                        | The guided tour, which the platform offers in demos (above)                 |
 | `extraVolumes`, `extraVolumeMounts`                  | `[]`                                           |                                                                             |
 | `service.type`, `service.port`                       | `ClusterIP`, `8080`                            |                                                                             |
 | `networkPolicy.enabled`                              | `true`                                         | Only the platform's gateway reaches the module                              |

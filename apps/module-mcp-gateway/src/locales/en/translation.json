@@ -1659,5 +1659,128 @@
         "nextPage": "Next page"
       }
     }
+  },
+  "tour": {
+    "label": "Guided tour",
+    "progress": "Step {{step}} of {{steps}}",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish the tour",
+    "leave": "Leave the tour",
+    "close": "Close",
+    "openPage": "Back to the page of this step",
+    "retry": "Try again",
+    "loadFailed": "The tour cannot be loaded right now. Try again in a moment.",
+    "saveFailed": "Your place in the tour could not be saved. Try again in a moment.",
+    "left": "You can continue the tour at any time from the user menu.",
+    "start": {
+      "title": "What would you like to see?",
+      "description": "The tour uses the real pages with the example data of an invented company. It takes about ten minutes, and you can leave and continue whenever you like.",
+      "focusLabel": "Focus of the tour",
+      "begin": "Start the tour",
+      "notNow": "Not now",
+      "focus": {
+        "general": {
+          "title": "The essentials",
+          "description": "What is used, what waits for a decision and what is stopped."
+        },
+        "architecture": {
+          "title": "Architecture",
+          "description": "How the gateway fits between AI assistants and your systems."
+        },
+        "security": {
+          "title": "Security",
+          "description": "Approve, block, stop and observe."
+        },
+        "compliance": {
+          "title": "Compliance",
+          "description": "The audit log, its pseudonyms and who may lift them."
+        }
+      }
+    },
+    "resume": {
+      "title": "Would you like to continue?",
+      "description": "You stopped at step {{step}} of {{steps}}: “{{title}}”.",
+      "continue": "Continue the tour",
+      "restart": "Start again"
+    },
+    "steps": {
+      "overview": {
+        "title": "See what your AI assistants do",
+        "text": "Eigenholm Home Finance uses AI assistants with its CRM and its tickets. Every call goes through this gateway. This page shows what waits for a decision, what was blocked and what is stopped."
+      },
+      "servers": {
+        "title": "Connect each system once",
+        "text": "The gateway sits between the AI assistants and your systems. Each system is registered here once, with its address and its access. No AI assistant ever gets to see the credentials."
+      },
+      "approvals": {
+        "title": "Nothing is used without approval",
+        "text": "Finance wants to approve payments from the AI assistant. The finance ledger is registered, but nobody can use it until someone has checked its tools.",
+        "task": "Open the request for the finance ledger, look at its tools, and approve or reject it.",
+        "done": "This request is decided. The gateway keeps who decided, when and why. If a tool changes later, it asks again."
+      },
+      "bundles": {
+        "title": "Give each team only what it needs",
+        "text": "A virtual server bundles tools of several systems under one address. “Customer cases” joins the CRM and the tickets. AI assistants connect to this address, never to the systems themselves."
+      },
+      "access": {
+        "title": "Every single call is checked",
+        "text": "You grant teams and people single tools or whole systems. The gateway checks this again with every call. What somebody may not use, their AI assistant does not even see."
+      },
+      "blocked": {
+        "title": "Say no, and say why",
+        "text": "The HR directory answers with salary bands. So the head of IT and security blocked the whole server. Nobody can use it any more, and the reason stays with it.",
+        "changed": "No server is blocked at the moment. You can block one on its page, with a reason. From then on nobody can use it."
+      },
+      "stopped": {
+        "title": "Stop a tool at once",
+        "text": "The export of all contacts would have taken 56,240 people out of the CRM. The data protection officer had it stopped. A kill switch stops a tool, a server or a person, and the very next call is refused.",
+        "changed": "Nothing is stopped at the moment. With a kill switch you stop a tool, a server or a person, and the very next call is refused."
+      },
+      "observed": {
+        "title": "Watch first, then enforce",
+        "text": "The ticket system is in observe mode: calls that nobody granted go through, but they are marked. So you see whom a rule would lock out before it does.",
+        "changed": "No server is in observe mode at the moment. In observe mode, calls that nobody granted go through, but they are marked. So you see whom a rule would lock out before it does."
+      },
+      "pseudonyms": {
+        "title": "Every call, but no names",
+        "text": "The audit log records every call: which tool, when, allowed or refused, and why. People appear under a pseudonym, and what was sent or answered is not stored. It is built so that a works council can agree to it."
+      },
+      "denied": {
+        "title": "Every refusal explains itself",
+        "text": "These are the calls the gateway refused. Open one of them: it says which rule applied, why, and what would have to happen. That is the answer an auditor asks for."
+      },
+      "reidentifications": {
+        "title": "One name needs two people",
+        "text": "Somebody keeps trying the stopped export. The data protection officer asks who it is, and says why. Nobody can look that up alone: a second person has to agree.",
+        "task": "Open the request, and approve or reject it. You are the second person.",
+        "done": "No request waits for a decision any more. The gateway keeps who asked, who decided and why. A request that nobody decides closes by itself after seven days."
+      },
+      "call": {
+        "title": "Now make a call yourself",
+        "text": "Connect your own AI assistant to “Customer cases” and ask it: “Why is the application of the Holthaus family stuck?” If you cannot install anything here, make the call in the browser. Both take the same way through the gateway.",
+        "changed": "The example “Customer cases” is not available to you here. You can connect an AI assistant to another server of the catalog, or go on without a call.",
+        "setUp": "Set up an AI assistant",
+        "inBrowser": "Make the call in the browser",
+        "waiting": "The tour waits for your call and notices it by itself.",
+        "arrived": "Your call has arrived. Go on to see it in the audit log.",
+        "answered": "The ticket system answered. Your AI assistant would now work with this:",
+        "refused": "The gateway refused the call. The audit log shows why.",
+        "failed": "The call did not get through. Try again in a moment, or go on without it."
+      },
+      "proof": {
+        "title": "Your call is on record",
+        "text": "The newest entry is your call: under a pseudonym, with the client, the tool and the decision. “Observed” means that nobody has granted you this tool yet. Without observe mode, the gateway would have refused the call.",
+        "changed": "There is no successful call of yours in this tour yet. Every call appears here within seconds, a refused one too. Go back one step to make one, or finish the tour."
+      }
+    },
+    "finished": {
+      "title": "That was the tour",
+      "text": "Now try whatever you like. Nothing you change here reaches a real system.",
+      "explore": "Explore on your own",
+      "invite": "Invite colleagues",
+      "talk": "Talk to us",
+      "again": "Take another tour"
+    }
   }
 }

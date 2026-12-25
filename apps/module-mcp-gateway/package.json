@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "rsbuild dev",
-    "build": "rsbuild build && node scripts/checkModuleEntry.ts && tsdown",
+    "build": "rsbuild build && rsbuild build --env-mode tour && node scripts/checkModuleEntry.ts && tsdown",
     "typecheck": "tsc --noEmit",
     "test:modules": "playwright test",
     "storybook": "storybook dev --port 6007",
