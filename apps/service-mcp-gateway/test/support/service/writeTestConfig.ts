@@ -69,7 +69,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         database: { url: databaseUrlOf(input), ownerUrl: ownerUrlOf(input), ...input.database },
         valkey: { url: valkeyUrlOf(input) },
         http: { shouldValidateResponses: true, ...(input.tls === undefined ? {} : { tls: input.tls.files }) },
-        durations: { readinessTimeout: "1s" },
+        durations: { readinessTimeout: "1s", lifecycleSweep: "200ms" },
         outbox: { poll: "100ms", retry: "200ms" },
         definitionChecks: { interval: "1s", poll: "100ms", lease: "30s", ...input.definitionChecks },
         wayOut: { url: input.wayOutUrl ?? `http://127.0.0.1:${wayOutPort}` },

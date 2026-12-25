@@ -16,5 +16,7 @@ export const durationsConfigSchema = z
      * server needs any more, which a failure or a crash left behind.
      */
     secretBindingSweep: timerDurationSchema.prefault("1h"),
+    /** How often the platform events handled more than 30 days ago are forgotten. */
+    lifecycleSweep: timerDurationSchema.prefault("1h"),
   })
   .prefault({});

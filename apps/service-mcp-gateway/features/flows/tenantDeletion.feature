@@ -3,9 +3,11 @@ Feature: The gateway deletes the data of a tenant when the platform asks for it
   `platform.tenant.purge_due`, and when the data of the disabled gateway is
   deleted, `platform.product.purge_due`. The gateway then deletes every
   piece of the tenant's data: records, pseudonyms, tokens and the data keys
-  of its encrypted tokens, so no backup can decrypt them any more, with one
-  `mcp-gateway.tenant_data.purged`, and only then confirms the deletion to
-  the platform, which deletes the tenant's relationships itself. A deletion
+  of its encrypted tokens, so no backup can decrypt them any more, and only
+  then confirms the deletion to the platform, which deletes the tenant's
+  relationships itself. A tenant that lives on without the gateway's data
+  gets one `mcp-gateway.tenant_data.purged`. Of a deleted one the platform
+  takes nothing more, so its outbox goes too and nothing is sent. A deletion
   that no longer runs deletes nothing, and while a deletion runs the
   tenant's requests are refused.
 
@@ -40,33 +42,47 @@ Feature: The gateway deletes the data of a tenant when the platform asks for it
     And the response status is 201
     And the outbox of "globex" delivered everything
     And "acme" has 1 data key
+    And the outbox of "acme" holds a message that was given up
     When the platform starts the deletion of <what> of "acme" and delivers it
     Then the response status is 204
     And the gateway holds no row of "acme" but its outbox and deliveries
     And "acme" has 0 data keys
     And the gateway handled 1 delivery of "acme"
-    And the outbox holds 1 event "mcp-gateway.tenant_data.purged" of "acme"
+    And the outbox holds <events> event "mcp-gateway.tenant_data.purged" of "acme"
+    And the outbox <outbox> "acme"
     And the platform received the confirmation of the deletion of <what> of "acme"
     When "gina" calls POST "/v1/gateway" on "mcp-gateway"
     Then the response status is 409
     When the platform delivers the last event again
     Then the response status is 204
-    And the outbox holds 1 event "mcp-gateway.tenant_data.purged" of "acme"
+    And the outbox holds <events> event "mcp-gateway.tenant_data.purged" of "acme"
     When the platform finishes the deletion of <what> of "acme"
     And the platform delivers the last event again
     Then the response status is 204
     And the gateway handled 1 delivery of "acme"
-    And the outbox holds 1 event "mcp-gateway.tenant_data.purged" of "acme"
+    And the outbox holds <events> event "mcp-gateway.tenant_data.purged" of "acme"
 
     @event:platform.tenant.purge_due
     Examples:
-      | what               |
-      | the tenant         |
+      | what               | events | outbox               |
+      | the tenant         | 0      | holds no message of  |
 
     @event:platform.product.purge_due
     Examples:
-      | what               |
-      | the gateway's data |
+      | what               | events | outbox               |
+      | the gateway's data | 1      | still holds messages of |
+
+  @operation:receivePlatformEvent:204 @event:platform.tenant.purge_due
+  Scenario: No relationship of a deleted tenant is written any more, neither one that waits nor one that another replica holds
+    Given the outbox of "acme" holds the relationships of "{jiraServer}" for a server "waiting", due in 2 seconds
+    And the outbox of "acme" holds the relationships of "{jiraServer}" for a server "held", which another replica holds for 2 seconds
+    When the platform starts the deletion of the tenant of "acme" and delivers it
+    Then the response status is 204
+    And the outbox holds no message of "acme"
+    When 4 seconds have passed
+    Then SpiceDB has no relationship "mcp_gateway/server:{waiting}#tenant@tenant:{acme}"
+    And SpiceDB has no relationship "mcp_gateway/server:{held}#tenant@tenant:{acme}"
+    And the outbox holds no message of "acme"
 
   @operation:receivePlatformEvent:204 @event:platform.product.purge_due
   Scenario: A deletion of the gateway's data that no longer runs deletes nothing

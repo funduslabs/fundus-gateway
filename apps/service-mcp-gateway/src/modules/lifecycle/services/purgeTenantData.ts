@@ -19,6 +19,7 @@ import { leaseTenantPurge } from "../repositories/leaseTenantPurge.ts";
 import { PURGE_LEASE_MS } from "../constants/PURGE_LEASE_MS.ts";
 import type { ITenantPurgeRun } from "../interfaces/ITenantPurgeRun.ts";
 import { inPurgeLease } from "./inPurgeLease.ts";
+import { purgeOutbox } from "./purgeOutbox.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
@@ -91,7 +92,19 @@ async function purgeModules(run: ITenantPurgeRun): Promise<IResult<void, IReques
 }
 
 /**
- * Removes the purge record, emits `mcp-gateway.tenant_data.purged` and records the delivery.
+ * Whether the platform deletes the tenant itself and not only the gateway's data of it.
+ *
+ * @param event - The platform event of the delivery.
+ * @returns Whether nobody is left who could receive an event of the tenant.
+ */
+function isTenantDeleted(event: IPlatformEvent): boolean {
+  return event.type === "platform.tenant.purge_due";
+}
+
+/**
+ * Removes the purge record and records the delivery. When only the
+ * gateway's data goes, it emits `mcp-gateway.tenant_data.purged`; for a
+ * tenant that is deleted the platform takes no event any more.
  *
  * @param run - The context, the tenant and the delivery's lease token.
  * @param input - The platform event of the delivery and the time the data was retained until.
@@ -104,13 +117,14 @@ function finishPurge(
   const { event } = input;
   return inPurgeLease(run, async (transaction): Promise<IResult<void, IRequestError>> => {
     await lockTenantPurge(transaction);
-    const outbox = outboxTransactionOf(transaction);
-    const emitted = await gatewayOutbox.emitEvent(outbox, {
-      type: "mcp-gateway.tenant_data.purged",
-      actor: GATEWAY_ACTOR,
-      data: { dataRetainedUntil: input.retainedUntil.toISOString() },
-    });
-    if (!emitted.isOk) return emitted;
+    if (!isTenantDeleted(event)) {
+      const emitted = await gatewayOutbox.emitEvent(outboxTransactionOf(transaction), {
+        type: "mcp-gateway.tenant_data.purged",
+        actor: GATEWAY_ACTOR,
+        data: { dataRetainedUntil: input.retainedUntil.toISOString() },
+      });
+      if (!emitted.isOk) return emitted;
+    }
     await deleteTenantPurge(transaction);
     await recordDelivery(transaction, { webhookId: event.id, eventType: event.type });
     return ok(undefined);
@@ -128,8 +142,11 @@ function finishPurge(
  * later step renews and checks, so two deliveries never purge side by side
  * and one whose lease was taken over stops (`503`). Then each module's rows
  * go in batches of their own transaction, in the order of
- * `lifecycleOrder.tenantPurge` (`context.lifecycle`); then the purge record is removed, one
- * `mcp-gateway.tenant_data.purged` emitted and the erasure journal purged.
+ * `lifecycleOrder.tenantPurge` (`context.lifecycle`). For `platform.tenant.purge_due` the
+ * tenant's outbox follows, since the platform takes nothing more of the
+ * tenant; for `platform.product.purge_due` the tenant lives on, its outbox
+ * is delivered and one `mcp-gateway.tenant_data.purged` emitted. Then the
+ * purge record is removed and the erasure journal purged.
  * The platform deletes the tenant's relationships itself. Each step is
  * idempotent: a crash resumes on the platform's next delivery once the
  * lease ran out, and a delivery handled before deletes nothing again.
@@ -152,6 +169,10 @@ export async function purgeTenantData(
   context.logger.info("tenant data purge started", { tenantId });
   const modulesPurged = await purgeModules(run);
   if (!modulesPurged.isOk) return modulesPurged;
+  if (isTenantDeleted(event)) {
+    const outboxPurged = await purgeOutbox(run);
+    if (!outboxPurged.isOk) return outboxPurged;
+  }
   const finished = await finishPurge(run, { event, retainedUntil });
   if (!finished.isOk) return finished;
   const journalPurged = await withPlatformEventTransaction(context, {

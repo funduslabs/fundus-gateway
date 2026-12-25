@@ -232,6 +232,13 @@
       "when": 1798056070201,
       "tag": "0032_second_person",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798222168646,
+      "tag": "0033_lifecycle_sweeper",
+      "breakpoints": true
     }
   ]
 }
