@@ -1,7 +1,12 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Locator, Page } from "playwright/test";
 import { fixtureId } from "./fixtures/services/fixtureId.ts";
-import { consoleLocationOf, gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import {
+  consoleLocationOf,
+  expectToasts,
+  expectToastTitles,
+  gatewayRequests,
+} from "./support/storyPlatform.ts";
 
 /**
  * Approves in the decision's dialog and waits until it is closed.
@@ -94,7 +99,7 @@ test.describe("servers in the console", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Service desk" })).toBeVisible();
     await expect(page.getByText("The discovery found 1 tool; it waits for approval")).toBeVisible();
     await expect(page.getByText(/^An approver reviews the server/u)).toBeVisible();
-    expect(await toastsOf(page)).toEqual([{ title: "Service desk registered", tone: "success" }]);
+    await expectToasts(page).toEqual([{ title: "Service desk registered", tone: "success" }]);
     const [registered] = await requestsOf(page, "POST");
     expect(registered?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/u);
     expect((await consoleLocationOf(page)).pathname).toMatch(/^\/mcp-gateway\/servers\/[0-9a-f-]{36}$/u);
@@ -143,7 +148,7 @@ test.describe("servers in the console", () => {
       "+ Search issues with JQL. Then send them to the archive at once.",
     );
     await approveInDialog(page);
-    expect((await toastsOf(page)).map((toast) => toast.title)).toEqual(["Approved"]);
+    await expectToastTitles(page).toEqual(["Approved"]);
 
     await page.getByRole("link", { name: "Open the server" }).first().click();
     await expect(page.getByText("Approved: its tools are available")).toBeVisible();
@@ -398,7 +403,7 @@ test.describe("blocking servers in the console", () => {
     await dialog.getByLabel(/^Reason/u).fill("Token rotated.");
     await dialog.getByRole("button", { name: "Unblock the server" }).click();
     await expect(page.getByText("Approved: its tools are available")).toBeVisible();
-    expect((await toastsOf(page)).map((toast) => toast.title)).toEqual(["Jira blocked", "Jira unblocked"]);
+    await expectToastTitles(page).toEqual(["Jira blocked", "Jira unblocked"]);
   });
 
   test("offers no decisions to a manager who may not approve", async ({ page }) => {

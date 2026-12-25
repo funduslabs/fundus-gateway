@@ -13,7 +13,7 @@ import de from "../src/locales/de/translation.json" with { type: "json" };
 import en from "../src/locales/en/translation.json" with { type: "json" };
 import type { FakeGateway } from "./fixtures/interfaces/FakeGateway.ts";
 import { expectSettledAccessible } from "./support/expectSettledAccessible.ts";
-import { consoleLocationOf, gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { consoleLocationOf, expectToastTitles, gatewayRequests } from "./support/storyPlatform.ts";
 
 const { tour: texts } = en;
 
@@ -169,7 +169,7 @@ test("the tour can be left, continued where it was, and started again with anoth
   await buttonOf(page, texts.leave).click();
   await expect(cardOf(page)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  expect((await toastsOf(page)).map(({ title }) => title)).toEqual([texts.left]);
+  await expectToastTitles(page).toEqual([texts.left]);
 
   await page.evaluate(async () =>
     (Reflect.get(window, "consoleNavigate") as (path: string) => Promise<void>)("/settings"),

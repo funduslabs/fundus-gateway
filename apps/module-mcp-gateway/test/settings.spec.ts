@@ -1,6 +1,6 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Locator, Page } from "playwright/test";
-import { gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { expectToastTitles, gatewayRequests } from "./support/storyPlatform.ts";
 
 /**
  * The switch of the rule that nobody approves their own server.
@@ -24,7 +24,7 @@ test.describe("the settings", () => {
 
     await expect(ruleOf(page)).toBeChecked();
     await expect(dialog).toHaveCount(0);
-    expect((await toastsOf(page)).map((toast) => toast.title)).toEqual(["Servers need a second person now"]);
+    await expectToastTitles(page).toEqual(["Servers need a second person now"]);
     const rows = page.getByRole("table", { name: "Changes" }).getByRole("row");
     await expect(rows).toHaveCount(4);
     await expect(rows.nth(1).getByRole("cell").nth(1)).toHaveText("You");

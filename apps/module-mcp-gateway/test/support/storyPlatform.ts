@@ -1,4 +1,5 @@
 import type { PlatformToast } from "@fundusstack/module-sdk";
+import { expect } from "@fundusstack/module-sdk/playwright";
 import type { ITestPlatform } from "@fundusstack/module-sdk/testing";
 import type { Page } from "playwright/test";
 import type { IRecordedRequest } from "../fixtures/interfaces/IRecordedRequest.ts";
@@ -9,8 +10,28 @@ import type { IRecordedRequest } from "../fixtures/interfaces/IRecordedRequest.t
  * @param page The test's page, with a route story open.
  * @returns The toasts.
  */
-export async function toastsOf(page: Page): Promise<PlatformToast[]> {
+async function toastsOf(page: Page): Promise<PlatformToast[]> {
   return page.evaluate(() => [...(Reflect.get(window, "storyPlatform") as ITestPlatform).toasts]);
+}
+
+/**
+ * Expects something of the toasts of the open route story (`toastsOf`), and
+ * reads them again until it holds: a toast may come a moment after the page
+ * shows the change, such as after its dialog is gone.
+ * @param page The test's page, with a route story open.
+ * @returns The expectation, to be awaited with its matcher.
+ */
+export function expectToasts(page: Page) {
+  return expect.poll(() => toastsOf(page));
+}
+
+/**
+ * Like `expectToasts`, of the titles alone.
+ * @param page The test's page, with a route story open.
+ * @returns The expectation, to be awaited with its matcher.
+ */
+export function expectToastTitles(page: Page) {
+  return expect.poll(async () => (await toastsOf(page)).map((toast) => toast.title));
 }
 
 /**

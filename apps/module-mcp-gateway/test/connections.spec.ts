@@ -1,5 +1,5 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
-import { gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { expectToasts, gatewayRequests } from "./support/storyPlatform.ts";
 
 test("a person revokes one of their connections after a confirmation", async ({ page }) => {
   await openStory(page, "routes-connections--connections");
@@ -18,7 +18,7 @@ test("a person revokes one of their connections after a confirmation", async ({ 
 
   await expect(dialog).toHaveCount(0);
   await expect(table.getByText("Jira")).toHaveCount(0);
-  expect(await toastsOf(page)).toEqual([{ title: "Connection to Jira revoked", tone: "success" }]);
+  await expectToasts(page).toEqual([{ title: "Connection to Jira revoked", tone: "success" }]);
   expect((await gatewayRequests(page)).some((request) => request.method === "DELETE")).toBe(true);
 });
 

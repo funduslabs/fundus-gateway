@@ -3,7 +3,7 @@ import type { Page } from "playwright/test";
 import { fixtureId } from "./fixtures/services/fixtureId.ts";
 import { decisionOf } from "./support/decisionOf.ts";
 import { pickSubject } from "./support/pickSubject.ts";
-import { gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { expectToastTitles, gatewayRequests } from "./support/storyPlatform.ts";
 
 /** What the console says for a call granted to the person or one of their teams. */
 const ALLOWED = "Allowed: granted to them directly or through a team.";
@@ -80,7 +80,7 @@ test.describe("access in the console", () => {
         },
       },
     });
-    expect((await toastsOf(page)).map((toast) => toast.title)).toEqual(["Access to Jira granted", "Stopped"]);
+    await expectToastTitles(page).toEqual(["Access to Jira granted", "Stopped"]);
   });
 
   test("revokes a grant after a confirmation", async ({ page }) => {
@@ -217,9 +217,7 @@ test.describe("observe mode in the console", () => {
     expect(patch?.body).toEqual({
       data: { type: "servers", id: fixtureId("srv", 2), attributes: { isObserved: false } },
     });
-    expect((await toastsOf(page)).map((toast) => toast.title)).toEqual([
-      "Confluence enforces its permissions",
-    ]);
+    await expectToastTitles(page).toEqual(["Confluence enforces its permissions"]);
   });
 
   test("gives the focus back to the observe-mode switch when the confirmation closes", async ({ page }) => {

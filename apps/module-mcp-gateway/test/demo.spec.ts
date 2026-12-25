@@ -1,7 +1,7 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Page } from "playwright/test";
 import type { IRecordedRequest } from "./fixtures/interfaces/IRecordedRequest.ts";
-import { gatewayRequests, toastsOf } from "./support/storyPlatform.ts";
+import { expectToasts, gatewayRequests } from "./support/storyPlatform.ts";
 
 /**
  * Expects the shared explanation of a feature that is off, with the way to talk to us.
@@ -80,7 +80,7 @@ test.describe("in a demo", () => {
     await expectOff(page, "Connect own MCP servers");
     await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Remove" }).click();
-    await expect.poll(async () => (await toastsOf(page)).length).toBe(1);
+    await expectToasts(page).toHaveLength(1);
     const changes = (await gatewayRequests(page)).filter((request) => request.method === "PATCH");
     expect(
       changes.map((request) => (request.body as { data: { attributes: unknown } }).data.attributes),
