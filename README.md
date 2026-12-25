@@ -143,8 +143,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `packages/mcp-gateway-authz`        | Internal: SpiceDB schema fragment and its names ([README](./packages/mcp-gateway-authz/README.md))                                 |
 | `packages/mcp-gateway-sdk`          | API client ([README](./packages/mcp-gateway-sdk/README.md))                                                                        |
 | `packages/mcp-gateway-upstream`     | Internal: client for upstream MCP servers ([README](./packages/mcp-gateway-upstream/README.md))                                    |
-| `deploy/`                           | Compose bundle: the platform 0.80.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))        |
-| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.80.0, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
+| `deploy/`                           | Compose bundle: the platform 0.81.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))        |
+| `deploy/charts/fundus-mcp-gateway`  | Umbrella Helm chart: `fundus-platform` 0.81.0, the service and the module ([README](./deploy/charts/fundus-mcp-gateway/README.md)) |
 | `deploy/charts/service-mcp-gateway` | Helm chart of the service, a dependency of `fundus-mcp-gateway` ([README](./deploy/charts/service-mcp-gateway/README.md))          |
 | `deploy/charts/module-mcp-gateway`  | Helm chart of the console module, a dependency of `fundus-mcp-gateway`                                                             |
 | `tooling/mcp-gateway-installation`  | Internal: client of a running installation for the benchmark and the demo's seed                                                   |
