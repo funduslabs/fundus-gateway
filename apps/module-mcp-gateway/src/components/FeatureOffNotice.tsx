@@ -20,6 +20,12 @@ export function FeatureOffNotice({
   if (state.status !== "off") return null;
   const title = DEMO_FEATURES.find(({ name }) => name === feature)?.title[language];
   return (
-    <FeatureOffInDemo className="mb-6" variant={variant} feature={title} contactUrl={state.contactUrl} />
+    <FeatureOffInDemo
+      className="mb-6"
+      variant={variant}
+      feature={title}
+      contactUrl={state.contactUrl}
+      onContact={state.onContact}
+    />
   );
 }

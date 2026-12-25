@@ -33,11 +33,12 @@ export interface RouteParameter {
   readonly demoMode?: ICreateTestPlatformArgs["demoMode"];
 }
 
-/** The platform's answer in a demo: everything the gateway declares is off. */
+/** The platform's answer in a demo: everything the gateway declares is off, and it wants to know who asks about it. */
 export const inDemo = {
   status: "active",
   offFeatures: DEMO_FEATURES.map(({ name }) => `${SLUG}.${name}`),
   contactUrl: "https://example.com/contact",
+  isContactReported: true,
 } as const;
 
 /** A person with `mcp-gateway.use` only: the catalog and their connections. */
