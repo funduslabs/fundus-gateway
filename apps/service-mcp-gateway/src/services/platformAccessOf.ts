@@ -1,9 +1,10 @@
 import type { IFetchFunction } from "@fundusstack/platform-sdk";
 import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
+import { platformDomainsOf } from "./platformDomainsOf.ts";
 
 /**
  * The address options of a platform client of the SDK (`createPlatformClient`):
- * the base URL, and with `platform.internalUrl` the internal address and the
+ * the base URL, the domain of the demos when they have one of their own, and with `platform.internalUrl` the internal address and the
  * `fetch` over mutual TLS.
  *
  * @param platform - The gateway's connection to the platform.
@@ -11,11 +12,12 @@ import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
  */
 export function platformAccessOf(platform: IPlatformConnection): {
   readonly platformUrl: string;
+  readonly demoPlatformUrl?: string;
   readonly internalUrl?: string;
   readonly fetch?: IFetchFunction;
 } {
   return {
-    platformUrl: platform.platformUrl,
+    ...platformDomainsOf(platform),
     ...(platform.internalUrl === undefined ? {} : { internalUrl: platform.internalUrl }),
     ...(platform.fetch === undefined ? {} : { fetch: platform.fetch }),
   };

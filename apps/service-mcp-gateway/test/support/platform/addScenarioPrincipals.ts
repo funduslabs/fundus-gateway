@@ -7,6 +7,8 @@ export interface ScenarioOrganizationInput {
   /** The organisation's name in the scenario, remembered as `{name}` with its tenant id. */
   readonly name: string;
   readonly isEnabled: boolean;
+  /** Where a tenant of the real platform is, instead of below the base domain. */
+  readonly address?: string;
 }
 
 /**
@@ -18,9 +20,13 @@ export async function addScenarioOrganization(
   input: ScenarioOrganizationInput,
 ): Promise<void> {
   if (world.isRealPlatform) {
-    const organization = await world.environment.platform.client.addOrganization(input.isEnabled);
+    const organization = await world.environment.platform.client.addOrganization(
+      input.isEnabled,
+      input.address,
+    );
     world.realOrganizations.set(organization.tenantId, organization);
     world.organizations.set(input.name, { tenantId: organization.tenantId });
+    world.values.set(`${input.name}Origin`, `https://${organization.host}`);
   } else {
     world.organizations.set(input.name, await world.fakePlatform.addOrganization(input.isEnabled));
   }

@@ -54,6 +54,14 @@ When(
   },
 );
 
+When(
+  "a gateway starts with the domain {string} for demos",
+  { timeout: 60_000 },
+  async function (this: GatewayWorld, url: string) {
+    await startWithConfig(this, { demosBaseUrl: url });
+  },
+);
+
 When("a gateway starts without key management", { timeout: 60_000 }, async function (this: GatewayWorld) {
   await startWithConfig(this, { keyManagement: null });
 });
@@ -63,7 +71,14 @@ async function startWithConfig(
   world: GatewayWorld,
   changes: Pick<
     TestConfigInput,
-    "valkeyUrl" | "databaseUrl" | "upstream" | "templates" | "extraSettings" | "keyManagement" | "wayOutUrl"
+    | "valkeyUrl"
+    | "databaseUrl"
+    | "upstream"
+    | "templates"
+    | "extraSettings"
+    | "keyManagement"
+    | "wayOutUrl"
+    | "demosBaseUrl"
   >,
 ): Promise<void> {
   const { environment } = world;

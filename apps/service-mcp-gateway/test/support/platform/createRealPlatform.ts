@@ -70,8 +70,9 @@ export function createRealPlatform(stack: PlatformStack): RealPlatform {
       if (isEnabled) await enable(organization);
       else await setProductEnabled(organization.tenantId, false);
     },
-    addOrganization: async (isEnabled) => {
-      const organization = await createTenant(await operatorSession(), { stack, baseHost, newSession });
+    addOrganization: async (isEnabled, address) => {
+      const access = { stack, baseHost, newSession, ...(address === undefined ? {} : { address }) };
+      const organization = await createTenant(await operatorSession(), access);
       if (isEnabled) await enable(organization);
       return organization;
     },
@@ -102,6 +103,8 @@ interface PlatformAccess {
   readonly stack: PlatformStack;
   readonly baseHost?: string;
   readonly newSession: () => PlatformSession;
+  /** Where a new tenant is, without its port, instead of below the base domain; its first label gets the slug. */
+  readonly address?: string;
 }
 
 /** Creates a tenant without MFA and accepts its owner's invitation: the owner's session is signed in. */
@@ -115,7 +118,15 @@ async function createTenant(operator: PlatformSession, access: PlatformAccess): 
     body: JSON.stringify({
       data: {
         type: "tenants",
-        attributes: { name: slug, slug, ownerEmail, settings: { security: { isMfaRequired: false } } },
+        attributes: {
+          name: slug,
+          slug,
+          ownerEmail,
+          ...(access.address === undefined
+            ? {}
+            : { host: `${slug}-${access.address}:${access.stack.publicPort}` }),
+          settings: { security: { isMfaRequired: false } },
+        },
       },
     }),
     status: 201,

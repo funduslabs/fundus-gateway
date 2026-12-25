@@ -160,6 +160,8 @@ products:
       baseUrl: https://fundus.example.com # the issuer of product JWTs
       url: https://fundus.example.com # optional: where the JWKS and API are reached, if not at baseUrl; must answer as the base host
       internalUrl: https://fundus-service-platform:3000 # optional: the platform's internal address (https://<platform.internalAddress>); every call goes there over mutual TLS with http.tls as client certificate; needs http.tls
+      demos:
+        baseUrl: https://demo.example.com # optional: https://<platform.demos.baseDomain>, exactly when the platform has it
       clientSecret: "${env:MCP_GATEWAY_PLATFORM_SECRET}"
       callerTokenCacheSize: 10000 # callers whose exchanged JWT is kept at once; beyond it the oldest exchanges again
       webhookSecret: "${env:MCP_GATEWAY_WEBHOOK_SECRET}" # whsec_…, the secret of the platform's internalSubscribers entry; without it no platform event is handled
@@ -430,6 +432,15 @@ its internal address. With `platform.internalUrl` the gateway reads it
 there over mutual TLS; without it `platform.url` must reach the platform
 under the name of `baseUrl`, and an address such as `http://platform:3000`
 gets `404` from the platform, so every authenticated request answers `503`.
+
+An installation can have its demos below a domain of their own
+(`platform.demos.baseDomain`). The gateway then needs that address too, as
+`platform.demos.baseUrl` (scheme, domain and port, no path): it sends a JWT
+only for a tenant that is `baseUrl`, directly below it, or directly below
+`demos.baseUrl`. Without the setting every call to the platform for a demo is
+refused before it is sent, the confirmation of its deletion included. A
+deeper level or a name that only ends alike is no tenant. The domain must
+have the scheme of `baseUrl`, and `baseUrl` may be neither at nor below it.
 
 `@fundusstack/config` reads only top-level sections, so the service reads
 `products` and validates its own key; the secret references of other

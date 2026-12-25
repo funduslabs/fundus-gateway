@@ -26,8 +26,11 @@ export interface RealPlatform {
   readonly stack: PlatformStack;
   /** A new browser without cookies. */
   readonly newSession: () => PlatformSession;
-  /** Creates a tenant with a signed-in owner, with the product `mcp-gateway` enabled or not. */
-  readonly addOrganization: (isEnabled: boolean) => Promise<RealOrganization>;
+  /**
+   * Creates a tenant with a signed-in owner, with the product `mcp-gateway` enabled or not, below the base domain or at
+   * another `address` (a host name without a port).
+   */
+  readonly addOrganization: (isEnabled: boolean, address?: string) => Promise<RealOrganization>;
   /**
    * Enables or disables the product `mcp-gateway` for a tenant, as its
    * operator does; the first enabling subscribes the run's webhook receiver.

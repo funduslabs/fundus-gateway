@@ -9,9 +9,14 @@ import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
  * (`proxyRouteOf`), like `"alice" calls … on "mcp-gateway"` of
  * `@fundusstack/testing`, with headers of its own (the proxy forwards
  * them), records it (`recordApiCall`) unless the fake platform answered
- * itself, and returns the exchange.
+ * itself, and returns the exchange. With `holdBack`, a request in the name
+ * of an invented person of a demo arrives completely only once it settles.
  */
-export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInput): Promise<IHttpExchange> {
+export async function sendThroughProxy(
+  world: GatewayWorld,
+  input: ProxyCallInput,
+  holdBack?: Promise<void>,
+): Promise<IHttpExchange> {
   const route = await proxyRouteOf(world, {
     name: input.name,
     method: input.method,
@@ -29,12 +34,13 @@ export async function sendThroughProxy(world: GatewayWorld, input: ProxyCallInpu
   }
   const request = {
     method: input.method,
-    host: route.host,
+    host: input.host ?? route.host,
     path: `/api/mcp-gateway${path}`,
     headers,
     ...(body === undefined ? {} : { body }),
   };
-  const response = await sendHttpRequest({ port: route.port, ...request });
+  const send = route.send ?? sendHttpRequest;
+  const response = await send({ port: route.port, ...request }, holdBack);
   const operation =
     response.headers["x-fundus-fake-platform-error"] === undefined
       ? recordApiCall({ method: input.method, path: `/api/mcp-gateway${path}`, status: response.status })

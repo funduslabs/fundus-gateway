@@ -11,6 +11,7 @@ import type { StartedNetwork } from "testcontainers";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import type { TlsFiles } from "../interfaces/TlsSetup.ts";
 import { writeMasterKeyFiles } from "../service/writeMasterKeyFiles.ts";
+import { createDemoServiceKey } from "./createDemoServiceKey.ts";
 import { createPlatformTls } from "./createPlatformTls.ts";
 import { platformImages } from "./platformImages.ts";
 import { startSmtpMail } from "./startSmtpMail.ts";
@@ -52,6 +53,7 @@ export async function startPlatformStack(input: PlatformStackInput): Promise<Pla
   const onNetwork = { host: "postgres", port: 5432, ...database.network, database: database.database };
   const masterKeyFile = writeMasterKeyFiles(runDirectory, ["k1"])["k1"] ?? "";
   const valkeyUrl = valkey.endpoint.networkUrl ?? "";
+  const demoServiceKey = createDemoServiceKey();
   const configs = writePlatformConfigs({
     ports: { platform: platformPort, public: publicPort, wayOut: wayOutPort },
     database: {
@@ -62,6 +64,7 @@ export async function startPlatformStack(input: PlatformStackInput): Promise<Pla
     mailServiceUrl: smtpMail.url,
     valkeyUrl,
     tls,
+    demoServiceJwk: demoServiceKey.publicJwk,
     masterKeyFile,
     directory: runDirectory,
   });
@@ -91,6 +94,7 @@ export async function startPlatformStack(input: PlatformStackInput): Promise<Pla
     publicPort,
     platformPort,
     tls,
+    demoServiceKey,
     spiceDb: spiceDb.endpoint,
     mailpit: mailpit.endpoint,
     webhookReceiver,

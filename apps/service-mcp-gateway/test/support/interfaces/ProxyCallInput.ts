@@ -10,6 +10,8 @@ export interface ProxyCallInput {
   readonly headers?: Readonly<Record<string, string>>;
   /** A JSON:API document, with `{name}` values not yet filled in. */
   readonly body?: string;
+  /** The `Host` the request names instead of the principal's own tenant's. */
+  readonly host?: string;
   /** The name of an application acting for the principal (`act`), remembered with its id. */
   readonly application?: string;
 }

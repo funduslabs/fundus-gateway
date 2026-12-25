@@ -20,4 +20,6 @@ export interface McpSendInput {
   readonly service?: IServiceProcess;
   /** Closes the request through the proxy, as a client that goes away. */
   readonly signal?: AbortSignal;
+  /** In the name of an invented person of a demo: the message arrives completely only once it settles. */
+  readonly holdBack?: Promise<void>;
 }

@@ -73,6 +73,13 @@ export class GatewayWorld extends World implements IFakePlatformWorld {
   readonly realOrganizations = new Map<string, RealOrganization>();
   /** The users and service accounts the scenario created at the real platform, by their id. */
   readonly realPrincipals = new Map<string, RealPrincipal>();
+  /** The ids of the invented people of demos that are being filled, in whose name the service for demos acts. */
+  readonly inventedPeople = new Set<string>();
+  /** Requests whose end is held back, by name: `release` sends it, `answer` is what came back. */
+  readonly heldRequests = new Map<
+    string,
+    { readonly release: () => void; readonly answer: Promise<IHttpExchange> }
+  >();
   /** The OAuth applications the scenario registered at the real platform: their `client_id` by name. */
   readonly realApplications = new Map<string, string>();
   /** The OAuth access tokens of the scenario, by principal id and application name. */

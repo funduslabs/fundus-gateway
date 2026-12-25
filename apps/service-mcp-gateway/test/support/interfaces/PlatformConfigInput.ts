@@ -1,3 +1,4 @@
+import type { DemoServiceKey } from "../platform/createDemoServiceKey.ts";
 import type { PlatformTls } from "./PlatformTls.ts";
 
 /** The ports of the real platform of a run, each the same in its container and on the test machine. */
@@ -22,6 +23,8 @@ export interface PlatformConfigInput {
   /** Valkey on the run's network. */
   readonly valkeyUrl: string;
   readonly tls: PlatformTls;
+  /** The public key of the service for demos. */
+  readonly demoServiceJwk: DemoServiceKey["publicJwk"];
   /** The platform's master key file. */
   readonly masterKeyFile: string;
   /** Folder of the run's files. */

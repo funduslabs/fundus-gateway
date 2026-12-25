@@ -1,4 +1,5 @@
 import { createUuidV7 } from "@fundusstack/core";
+import type { IReceivedResponse, ISendHttpRequestArgs } from "@fundusstack/testing";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import { requirePrincipal } from "../requirePrincipal.ts";
 import { realProxyRouteOf } from "./realProxyRouteOf.ts";
@@ -11,6 +12,8 @@ export interface ProxyRoute {
   readonly host: string;
   /** The principal's credentials: a bearer token, or the cookies, client address and `Origin` of a browser. */
   readonly headers: Readonly<Record<string, string>>;
+  /** How the request is sent when it does not go through the proxy: in the name of an invented person of a demo. */
+  readonly send?: (request: ISendHttpRequestArgs, holdBack?: Promise<void>) => Promise<IReceivedResponse>;
 }
 
 /** Input of `proxyRouteOf`. */

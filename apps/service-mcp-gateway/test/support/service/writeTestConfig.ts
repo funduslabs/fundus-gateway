@@ -58,6 +58,7 @@ export function writeTestConfig(input: TestConfigInput): string {
         platform: {
           baseUrl: input.platformBaseUrl ?? input.fakePlatform.url,
           ...(input.unreachable === "platform" ? { url: `http://${unreachableAddress}` } : {}),
+          ...(input.demosBaseUrl === undefined ? {} : { demos: { baseUrl: input.demosBaseUrl } }),
           clientSecret: `\${env:${clientSecretVariable}}`,
           webhookSecret: testWebhookSecret,
           ...(input.tls?.internalUrl === undefined ? {} : { internalUrl: input.tls.internalUrl }),

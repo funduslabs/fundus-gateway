@@ -12,6 +12,7 @@ import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { executeStatement } from "../repositories/executeStatement.ts";
 import { expediteQueuedRelationships } from "./expediteQueuedRelationships.ts";
 import { gatewayOutbox } from "./gatewayOutbox.ts";
+import { platformDomainsOf } from "./platformDomainsOf.ts";
 import { PLATFORM_TARGET_NAME } from "../constants/PLATFORM_TARGET_NAME.ts";
 import { storeZedToken } from "../repositories/storeZedToken.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
@@ -25,9 +26,9 @@ import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
  * @returns The relationships target.
  */
 function relationshipsTargetOf(context: Omit<IApplicationContext, "outboxDispatcher">) {
-  const { platformUrl, fetch } = context.platform;
+  const { fetch } = context.platform;
   return platformRelationshipTarget({
-    platformUrl,
+    ...platformDomainsOf(context.platform),
     credentials: context.serviceCredentials,
     ...(fetch === undefined ? {} : { fetch }),
     // The dispatcher's `onZedToken` rejects on a failure, so a failed store is thrown.
@@ -53,9 +54,9 @@ export function createOutboxDispatcher(
 ): IResult<IOutboxDispatcher, IRequestError> {
   const { config, serviceCredentials: credentials } = context;
   // The targets take no internal address: `fetch` sends their requests there.
-  const { platformUrl, fetch } = context.platform;
+  const { fetch } = context.platform;
   const platformEvents = platformEventTarget({
-    platformUrl,
+    ...platformDomainsOf(context.platform),
     credentials,
     ...(fetch === undefined ? {} : { fetch }),
   });

@@ -20,6 +20,7 @@ import {
   setScenarioProductEnabled,
 } from "../support/platform/addScenarioPrincipals.ts";
 import { relationshipOf } from "../support/relationshipOf.ts";
+import { requireRealOrganization } from "../support/requireRealOrganization.ts";
 import { hasRelationship, writeRelationship } from "../support/spiceDbRelationships.ts";
 
 /** How long the event steps wait, in milliseconds. */
@@ -81,6 +82,14 @@ Given(
 );
 
 Given(
+  "the product {string} is enabled for the organization {string} at the address {string}",
+  async function (this: GatewayWorld, product: string, name: string, address: string) {
+    requireGateway(product);
+    await addScenarioOrganization(this, { name, isEnabled: true, address });
+  },
+);
+
+Given(
   "the product {string} is not enabled for the organization {string}",
   async function (this: GatewayWorld, product: string, name: string) {
     requireGateway(product);
@@ -132,6 +141,22 @@ When(
   async function (this: GatewayWorld, name: string, method: string, path: string, product: string) {
     requireGateway(product);
     await callThroughProxy(this, { name, method, path, headers: ACCEPT });
+  },
+);
+
+When(
+  "{string} calls {word} {string} on {string} at the address of {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    method: string,
+    path: string,
+    product: string,
+    organization: string,
+  ) {
+    requireGateway(product);
+    const { host } = requireRealOrganization(this, organization);
+    await callThroughProxy(this, { name, method, path, host, headers: ACCEPT });
   },
 );
 

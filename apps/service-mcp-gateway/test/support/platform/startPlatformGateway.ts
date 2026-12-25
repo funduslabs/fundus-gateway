@@ -11,6 +11,7 @@ import type { RealPlatformEnvironment } from "../interfaces/RealPlatformEnvironm
 import { startGateway } from "../service/startGateway.ts";
 import { writeTestConfig } from "../service/writeTestConfig.ts";
 import { createRealPlatform } from "./createRealPlatform.ts";
+import { demoBaseHost } from "./demoBaseHost.ts";
 import { platformBaseHost } from "./platformBaseHost.ts";
 
 /** Input of `startPlatformGateway`. */
@@ -32,7 +33,8 @@ export interface PlatformGatewayInput {
  * serves mutual TLS with the internal authority's certificate
  * `mcp-gateway` and calls the platform at its internal address,
  * `https://platform:<port>`, where the tenant comes from the JWT; its
- * `baseUrl` is the base domain, whose subdomains are the tenants.
+ * `baseUrl` is the base domain, whose subdomains are the tenants, and
+ * `demos.baseUrl` the domain of the demos.
  */
 export async function startPlatformGateway(input: PlatformGatewayInput): Promise<RealPlatformEnvironment> {
   const [database, journal] = await Promise.all([
@@ -57,6 +59,7 @@ export async function startPlatformGateway(input: PlatformGatewayInput): Promise
     valkey: input.valkey,
     fakePlatform: input.fakePlatform,
     platformBaseUrl: `https://${platformBaseHost}:${input.stack.publicPort}`,
+    demosBaseUrl: `https://${demoBaseHost}:${input.stack.publicPort}`,
     tls: { files: input.stack.tls.mcpGateway, internalUrl: `https://platform:${input.stack.platformPort}` },
     directory: input.runDirectory,
   });

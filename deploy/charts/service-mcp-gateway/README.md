@@ -43,7 +43,8 @@ rendered):
   `{ host: 0.0.0.0, port: <metrics.port> }`.
 
 So `config` needs only `platform.baseUrl`, the tenant's public address
-([Platform address](../fundus-mcp-gateway/README.md#platform-address)), and
+([Platform address](../fundus-mcp-gateway/README.md#platform-address)),
+`platform.demos.baseUrl` when the platform has a domain for demos, and
 the settings you change. The
 [service README](../../../apps/service-mcp-gateway/README.md#configuration)
 describes every key.
