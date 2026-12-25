@@ -12,6 +12,8 @@ const CODE_KEYS = {
   upstream_unauthorized: "errorRejected",
   discovery_failed: "errorDiscoveryFailed",
   credentials_not_configurable: "errorNotConfigurable",
+  feature_off_in_demo: "errorOffInDemo",
+  demo_mode_unknown: "errorDemoModeUnknown",
 } as const;
 
 /**

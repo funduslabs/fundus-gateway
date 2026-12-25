@@ -9,6 +9,8 @@ const CODE_KEYS = {
   oauth_target_rejected: "connectRejected",
   oauth_target_unsupported: "connectRejected",
   oauth_client_invalid: "connectRejected",
+  feature_off_in_demo: "connectOffInDemo",
+  demo_mode_unknown: "connectDemoModeUnknown",
 } as const;
 
 /**

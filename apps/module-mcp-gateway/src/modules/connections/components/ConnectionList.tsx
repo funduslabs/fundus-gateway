@@ -11,9 +11,12 @@ import {
   Text,
 } from "@fundusstack/ui";
 import { type ReactElement, type Dispatch, type SetStateAction, useState } from "react";
+import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
+import type { IConnectionListProps } from "../interfaces/IConnectionListProps.ts";
 import type { ICursors } from "../interfaces/ICursors.ts";
 import { RevokeConnection } from "./RevokeConnection.tsx";
 
@@ -22,9 +25,10 @@ const TEXTS = "pages.connections";
 
 /**
  * The person's connections, newest first, a page at a time.
+ * @param props Whether the page explains already why no account is connected.
  * @returns The list, or that there is none, or why it could not be read.
  */
-export function ConnectionList(): ReactElement {
+export function ConnectionList({ isOffExplained }: IConnectionListProps): ReactElement {
   const i18n = useI18n();
   // The cursors of the pages before the current one, and the current one's.
   const [cursors, setCursors] = useState<ICursors>([undefined]);
@@ -40,12 +44,14 @@ export function ConnectionList(): ReactElement {
       />
     );
   }
+  const rows = page?.items ?? [];
   if (connections.isError) return <ConnectionsLoadFailed onRetry={() => void connections.refetch()} />;
   return (
     <>
+      {isOffExplained ? null : <ConnectAgainOff connections={rows} />}
       <DataTable
         columns={listColumns(i18n)}
-        rows={page?.items ?? []}
+        rows={rows}
         getRowId={(row) => row.id}
         caption={i18n.t(`${TEXTS}.title`)}
         isLoading={connections.isPending}
@@ -147,10 +153,17 @@ function listColumns(i18n: IConsoleI18n): IDataTableColumn<IConnection>[] {
   ];
 }
 
-/** Connects a broken connection's account again. */
+/** Why a broken connection of the page cannot be connected again, where that is off. */
+function ConnectAgainOff({ connections }: { readonly connections: readonly IConnection[] }) {
+  const hasBroken = connections.some((connection) => connection.status === "broken");
+  return hasBroken ? <FeatureOffNotice feature="connect_accounts" /> : null;
+}
+
+/** Connects a broken connection's account again; nothing in a demo, where it stays broken. */
 function ConnectAgain({ serverId }: { readonly serverId: string }) {
   const i18n = useI18n();
   const authorize = useConnectAccount(serverId);
+  if (useIsFeatureOff("connect_accounts")) return null;
   return (
     <Button
       variant="secondary"

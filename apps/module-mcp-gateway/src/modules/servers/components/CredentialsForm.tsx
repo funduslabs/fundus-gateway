@@ -2,7 +2,9 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { SecretField, usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
 import type { FormEvent, ReactElement } from "react";
+import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import { useCredentialsForm } from "../hooks/useCredentialsForm.ts";
 import type { ICredentialsForm } from "../interfaces/ICredentialsForm.ts";
 import type { ICredentialsFormProps } from "../interfaces/ICredentialsFormProps.ts";
@@ -19,7 +21,8 @@ const HEADER = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/u;
 /**
  * Chooses or removes the platform secret that holds the server's credential,
  * and how its value is sent, with the `ETag` the credentials were read with.
- * The console never sees a value; the platform creates a new secret.
+ * The console never sees a value; the platform creates a new secret. In a
+ * demo a secret can only be removed.
  * @param props The server, its credentials as read and how they are saved.
  * @returns The form, or nothing for people who may not manage servers.
  */
@@ -27,7 +30,9 @@ export function CredentialsForm({ server, current, save }: ICredentialsFormProps
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const form = useCredentialsForm(current);
+  const isOff = useIsFeatureOff("connect_servers");
   if (!granted.has(PERMISSIONS.manageServers)) return null;
+  if (isOff) return <CredentialsFormOff current={current} save={save} />;
   const { reference, injection, headerName } = form;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -92,17 +97,49 @@ function CredentialsFormInjection({ form }: { readonly form: ICredentialsForm })
   );
 }
 
+/** What stands in place of the form in a demo: why it is off, and the way to remove the secret there is. */
+function CredentialsFormOff({ current, save }: Pick<ICredentialsFormProps, "current" | "save">) {
+  return (
+    <>
+      <FeatureOffNotice feature="connect_servers" />
+      <CredentialsFormRefusal save={save} />
+      <RemoveCredential current={current} save={save} />
+    </>
+  );
+}
+
+/** Why the last change was refused. */
+function CredentialsFormRefusal({ save }: Pick<ICredentialsFormProps, "save">) {
+  const i18n = useI18n();
+  if (!save.isError) return null;
+  return (
+    <Alert tone="danger" role="alert" title={i18n.t(`${CREDENTIALS}.failedTitle`)}>
+      {i18n.t(credentialsRefusalKeyOf(save.error))}
+    </Alert>
+  );
+}
+
+/** Removes the server's secret, where it has one. */
+function RemoveCredential({ current, save }: Pick<ICredentialsFormProps, "current" | "save">) {
+  const i18n = useI18n();
+  if (current.reference === null) return null;
+  return (
+    <Button
+      variant="danger"
+      isLoading={save.isPending && removesCredential(save.variables)}
+      onClick={() => save.mutate({ reference: null })}
+    >
+      {i18n.t(`${CREDENTIALS}.remove`)}
+    </Button>
+  );
+}
+
 /** A refused change, and save or remove. */
 function CredentialsFormButtons({ current, save }: Pick<ICredentialsFormProps, "current" | "save">) {
   const i18n = useI18n();
-  const isConfigured = current.reference !== null;
   return (
     <>
-      {save.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${CREDENTIALS}.failedTitle`)}>
-          {i18n.t(credentialsRefusalKeyOf(save.error))}
-        </Alert>
-      ) : null}
+      <CredentialsFormRefusal save={save} />
       <div>
         <Button
           type="submit"
@@ -111,15 +148,7 @@ function CredentialsFormButtons({ current, save }: Pick<ICredentialsFormProps, "
         >
           {i18n.t(`${CREDENTIALS}.save`)}
         </Button>{" "}
-        {isConfigured ? (
-          <Button
-            variant="danger"
-            isLoading={save.isPending && removesCredential(save.variables)}
-            onClick={() => save.mutate({ reference: null })}
-          >
-            {i18n.t(`${CREDENTIALS}.remove`)}
-          </Button>
-        ) : null}
+        <RemoveCredential current={current} save={save} />
       </div>
     </>
   );

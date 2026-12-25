@@ -1,7 +1,9 @@
 import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import { connectFailureKeyOf } from "../../../services/connectFailureKeyOf.ts";
 import type { ICatalogConnectAccountsProps } from "../interfaces/ICatalogConnectAccountsProps.ts";
 import { serversToConnectOf } from "../services/serversToConnectOf.ts";
@@ -16,6 +18,7 @@ const DETAIL = "pages.catalog.detail";
  */
 export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccountsProps): ReactElement | null {
   const i18n = useI18n();
+  const isOff = useIsFeatureOff("connect_accounts");
   const servers = serversToConnectOf(virtualServer);
   if (servers.length === 0) return null;
   return (
@@ -23,9 +26,11 @@ export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccount
       title={i18n.t(`${DETAIL}.connectTitle`)}
       description={i18n.t(`${DETAIL}.connectDescription`)}
     >
-      {servers.map((server) => (
-        <ConnectAccount key={server.serverId} {...server} />
-      ))}
+      {isOff ? (
+        <FeatureOffNotice feature="connect_accounts" />
+      ) : (
+        servers.map((server) => <ConnectAccount key={server.serverId} {...server} />)
+      )}
     </PageSection>
   );
 }

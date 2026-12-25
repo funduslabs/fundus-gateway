@@ -2,9 +2,11 @@ import { useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
 import { Alert, Button, Fieldset, PageSection, RadioGroup, RadioGroupItem, Spinner } from "@fundusstack/ui";
 import { useState, type ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
+import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import { useRegisterServer } from "../hooks/useRegisterServer.ts";
 import { RegistrationForm } from "./RegistrationForm.tsx";
 import { ServersBreadcrumb } from "./ServersBreadcrumb.tsx";
@@ -17,10 +19,12 @@ const MANUAL = "manual";
 
 /**
  * `/mcp-gateway/servers/new`: registers a server from a catalog template or given directly.
+ * In a demo the page explains that this is off.
  * @returns The page.
  */
 export function RegisterServerPage(): ReactElement {
   const i18n = useI18n();
+  const isOff = useIsFeatureOff("connect_servers");
   return (
     <ConsolePage
       area={consoleAreas.servers}
@@ -29,7 +33,7 @@ export function RegisterServerPage(): ReactElement {
       description={i18n.t(`${REGISTER}.description`)}
       breadcrumb={<ServersBreadcrumb current={i18n.t(`${REGISTER}.title`)} />}
     >
-      <RegisterServer />
+      {isOff ? <FeatureOffNotice feature="connect_servers" variant="page" /> : <RegisterServer />}
     </ConsolePage>
   );
 }

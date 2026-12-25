@@ -2,7 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import { costsModule } from "../../test/fixtures/constants/costsModule.tsx";
 import { discoveredOAuth } from "../../test/fixtures/constants/discoveredOAuth.ts";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
-import { approver, at, manager, routeMeta } from "../../test/fixtures/routeStories.tsx";
+import { approver, at, inDemo, manager, routeMeta } from "../../test/fixtures/routeStories.tsx";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
 import { fetchHandlers } from "../../test/fixtures/services/fetchHandlers.ts";
 import { fixtureId } from "../../test/fixtures/services/fixtureId.ts";
@@ -43,20 +43,23 @@ export const WaitingForCredential = at({
   permissions: managingApprover,
 });
 
+/** The credential of the ticket archive, a secret of the platform. */
+const withPlatformSecret = {
+  credentials: [
+    {
+      id: fixtureId("srv", 4),
+      mode: "secret_reference" as const,
+      reference: "secret://mcp/JIRA_TOKEN",
+      injection: "authorization_bearer" as const,
+    },
+  ],
+};
+
 /** The ticket archive, whose credential is a secret of the platform. */
 export const WithPlatformSecret = at(
   { path: `/servers/${fixtureId("srv", 4)}`, permissions: managingApprover },
   undefined,
-  {
-    credentials: [
-      {
-        id: fixtureId("srv", 4),
-        mode: "secret_reference",
-        reference: "secret://mcp/JIRA_TOKEN",
-        injection: "authorization_bearer",
-      },
-    ],
-  },
+  withPlatformSecret,
 );
 
 /** The fixtures with a team wiki whose people connect their own accounts. */
@@ -131,3 +134,17 @@ export const ChangedTwice: typeof Server = {
     mockApi: { handlers: { gateway: fetchHandlers(changedTwice) } },
   },
 };
+
+/** The ticket archive in a demo, whose secret can only be removed. */
+export const WithPlatformSecretInDemo = at(
+  { path: `/servers/${fixtureId("srv", 4)}`, permissions: managingApprover, demoMode: inDemo },
+  undefined,
+  withPlatformSecret,
+);
+
+/** The team wiki with a pre-registered OAuth client in a demo. */
+export const WithOAuthClientInDemo = at(
+  { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover, demoMode: inDemo },
+  wikiWithOwnAccounts,
+  wikiWithOAuthClient,
+);
