@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.19.1
+
+### Patch Changes
+
+- 7a91678: The generated types describe the refusals `feature_off_in_demo` and `demo_mode_unknown`.
+
 ## 0.19.0
 
 ### Minor Changes

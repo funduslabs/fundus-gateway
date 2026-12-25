@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.14.0
+
+### Minor Changes
+
+- db3a65d: `DEMO_FEATURES` and `IDemoFeatureName`: the features of the gateway that are off in demos, `connect_servers` and `connect_accounts`.
+
 ## 0.13.0
 
 ### Minor Changes
