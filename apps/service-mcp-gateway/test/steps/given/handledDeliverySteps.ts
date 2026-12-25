@@ -22,7 +22,15 @@ Given(
   },
 );
 
-/** Queues what the gateway wrote about a server once more, for a server that does not exist, and remembers its ID. */
+/** A relationship change in the outbox, as far as the step below reads it. */
+interface IQueuedChange {
+  readonly updates: readonly { readonly relationship: { readonly resource: unknown } }[];
+}
+
+/**
+ * Queues what the gateway wrote about a server once more, for a server that does not exist, and remembers its ID.
+ * Without what it wrote about the tools: those exist, so the platform would refuse the whole change.
+ */
 Given(
   /^the outbox of "([^"]*)" holds the relationships of "([^"]*)" for a server "([^"]*)", (due in|which another replica holds for) (\d+) seconds$/,
   async function (
@@ -39,17 +47,22 @@ Given(
     const wait = `${seconds} seconds`;
     const isHeld = state !== "due in";
     await useDatabase(this.databaseUrl, async (sql) => {
-      const written = await sql`
-        insert into mcp_gateway.outbox_message (tenant_id, id, payload, attempts, available_at, locked_until)
-        select tenant_id, ${createUuidV7()}, replace(payload::text, ${serverId}, ${copyId})::jsonb,
-          ${isHeld ? 1 : 0}, now() + ${isHeld ? "0 seconds" : wait}::interval,
-          case when ${isHeld} then now() + ${wait}::interval end
-        from mcp_gateway.outbox_message
+      const [written] = await sql<{ payload: string }[]>`
+        select payload::text as payload from mcp_gateway.outbox_message
         where tenant_id = ${tenantId} and payload->>'kind' = 'relationshipWrite'
           and payload::text like ${`%${serverId}%`}
-        order by position limit 1
-        returning id`;
-      ok(written.length === 1, `The outbox of ${organization} holds no relationships of ${server}.`);
+        order by position limit 1`;
+      ok(written !== undefined, `The outbox of ${organization} holds no relationships of ${server}.`);
+      const copy = JSON.parse(written.payload.replaceAll(serverId, copyId)) as IQueuedChange;
+      const updates = copy.updates.filter(({ relationship }) =>
+        JSON.stringify(relationship.resource).includes(copyId),
+      );
+      ok(updates.length > 0, `The change names no relationship of ${server} itself.`);
+      await sql`
+        insert into mcp_gateway.outbox_message (tenant_id, id, payload, attempts, available_at, locked_until)
+        values (${tenantId}, ${createUuidV7()}, ${JSON.stringify({ ...copy, updates })}::text::jsonb,
+          ${isHeld ? 1 : 0}, now() + ${isHeld ? "0 seconds" : wait}::interval,
+          case when ${isHeld} then now() + ${wait}::interval end)`;
     });
     this.values.set(name, copyId);
   },
