@@ -1,5 +1,24 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.38.0
+
+### Minor Changes
+
+- cf29c8d: The audit log names a call with a browser session by the client "Console" in the list, the details, the filter, both exports and a re-identification. Until now such calls had no client; records from before keep none.
+- 7f9b132: Keep how far each person got in the guided tour (`GET` and `PATCH /v1/me/tour`), deleted with the person and the tenant, and report how tours go as events without personal data.
+- 71727a4: Needs the platform 0.81 (`requiredPlatformVersion` `^0.81`): upgrade the platform first. An operation of the API reads at most 1 MiB and answers a larger body with `413` `request_too_large`; the MCP endpoint keeps its own limit (`mcp.requestBodyLimit`).
+
+### Patch Changes
+
+- 9a8eb2e: The OpenAPI document says that the MCP endpoint also takes the session of a page of the console, as it always did.
+- e6ea32f: A deleted tenant leaves nothing behind for good (`FUN-554`). The gateway no longer sends `mcp-gateway.tenant_data.purged` for a tenant that is deleted itself: the platform takes no event of such a tenant, so every one was given up after ten attempts and stayed in the outbox. The final deletion now deletes the tenant's outbox too. When only the gateway's data of a tenant is deleted, the event is sent as before.
+
+  Handled platform events are forgotten after 30 days also for a deleted tenant, together with what earlier versions left in its outbox. `durations.lifecycleSweep` (1 hour) sets how often.
+
+- Updated dependencies [e6ea32f]
+- Updated dependencies [da3156a]
+  - @fundusstack/mcp-gateway-contracts@0.15.0
+
 ## 0.37.0
 
 ### Minor Changes

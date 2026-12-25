@@ -1,5 +1,25 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.22.0
+
+### Minor Changes
+
+- cf29c8d: The client filter of the audit log takes "Console", the client of calls made in the console itself.
+- 4c4a1dd: "Talk to us" in place of a feature that is off in a demo tells the platform at which feature it was opened, if the installation wants to know.
+- fde381c: Build the guided tour through the console, off by default: `tour.enabled` of the chart, or `directory: /srv-tour` in its configuration, serves the build that has it.
+- 71727a4: Built with `@fundusstack/module-sdk` 0.81.0: needs the platform 0.81.0 (`app-platform` 0.29.0), whose console refuses a module built for 0.80.
+- 5b3f5ae: Offer the guided tour to the platform (`platform.tours`) where it is switched on.
+
+### Patch Changes
+
+- Updated dependencies [cf29c8d]
+- Updated dependencies [9a8eb2e]
+- Updated dependencies [e6ea32f]
+- Updated dependencies [da3156a]
+- Updated dependencies [7f9b132]
+  - @fundusstack/mcp-gateway-sdk@0.20.0
+  - @fundusstack/mcp-gateway-contracts@0.15.0
+
 ## 0.21.0
 
 ### Minor Changes
