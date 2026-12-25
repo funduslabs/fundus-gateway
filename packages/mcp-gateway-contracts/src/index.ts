@@ -1,6 +1,8 @@
+export { DEMO_FEATURES } from "./constants/DEMO_FEATURES.ts";
 export { eventCatalogue } from "./events/eventCatalogue.ts";
 export { eventSchema } from "./schemas/eventSchema.ts";
 export { eventTypes } from "./events/eventTypes.ts";
+export type { IDemoFeatureName } from "./interfaces/IDemoFeatureName.ts";
 export type { IEventDefinition } from "./interfaces/IEventDefinition.ts";
 export type { IMcpGatewayActor } from "./interfaces/IMcpGatewayActor.ts";
 export type { IMcpGatewayEvent } from "./interfaces/IMcpGatewayEvent.ts";
