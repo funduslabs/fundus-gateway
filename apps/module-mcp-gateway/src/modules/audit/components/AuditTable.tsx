@@ -12,6 +12,7 @@ import type { IAuditNames } from "../interfaces/IAuditNames.ts";
 import type { IAuditTableProps } from "../interfaces/IAuditTableProps.ts";
 import { Caller } from "./Caller.tsx";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 
 /** Texts of `pages.audit`. */
 const AUDIT = "pages.audit";
@@ -51,33 +52,45 @@ function columns(
       header: i18n.t(`${AUDIT}.columnTime`),
       cell: (row) => <TimeLink record={row} search={search} />,
     },
-    { id: "caller", header: i18n.t(`${AUDIT}.columnCaller`), cell: (row) => <Caller record={row} /> },
-    clientColumn(i18n),
     {
-      id: "item",
-      header: i18n.t(`${AUDIT}.columnItem`),
+      id: "caller",
+      header: i18n.t(`${AUDIT}.columnCaller`),
       cell: (row) => (
-        <>
-          <Code className="break-all">{row.exposedName ?? row.upstreamName ?? row.method}</Code>{" "}
-          {row.serverId === null
-            ? null
-            : (names.server(row.serverId) ?? <Code className="break-all">{row.serverId}</Code>)}
-        </>
+        <ProseCell>
+          <Caller record={row} />
+        </ProseCell>
       ),
     },
+    clientColumn(i18n),
+    itemColumn(i18n, names),
     virtualServerColumn(i18n, names),
-    { id: "decision", header: i18n.t(`${AUDIT}.columnDecision`), cell: (row) => <Decision record={row} /> },
     {
-      id: "outcome",
-      header: i18n.t(`${AUDIT}.columnOutcome`),
-      cell: (row) =>
-        row.outcome === null ? (
-          <Text tone="muted">{i18n.t(`${AUDIT}.running`)}</Text>
-        ) : (
-          i18n.t(`${AUDIT}.outcome.${row.outcome}`)
-        ),
+      id: "decision",
+      header: i18n.t(`${AUDIT}.columnDecision`),
+      cell: (row) => (
+        <ProseCell>
+          <Decision record={row} />
+        </ProseCell>
+      ),
     },
+    outcomeColumn(i18n),
   ];
+}
+
+/** The tool or method of the call, with its server by name, or by its id when the session cannot read the name. */
+function itemColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTableColumn<IAuditRecord> {
+  return {
+    id: "item",
+    header: i18n.t(`${AUDIT}.columnItem`),
+    cell: (row) => (
+      <ProseCell>
+        <Code className="break-all">{row.exposedName ?? row.upstreamName ?? row.method}</Code>{" "}
+        {row.serverId === null
+          ? null
+          : (names.server(row.serverId) ?? <Code className="break-all">{row.serverId}</Code>)}
+      </ProseCell>
+    ),
+  };
 }
 
 /** The virtual server of the call by its name, or by its id when the session cannot read the name. */
@@ -87,6 +100,20 @@ function virtualServerColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTable
     header: i18n.t(`${AUDIT}.columnVirtualServer`),
     cell: (row) =>
       names.virtualServer(row.virtualServerId) ?? <Code className="break-all">{row.virtualServerId}</Code>,
+  };
+}
+
+/** What came of the call, or that it still runs. */
+function outcomeColumn(i18n: IConsoleI18n): IDataTableColumn<IAuditRecord> {
+  return {
+    id: "outcome",
+    header: i18n.t(`${AUDIT}.columnOutcome`),
+    cell: (row) =>
+      row.outcome === null ? (
+        <Text tone="muted">{i18n.t(`${AUDIT}.running`)}</Text>
+      ) : (
+        i18n.t(`${AUDIT}.outcome.${row.outcome}`)
+      ),
   };
 }
 

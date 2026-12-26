@@ -34,7 +34,11 @@ export function ApprovalServerSnapshotSection({
     >
       <DescriptionList
         items={[
-          { key: "url", term: i18n.t(`${DETAIL}.url`), details: <Code>{snapshot.url}</Code> },
+          {
+            key: "url",
+            term: i18n.t(`${DETAIL}.url`),
+            details: <Code className="break-all">{snapshot.url}</Code>,
+          },
           {
             key: "credentialMode",
             term: i18n.t(`${DETAIL}.credentialMode`),

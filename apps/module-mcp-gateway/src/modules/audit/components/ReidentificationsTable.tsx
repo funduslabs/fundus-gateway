@@ -11,6 +11,7 @@ import { REIDENTIFICATION_TONE } from "../constants/REIDENTIFICATION_TONE.ts";
 import type { IReidentificationsTableProps } from "../interfaces/IReidentificationsTableProps.ts";
 import { reidentificationNextActionOf } from "../services/reidentificationNextActionOf.ts";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 
 /** Texts of `pages.reidentifications`. */
 const INBOX = "pages.reidentifications";
@@ -60,7 +61,11 @@ function columns(
       header: i18n.t(`${INBOX}.columnRequester`),
       cell: (row) => <PrincipalName principal={row.requester} />,
     },
-    { id: "reason", header: i18n.t(`${INBOX}.columnReason`), cell: (row) => row.reason },
+    {
+      id: "reason",
+      header: i18n.t(`${INBOX}.columnReason`),
+      cell: (row) => <ProseCell>{row.reason}</ProseCell>,
+    },
     {
       id: "createdAt",
       header: i18n.t(`${INBOX}.columnCreated`),

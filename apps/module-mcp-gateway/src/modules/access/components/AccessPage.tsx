@@ -13,6 +13,7 @@ import {
 } from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactElement, useState } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -153,12 +154,12 @@ function ServersSection() {
 function ServerName({ server }: { readonly server: IServer }) {
   const path = useConsolePath();
   return (
-    <>
+    <ProseCell>
       <Link asChild>
         <RouterLink to={path(consoleAreas.access, "servers", server.id)}>{server.name}</RouterLink>
       </Link>{" "}
       <Code>{server.prefix}</Code>
-    </>
+    </ProseCell>
   );
 }
 
@@ -177,9 +178,11 @@ function serverColumns(
         return stop === undefined ? (
           <ServerStatus status={row.status} />
         ) : (
-          <StatusIndicator tone="danger">
-            {i18n.t("pages.access.decision.stoppedServer", { reason: stop.reason })}
-          </StatusIndicator>
+          <ProseCell>
+            <StatusIndicator tone="danger">
+              {i18n.t("pages.access.decision.stoppedServer", { reason: stop.reason })}
+            </StatusIndicator>
+          </ProseCell>
         );
       },
     },

@@ -35,7 +35,7 @@ function endpointItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListI
       term: i18n.t(`${DETAIL}.url`),
       details: (
         <>
-          <Code>{server.url}</Code>{" "}
+          <Code className="break-all">{server.url}</Code>{" "}
           <CopyButton
             value={server.url}
             label={i18n.t(`${DETAIL}.copyUrl`)}

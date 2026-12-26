@@ -8,7 +8,7 @@ import type { IAuditNames } from "../interfaces/IAuditNames.ts";
 /**
  * Names the servers and virtual servers of audit records. Their lists need
  * other permissions than the audit log and are empty without them (api.md
- * rule 4); then records show the ids.
+ * rule 4); then records show the ids. While the lists are read, a name is "…".
  * @returns The names of servers and virtual servers by id.
  */
 export function useAuditNames(): IAuditNames {
@@ -22,8 +22,11 @@ export function useAuditNames(): IAuditNames {
   const serverList = servers.data ?? [];
   const virtualServerList = virtualServers.data ?? [];
   return {
-    server: (id) => serverList.find((server) => server.id === id)?.name,
-    virtualServer: (id) => virtualServerList.find((virtualServer) => virtualServer.id === id)?.name,
+    server: (id) => (servers.isLoading ? "…" : serverList.find((server) => server.id === id)?.name),
+    virtualServer: (id) =>
+      virtualServers.isLoading
+        ? "…"
+        : virtualServerList.find((virtualServer) => virtualServer.id === id)?.name,
     servers: serverList,
     virtualServers: virtualServerList,
   };

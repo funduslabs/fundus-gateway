@@ -2,6 +2,7 @@ import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk/react";
 import { Code, DataTable, type IDataTableColumn, Spinner, StatusIndicator, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -70,7 +71,11 @@ function decisionColumns(
     {
       id: "decision",
       header: i18n.t(`${SUBJECT}.columnDecision`),
-      cell: (row) => <ToolDecision row={row} subject={subject} killSwitches={killSwitches} />,
+      cell: (row) => (
+        <ProseCell>
+          <ToolDecision row={row} subject={subject} killSwitches={killSwitches} />
+        </ProseCell>
+      ),
     },
   ];
 }

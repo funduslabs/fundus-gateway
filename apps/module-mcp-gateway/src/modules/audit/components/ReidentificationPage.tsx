@@ -53,7 +53,7 @@ function ReidentificationTitle({ reidentificationId }: { readonly reidentificati
   if (request.data === undefined) return <>{i18n.t(`${DETAIL}.title`)}</>;
   return (
     <>
-      {i18n.t(`${DETAIL}.titleOf`)} <Code>{request.data.pseudonym}</Code>
+      {i18n.t(`${DETAIL}.titleOf`)} <Code className="break-all">{request.data.pseudonym}</Code>
     </>
   );
 }

@@ -28,7 +28,7 @@ function withdrawOpenRequests(state: IFakeGatewayState, toolId: string): void {
         status: "withdrawn",
         closedAt: now(),
         closedBy: { type: "system", id: "fundus-mcp-gateway" },
-        withdrawalReason: "A newer definition of the tool replaces it.",
+        withdrawalReason: "The tool's definition changed again.",
       });
 }
 
@@ -81,7 +81,7 @@ export function fakeChangeDefinition(
     status: "pending",
     requester: { type: "system", id: "fundus-mcp-gateway" },
     author: null,
-    reason: "The definition of the tool changed.",
+    reason: "The tool's definition changed.",
     policy: { requiredApprovals: 1, separation: "none", decisionReason: "rejection" },
     snapshot: snapshotOf(server.id, tool, changed, pin),
     warnings: [],

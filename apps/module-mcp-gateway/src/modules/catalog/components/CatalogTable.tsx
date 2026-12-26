@@ -2,6 +2,7 @@ import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, Button, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -43,12 +44,12 @@ function listColumns(
       id: "name",
       header: i18n.t(`${LIST}.columnName`),
       cell: (row) => (
-        <>
+        <ProseCell>
           <Link asChild>
             <RouterLink to={path(consoleAreas.catalog, row.id)}>{row.name}</RouterLink>
           </Link>
           {row.description === "" ? null : <Text tone="muted">{row.description}</Text>}
-        </>
+        </ProseCell>
       ),
     },
     { id: "tools", header: i18n.t(`${LIST}.columnTools`), cell: (row) => <Tools virtualServer={row} /> },

@@ -35,7 +35,7 @@ export const fixtureApprovals: IApproval[] = [
     status: "pending",
     requester: { type: "system", id: "fundus-mcp-gateway" },
     author: null,
-    reason: "The definition of the tool changed.",
+    reason: "The tool's definition changed.",
     policy: { ...serverPolicy, decisionReason: "always" },
     snapshot: {
       serverId: confluence.id,

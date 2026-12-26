@@ -2,6 +2,8 @@ import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { Badge, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
+import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -41,23 +43,22 @@ function columns(i18n: IConsoleI18n, path: ReturnType<typeof useConsolePath>): I
     {
       id: "what",
       header: i18n.t(`${INBOX}.columnWhat`),
-      cell: (row) => (
-        <>
-          <Link asChild>
-            <RouterLink to={path(consoleAreas.approvals, row.id)}>
-              {i18n.t(`${INBOX}.kind.${approvalKindOf(row)}`)}
-            </RouterLink>
-          </Link>{" "}
-          <ApprovalSubject approval={row} />
-        </>
-      ),
+      cell: (row) => <What approval={row} path={path} />,
     },
     {
       id: "who",
       header: i18n.t(`${INBOX}.columnWho`),
       cell: (row) => <PrincipalName principal={row.requester} />,
     },
-    { id: "why", header: i18n.t(`${INBOX}.columnWhy`), cell: (row) => <Why approval={row} /> },
+    {
+      id: "why",
+      header: i18n.t(`${INBOX}.columnWhy`),
+      cell: (row) => (
+        <ProseCell>
+          <Why approval={row} />
+        </ProseCell>
+      ),
+    },
     {
       id: "when",
       header: i18n.t(`${INBOX}.columnWhen`),
@@ -73,12 +74,33 @@ function columns(i18n: IConsoleI18n, path: ReturnType<typeof useConsolePath>): I
   ];
 }
 
+/** What is to be approved, as the link to the request. */
+function What({
+  approval,
+  path,
+}: {
+  readonly approval: IApproval;
+  readonly path: ReturnType<typeof useConsolePath>;
+}) {
+  const i18n = useI18n();
+  return (
+    <ProseCell>
+      <Link asChild>
+        <RouterLink to={path(consoleAreas.approvals, approval.id)}>
+          {i18n.t(`${INBOX}.kind.${approvalKindOf(approval)}`)}
+        </RouterLink>
+      </Link>{" "}
+      <ApprovalSubject approval={approval} />
+    </ProseCell>
+  );
+}
+
 /** The reason of a request with its warnings. */
 function Why({ approval }: { readonly approval: IApproval }) {
   const i18n = useI18n();
   return (
     <>
-      {approval.reason}
+      {approvalReasonOf(i18n, approval.reason)}
       {approval.warnings.map((warning) => (
         <span key={warning}>
           {" "}

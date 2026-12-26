@@ -1,5 +1,6 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IRequestError } from "@fundusstack/server";
+import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import type { IApprovalRow } from "../../../interfaces/IApprovalRow.ts";
 import type { ICallerPrincipal } from "../../../interfaces/ICallerPrincipal.ts";
 import type { INewTool } from "../../../interfaces/INewTool.ts";
@@ -137,20 +138,20 @@ async function openRegistrationApproval(
     subjectType: "servers",
     subjectId: row.id,
     requester: actor,
-    reason: "The server was registered.",
+    reason: APPROVAL_REASONS.serverRegistered,
     ...approvalSnapshotOf(row, tools),
   });
   if (!opened.isOk) return opened;
   const approval = opened.value;
-  const canDecideNow = input.canApprove && isDecidableByRequester(approval);
-  const decision = canDecideNow
-    ? await decideApproval(transaction, {
-        row: approval,
-        approver: actor,
-        outcome: "approved",
-        reason: undefined,
-      })
-    : ok(undefined);
+  const decision =
+    input.canApprove && isDecidableByRequester(approval)
+      ? await decideApproval(transaction, {
+          row: approval,
+          approver: actor,
+          outcome: "approved",
+          reason: undefined,
+        })
+      : ok(undefined);
   if (!decision.isOk) return decision;
   const change = decision.value?.change;
   if (change?.kind !== "approved") return ok(undefined);
@@ -181,11 +182,9 @@ async function approveRegistered(
     readonly isSelfApproved: boolean;
   },
 ): Promise<IResult<IServerRow, IRequestError>> {
-  const { row, actor } = input;
-  await pinTools(
-    transaction,
-    input.tools.map((tool) => tool.id),
-  );
+  const { row, tools, actor } = input;
+  const toolIds = tools.map((tool) => tool.id);
+  await pinTools(transaction, toolIds);
   const approvedRow = await updateServerRow(transaction, {
     serverId: row.id,
     changes: { status: "approved" },

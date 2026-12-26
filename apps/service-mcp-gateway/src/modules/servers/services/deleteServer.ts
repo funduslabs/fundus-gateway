@@ -1,6 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { checkIfMatch, computeEtag, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -120,7 +121,7 @@ async function withdrawApprovals(
     const withdrawn = await withdrawOpenApproval(transaction, {
       ...subject,
       actor,
-      reason: "The server was removed.",
+      reason: APPROVAL_REASONS.serverRemoved,
     });
     if (!withdrawn.isOk) return withdrawn;
   }
