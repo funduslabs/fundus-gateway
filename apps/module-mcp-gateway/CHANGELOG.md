@@ -1,5 +1,12 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.23.1
+
+### Patch Changes
+
+- b2676e2: Every page of the console has space between its parts: filters, tables, messages, sections, forms and dialogs no longer touch each other. The filters of the audit log stand side by side, so the calls are in view sooner. The guided tour's last step no longer claims a call that was not made.
+- 9e33e8e: The guided tour offers both ways to an own call again: it asked for a larger page of the catalog than the service answers. When the catalog cannot be read, the step says so, with a way to try again.
+
 ## 0.23.0
 
 ### Minor Changes
