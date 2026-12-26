@@ -1,5 +1,6 @@
 import { Code, DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { CATALOG_TOOL_TONES } from "../constants/CATALOG_TOOL_TONES.ts";
@@ -43,10 +44,18 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<ICatalogTool>[] {
     {
       id: "description",
       header: i18n.t(`${DETAIL}.columnDescription`),
-      cell: (row) => catalogDescriptionOf(row, i18n.language),
+      cell: (row) => <ProseCell>{catalogDescriptionOf(row, i18n.language)}</ProseCell>,
     },
     { id: "server", header: i18n.t(`${DETAIL}.columnServer`), cell: (row) => row.serverName },
-    { id: "state", header: i18n.t(`${DETAIL}.columnState`), cell: (row) => <ToolState tool={row} /> },
+    {
+      id: "state",
+      header: i18n.t(`${DETAIL}.columnState`),
+      cell: (row) => (
+        <ProseCell>
+          <ToolState tool={row} />
+        </ProseCell>
+      ),
+    },
   ];
 }
 

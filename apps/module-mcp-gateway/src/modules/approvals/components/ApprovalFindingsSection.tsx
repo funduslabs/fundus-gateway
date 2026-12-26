@@ -9,6 +9,7 @@ import {
   TableRow,
 } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalFindingsSectionProps } from "../interfaces/IApprovalFindingsSectionProps.ts";
@@ -61,16 +62,22 @@ function FindingRow({ finding, toolName }: { readonly finding: IFinding; readonl
   return (
     <TableRow>
       <TableCell>
-        {/* Spaces are kept as they are: they belong to the definition. */}
-        <Code style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-          {visibleCharacters(finding.before)}
-          <mark>{visibleCharacters(finding.passage)}</mark>
-          {visibleCharacters(finding.after)}
-        </Code>
+        <ProseCell>
+          {/* Spaces are kept as they are: they belong to the definition. */}
+          <Code style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {visibleCharacters(finding.before)}
+            <mark>{visibleCharacters(finding.passage)}</mark>
+            {visibleCharacters(finding.after)}
+          </Code>
+        </ProseCell>
       </TableCell>
-      <TableCell>{i18n.t(`${FINDINGS}.reason.${finding.reason}`)}</TableCell>
       <TableCell>
-        <Code className="break-all">{toolName}</Code> <Code className="break-all">{finding.pointer}</Code>
+        <ProseCell>{i18n.t(`${FINDINGS}.reason.${finding.reason}`)}</ProseCell>
+      </TableCell>
+      <TableCell>
+        <ProseCell>
+          <Code className="break-all">{toolName}</Code> <Code className="break-all">{finding.pointer}</Code>
+        </ProseCell>
       </TableCell>
     </TableRow>
   );

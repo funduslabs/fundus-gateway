@@ -1,5 +1,6 @@
 import { Code, DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { StopButton } from "../../../components/StopButton.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -57,9 +58,11 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<IServerToolRow>[] {
       header: i18n.t(`${SERVER}.columnStatus`),
       cell: (row) =>
         row.stop !== undefined ? (
-          <StatusIndicator tone="danger">
-            {i18n.t("pages.access.decision.stoppedTool", { reason: row.stop.reason })}
-          </StatusIndicator>
+          <ProseCell>
+            <StatusIndicator tone="danger">
+              {i18n.t("pages.access.decision.stoppedTool", { reason: row.stop.reason })}
+            </StatusIndicator>
+          </ProseCell>
         ) : (
           <StatusIndicator tone={row.tool.status === "approved" ? "success" : "warning"}>
             {i18n.t(`pages.servers.tools.status.${row.tool.status}`)}

@@ -38,7 +38,13 @@ export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetail
 function optional(i18n: IConsoleI18n, key: string, value: string | number | null): IDescriptionListItem[] {
   return value === null
     ? []
-    : [{ key, term: i18n.t(`${DETAIL}.${key}`), details: <Code>{String(value)}</Code> }];
+    : [
+        {
+          key,
+          term: i18n.t(`${DETAIL}.${key}`),
+          details: <Code className="break-all">{String(value)}</Code>,
+        },
+      ];
 }
 
 /** When, by whom, through which client and what was called. */
@@ -62,9 +68,15 @@ function whatItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListIt
     {
       key: "item",
       term: i18n.t(`${DETAIL}.item_${record.itemType}`),
-      details: <Code>{record.exposedName ?? record.upstreamName ?? record.method}</Code>,
+      details: (
+        <Code className="break-all">{record.exposedName ?? record.upstreamName ?? record.method}</Code>
+      ),
     },
-    { key: "method", term: i18n.t(`${DETAIL}.method`), details: <Code>{record.method}</Code> },
+    {
+      key: "method",
+      term: i18n.t(`${DETAIL}.method`),
+      details: <Code className="break-all">{record.method}</Code>,
+    },
   ];
 }
 
@@ -74,7 +86,9 @@ function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: IAuditNames
     {
       key: "virtualServer",
       term: i18n.t(`${DETAIL}.virtualServer`),
-      details: names.virtualServer(record.virtualServerId) ?? <Code>{record.virtualServerId}</Code>,
+      details: names.virtualServer(record.virtualServerId) ?? (
+        <Code className="break-all">{record.virtualServerId}</Code>
+      ),
     },
     ...(record.serverId === null
       ? []
@@ -82,7 +96,7 @@ function whereItems(i18n: IConsoleI18n, record: IAuditRecord, names: IAuditNames
           {
             key: "server",
             term: i18n.t(`${DETAIL}.server`),
-            details: names.server(record.serverId) ?? <Code>{record.serverId}</Code>,
+            details: names.server(record.serverId) ?? <Code className="break-all">{record.serverId}</Code>,
           },
         ]),
     {
@@ -128,6 +142,6 @@ function howItems(i18n: IConsoleI18n, record: IAuditRecord): IDescriptionListIte
           },
         ]),
     ...optional(i18n, "errorCode", record.errorCode),
-    { key: "id", term: i18n.t(`${DETAIL}.id`), details: <Code>{record.id}</Code> },
+    { key: "id", term: i18n.t(`${DETAIL}.id`), details: <Code className="break-all">{record.id}</Code> },
   ];
 }

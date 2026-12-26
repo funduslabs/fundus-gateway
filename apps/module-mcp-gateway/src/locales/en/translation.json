@@ -643,6 +643,14 @@
       "columnWhy": "Why",
       "columnWhen": "When",
       "columnStatus": "Status",
+      "fixedReason": {
+        "serverRegistered": "The server was registered.",
+        "serverRemoved": "The server was removed.",
+        "toolAdded": "The server lists a new tool.",
+        "toolRemoved": "The server no longer lists the tool.",
+        "definitionChanged": "The tool's definition changed.",
+        "definitionChangedAgain": "The tool's definition changed again."
+      },
       "warning": {
         "shared_credential": "Shared credential",
         "suspicious_definition": "Suspicious text"

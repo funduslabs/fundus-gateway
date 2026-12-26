@@ -1,6 +1,7 @@
 import { Alert, DescriptionList, Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -40,7 +41,11 @@ export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProp
             details: <PrincipalName principal={approval.requester} />,
           },
           ...authorItemsOf(approval, i18n),
-          { key: "reason", term: i18n.t(`${DETAIL}.reason`), details: approval.reason },
+          {
+            key: "reason",
+            term: i18n.t(`${DETAIL}.reason`),
+            details: approvalReasonOf(i18n, approval.reason),
+          },
           {
             key: "createdAt",
             term: i18n.t(`${DETAIL}.createdAt`),

@@ -1,5 +1,9 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Locator, Page } from "playwright/test";
+import { APPROVAL_REASONS } from "../../service-mcp-gateway/src/constants/APPROVAL_REASONS.ts";
+import { FIXED_REASONS } from "../src/constants/FIXED_REASONS.ts";
+import de from "../src/locales/de/translation.json" with { type: "json" };
+import en from "../src/locales/en/translation.json" with { type: "json" };
 import { fixtureId } from "./fixtures/services/fixtureId.ts";
 import {
   consoleLocationOf,
@@ -103,6 +107,16 @@ test.describe("servers in the console", () => {
     const [registered] = await requestsOf(page, "POST");
     expect(registered?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/u);
     expect((await consoleLocationOf(page)).pathname).toMatch(/^\/mcp-gateway\/servers\/[0-9a-f-]{36}$/u);
+  });
+
+  test("an owner's name is not replaced by an id while the directory is read", async ({ page }) => {
+    await openStory(page, "routes-servers--names-late");
+    const jira = page.getByRole("row").filter({ hasText: "Jira" });
+
+    await expect(jira).toContainText("Team …");
+    await expect(jira).not.toContainText(fixtureId("tea", 1));
+    await page.evaluate(() => Reflect.set(window, "directoryAnswers", true));
+    await expect(jira).toContainText("Platform team");
   });
 
   test("an approver who may not manage servers approves a registration from the inbox", async ({ page }) => {
@@ -361,7 +375,7 @@ test.describe("server tabs in the console", () => {
     await expect(using.getByText("2 tools")).toBeVisible();
 
     await page.getByRole("tab", { name: "Activity" }).click();
-    await expect(page.getByText(/^The gateway: The definition of the tool changed\./u)).toBeVisible();
+    await expect(page.getByText(/^The gateway: The tool's definition changed\./u)).toBeVisible();
   });
 });
 
@@ -547,6 +561,25 @@ test.describe("the approvals inbox in the console", () => {
       .filter({ has: page.getByRole("link", { name: "Approve the server" }) });
     await expect(server).toContainText("Ticket archive");
     await expect(server).toContainText("Shared credential");
+  });
+
+  test("shows the gateway's own reasons in the person's language", async ({ page }) => {
+    await openStory(page, "routes-approvals--german");
+    const inbox = page.getByRole("table");
+
+    await expect(inbox).toContainText("Der Server wurde registriert.");
+    await expect(inbox).toContainText("Die Definition des Tools hat sich geändert.");
+    await expect(inbox).not.toContainText("The server was registered.");
+  });
+
+  test("knows every reason the service gives, in both languages", () => {
+    expect(FIXED_REASONS).toEqual(
+      Object.fromEntries(Object.entries(APPROVAL_REASONS).map(([key, reason]) => [reason, key])),
+    );
+    for (const { pages } of [en, de])
+      expect(Object.keys(pages.approvals.fixedReason).toSorted()).toEqual(
+        Object.values(FIXED_REASONS).toSorted(),
+      );
   });
 
   test("keeps them from managers who may not approve", async ({ page }) => {

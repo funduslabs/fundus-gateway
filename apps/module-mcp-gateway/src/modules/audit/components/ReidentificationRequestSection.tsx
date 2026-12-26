@@ -36,7 +36,7 @@ export function ReidentificationRequestSection({
           {
             key: "pseudonym",
             term: i18n.t(`${DETAIL}.pseudonym`),
-            details: <Code>{request.pseudonym}</Code>,
+            details: <Code className="break-all">{request.pseudonym}</Code>,
           },
           {
             key: "requester",
@@ -101,7 +101,7 @@ function CitedRecords({ request }: { readonly request: IReidentification }) {
                 record: id,
               })}
             >
-              <Code>{id}</Code>
+              <Code className="break-all">{id}</Code>
             </RouterLink>
           </Link>
         </span>

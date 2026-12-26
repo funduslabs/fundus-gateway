@@ -11,3 +11,6 @@ export const Approvals = at({ path: "/approvals", permissions: approver });
 
 /** A manager who may not approve: the area is closed to them. */
 export const ForManager = at({ path: "/approvals", permissions: manager });
+
+/** The approval requests in German, the gateway's own reasons included. */
+export const German = at({ path: "/approvals", permissions: approver, language: "de" });

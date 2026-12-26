@@ -3,6 +3,7 @@ import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { IRequestError } from "@fundusstack/server";
+import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { openServerApproval } from "../../../services/openServerApproval.ts";
 import { withdrawOpenApproval } from "../../../services/withdrawOpenApproval.ts";
@@ -104,7 +105,7 @@ async function withdrawRemovedTools(
       subjectType: "tools",
       subjectId: tool.id,
       actor: GATEWAY_APPROVAL_ACTOR,
-      reason: "The server no longer lists the tool.",
+      reason: APPROVAL_REASONS.toolRemoved,
     });
     if (!withdrawn.isOk) return withdrawn;
     await emitDefinitionChange(input.outbox, {
@@ -137,7 +138,7 @@ async function openAddedTools(
       subjectType: "tools",
       subjectId: tool.id,
       requester: GATEWAY_APPROVAL_ACTOR,
-      reason: "The server lists a new tool.",
+      reason: APPROVAL_REASONS.toolAdded,
       snapshot: toolApprovalSnapshotOf(tool, null),
       warnings: [],
     });

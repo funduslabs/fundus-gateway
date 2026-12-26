@@ -1,5 +1,6 @@
 import { Timeline } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -38,7 +39,10 @@ export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProp
                 {
                   id: "closed",
                   title: i18n.t(`pages.servers.activity.closed.${approval.status}`),
-                  description: approval.withdrawalReason ?? undefined,
+                  description:
+                    approval.withdrawalReason === null
+                      ? undefined
+                      : approvalReasonOf(i18n, approval.withdrawalReason),
                   dateTime: approval.closedAt,
                   time: i18n.formatRelativeTime(approval.closedAt),
                   tone: "warning" as const,

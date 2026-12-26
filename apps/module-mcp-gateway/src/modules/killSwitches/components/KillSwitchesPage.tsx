@@ -20,6 +20,7 @@ import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ReactElement } from "react";
+import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.killSwitches`. */
@@ -136,7 +137,11 @@ function inEffectColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
       header: i18n.t(`${KILL}.columnTarget`),
       cell: (row) => <KillSwitchTarget killSwitch={row} />,
     },
-    { id: "reason", header: i18n.t(`${KILL}.columnReason`), cell: (row) => row.reason },
+    {
+      id: "reason",
+      header: i18n.t(`${KILL}.columnReason`),
+      cell: (row) => <ProseCell>{row.reason}</ProseCell>,
+    },
     {
       id: "triggered",
       header: i18n.t(`${KILL}.columnTriggered`),
@@ -167,7 +172,11 @@ function historyColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
       header: i18n.t(`${KILL}.columnTarget`),
       cell: (row) => <KillSwitchTarget killSwitch={row} />,
     },
-    { id: "reason", header: i18n.t(`${KILL}.columnReason`), cell: (row) => row.reason },
+    {
+      id: "reason",
+      header: i18n.t(`${KILL}.columnReason`),
+      cell: (row) => <ProseCell>{row.reason}</ProseCell>,
+    },
     {
       id: "triggered",
       header: i18n.t(`${KILL}.columnTriggered`),
@@ -176,7 +185,7 @@ function historyColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
     {
       id: "releaseReason",
       header: i18n.t(`${KILL}.columnReleaseReason`),
-      cell: (row) => row.releaseReason ?? "",
+      cell: (row) => <ProseCell>{row.releaseReason}</ProseCell>,
     },
     {
       id: "released",

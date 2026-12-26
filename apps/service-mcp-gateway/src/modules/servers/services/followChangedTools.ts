@@ -1,6 +1,7 @@
 import { type IResult, ok } from "@fundusstack/core";
 import type { IOutboxTransaction } from "@fundusstack/events-server";
 import type { IRequestError } from "@fundusstack/server";
+import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
@@ -72,7 +73,7 @@ async function followChangedTool(
     subjectType: "tools",
     subjectId: kept.id,
     actor: GATEWAY_APPROVAL_ACTOR,
-    reason: "The tool's definition changed again.",
+    reason: APPROVAL_REASONS.definitionChangedAgain,
   });
   if (!closed.isOk) return closed;
   const opened = await openServerApproval(transaction, {
@@ -80,7 +81,7 @@ async function followChangedTool(
     subjectType: "tools",
     subjectId: kept.id,
     requester: GATEWAY_APPROVAL_ACTOR,
-    reason: "The tool's definition changed.",
+    reason: APPROVAL_REASONS.definitionChanged,
     snapshot: toolApprovalSnapshotOf({ ...row, ...kept }, pinned),
     warnings: [],
   });

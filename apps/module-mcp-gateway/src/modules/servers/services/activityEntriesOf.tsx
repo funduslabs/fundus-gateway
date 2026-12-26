@@ -1,6 +1,7 @@
 import type { IApproval, IServer } from "@fundusstack/mcp-gateway-sdk";
 import { Code, type ITimelineItem } from "@fundusstack/ui";
 import type { ReactNode } from "react";
+import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 
@@ -37,7 +38,7 @@ function openedOf(i18n: IConsoleI18n, approval: IApproval, subject: ReactNode): 
       <>
         <PrincipalName principal={approval.requester} />
         {i18n.t(`${ACTIVITY}.reasonSeparator`)}
-        {approval.reason}
+        {approvalReasonOf(i18n, approval.reason)}
       </>
     ),
     dateTime: approval.createdAt,
@@ -84,7 +85,8 @@ function closedOf(i18n: IConsoleI18n, approval: IApproval, subject: ReactNode): 
           {i18n.t(`${ACTIVITY}.closed.${approval.status}`)} {subject}
         </>
       ),
-      description: approval.withdrawalReason ?? undefined,
+      description:
+        approval.withdrawalReason === null ? undefined : approvalReasonOf(i18n, approval.withdrawalReason),
       dateTime: approval.closedAt,
       time: i18n.formatRelativeTime(approval.closedAt),
       tone: "warning",
