@@ -1,6 +1,7 @@
 import { useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, Fieldset, PageSection, RadioGroup, RadioGroupItem, Spinner } from "@fundusstack/ui";
+import { Alert, Button, Fieldset, RadioGroup, RadioGroupItem, Spinner } from "@fundusstack/ui";
 import { useState, type ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -86,7 +87,7 @@ function RegisterServerHow({
 }) {
   const i18n = useI18n();
   return (
-    <PageSection title={i18n.t(`${REGISTER}.howTitle`)} description={i18n.t(`${REGISTER}.howDescription`)}>
+    <ConsoleSection title={i18n.t(`${REGISTER}.howTitle`)} description={i18n.t(`${REGISTER}.howDescription`)}>
       {templates.isPending ? <Spinner label={i18n.t(`${REGISTER}.templatesLoading`)} /> : null}
       {templates.isError ? <RegisterServerTemplatesFailed onRetry={() => void templates.refetch()} /> : null}
       <Fieldset legend={i18n.t(`${REGISTER}.howLegend`)}>
@@ -108,7 +109,7 @@ function RegisterServerHow({
           />
         </RadioGroup>
       </Fieldset>
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

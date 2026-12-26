@@ -1,6 +1,7 @@
 import { SecretField } from "@fundusstack/module-sdk";
-import { Code, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
+import { Code, DescriptionList, type IDescriptionListItem } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
@@ -23,10 +24,10 @@ export function OAuthClientSection(props: IOAuthClientProps): ReactElement {
   const i18n = useI18n();
   const isOff = useIsFeatureOff("connect_servers");
   return (
-    <PageSection title={i18n.t(`${OAUTH}.title`)} description={i18n.t(`${OAUTH}.description`)}>
+    <ConsoleSection title={i18n.t(`${OAUTH}.title`)} description={i18n.t(`${OAUTH}.description`)}>
       <DescriptionList items={[...clientItemsOf(i18n, props.oauth), ...targetItemsOf(i18n, props.oauth)]} />
       {isOff ? <FeatureOffNotice feature="connect_servers" /> : <OAuthClientForm {...props} />}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

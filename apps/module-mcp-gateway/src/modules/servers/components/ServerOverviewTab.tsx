@@ -1,10 +1,11 @@
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
-import { Code, CopyButton, DescriptionList, type IDescriptionListItem, PageSection } from "@fundusstack/ui";
+import { Code, CopyButton, DescriptionList, type IDescriptionListItem } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IServerOverviewTabProps } from "../interfaces/IServerOverviewTabProps.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.servers.detail`. */
 const DETAIL = "pages.servers.detail";
@@ -20,9 +21,9 @@ const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
 export function ServerOverviewTab({ server }: IServerOverviewTabProps): ReactElement {
   const i18n = useI18n();
   return (
-    <PageSection title={i18n.t(`${DETAIL}.overviewTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.overviewTitle`)}>
       <DescriptionList items={[...endpointItemsOf(i18n, server), ...recordItemsOf(i18n, server)]} />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

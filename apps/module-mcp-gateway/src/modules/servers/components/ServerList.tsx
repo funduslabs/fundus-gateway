@@ -94,6 +94,7 @@ function ServerListFilters({
   return (
     <>
       <SegmentedControl
+        className="self-start"
         aria-label={i18n.t(`${LIST}.filterStatus`)}
         value={filters.status}
         onValueChange={(value) => {

@@ -1,5 +1,5 @@
 import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, DescriptionList, Link, PageSection } from "@fundusstack/ui";
+import { Badge, Code, DescriptionList, Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -10,6 +10,7 @@ import { searchParamsOf } from "../../../services/searchParamsOf.ts";
 import { REIDENTIFICATION_TONE } from "../constants/REIDENTIFICATION_TONE.ts";
 import type { IReidentificationRequestSectionProps } from "../interfaces/IReidentificationRequestSectionProps.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -24,7 +25,7 @@ export function ReidentificationRequestSection({
 }: IReidentificationRequestSectionProps): ReactElement {
   const i18n = useI18n();
   return (
-    <PageSection title={i18n.t(`${DETAIL}.requestTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.requestTitle`)}>
       <DescriptionList
         items={[
           {
@@ -56,7 +57,7 @@ export function ReidentificationRequestSection({
           },
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

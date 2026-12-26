@@ -1,7 +1,8 @@
 import type { ISettingChange } from "@fundusstack/mcp-gateway-sdk";
 import { useSettingChanges } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, DataTable, type IDataTableColumn, EmptyState, PageSection } from "@fundusstack/ui";
+import { Alert, Button, DataTable, type IDataTableColumn, EmptyState } from "@fundusstack/ui";
 import { type Dispatch, type ReactElement, type SetStateAction, useState } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
@@ -24,7 +25,7 @@ export function SettingChanges(): ReactElement {
   const after = cursors.at(-1);
   const changes = useSettingChanges({ pageSize: PAGE_SIZE, ...(after === undefined ? {} : { after }) });
   return (
-    <PageSection title={i18n.t(`${CHANGES}.title`)} description={i18n.t(`${CHANGES}.description`)}>
+    <ConsoleSection title={i18n.t(`${CHANGES}.title`)} description={i18n.t(`${CHANGES}.description`)}>
       {changes.isError ? (
         <LoadFailed onRetry={() => void changes.refetch()} />
       ) : (
@@ -45,7 +46,7 @@ export function SettingChanges(): ReactElement {
       {hasSeveralPages(cursors, changes.data?.after) ? (
         <Pager cursors={cursors} next={changes.data?.after} setCursors={setCursors} />
       ) : null}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

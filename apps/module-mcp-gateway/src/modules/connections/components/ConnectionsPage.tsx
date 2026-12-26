@@ -1,4 +1,4 @@
-import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
+import { Alert, Button, Text } from "@fundusstack/ui";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -9,6 +9,7 @@ import { connectFailureKeyOf } from "../../../services/connectFailureKeyOf.ts";
 import type { IConnectionsPageProps } from "../interfaces/IConnectionsPageProps.ts";
 import { ConnectionList } from "./ConnectionList.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.connections`. */
 const TEXTS = "pages.connections";
@@ -56,7 +57,7 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
   const authorize = useConnectAccount(serverId);
   if (useIsFeatureOff("connect_accounts")) return <FeatureOffNotice feature="connect_accounts" />;
   return (
-    <PageSection title={i18n.t(`${TEXTS}.connectTitle`)}>
+    <ConsoleSection title={i18n.t(`${TEXTS}.connectTitle`)}>
       <Text>{i18n.t(`${TEXTS}.connectDescription`)}</Text>
       {authorize.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${TEXTS}.connectFailedTitle`)}>
@@ -64,12 +65,13 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
         </Alert>
       ) : null}
       <Button
+        className="self-start"
         isLoading={authorize.isPending}
         disabled={authorize.isBusy && !authorize.isPending}
         onClick={authorize.connect}
       >
         {i18n.t(`${TEXTS}.connect`)}
       </Button>
-    </PageSection>
+    </ConsoleSection>
   );
 }

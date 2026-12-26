@@ -8,6 +8,7 @@ import { AuditRecordCallerActions } from "./AuditRecordCallerActions.tsx";
 import { AuditRecordExplanation } from "./AuditRecordExplanation.tsx";
 import { AuditRecordSimilarCalls } from "./AuditRecordSimilarCalls.tsx";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -37,7 +38,7 @@ export function AuditRecordDetail({
           {i18n.t(`${DETAIL}.description`, { item: data.exposedName ?? data.method, time })}
         </SheetDescription>
       </SheetHeader>
-      <SheetBody>
+      <SheetBody className={STACK_CLASS}>
         <AuditRecordExplanation record={data} />
         <AuditRecordCallDetails record={data} names={names} />
         <AuditRecordSimilarCalls record={data} search={search} setSearch={setSearch} />
@@ -56,7 +57,7 @@ function Loading({ error }: { readonly error: unknown }) {
         <SheetTitle>{i18n.t(`${DETAIL}.title`)}</SheetTitle>
         <SheetDescription>{i18n.t(`${DETAIL}.loading`)}</SheetDescription>
       </SheetHeader>
-      <SheetBody>
+      <SheetBody className={STACK_CLASS}>
         {error === undefined ? (
           <Spinner label={i18n.t(`${DETAIL}.loading`)} />
         ) : (

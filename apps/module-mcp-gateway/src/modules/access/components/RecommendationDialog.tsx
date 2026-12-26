@@ -13,6 +13,7 @@ import {
   Switch,
 } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRecommendationDialogProps } from "../interfaces/IRecommendationDialogProps.ts";
@@ -62,7 +63,7 @@ export function RecommendationDialog({ dialog }: IRecommendationDialogProps): Re
 function RecommendationDialogBody({ dialog }: IRecommendationDialogProps) {
   const i18n = useI18n();
   return (
-    <DialogBody>
+    <DialogBody className={STACK_CLASS}>
       <RecommendedTools recommendation={dialog.shown} />
       <SubjectPicker
         legend={i18n.t(`${RECOMMENDED}.grantee`)}

@@ -8,12 +8,13 @@ import {
   DataTable,
   type IDataTableColumn,
   Link,
-  PageSection,
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactElement, useState } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import type { ISubject } from "../../../interfaces/ISubject.ts";
@@ -96,8 +97,11 @@ function SubjectLookup() {
     void navigate({ to: path(consoleAreas.access, "subjects", subject.type, subject.id) });
   };
   return (
-    <PageSection title={i18n.t(`${ACCESS}.lookupTitle`)} description={i18n.t(`${ACCESS}.lookupDescription`)}>
-      <form onSubmit={submit} noValidate>
+    <ConsoleSection
+      title={i18n.t(`${ACCESS}.lookupTitle`)}
+      description={i18n.t(`${ACCESS}.lookupDescription`)}
+    >
+      <form onSubmit={submit} noValidate className={STACK_CLASS}>
         <SubjectPicker
           legend={i18n.t(`${ACCESS}.lookupLegend`)}
           types={["user", "team", "service_account"]}
@@ -105,11 +109,11 @@ function SubjectLookup() {
           onChange={setSubject}
           error={isSubmitted && subject === undefined ? i18n.t(`${ACCESS}.lookupRequired`) : undefined}
         />
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" className="self-start">
           {i18n.t(`${ACCESS}.lookupSubmit`)}
         </Button>
       </form>
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -122,7 +126,7 @@ function ServersSection() {
     (server) => server.status === "approved" || server.status === "blocked",
   );
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${ACCESS}.serversTitle`)}
       description={i18n.t(`${ACCESS}.serversDescription`)}
     >
@@ -141,7 +145,7 @@ function ServersSection() {
           emptyState={<Text tone="muted">{i18n.t(`${ACCESS}.noServers`)}</Text>}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

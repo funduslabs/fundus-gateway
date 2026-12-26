@@ -1,15 +1,5 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import {
-  Alert,
-  Code,
-  DataTable,
-  Heading,
-  type IDataTableColumn,
-  Link,
-  PageSection,
-  Spinner,
-  Text,
-} from "@fundusstack/ui";
+import { Alert, Code, DataTable, Heading, type IDataTableColumn, Link, Spinner, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -20,6 +10,7 @@ import type { ISizedTool } from "../interfaces/ISizedTool.ts";
 import type { IToolListSize } from "../interfaces/IToolListSize.ts";
 import { toolListSizeOf } from "../services/toolListSizeOf.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.detail.size`. */
 const SIZE = "pages.virtualServers.detail.size";
@@ -40,7 +31,7 @@ export function VirtualServerToolListSizeSection({
   const tools = useVirtualServerToolRows(virtualServer);
   const size = toolListSizeOf(tools.rows);
   return (
-    <PageSection title={i18n.t(`${SIZE}.title`)} description={i18n.t(`${SIZE}.description`)}>
+    <ConsoleSection title={i18n.t(`${SIZE}.title`)} description={i18n.t(`${SIZE}.description`)}>
       {tools.isLoading ? (
         <Spinner label={i18n.t(`${SIZE}.loading`)} />
       ) : size === undefined ? (
@@ -48,7 +39,7 @@ export function VirtualServerToolListSizeSection({
       ) : (
         <VirtualServerToolListSizeSectionResult size={size} />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

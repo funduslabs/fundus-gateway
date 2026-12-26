@@ -2,8 +2,9 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { useRecommendedPermissions } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, PageSection } from "@fundusstack/ui";
+import { Alert } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRecommendationDialog } from "../hooks/useRecommendationDialog.ts";
 import type { IRecommendationProps } from "../interfaces/IRecommendationProps.ts";
@@ -37,11 +38,11 @@ function Recommendations({ server }: { readonly server: IServer }) {
   if (recommended.data === undefined || recommended.data.items.length === 0) return null;
   const etag = recommended.data.etag;
   return (
-    <PageSection title={i18n.t(`${RECOMMENDED}.title`)} description={i18n.t(`${RECOMMENDED}.description`)}>
+    <ConsoleSection title={i18n.t(`${RECOMMENDED}.title`)} description={i18n.t(`${RECOMMENDED}.description`)}>
       {recommended.data.items.map((recommendation) => (
         <Recommendation key={recommendation.id} server={server} recommendation={recommendation} etag={etag} />
       ))}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

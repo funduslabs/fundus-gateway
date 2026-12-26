@@ -95,6 +95,11 @@ docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
 | `test/*.spec.ts`                    | The module tests: Playwright against the built Storybook                                           |
 | `test/fixtures/`                    | The fake gateway, its fixtures, the page provider and the route stories' frame                     |
 
+The module ships no CSS: the host serves the design system's stylesheet, so
+only classes in it have an effect (`test/classes.spec.ts`). `ConsolePage` and
+`ConsoleSection` set the space between the parts of a page, forms and dialogs
+take `STACK_CLASS`, and `test/stories.spec.ts` fails when parts touch.
+
 ## The areas
 
 | Area            | Path                           | Permission (hides only)             |

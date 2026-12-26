@@ -7,7 +7,6 @@ import {
   Alert,
   Button,
   Code,
-  PageSection,
   Spinner,
   StatusIndicator,
   Text,
@@ -18,6 +17,8 @@ import { TOOL_TONE } from "../constants/TOOL_TONE.ts";
 import type { IServerToolsTabProps } from "../interfaces/IServerToolsTabProps.ts";
 import { ToolDefinition } from "./ToolDefinition.tsx";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.servers.tools`. */
 const TOOLS = "pages.servers.tools";
@@ -38,7 +39,7 @@ export function ServerToolsTab({ server }: IServerToolsTabProps): ReactElement {
     return <Spinner label={i18n.t(`${TOOLS}.loading`)} />;
   }
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${TOOLS}.title`)}
       description={i18n.t(`${TOOLS}.description`, { count: tools.data.length })}
     >
@@ -49,7 +50,7 @@ export function ServerToolsTab({ server }: IServerToolsTabProps): ReactElement {
       ) : (
         <ServerToolsTabList server={server} tools={tools.data} />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -72,7 +73,7 @@ function ServerToolsTabList({
               {i18n.t(`${TOOLS}.status.${tool.status}`)}
             </StatusIndicator>
           </AccordionTrigger>
-          <AccordionContent>
+          <AccordionContent className={STACK_CLASS}>
             <ToolDefinition server={server} tool={tool} />
           </AccordionContent>
         </AccordionItem>

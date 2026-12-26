@@ -1772,6 +1772,7 @@
       "proof": {
         "title": "Your call is on record",
         "text": "The newest entry is your call: under a pseudonym, with the client, the tool and the decision. “Observed” means that nobody has granted you this tool yet. Without observe mode, the gateway would have refused the call.",
+        "changedTitle": "Your call would be on record here",
         "changed": "There is no successful call of yours in this tour yet. Every call appears here within seconds, a refused one too. Go back one step to make one, or finish the tour."
       }
     },

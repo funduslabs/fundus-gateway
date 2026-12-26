@@ -6,10 +6,11 @@ import {
   Code,
   CodeBlock,
   DescriptionList,
-  PageSection,
   Text,
 } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalServerSnapshotSectionProps } from "../interfaces/IApprovalServerSnapshotSectionProps.ts";
 import type { IServerSnapshot } from "../interfaces/IServerSnapshot.ts";
@@ -27,7 +28,7 @@ export function ApprovalServerSnapshotSection({
 }: IApprovalServerSnapshotSectionProps): ReactElement {
   const i18n = useI18n();
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${DETAIL}.snapshotTitle`)}
       description={i18n.t(`${DETAIL}.snapshotDescription`, { count: snapshot.tools.length })}
     >
@@ -50,7 +51,7 @@ export function ApprovalServerSnapshotSection({
           ))}
         </Accordion>
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -63,7 +64,7 @@ function ToolItem({ tool }: { readonly tool: IServerSnapshot["tools"][number] })
       <AccordionTrigger>
         <Code>{tool.exposedName}</Code>
       </AccordionTrigger>
-      <AccordionContent>
+      <AccordionContent className={STACK_CLASS}>
         <Text>{typeof description === "string" ? description : i18n.t(`${DETAIL}.noDescription`)}</Text>
         {tool.definition === null ? (
           <Text tone="muted">{i18n.t(`${DETAIL}.noDefinition`)}</Text>

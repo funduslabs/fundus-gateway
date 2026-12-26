@@ -3,6 +3,7 @@ import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import { isPageSizeRefused } from "./fixtures/services/isPageSizeRefused.ts";
 import { expectSettledAccessible } from "./support/expectSettledAccessible.ts";
 import { gatewayRequests } from "./support/storyPlatform.ts";
+import { touchingParts } from "./support/touchingParts.ts";
 
 /** An entry of the built Storybook's index: a story or a docs page. */
 interface IIndexEntry {
@@ -26,12 +27,13 @@ test.describe.configure({ mode: "parallel" });
 
 // Every story shows its page's heading once the data has loaded, or the dialog it opens above it (such as a
 // call's details), axe finds no violation, colour contrast included, and it asks for no page larger than the
-// OpenAPI document of the service allows.
+// OpenAPI document of the service allows. No part of the page touches the one above it.
 for (const story of stories)
   test(`${story.id} renders accessibly`, async ({ page }) => {
     await openStory(page, story.id);
     await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("dialog")).first()).toBeVisible();
     await expectSettledAccessible(page);
+    expect(await touchingParts(page)).toEqual([]);
     expect((await gatewayRequests(page)).filter(isPageSizeRefused).map(({ url }) => url)).toEqual([]);
   });
 

@@ -1,7 +1,8 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Button, PageSection } from "@fundusstack/ui";
+import { Button } from "@fundusstack/ui";
 import { type ReactElement, useState } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditRecordCallerActionsProps } from "../interfaces/IAuditRecordCallerActionsProps.ts";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
@@ -26,15 +27,18 @@ export function AuditRecordCallerActions({
   const { record: _open, ...listed } = search;
   const mayRequest = record.principalType === "user" && granted.has(PERMISSIONS.reidentifyAudit);
   return (
-    <PageSection title={i18n.t(`${DETAIL}.callerTitle`)} description={i18n.t(`${DETAIL}.callerDescription`)}>
-      <div>
+    <ConsoleSection
+      title={i18n.t(`${DETAIL}.callerTitle`)}
+      description={i18n.t(`${DETAIL}.callerDescription`)}
+    >
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
           disabled={search.principal === record.principal}
           onClick={() => setSearch({ ...listed, principal: record.principal })}
         >
           {i18n.t(`${DETAIL}.filterCaller`)}
-        </Button>{" "}
+        </Button>
         <ClientButton record={record} search={search} setSearch={setSearch} />
         {mayRequest && !requesting ? (
           <Button variant="secondary" onClick={() => setRequesting(true)}>
@@ -49,7 +53,7 @@ export function AuditRecordCallerActions({
           onCancel={() => setRequesting(false)}
         />
       ) : null}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -60,14 +64,12 @@ function ClientButton({ record, search, setSearch }: IAuditRecordCallerActionsPr
   const { client } = record;
   if (client === null) return null;
   return (
-    <>
-      <Button
-        variant="secondary"
-        disabled={search.client === client}
-        onClick={() => setSearch({ ...listed, client })}
-      >
-        {i18n.t(`${DETAIL}.filterClient`)}
-      </Button>{" "}
-    </>
+    <Button
+      variant="secondary"
+      disabled={search.client === client}
+      onClick={() => setSearch({ ...listed, client })}
+    >
+      {i18n.t(`${DETAIL}.filterClient`)}
+    </Button>
   );
 }

@@ -1,6 +1,7 @@
 import { useCatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { PageSection, Spinner, Text } from "@fundusstack/ui";
+import { Spinner, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -60,9 +61,12 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
       {virtualServer.data.description === "" ? null : <Text>{virtualServer.data.description}</Text>}
       <CatalogConnectAccounts virtualServer={virtualServer.data} />
       <ClientSetupSection virtualServerId={virtualServerId} mcpUrl={virtualServer.data.mcpUrl} />
-      <PageSection title={i18n.t(`${DETAIL}.toolsTitle`)} description={i18n.t(`${DETAIL}.toolsDescription`)}>
+      <ConsoleSection
+        title={i18n.t(`${DETAIL}.toolsTitle`)}
+        description={i18n.t(`${DETAIL}.toolsDescription`)}
+      >
         <CatalogToolsTable tools={catalogToolsInOrder(virtualServer.data.tools)} />
-      </PageSection>
+      </ConsoleSection>
     </>
   );
 }

@@ -8,6 +8,7 @@ import { VirtualServerFormNames } from "./VirtualServerFormNames.tsx";
 import { VirtualServerFormSaveError } from "./VirtualServerFormSaveError.tsx";
 import { VirtualServerFormTools } from "./VirtualServerFormTools.tsx";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -24,7 +25,13 @@ export function VirtualServerForm(props: IVirtualServerFormProps): ReactElement 
   const i18n = useI18n();
   const form = useVirtualServerForm(props);
   return (
-    <form ref={form.ref} noValidate onSubmit={form.submit} aria-busy={props.isPending}>
+    <form
+      ref={form.ref}
+      noValidate
+      onSubmit={form.submit}
+      aria-busy={props.isPending}
+      className={STACK_CLASS}
+    >
       <VirtualServerFormSaveError form={form} />
       <VirtualServerFormDetails form={form} />
       <VirtualServerFormTools form={form} />

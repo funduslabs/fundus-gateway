@@ -1,8 +1,9 @@
-import { Alert, PageSection, Spinner, Text } from "@fundusstack/ui";
+import { Alert, Spinner, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormToolsProps } from "../interfaces/IVirtualServerFormToolsProps.ts";
 import { ToolPicker } from "./ToolPicker.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -17,7 +18,7 @@ export function VirtualServerFormTools({ form }: IVirtualServerFormToolsProps): 
   const i18n = useI18n();
   const { tools, errors, shown } = form;
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${FORM}.toolsTitle`)}
       description={i18n.t(`${FORM}.toolsDescription`)}
       actions={
@@ -34,7 +35,7 @@ export function VirtualServerFormTools({ form }: IVirtualServerFormToolsProps): 
         </Alert>
       )}
       <VirtualServerFormToolsPicker form={form} />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

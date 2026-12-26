@@ -1,6 +1,5 @@
 import {
   Code,
-  PageSection,
   Table,
   TableBody,
   TableCaption,
@@ -10,6 +9,7 @@ import {
   TableRow,
 } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalFindingsSectionProps } from "../interfaces/IApprovalFindingsSectionProps.ts";
 import type { IFinding } from "../interfaces/IFinding.ts";
@@ -31,7 +31,7 @@ export function ApprovalFindingsSection({ approval }: IApprovalFindingsSectionPr
   const tools = "tool" in snapshot ? [snapshot.tool] : snapshot.tools;
   const names = new Map(tools.map((tool) => [tool.id, tool.exposedName]));
   return (
-    <PageSection title={i18n.t(`${FINDINGS}.title`)} description={i18n.t(`${FINDINGS}.description`)}>
+    <ConsoleSection title={i18n.t(`${FINDINGS}.title`)} description={i18n.t(`${FINDINGS}.description`)}>
       <Table>
         <TableCaption>{i18n.t(`${FINDINGS}.caption`)}</TableCaption>
         <TableHeader>
@@ -51,7 +51,7 @@ export function ApprovalFindingsSection({ approval }: IApprovalFindingsSectionPr
           ))}
         </TableBody>
       </Table>
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

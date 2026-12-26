@@ -1,5 +1,6 @@
-import { Code, DescriptionList, PageSection, Text } from "@fundusstack/ui";
+import { Code, DescriptionList, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalToolChangeSectionProps } from "../interfaces/IApprovalToolChangeSectionProps.ts";
 import { definitionChanges } from "../services/definitionChanges.ts";
@@ -21,7 +22,7 @@ export function ApprovalToolChangeSection({ snapshot }: IApprovalToolChangeSecti
     snapshot.changedFields,
   );
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${DETAIL}.diffTitle.${snapshot.change}`)}
       description={i18n.t(`${DETAIL}.diffDescription.${snapshot.change}`, {
         tool: snapshot.tool.exposedName,
@@ -50,6 +51,6 @@ export function ApprovalToolChangeSection({ snapshot }: IApprovalToolChangeSecti
           },
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }

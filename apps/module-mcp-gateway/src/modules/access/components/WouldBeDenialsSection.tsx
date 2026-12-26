@@ -2,9 +2,10 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IWouldBeDenials, IWouldBeDenialsSummary as Summary } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Code, DataTable, type IDataTableColumn, Link, PageSection, Text } from "@fundusstack/ui";
+import { Code, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
@@ -48,7 +49,7 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
   const serverName = (id: string) => servers.data?.find((server) => server.id === id)?.name ?? id;
   const data = summary.data;
   return (
-    <PageSection title={i18n.t(`${DENIALS}.title`)} description={i18n.t(`${DENIALS}.description`)}>
+    <ConsoleSection title={i18n.t(`${DENIALS}.title`)} description={i18n.t(`${DENIALS}.description`)}>
       {summary.isError ? (
         <AccessLoadFailed
           title={i18n.t(`${DENIALS}.loadFailedTitle`)}
@@ -70,7 +71,7 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
           caption={i18n.t(`${DENIALS}.caption`)}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

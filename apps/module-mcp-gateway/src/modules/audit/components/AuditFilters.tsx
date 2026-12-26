@@ -28,6 +28,7 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps): 
     <>
       <AuditRangeFilter search={search} setSearch={setSearch} />
       <SegmentedControl
+        className="self-start"
         aria-label={i18n.t(`${FILTERS}.decision`)}
         value={search.decision}
         onValueChange={(value) => {
@@ -41,15 +42,17 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps): 
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
-      <AuditScopeFilters search={search} setSearch={setSearch} names={names} />
-      <AuditCallerFilter
-        principal={search.principal}
-        onChange={(value) => setSearch(auditSearchWith(search, { key: "principal", value }))}
-      />
-      <AuditClientFilter
-        client={search.client}
-        onChange={(value) => setSearch(auditSearchWith(search, { key: "client", value }))}
-      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <AuditScopeFilters search={search} setSearch={setSearch} names={names} />
+        <AuditCallerFilter
+          principal={search.principal}
+          onChange={(value) => setSearch(auditSearchWith(search, { key: "principal", value }))}
+        />
+        <AuditClientFilter
+          client={search.client}
+          onChange={(value) => setSearch(auditSearchWith(search, { key: "client", value }))}
+        />
+      </div>
       <ClearFilters search={search} setSearch={setSearch} />
     </>
   );
@@ -62,6 +65,7 @@ function ClearFilters({ search, setSearch }: Pick<IAuditFiltersProps, "search" |
   return (
     <Button
       variant="secondary"
+      className="self-start"
       onClick={() =>
         setSearch({
           ...auditSearchWithout(search, "virtualServer", "server", "tool", "principal", "client"),

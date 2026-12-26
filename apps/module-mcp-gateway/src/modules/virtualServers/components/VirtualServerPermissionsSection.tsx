@@ -1,10 +1,11 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Alert, Button, PageSection } from "@fundusstack/ui";
+import { Alert, Button } from "@fundusstack/ui";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -23,12 +24,12 @@ export function VirtualServerPermissionsSection({
 }): ReactElement {
   const i18n = useI18n();
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${DETAIL}.permissionsTitle`)}
       description={i18n.t(`${DETAIL}.permissionsDescription`)}
     >
       {virtualServer.tools.length === 0 ? null : <ToolGrants virtualServer={virtualServer} />}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

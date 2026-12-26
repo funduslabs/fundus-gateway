@@ -1772,6 +1772,7 @@
       "proof": {
         "title": "Ihr Aufruf ist festgehalten",
         "text": "Der neueste Eintrag ist Ihr Aufruf: unter einem Pseudonym, mit dem Client, dem Tool und der Entscheidung. „Beobachtet“ heißt, dass Ihnen noch niemand dieses Tool erlaubt hat. Ohne den Beobachtungsmodus hätte das Gateway den Aufruf abgelehnt.",
+        "changedTitle": "Hier würde Ihr Aufruf festgehalten",
         "changed": "In dieser Tour gibt es noch keinen erfolgreichen Aufruf von Ihnen. Jeder Aufruf erscheint hier in Sekunden, auch ein abgelehnter. Gehen Sie einen Schritt zurück, um einen zu machen, oder beenden Sie die Tour."
       }
     },

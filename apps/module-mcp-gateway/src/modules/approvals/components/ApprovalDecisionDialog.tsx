@@ -12,6 +12,7 @@ import {
   Textarea,
 } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalDecision } from "../interfaces/IApprovalDecision.ts";
 import type { IApprovalDecisionDialogProps } from "../interfaces/IApprovalDecisionDialogProps.ts";
@@ -70,7 +71,7 @@ function ReasonBody({ approval, decision }: IApprovalDecisionDialogProps) {
   const isDespiteFindings = decision.outcome === "approve" && (approval.findings ?? []).length > 0;
   const requiredHint = isDespiteFindings ? "reasonDespiteFindingsHint" : "reasonRequiredHint";
   return (
-    <DialogBody>
+    <DialogBody className={STACK_CLASS}>
       <Field
         label={i18n.t(`${DETAIL}.decisionReason`)}
         description={i18n.t(`${DETAIL}.${decision.isReasonRequired ? requiredHint : "reasonOptionalHint"}`)}

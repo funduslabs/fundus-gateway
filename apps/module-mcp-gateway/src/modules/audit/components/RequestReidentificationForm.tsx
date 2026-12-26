@@ -1,5 +1,6 @@
 import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/ui";
 import { type ReactElement, type FormEvent, useState } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRequestReidentification } from "../hooks/useRequestReidentification.ts";
 import type { IRequestReidentificationFormProps } from "../interfaces/IRequestReidentificationFormProps.ts";
@@ -36,7 +37,7 @@ export function RequestReidentificationForm({
     request.mutate(trimmed);
   };
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate className={STACK_CLASS}>
       <Text>
         {i18n.t(`${REQUEST}.scope`, { count: auditRecordIds.length })} <Code>{pseudonym}</Code>
       </Text>

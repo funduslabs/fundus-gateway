@@ -2,8 +2,9 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IReadSettings } from "@fundusstack/mcp-gateway-sdk";
 import { useSettings } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
+import { Alert, Button, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -57,7 +58,7 @@ function ServerApprovals() {
   return (
     <>
       {settings.data === undefined ? null : <ApproversHint settings={settings.data} />}
-      <PageSection
+      <ConsoleSection
         title={i18n.t(`${SETTINGS}.approvalsTitle`)}
         description={i18n.t(`${SETTINGS}.approvalsDescription`)}
       >
@@ -69,7 +70,7 @@ function ServerApprovals() {
             canChange={permissions.has(PERMISSIONS.manageSettings)}
           />
         )}
-      </PageSection>
+      </ConsoleSection>
     </>
   );
 }

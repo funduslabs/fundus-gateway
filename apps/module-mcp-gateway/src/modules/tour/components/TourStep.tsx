@@ -16,10 +16,11 @@ export function TourStep({ controls }: ITourPartProps): ReactElement | null {
   const i18n = useI18n();
   const { position } = controls;
   if (position === undefined) return null;
+  const isWithoutCall = position.step === "proof" && position.call === "none";
   return (
     <TourCard
       key={position.step}
-      title={i18n.t(`tour.steps.${position.step}.title`)}
+      title={i18n.t(isWithoutCall ? "tour.steps.proof.changedTitle" : `tour.steps.${position.step}.title`)}
       description={i18n.t("tour.progress", { step: position.index + 1, steps: position.steps.length })}
       shouldFocus={controls.hasMoved}
       actions={

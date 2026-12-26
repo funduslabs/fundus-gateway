@@ -1,8 +1,9 @@
-import { DescriptionList, PageSection } from "@fundusstack/ui";
+import { DescriptionList } from "@fundusstack/ui";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecisionSectionProps } from "../interfaces/IReidentificationDecisionSectionProps.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -19,7 +20,7 @@ export function ReidentificationDecisionSection({
   const decision = request.decision;
   if (decision === null) return null;
   return (
-    <PageSection title={i18n.t(`${DETAIL}.decisionTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.decisionTitle`)}>
       <DescriptionList
         items={[
           {
@@ -42,6 +43,6 @@ export function ReidentificationDecisionSection({
           },
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }

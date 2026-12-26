@@ -1,8 +1,9 @@
-import { Alert, Button, PageSection, Spinner } from "@fundusstack/ui";
+import { Alert, Button, Spinner } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IQuestionCardProps } from "../interfaces/IQuestionCardProps.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /**
  * One question of the overview with its answer, or why the answer is missing.
@@ -12,7 +13,7 @@ import type { ReactElement } from "react";
 export function QuestionCard({ textKey, answer, actions, children }: IQuestionCardProps): ReactElement {
   const i18n = useI18n();
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${OVERVIEW}.${textKey}.title`)}
       description={i18n.t(`${OVERVIEW}.${textKey}.description`)}
       actions={actions}
@@ -35,6 +36,6 @@ export function QuestionCard({ textKey, answer, actions, children }: IQuestionCa
       ) : (
         children
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }

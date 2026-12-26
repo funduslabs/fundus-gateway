@@ -21,7 +21,6 @@ export function FeatureOffNotice({
   const title = DEMO_FEATURES.find(({ name }) => name === feature)?.title[language];
   return (
     <FeatureOffInDemo
-      className="mb-6"
       variant={variant}
       feature={title}
       contactUrl={state.contactUrl}

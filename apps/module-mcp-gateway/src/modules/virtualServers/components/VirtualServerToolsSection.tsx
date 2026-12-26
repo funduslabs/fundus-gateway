@@ -1,9 +1,10 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Alert, Button, DataTable, PageSection, Text } from "@fundusstack/ui";
+import { Alert, Button, DataTable, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useVirtualServerToolRows } from "../hooks/useVirtualServerToolRows.ts";
 import { virtualServerToolColumns } from "../services/virtualServerToolColumns.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -23,7 +24,7 @@ export function VirtualServerToolsSection({
   const tools = useVirtualServerToolRows(virtualServer);
   const columns = virtualServerToolColumns(i18n);
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${DETAIL}.toolsTitle`)}
       description={i18n.t("pages.virtualServers.toolCount", { count: virtualServer.tools.length })}
     >
@@ -41,7 +42,7 @@ export function VirtualServerToolsSection({
         isLoading={tools.isLoading}
         emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

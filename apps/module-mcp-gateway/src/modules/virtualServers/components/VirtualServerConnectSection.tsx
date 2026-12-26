@@ -1,8 +1,9 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { CopyButton, Field, Input, PageSection } from "@fundusstack/ui";
+import { CopyButton, Field, Input } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { mcpUrlOf } from "../services/mcpUrlOf.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -20,7 +21,7 @@ export function VirtualServerConnectSection({
   const i18n = useI18n();
   const url = mcpUrlOf(window.location.origin, virtualServer.slug);
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${DETAIL}.connectTitle`)}
       description={i18n.t(`${DETAIL}.connectDescription`)}
     >
@@ -40,6 +41,6 @@ export function VirtualServerConnectSection({
           }
         />
       </Field>
-    </PageSection>
+    </ConsoleSection>
   );
 }

@@ -1,5 +1,6 @@
-import { PageSection, Timeline } from "@fundusstack/ui";
+import { Timeline } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalHistorySectionProps } from "../interfaces/IApprovalHistorySectionProps.ts";
@@ -16,7 +17,7 @@ export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProp
   const i18n = useI18n();
   if (approval.decisions.length === 0 && approval.closedAt === null) return null;
   return (
-    <PageSection title={i18n.t(`${DETAIL}.historyTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.historyTitle`)}>
       <Timeline
         items={[
           ...approval.decisions.map((decision, index) => ({
@@ -46,6 +47,6 @@ export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProp
             : []),
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }

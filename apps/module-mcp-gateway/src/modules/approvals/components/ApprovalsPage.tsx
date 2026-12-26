@@ -96,6 +96,7 @@ function StatusControl(props: {
   const i18n = useI18n();
   return (
     <SegmentedControl
+      className="self-start"
       aria-label={i18n.t(`${INBOX}.filterStatus`)}
       value={props.status}
       onValueChange={(value) => {

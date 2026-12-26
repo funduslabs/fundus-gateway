@@ -1,5 +1,5 @@
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, Link, PageSection, Spinner, Text, Timeline } from "@fundusstack/ui";
+import { Alert, Button, Link, Spinner, Text, Timeline } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
@@ -9,6 +9,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IServerActivityTabProps } from "../interfaces/IServerActivityTabProps.ts";
 import { activityEntriesOf } from "../services/activityEntriesOf.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.servers.activity`. */
 const ACTIVITY = "pages.servers.activity";
@@ -32,7 +33,7 @@ export function ServerActivityTab({ server }: IServerActivityTabProps): ReactEle
     return <Spinner label={i18n.t(`${ACTIVITY}.loading`)} />;
   const items = approvals.data.items.flatMap((approval) => activityEntriesOf(i18n, server, approval));
   return (
-    <PageSection title={i18n.t(`${ACTIVITY}.title`)} description={i18n.t(`${ACTIVITY}.description`)}>
+    <ConsoleSection title={i18n.t(`${ACTIVITY}.title`)} description={i18n.t(`${ACTIVITY}.description`)}>
       {items.length === 0 ? (
         <Text tone="muted">{i18n.t(`${ACTIVITY}.none`)}</Text>
       ) : (
@@ -43,7 +44,7 @@ export function ServerActivityTab({ server }: IServerActivityTabProps): ReactEle
       <Link asChild>
         <RouterLink to={path(consoleAreas.audit)}>{i18n.t(`${ACTIVITY}.auditLink`)}</RouterLink>
       </Link>
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
