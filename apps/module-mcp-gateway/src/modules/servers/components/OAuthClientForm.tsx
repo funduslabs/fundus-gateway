@@ -10,6 +10,7 @@ import {
   RadioGroupItem,
 } from "@fundusstack/ui";
 import type { FormEvent, ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { OAUTH_CLIENT_METHODS } from "../constants/OAUTH_CLIENT_METHODS.ts";
 import { useOAuthClientForm } from "../hooks/useOAuthClientForm.ts";
@@ -49,7 +50,7 @@ export function OAuthClientForm({ server, oauth, save }: IOAuthClientProps): Rea
   };
   const shown = form.isSubmitted ? errors : {};
   return (
-    <form onSubmit={submit} noValidate aria-label={i18n.t(`${OAUTH}.title`)}>
+    <form onSubmit={submit} noValidate aria-label={i18n.t(`${OAUTH}.title`)} className={STACK_CLASS}>
       {oauth.redirectUri === null ? null : <OAuthClientRedirectUri value={oauth.redirectUri} />}
       <OAuthClientIdentity form={form} errors={shown} />
       <OAuthClientAuthentication form={form} errors={shown} prefix={server.prefix} />

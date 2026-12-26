@@ -7,7 +7,6 @@ import {
   type IDataTableColumn,
   EmptyState,
   NavigationIcon,
-  PageSection,
   StatusIndicator,
   Text,
 } from "@fundusstack/ui";
@@ -21,6 +20,7 @@ import { KillSwitchTarget } from "./KillSwitchTarget.tsx";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.killSwitches`. */
 const KILL = "pages.killSwitches";
@@ -78,7 +78,7 @@ function InEffect() {
     );
   }
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${KILL}.inEffectTitle`)}
       description={i18n.t(`${KILL}.inEffectDescription`, { count: inEffect.data?.length ?? 0 })}
     >
@@ -89,7 +89,7 @@ function InEffect() {
         caption={i18n.t(`${KILL}.inEffectTitle`)}
         isLoading={inEffect.isPending}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -99,7 +99,7 @@ function History() {
   const released = useKillSwitches({ filter: { status: ["released"] }, pageSize: HISTORY_SIZE });
   if (released.isError || released.data?.items.length === 0) return null;
   return (
-    <PageSection title={i18n.t(`${KILL}.historyTitle`)} description={i18n.t(`${KILL}.historyDescription`)}>
+    <ConsoleSection title={i18n.t(`${KILL}.historyTitle`)} description={i18n.t(`${KILL}.historyDescription`)}>
       <DataTable
         columns={historyColumns(i18n)}
         rows={[...(released.data?.items ?? [])]}
@@ -108,7 +108,7 @@ function History() {
         isLoading={released.isPending}
         emptyState={<Text tone="muted">{i18n.t(`${KILL}.noHistory`)}</Text>}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

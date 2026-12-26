@@ -112,6 +112,7 @@ function OverviewPagePeriod({
   return (
     <>
       <SegmentedControl
+        className="self-start"
         aria-label={i18n.t(`${OVERVIEW}.period`)}
         value={period}
         onValueChange={(value) => {

@@ -13,6 +13,7 @@ import {
   Textarea,
 } from "@fundusstack/ui";
 import type { FormEvent, ReactElement } from "react";
+import { STACK_CLASS } from "../constants/STACK_CLASS.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IKillSwitchDialogProps } from "../interfaces/IKillSwitchDialogProps.ts";
 import { DIALOG_FORM_CLASS } from "../constants/DIALOG_FORM_CLASS.ts";
@@ -74,7 +75,7 @@ export function KillSwitchDialog(props: IKillSwitchDialogProps): ReactElement {
 function KillSwitchDialogBody({ dialog, request, texts, refusalKeyOf, children }: IKillSwitchDialogProps) {
   const i18n = useI18n();
   return (
-    <DialogBody>
+    <DialogBody className={STACK_CLASS}>
       {children}
       <Field
         label={i18n.t(`${texts}.reason`)}

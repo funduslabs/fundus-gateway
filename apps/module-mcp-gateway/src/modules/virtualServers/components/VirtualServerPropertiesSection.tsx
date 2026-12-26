@@ -1,7 +1,8 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Code, DescriptionList, PageSection } from "@fundusstack/ui";
+import { Code, DescriptionList } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.detail`. */
 const DETAIL = "pages.virtualServers.detail";
@@ -19,7 +20,7 @@ export function VirtualServerPropertiesSection({
   const i18n = useI18n();
   const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
   return (
-    <PageSection title={i18n.t(`${DETAIL}.propertiesTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.propertiesTitle`)}>
       <DescriptionList
         items={[
           { key: "slug", term: i18n.t(`${DETAIL}.slug`), details: <Code>{virtualServer.slug}</Code> },
@@ -43,6 +44,6 @@ export function VirtualServerPropertiesSection({
           },
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }

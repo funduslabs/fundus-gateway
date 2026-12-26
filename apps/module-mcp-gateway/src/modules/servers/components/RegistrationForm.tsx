@@ -1,8 +1,10 @@
 import type { ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, Code, PageSection } from "@fundusstack/ui";
+import { Alert, Button, Code } from "@fundusstack/ui";
 import { Link } from "@tanstack/react-router";
 import type { FormEvent, ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRegistrationForm } from "../hooks/useRegistrationForm.ts";
 import type { IRegistrationFormProps } from "../interfaces/IRegistrationFormProps.ts";
@@ -39,8 +41,8 @@ export function RegistrationForm(props: IRegistrationFormProps): ReactElement {
     if (registration !== undefined) onSubmit(registration);
   };
   return (
-    <form onSubmit={submit} noValidate aria-label={i18n.t(`${REGISTER}.formLabel`)}>
-      <PageSection
+    <form onSubmit={submit} noValidate aria-label={i18n.t(`${REGISTER}.formLabel`)} className={STACK_CLASS}>
+      <ConsoleSection
         title={
           template === undefined
             ? i18n.t(`${REGISTER}.detailsTitle`)
@@ -57,7 +59,7 @@ export function RegistrationForm(props: IRegistrationFormProps): ReactElement {
           isPending={isPending}
           cancelPath={cancelPath}
         />
-      </PageSection>
+      </ConsoleSection>
     </form>
   );
 }

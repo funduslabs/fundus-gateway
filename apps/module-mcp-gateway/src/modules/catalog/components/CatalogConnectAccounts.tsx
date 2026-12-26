@@ -1,5 +1,6 @@
-import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
+import { Alert, Button, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -22,7 +23,7 @@ export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccount
   const servers = serversToConnectOf(virtualServer);
   if (servers.length === 0) return null;
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${DETAIL}.connectTitle`)}
       description={i18n.t(`${DETAIL}.connectDescription`)}
     >
@@ -31,7 +32,7 @@ export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccount
       ) : (
         servers.map((server) => <ConnectAccount key={server.serverId} {...server} />)
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -46,7 +47,7 @@ function ConnectAccount({
   const i18n = useI18n();
   const connect = useConnectAccount(serverId);
   return (
-    <div>
+    <div className="flex flex-col items-start gap-2">
       <Text>{i18n.t(`${DETAIL}.connectServer`, { name: serverName })}</Text>
       {connect.isError ? (
         <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.connectFailedTitle`)}>

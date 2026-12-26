@@ -1,5 +1,5 @@
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, DescriptionList, type IDescriptionListItem, PageSection, Text } from "@fundusstack/ui";
+import { Badge, Code, DescriptionList, type IDescriptionListItem, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { DECISION_TONE } from "../constants/DECISION_TONE.ts";
@@ -7,6 +7,7 @@ import type { IAuditNames } from "../interfaces/IAuditNames.ts";
 import type { IAuditRecordCallDetailsProps } from "../interfaces/IAuditRecordCallDetailsProps.ts";
 import { Caller } from "./Caller.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -19,11 +20,11 @@ const DETAIL = "pages.audit.detail";
 export function AuditRecordCallDetails({ record, names }: IAuditRecordCallDetailsProps): ReactElement {
   const i18n = useI18n();
   return (
-    <PageSection title={i18n.t(`${DETAIL}.callTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.callTitle`)}>
       <DescriptionList
         items={[...whatItems(i18n, record), ...whereItems(i18n, record, names), ...howItems(i18n, record)]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

@@ -1,8 +1,9 @@
-import { Alert, DataTable, PageSection, Text } from "@fundusstack/ui";
+import { Alert, DataTable, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormNamesProps } from "../interfaces/IVirtualServerFormNamesProps.ts";
 import { virtualServerNameColumns } from "../services/virtualServerNameColumns.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -17,7 +18,7 @@ export function VirtualServerFormNames({ form }: IVirtualServerFormNamesProps): 
   const { named, colliding } = form.tools;
   const columns = virtualServerNameColumns(i18n, colliding);
   return (
-    <PageSection title={i18n.t(`${FORM}.namesTitle`)} description={i18n.t(`${FORM}.namesDescription`)}>
+    <ConsoleSection title={i18n.t(`${FORM}.namesTitle`)} description={i18n.t(`${FORM}.namesDescription`)}>
       {colliding.size === 0 ? null : (
         <Alert
           tone="danger"
@@ -36,6 +37,6 @@ export function VirtualServerFormNames({ form }: IVirtualServerFormNamesProps): 
         caption={i18n.t(`${FORM}.namesCaption`)}
         emptyState={<Text tone="muted">{i18n.t(`${FORM}.namesEmpty`)}</Text>}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }

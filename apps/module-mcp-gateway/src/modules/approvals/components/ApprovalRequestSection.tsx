@@ -1,6 +1,7 @@
-import { Alert, DescriptionList, Link, PageSection } from "@fundusstack/ui";
+import { Alert, DescriptionList, Link } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -20,7 +21,7 @@ export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProp
   const i18n = useI18n();
   const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
   return (
-    <PageSection title={i18n.t(`${DETAIL}.requestTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.requestTitle`)}>
       {approval.warnings.map((warning) => (
         <Alert key={warning} tone="warning" title={i18n.t(`pages.approvals.warning.${warning}`)}>
           {i18n.t(`${DETAIL}.warningDescription.${warning}`)}
@@ -48,7 +49,7 @@ export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProp
           { key: "server", term: i18n.t(`${DETAIL}.server`), details: <ServerLink serverId={serverId} /> },
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

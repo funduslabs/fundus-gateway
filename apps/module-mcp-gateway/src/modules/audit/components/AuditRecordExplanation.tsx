@@ -1,5 +1,5 @@
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, PageSection, Text } from "@fundusstack/ui";
+import { Alert, Button, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -7,6 +7,7 @@ import type { IAuditRecordExplanationProps } from "../interfaces/IAuditRecordExp
 import type { INextStepLink } from "../interfaces/INextStepLink.ts";
 import { nextStepLinks } from "../services/nextStepLinks.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -32,10 +33,10 @@ export function AuditRecordExplanation({ record }: IAuditRecordExplanationProps)
         {i18n.t(`pages.audit.rule.${rule}.summary`)}
       </Alert>
       {record.explanation.nextStep === null ? null : (
-        <PageSection title={i18n.t(`${DETAIL}.nextStep`)}>
+        <ConsoleSection title={i18n.t(`${DETAIL}.nextStep`)}>
           <Text>{i18n.t(`pages.audit.rule.${rule}.nextStep`)}</Text>
           {links.length === 0 ? null : <NextStepButtons links={links} />}
-        </PageSection>
+        </ConsoleSection>
       )}
     </>
   );

@@ -260,6 +260,14 @@ for (const [story, shown, hidden] of CHANGED)
     ).toBeEnabled();
   });
 
+test("the last step without a call does not claim one in its heading", async ({ page }) => {
+  await openStory(page, "tour-tour--proof-without-call");
+  await expect(headingOf(page)).toHaveText(texts.steps.proof.changedTitle);
+
+  await openStory(page, "tour-tour--proof");
+  await expect(headingOf(page)).toHaveText(texts.steps.proof.title);
+});
+
 test("the call of an own client is noticed by itself, without taking the focus", async ({ page }) => {
   await openStory(page, "tour-tour--call");
   await expect(cardOf(page)).toContainText(texts.steps.call.waiting);

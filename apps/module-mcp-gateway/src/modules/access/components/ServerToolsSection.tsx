@@ -1,5 +1,6 @@
-import { Code, DataTable, type IDataTableColumn, PageSection, StatusIndicator, Text } from "@fundusstack/ui";
+import { Code, DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { StopButton } from "../../../components/StopButton.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
@@ -23,7 +24,7 @@ export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionP
     stop: killSwitches?.find((killSwitch) => killSwitch.toolId === tool.id),
   }));
   return (
-    <PageSection title={i18n.t(`${SERVER}.toolsTitle`)} description={i18n.t(`${SERVER}.toolsDescription`)}>
+    <ConsoleSection title={i18n.t(`${SERVER}.toolsTitle`)} description={i18n.t(`${SERVER}.toolsDescription`)}>
       {tools.isError ? (
         <AccessLoadFailed
           title={i18n.t("pages.servers.tools.loadFailedTitle")}
@@ -39,7 +40,7 @@ export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionP
           emptyState={<Text tone="muted">{i18n.t(`${SERVER}.noTools`)}</Text>}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

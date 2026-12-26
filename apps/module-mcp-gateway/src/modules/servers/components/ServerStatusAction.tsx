@@ -18,6 +18,7 @@ import {
 import { type FormEvent, useState, type ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { useChangeServerStatus } from "../hooks/useChangeServerStatus.ts";
 import type { IServerStatusActionProps } from "../interfaces/IServerStatusActionProps.ts";
 import type { IServerStatusActionFormProps } from "../interfaces/IServerStatusActionFormProps.ts";
@@ -98,7 +99,7 @@ function ServerStatusActionForm(props: IServerStatusActionFormProps) {
         <DialogTitle>{i18n.t(`${CHANGE}.${key}Title`, { name: server.name })}</DialogTitle>
         <DialogDescription>{i18n.t(`${CHANGE}.${key}Description`)}</DialogDescription>
       </DialogHeader>
-      <DialogBody>
+      <DialogBody className={STACK_CLASS}>
         <Field
           label={i18n.t(`${CHANGE}.reason`)}
           description={i18n.t(`${CHANGE}.reasonDescription`)}

@@ -1,8 +1,9 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, PageSection } from "@fundusstack/ui";
+import { Alert } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";
@@ -50,12 +51,12 @@ export function ServerAccessDetail({ server }: IServerAccessDetailProps): ReactE
       ) : null}
       {granted.has(PERMISSIONS.manageServers) ? <Grants server={server} tools={tools.data ?? []} /> : null}
       <RecommendedPermissionsSection server={server} />
-      <PageSection
+      <ConsoleSection
         title={i18n.t(`${SERVER}.observeTitle`)}
         description={i18n.t(`${SERVER}.observeDescription`)}
       >
         <ObserveModeSwitch server={server} />
-      </PageSection>
+      </ConsoleSection>
       <WouldBeDenialsSection serverId={server.id} />
       <ServerToolsSection tools={tools} killSwitches={inEffect.data} />
     </>
@@ -67,7 +68,7 @@ function Grants({ server, tools }: { readonly server: IServer; readonly tools: r
   const i18n = useI18n();
   const grants = useAllPermissions({ server: [server.id] });
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${SERVER}.grantsTitle`)}
       description={i18n.t(`${SERVER}.grantsDescription`)}
       actions={server.status === "approved" ? <GrantDialog server={server} tools={tools} /> : undefined}
@@ -86,6 +87,6 @@ function Grants({ server, tools }: { readonly server: IServer; readonly tools: r
           empty={i18n.t(`${SERVER}.noGrants`)}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }

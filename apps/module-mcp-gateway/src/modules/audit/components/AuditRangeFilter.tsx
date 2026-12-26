@@ -24,6 +24,7 @@ export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps):
   return (
     <>
       <SegmentedControl
+        className="self-start"
         aria-label={i18n.t(`${FILTERS}.range`)}
         value={search.range}
         onValueChange={(value) => {

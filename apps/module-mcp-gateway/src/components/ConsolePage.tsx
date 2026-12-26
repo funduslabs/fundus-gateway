@@ -1,6 +1,7 @@
 import { usePlatform } from "@fundusstack/module-sdk";
 import { EmptyState, NavigationIcon, Page, PageHeader } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../constants/STACK_CLASS.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IConsolePageProps } from "../interfaces/IConsolePageProps.ts";
 import { GatewayScope } from "./GatewayScope.tsx";
@@ -42,7 +43,7 @@ export function ConsolePage({
           actions={actions}
           breadcrumb={breadcrumb}
         />
-        {children}
+        <div className={STACK_CLASS}>{children}</div>
       </Page>
     </GatewayScope>
   );

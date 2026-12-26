@@ -13,6 +13,7 @@ import {
   Switch,
 } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { SubjectPicker } from "../../../components/SubjectPicker.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useGrantDialog } from "../hooks/useGrantDialog.ts";
@@ -49,7 +50,7 @@ export function GrantDialog({ server, tools, toolId }: IGrantDialogProps): React
             <DialogTitle>{i18n.t(`${GRANT}.title`, { name: server.name })}</DialogTitle>
             <DialogDescription>{i18n.t(`${GRANT}.description`)}</DialogDescription>
           </DialogHeader>
-          <DialogBody>
+          <DialogBody className={STACK_CLASS}>
             <GrantDialogRecipient dialog={dialog} />
             <GrantDialogTarget
               dialog={dialog}

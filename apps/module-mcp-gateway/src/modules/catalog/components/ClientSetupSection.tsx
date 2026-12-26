@@ -8,7 +8,6 @@ import {
   CopyButton,
   Field,
   Input,
-  PageSection,
   Spinner,
   Tabs,
   TabsContent,
@@ -16,6 +15,8 @@ import {
   TabsTrigger,
   Text,
 } from "@fundusstack/ui";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { CATALOG_CLIENTS } from "../constants/CATALOG_CLIENTS.ts";
 import type { ICatalogClient } from "../interfaces/ICatalogClient.ts";
@@ -36,7 +37,7 @@ export function ClientSetupSection({ virtualServerId, mcpUrl }: IClientSetupSect
   const i18n = useI18n();
   const setup = useClientSetup(virtualServerId);
   return (
-    <PageSection title={i18n.t(`${SETUP}.title`)} description={i18n.t(`${SETUP}.signIn`)}>
+    <ConsoleSection title={i18n.t(`${SETUP}.title`)} description={i18n.t(`${SETUP}.signIn`)}>
       <Field label={i18n.t(`${SETUP}.mcpUrl`)}>
         <Input
           readOnly
@@ -53,7 +54,7 @@ export function ClientSetupSection({ virtualServerId, mcpUrl }: IClientSetupSect
       ) : (
         <ClientSetupTabs setup={setup.data} />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 
@@ -90,7 +91,7 @@ function ClientSetupTabs({ setup }: { readonly setup: IClientSetup }) {
           ))}
         </TabsList>
         {CATALOG_CLIENTS.map((client) => (
-          <TabsContent key={client} value={client}>
+          <TabsContent key={client} value={client} className={STACK_CLASS}>
             <ClientInstructions client={client} configuration={setup.clients[client]} />
           </TabsContent>
         ))}
@@ -113,7 +114,7 @@ function ClientInstructions({
     <>
       <Text>{i18n.t(`${SETUP}.how.${client}`)}</Text>
       {configuration.installUrl === null ? null : (
-        <Button asChild>
+        <Button asChild className="self-start">
           <a href={configuration.installUrl}>{i18n.t(`${SETUP}.install.${client}`)}</a>
         </Button>
       )}
@@ -148,7 +149,7 @@ function CopyableCode({
   readonly code: string;
 }) {
   return (
-    <figure>
+    <figure className="flex flex-col gap-2">
       <figcaption>
         <Text>
           {label} <Copy value={code} label={copyLabel} />

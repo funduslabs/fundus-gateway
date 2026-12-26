@@ -18,6 +18,7 @@ import { focusHeading } from "../../../services/focusHeading.ts";
 import { reidentificationRefusalKeyOf } from "../services/reidentificationRefusalKeyOf.ts";
 import { DIALOG_FORM_CLASS } from "../../../constants/DIALOG_FORM_CLASS.ts";
 import type { ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -68,7 +69,7 @@ export function ReidentificationDecideDialog({ decision }: IReidentificationDeci
 function CommentBody({ decision }: { readonly decision: IReidentificationDecision }) {
   const i18n = useI18n();
   return (
-    <DialogBody>
+    <DialogBody className={STACK_CLASS}>
       <Field
         label={i18n.t(`${DETAIL}.comment`)}
         description={i18n.t(`${DETAIL}.commentDescription`)}

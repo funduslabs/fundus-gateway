@@ -1,15 +1,8 @@
 import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk/react";
-import {
-  Code,
-  DataTable,
-  type IDataTableColumn,
-  PageSection,
-  Spinner,
-  StatusIndicator,
-  Text,
-} from "@fundusstack/ui";
+import { Code, DataTable, type IDataTableColumn, Spinner, StatusIndicator, Text } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useSelectableTools } from "../../../hooks/useSelectableTools.ts";
@@ -41,7 +34,10 @@ export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps): R
     selectable.refetch();
   };
   return (
-    <PageSection title={i18n.t(`${SUBJECT}.toolsTitle`)} description={i18n.t(`${SUBJECT}.toolsDescription`)}>
+    <ConsoleSection
+      title={i18n.t(`${SUBJECT}.toolsTitle`)}
+      description={i18n.t(`${SUBJECT}.toolsDescription`)}
+    >
       {servers.isError || selectable.isError ? (
         <AccessLoadFailed title={i18n.t(`${SUBJECT}.toolsFailedTitle`)} onRetry={retry} />
       ) : (
@@ -54,7 +50,7 @@ export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps): R
           emptyState={<Text tone="muted">{i18n.t(`${SUBJECT}.noTools`)}</Text>}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

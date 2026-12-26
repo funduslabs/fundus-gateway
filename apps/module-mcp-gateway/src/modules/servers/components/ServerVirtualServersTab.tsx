@@ -1,13 +1,4 @@
-import {
-  Alert,
-  Button,
-  Code,
-  DataTable,
-  type IDataTableColumn,
-  Link,
-  PageSection,
-  Text,
-} from "@fundusstack/ui";
+import { Alert, Button, Code, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
@@ -16,6 +7,7 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import { useAllVirtualServers } from "../hooks/useAllVirtualServers.ts";
 import type { IServerVirtualServersTabProps } from "../interfaces/IServerVirtualServersTabProps.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import type { IUsingRow } from "../interfaces/IUsingRow.ts";
 
 /** Texts of `pages.servers.virtualServers`. */
@@ -35,7 +27,7 @@ export function ServerVirtualServersTab({ server }: IServerVirtualServersTabProp
     return toolCount === 0 ? [] : [{ virtualServer, toolCount }];
   });
   return (
-    <PageSection title={i18n.t(`${USED}.title`)} description={i18n.t(`${USED}.description`)}>
+    <ConsoleSection title={i18n.t(`${USED}.title`)} description={i18n.t(`${USED}.description`)}>
       {all.isError ? (
         <Alert
           tone="danger"
@@ -59,7 +51,7 @@ export function ServerVirtualServersTab({ server }: IServerVirtualServersTabProp
           emptyState={<Text tone="muted">{i18n.t(`${USED}.none`)}</Text>}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

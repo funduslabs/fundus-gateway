@@ -1,14 +1,6 @@
 import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { useServerCredentials } from "@fundusstack/mcp-gateway-sdk/react";
-import {
-  Alert,
-  Button,
-  Code,
-  DescriptionList,
-  type IDescriptionListItem,
-  PageSection,
-  Spinner,
-} from "@fundusstack/ui";
+import { Alert, Button, Code, DescriptionList, type IDescriptionListItem, Spinner } from "@fundusstack/ui";
 import { SecretField } from "@fundusstack/module-sdk";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
@@ -18,6 +10,7 @@ import type { IServerCredentialsTabProps } from "../interfaces/IServerCredential
 import { CredentialsForm } from "./CredentialsForm.tsx";
 import { OAuthClientSection } from "./OAuthClientSection.tsx";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.servers.credentials`. */
 const CREDENTIALS = "pages.servers.credentials";
@@ -62,7 +55,7 @@ function ServerCredentialMode({ server, current, save }: ICredentialsFormProps) 
   const i18n = useI18n();
   const isConfigurable = current.mode === "secret_reference";
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${CREDENTIALS}.title`)}
       description={isConfigurable ? i18n.t(`${CREDENTIALS}.description`) : undefined}
     >
@@ -84,7 +77,7 @@ function ServerCredentialMode({ server, current, save }: ICredentialsFormProps) 
           {i18n.t(`${CREDENTIALS}.modeFixed`)}
         </Alert>
       ) : null}
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

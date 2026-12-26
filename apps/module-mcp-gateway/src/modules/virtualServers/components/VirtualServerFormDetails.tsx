@@ -1,8 +1,9 @@
-import { Field, Input, PageSection, Textarea } from "@fundusstack/ui";
+import { Field, Input, Textarea } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormDetailsProps } from "../interfaces/IVirtualServerFormDetailsProps.ts";
 import { VIRTUAL_SERVER_RULES } from "../services/VIRTUAL_SERVER_RULES.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.virtualServers.form`. */
 const FORM = "pages.virtualServers.form";
@@ -16,7 +17,7 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
   const i18n = useI18n();
   const { fields, errors, shown } = form;
   return (
-    <PageSection title={i18n.t(`${FORM}.detailsTitle`)} layout="split">
+    <ConsoleSection title={i18n.t(`${FORM}.detailsTitle`)} layout="split">
       <Field
         label={i18n.t(`${FORM}.name`)}
         description={i18n.t(`${FORM}.nameDescription`)}
@@ -39,7 +40,7 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
           rows={3}
         />
       </Field>
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

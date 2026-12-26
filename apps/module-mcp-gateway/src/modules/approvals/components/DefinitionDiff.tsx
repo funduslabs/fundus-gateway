@@ -47,7 +47,7 @@ export function DefinitionDiff({ changes }: IDefinitionDiffProps): ReactElement 
 function MemberDiff({ change, name }: { readonly change: IMemberChange; readonly name: string }) {
   const i18n = useI18n();
   return (
-    <section aria-label={name}>
+    <section aria-label={name} className="flex flex-col gap-2">
       <Heading level={3} size="sm">
         {name} <Code>{change.member}</Code>
       </Heading>

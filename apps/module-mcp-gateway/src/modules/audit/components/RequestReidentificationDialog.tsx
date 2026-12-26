@@ -10,6 +10,7 @@ import {
   DialogTrigger,
 } from "@fundusstack/ui";
 import { type ReactElement, useState } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRequestReidentificationDialogProps } from "../interfaces/IRequestReidentificationDialogProps.ts";
@@ -44,7 +45,7 @@ export function RequestReidentificationDialog({
               <DialogTitle>{i18n.t("pages.audit.request.title")}</DialogTitle>
               <DialogDescription>{i18n.t("pages.audit.request.description")}</DialogDescription>
             </DialogHeader>
-            <DialogBody>
+            <DialogBody className={STACK_CLASS}>
               <RequestReidentificationForm
                 pseudonym={pseudonym}
                 auditRecordIds={cited}

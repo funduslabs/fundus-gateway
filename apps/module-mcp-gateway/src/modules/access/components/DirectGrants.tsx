@@ -1,5 +1,5 @@
-import { PageSection } from "@fundusstack/ui";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";
@@ -23,7 +23,7 @@ export function DirectGrants({ subject }: IDirectGrantsProps): ReactElement {
   const servers = useAllServers();
   const selectable = useSelectableTools(servers.data ?? []);
   return (
-    <PageSection
+    <ConsoleSection
       title={i18n.t(`${SUBJECT}.grantsTitle`)}
       description={i18n.t(`${SUBJECT}.grantsDescription`)}
     >
@@ -42,6 +42,6 @@ export function DirectGrants({ subject }: IDirectGrantsProps): ReactElement {
           empty={i18n.t(`${SUBJECT}.noGrants`)}
         />
       )}
-    </PageSection>
+    </ConsoleSection>
   );
 }

@@ -1,8 +1,9 @@
-import { Alert, Code, DescriptionList, PageSection, Text } from "@fundusstack/ui";
+import { Alert, Code, DescriptionList, Text } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationRevealedIdentityProps } from "../interfaces/IReidentificationRevealedIdentityProps.ts";
 import type { IRevealedClient } from "../interfaces/IRevealedClient.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.reidentifications.detail`. */
 const DETAIL = "pages.reidentifications.detail";
@@ -19,7 +20,7 @@ export function ReidentificationRevealedIdentity({
   const i18n = useI18n();
   const { identity, reidentification } = revealed;
   return (
-    <PageSection
+    <ConsoleSection
       data-identity=""
       title={i18n.t(`${DETAIL}.identityTitle`)}
       description={i18n.t(`${DETAIL}.identityDescription`, { count: reidentification.auditRecordIds.length })}
@@ -46,7 +47,7 @@ export function ReidentificationRevealedIdentity({
           })),
         ]}
       />
-    </PageSection>
+    </ConsoleSection>
   );
 }
 

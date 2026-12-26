@@ -1,8 +1,9 @@
-import { Button, PageSection } from "@fundusstack/ui";
+import { Button } from "@fundusstack/ui";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditRecordSimilarCallsProps } from "../interfaces/IAuditRecordSimilarCallsProps.ts";
 import { similarCallFiltersOf } from "../services/similarCallFiltersOf.ts";
 import type { ReactElement } from "react";
+import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 
 /** Texts of `pages.audit.detail`. */
 const DETAIL = "pages.audit.detail";
@@ -22,7 +23,7 @@ export function AuditRecordSimilarCalls({
   const i18n = useI18n();
   const filters = similarCallFiltersOf(record, search);
   return (
-    <PageSection title={i18n.t(`${DETAIL}.similarTitle`)}>
+    <ConsoleSection title={i18n.t(`${DETAIL}.similarTitle`)}>
       <div>
         {filters.map(({ key, value, next }, index) => (
           <span key={key}>
@@ -40,6 +41,6 @@ export function AuditRecordSimilarCalls({
           </span>
         ))}
       </div>
-    </PageSection>
+    </ConsoleSection>
   );
 }

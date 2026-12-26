@@ -2,6 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { SecretField, usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
 import type { FormEvent, ReactElement } from "react";
+import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
@@ -43,7 +44,12 @@ export function CredentialsForm({ server, current, save }: ICredentialsFormProps
     save.mutate({ reference, ...sent });
   };
   return (
-    <form onSubmit={submit} noValidate aria-label={i18n.t(`${CREDENTIALS}.formLabel`)}>
+    <form
+      onSubmit={submit}
+      noValidate
+      aria-label={i18n.t(`${CREDENTIALS}.formLabel`)}
+      className={STACK_CLASS}
+    >
       <Field
         label={i18n.t(`${CREDENTIALS}.reference`)}
         description={i18n.t(`${CREDENTIALS}.referenceDescription`)}
@@ -126,6 +132,7 @@ function RemoveCredential({ current, save }: Pick<ICredentialsFormProps, "curren
   return (
     <Button
       variant="danger"
+      className="self-start"
       isLoading={save.isPending && removesCredential(save.variables)}
       onClick={() => save.mutate({ reference: null })}
     >
