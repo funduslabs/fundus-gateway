@@ -308,6 +308,24 @@ test("the call from the browser is an ordinary MCP call without any credential o
   });
 });
 
+test("a catalog that cannot be read promises no button, and trying again brings both ways", async ({
+  page,
+}) => {
+  await openStory(page, "tour-tour--call-unavailable");
+  const { unavailable, text, inBrowser, setUp } = texts.steps.call;
+  await expect(cardOf(page).getByRole("alert")).toHaveText(unavailable, { timeout: 15_000 });
+  await expect(cardOf(page)).not.toContainText(text);
+  await expect(buttonOf(page, inBrowser)).toHaveCount(0);
+  await expect(buttonOf(page, texts.next)).toBeEnabled();
+
+  await page.evaluate(() => Reflect.set(window, "gatewayRecovered", true));
+  await buttonOf(page, texts.retry).click();
+
+  await expect(buttonOf(page, inBrowser)).toBeVisible();
+  await expect(cardOf(page).getByRole("link", { name: setUp })).toBeVisible();
+  await expect(cardOf(page)).toContainText(text);
+});
+
 test("a refused call says so and does not count as the own call", async ({ page }) => {
   await openStory(page, "tour-tour--call-refused");
   await buttonOf(page, texts.steps.call.inBrowser).click();

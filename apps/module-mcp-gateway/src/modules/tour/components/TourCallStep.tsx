@@ -19,16 +19,39 @@ const CALL = "tour.steps.call";
  * MCP client by its setup page, whose call the tour notices in the audit
  * log, or from the browser.
  * @param props The tour, at this step.
- * @returns The text, both ways and what came of the call.
+ * @returns The text, both ways and what came of the call, or that the example cannot be loaded.
  */
 export function TourCallStep({ controls }: ITourPartProps): ReactElement {
   const i18n = useI18n();
   const example = useExampleTool();
   if (example.isPending) return <Spinner label={i18n.t("console.loading")} />;
+  if (example.data === undefined)
+    return <ExampleUnavailable isRetrying={example.isFetching} onRetry={() => void example.refetch()} />;
   return (
     <>
       <Text>{i18n.t(`${CALL}.${example.data === null ? "changed" : "text"}`)}</Text>
-      <TourCallWays controls={controls} example={example.data ?? null} />
+      <TourCallWays controls={controls} example={example.data} />
+    </>
+  );
+}
+
+/** The catalog could not be read, so neither way can be offered; "Try again". */
+function ExampleUnavailable({
+  isRetrying,
+  onRetry,
+}: {
+  readonly isRetrying: boolean;
+  readonly onRetry: () => void;
+}) {
+  const i18n = useI18n();
+  return (
+    <>
+      <Text role="alert">{i18n.t(`${CALL}.unavailable`)}</Text>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" isLoading={isRetrying} onClick={onRetry}>
+          {i18n.t("tour.retry")}
+        </Button>
+      </div>
     </>
   );
 }

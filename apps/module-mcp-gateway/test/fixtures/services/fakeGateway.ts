@@ -7,7 +7,9 @@ import { createFakeGatewayState } from "./createFakeGatewayState.ts";
 import { fakeChangeDefinition } from "./fakeChangeDefinition.ts";
 import { fakeRecordCall } from "./fakeRecordCall.ts";
 import { fakeSecrets } from "./fakeSecrets.ts";
+import { fakeFailure } from "./fakeFailure.ts";
 import { gatewayFetch } from "./gatewayFetch.ts";
+import { isPageSizeRefused } from "./isPageSizeRefused.ts";
 
 /**
  * A `fetch` handler of the test platform that answers like a gateway with
@@ -27,7 +29,8 @@ import { gatewayFetch } from "./gatewayFetch.ts";
  * the recommended permissions, the audit log with its export, the
  * re-identifications with four eyes (the caller is the test user, or whom
  * `actAs` names) the platform's directory and its secrets. Registered
- * servers list the tool `search`. Anything else is answered by
+ * servers list the tool `search`. A page larger than the OpenAPI document
+ * allows is `400`, as from the service. Anything else is answered by
  * `gatewayFetch`.
  * @param fixtures What the gateway holds at the start; `gatewayFixtures` by default.
  * @param options Whether a registration is approved at once, and the catalog's page size.
@@ -41,7 +44,9 @@ export function fakeGateway(
   const secrets = fakeSecrets();
   const fallback = gatewayFetch();
   const answer = async (request: Request): Promise<Response> =>
-    (await answerFakeGateway(state, request)) ?? (await secrets(request)) ?? fallback(request);
+    isPageSizeRefused(request)
+      ? fakeFailure(400, "validation_failed")
+      : ((await answerFakeGateway(state, request)) ?? (await secrets(request)) ?? fallback(request));
   return Object.assign(answer, {
     changeDefinition: (prefix: string, name: string, description: string) =>
       fakeChangeDefinition(state, prefix, name, description),
