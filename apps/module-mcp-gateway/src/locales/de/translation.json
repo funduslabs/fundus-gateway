@@ -1760,6 +1760,7 @@
         "title": "Jetzt sind Sie dran",
         "text": "Verbinden Sie Ihren eigenen KI-Assistenten mit „Customer cases“ und fragen Sie ihn: „Warum hängt der Antrag der Familie Holthaus fest?“ Wenn Sie hier nichts installieren können, machen Sie den Aufruf im Browser. Beide nehmen denselben Weg durch das Gateway.",
         "changed": "Das Beispiel „Customer cases“ steht Ihnen hier nicht zur Verfügung. Sie können einen KI-Assistenten mit einem anderen Server des Katalogs verbinden oder ohne Aufruf weitergehen.",
+        "unavailable": "Das Beispiel „Customer cases“ kann gerade nicht geladen werden. Versuchen Sie es gleich noch einmal, oder gehen Sie ohne Aufruf weiter.",
         "setUp": "KI-Assistenten einrichten",
         "inBrowser": "Aufruf im Browser machen",
         "waiting": "Die Tour wartet auf Ihren Aufruf und bemerkt ihn von selbst.",

@@ -1760,6 +1760,7 @@
         "title": "Now make a call yourself",
         "text": "Connect your own AI assistant to “Customer cases” and ask it: “Why is the application of the Holthaus family stuck?” If you cannot install anything here, make the call in the browser. Both take the same way through the gateway.",
         "changed": "The example “Customer cases” is not available to you here. You can connect an AI assistant to another server of the catalog, or go on without a call.",
+        "unavailable": "The example “Customer cases” cannot be loaded right now. Try again in a moment, or go on without a call.",
         "setUp": "Set up an AI assistant",
         "inBrowser": "Make the call in the browser",
         "waiting": "The tour waits for your call and notices it by itself.",

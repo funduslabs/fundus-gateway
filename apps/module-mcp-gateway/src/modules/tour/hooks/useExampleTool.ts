@@ -1,7 +1,7 @@
 import { collect, type ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { mcpGatewayQueryKey, useMcpGatewayClient, valueOrThrow } from "@fundusstack/mcp-gateway-sdk/react";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";
+import { CATALOG_PAGE_SIZE } from "../../../constants/CATALOG_PAGE_SIZE.ts";
 import { EXAMPLE_CALL } from "../constants/EXAMPLE_CALL.ts";
 
 /**
@@ -15,7 +15,7 @@ export function useExampleTool(): UseQueryResult<ICatalogVirtualServer | null> {
     queryKey: mcpGatewayQueryKey(scope, "catalog-virtual-servers", "example"),
     queryFn: async () => {
       const usable = valueOrThrow(
-        await collect(client.catalog.list({ filter: { isUsable: "true" }, pageSize: PAGE_SIZE })),
+        await collect(client.catalog.list({ filter: { isUsable: "true" }, pageSize: CATALOG_PAGE_SIZE })),
       );
       const found = usable.find(
         ({ slug, tools }) =>

@@ -26,6 +26,12 @@ const owner = [...securityLead, "platform.manage_users"];
 /** Where the host opens the console to start the tour. */
 const START = "?action=start-tour";
 
+/** The console in a demo, as its owner unless `route` says otherwise. */
+function inDemoAt(route: Partial<RouteParameter>, gateway: ReturnType<typeof fetchHandlers>): RouteStoryObj {
+  const parameter = { path: "", permissions: owner, demoMode: inDemo, ...route };
+  return { parameters: { route: parameter, mockApi: { handlers: { gateway } } } };
+}
+
 /**
  * A story of the tour in a demo. The module tests reach its gateway as
  * `window.tourGateway`, for a call that comes from another program.
@@ -40,17 +46,23 @@ function tourAt(
     Reflect.set(window, "tourGateway", gateway);
     return gateway(request);
   });
-  return {
-    parameters: {
-      route: { path: "", permissions: owner, demoMode: inDemo, ...route },
-      mockApi: { handlers: { gateway: gatewayHandlers } },
-    },
-  };
+  return inDemoAt(route, gatewayHandlers);
 }
 
 /** A tour that runs at a step of a focus. */
 function running(focus: NonNullable<ITour["focus"]>, step: ITourStep): Omit<ITour, "id"> {
   return { status: "running", focus, step, call: "none" };
+}
+
+/** A story of the tour in which `failing` answers `503` until a module test sets `window.gatewayRecovered`. */
+function recoveringAt(path: string, failing: string, tour: Omit<ITour, "id">): RouteStoryObj {
+  const gateway = fakeGateway(tourFixtures, { tour });
+  const handlers = fetchHandlers((request) =>
+    new URL(request.url).pathname.endsWith(failing) && Reflect.get(window, "gatewayRecovered") !== true
+      ? Promise.resolve(new Response(null, { status: 503 }))
+      : gateway(request),
+  );
+  return inDemoAt({ path }, handlers);
 }
 
 /** The first card: what would you like to see? */
@@ -171,28 +183,18 @@ export const CallWithoutExample = tourAt({ path: "/catalog" }, running("general"
   catalog: [],
 });
 
+/** The catalog cannot be read until a module test sets `window.gatewayRecovered`. */
+export const CallUnavailable = recoveringAt(
+  "/settings",
+  "/catalog/virtual-servers",
+  running("general", "call"),
+);
+
 /** The own call in the audit log. */
 export const Proof = tourAt({ path: "/audit" }, { ...running("general", "proof"), call: "browser" });
 
 /** The last step without an own call. */
 export const ProofWithoutCall = tourAt({ path: "/audit" }, running("general", "proof"));
 
-/** A fake gateway for `GatewayDown`. */
-const recoveringGateway = fakeGateway(tourFixtures, { tour: running("general", "overview") });
-
 /** The tour cannot be read or stored until a module test sets `window.gatewayRecovered`. */
-export const GatewayDown: RouteStoryObj = {
-  parameters: {
-    route: { path: START, permissions: owner, demoMode: inDemo },
-    mockApi: {
-      handlers: {
-        gateway: fetchHandlers((request) =>
-          new URL(request.url).pathname.endsWith("/me/tour") &&
-          Reflect.get(window, "gatewayRecovered") !== true
-            ? Promise.resolve(new Response(null, { status: 503 }))
-            : recoveringGateway(request),
-        ),
-      },
-    },
-  },
-};
+export const GatewayDown = recoveringAt(START, "/me/tour", running("general", "overview"));
