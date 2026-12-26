@@ -5,7 +5,7 @@
 > trail the works council can sign off.
 
 **Status:** in development, not released yet. Part of the
-[Fundus Stack](https://github.com/funduslabs/fundusstack).
+[Fundus Stack](https://github.com/funduslabs/fundus-stack).
 
 ## Documentation
 

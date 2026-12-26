@@ -1,7 +1,7 @@
 # Apps
 
 Deployables of the MCP Gateway (naming in the
-[conventions](https://github.com/funduslabs/fundusstack/blob/main/docs/conventions.md)).
+[conventions](https://github.com/funduslabs/fundus-stack/blob/main/docs/conventions.md)).
 Private packages (`"private": true`) named `@fundusstack/<folder>`, built
 together into one container image `fundus-mcp-gateway`:
 

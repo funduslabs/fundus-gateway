@@ -83,9 +83,10 @@ verify module-mcp-gateway <version>
 `cosign verify` prints the digest it verified: pin the images to it
 (`service-mcp-gateway.image.digest`, `module-mcp-gateway.image.digest`) so
 the cluster runs exactly what was verified. The platform chart and its
-images are signed the same way by the release workflow of `fundusstack`
+images are signed the same way by the release workflow of `fundus-stack`
 (identity
-`https://github.com/funduslabs/fundusstack/.github/workflows/release.yml@refs/heads/main`);
+`https://github.com/funduslabs/fundus-stack/.github/workflows/release.yml@refs/heads/main`,
+or with `fundusstack` for versions released before the repository was renamed);
 its chart's README describes how to verify them. To enforce the signatures in
 the cluster, give an admission controller such as Sigstore's
 policy-controller or Kyverno these identities and the issuer. Versions

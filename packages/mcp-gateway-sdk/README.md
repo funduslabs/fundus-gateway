@@ -6,7 +6,7 @@ hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),
 requests made with `openapi-fetch`, answers read by the JSON:API client
-core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundusstack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Every
+core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundus-stack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Every
 method returns an `IResult` of `@fundusstack/core` whose error is an
 `IApiError` (see [Errors](#errors)); nothing throws. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.

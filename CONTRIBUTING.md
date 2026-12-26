@@ -3,7 +3,7 @@
 1. Read [README.md](./README.md) for scope and architecture, and the
    [AGENTS.md](./AGENTS.md) for the layout, the commands and where the rules live.
 2. Shared functionality (useful beyond MCP) goes into
-   [fundusstack](https://github.com/funduslabs/fundusstack), not here.
+   [fundusstack](https://github.com/funduslabs/fundus-stack), not here.
 3. Write commit messages and the pull request title as
    [Conventional Commits](https://www.conventionalcommits.org/)
    (`feat(proxy): …`). Git hooks lint staged files on commit, check the
