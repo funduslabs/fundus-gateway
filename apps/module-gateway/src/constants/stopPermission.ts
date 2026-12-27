@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 
 /**
  * `gateway.use_kill_switch`, which alone reads, triggers and releases

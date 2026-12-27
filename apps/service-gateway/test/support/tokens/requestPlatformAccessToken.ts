@@ -1,4 +1,4 @@
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { testClientSecret } from "../testClientSecret.ts";
 
 /**

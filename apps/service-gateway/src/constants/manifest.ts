@@ -1,5 +1,5 @@
 import { schemaFragment } from "@fundusstack/gateway-authz";
-import { DEMO_FEATURES, SLUG } from "@fundusstack/gateway-contracts";
+import { DEMO_FEATURES, SLUG } from "@fundusstack/gateway-sdk/contracts";
 import type { IFundusManifestSource } from "@fundusstack/platform-sdk/manifest";
 
 /**

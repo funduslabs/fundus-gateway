@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { PERMISSIONS, spiceDbPermissionNameOf } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS, spiceDbPermissionNameOf } from "@fundusstack/gateway-sdk/contracts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";

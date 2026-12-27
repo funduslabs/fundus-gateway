@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IServer, ITool } from "@fundusstack/gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert } from "@fundusstack/module-sdk/components";

@@ -1,4 +1,4 @@
-import type { ITourCall } from "@fundusstack/gateway-contracts";
+import type { ITourCall } from "@fundusstack/gateway-sdk/contracts";
 import type { IToolAnswer } from "./IToolAnswer.ts";
 
 /** Props of `TourCallOutcome`. */

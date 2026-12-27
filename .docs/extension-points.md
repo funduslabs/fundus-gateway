@@ -14,7 +14,7 @@ module of the tenant may add one, for example the costs of a server.
 
 | Field       | Value                                                                                              |
 | ----------- | -------------------------------------------------------------------------------------------------- |
-| Export      | `serverTabs` of `@fundusstack/gateway-contracts/extension-points`                                  |
+| Export      | `serverTabs` of `@fundusstack/gateway-sdk/extension-points`                                        |
 | Id, version | `gateway.server.tabs`, `1`                                                                         |
 | Kind        | `component`, any number of plugins (`isMultiple`)                                                  |
 | `meta`      | `{ label: { en, de } }` (`IServerTabMeta`): the label of the tab in every language of the platform |
@@ -22,7 +22,7 @@ module of the tenant may add one, for example the costs of a server.
 | Order       | The gateway's tabs, then the plugins by `order`, then by the order of their modules                |
 
 ```ts
-import { serverTabs } from "@fundusstack/gateway-contracts/extension-points";
+import { serverTabs } from "@fundusstack/gateway-sdk/extension-points";
 import { definePlugin } from "@fundusstack/module-sdk";
 
 definePlugin(serverTabs, {

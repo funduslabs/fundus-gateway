@@ -1,4 +1,4 @@
-import type { IDemoFeatureName } from "@fundusstack/gateway-contracts";
+import type { IDemoFeatureName } from "@fundusstack/gateway-sdk/contracts";
 
 /** A feature of the gateway that is off in demos, and where its explanation stands. */
 export interface IFeatureOffNoticeProps {

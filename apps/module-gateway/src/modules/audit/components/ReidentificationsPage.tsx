@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { useReidentifications } from "@fundusstack/gateway-sdk/react";
 import {
   Alert,

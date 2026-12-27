@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IOperationResult, IRequestError } from "@fundusstack/server-sdk/http";

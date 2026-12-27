@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS, spiceDbPermissionNameOf } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS, spiceDbPermissionNameOf } from "@fundusstack/gateway-sdk/contracts";
 
 describe("permissions", () => {
   it("names every permission gateway.<verb>_<noun>, in SpiceDB gateway_<verb>_<noun>", () => {

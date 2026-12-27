@@ -2,7 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { Given, Then } from "@cucumber/cucumber";
 import { interpolate, waitUntil } from "@fundusstack/testing-sdk/steps";
 import { useDatabase } from "@fundusstack/testing-sdk/environment";
-import { eventSchema } from "@fundusstack/gateway-contracts";
+import { eventSchema } from "@fundusstack/gateway-sdk/contracts";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 

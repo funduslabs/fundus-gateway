@@ -2,7 +2,7 @@
 // Each scenario in features/ of a service names what it covers by a tag:
 // - `@operation:<operationId>:<status>` for every operation and response status in its openapi/ documents;
 // - `@event:<type>` for every event it publishes (the `eventTypes` of
-//   packages/gateway-contracts) and every platform event it consumes (each type its src/ compares
+//   packages/gateway-sdk) and every platform event it consumes (each type its src/ compares
 //   with `event.type === "<type>"`, and at least one type of each prefix it accepts with
 //   `event.type.startsWith("<prefix>")`);
 // - `@webhook:<name>` for every webhook of a third party it receives, and `@mcp:<tool>` for every MCP
@@ -14,7 +14,7 @@
 // (`routes-<title>--<story>`, § 6.4 (3)); `test/stories.spec.ts`, which opens every story, does not count.
 // The console has no plugin that renders a component: its plugins are the routes and navigation items.
 // System E2E tests (§ 6.5 (4)) are not checked here yet.
-import { eventTypes } from "@fundusstack/gateway-contracts";
+import { eventTypes } from "@fundusstack/gateway-sdk/contracts";
 import { readFileSync, statSync } from "node:fs";
 import { git, gitList } from "./git.ts";
 

@@ -1,4 +1,4 @@
-import { serverTabs, type IServerTabsProps } from "@fundusstack/gateway-contracts/extension-points";
+import { serverTabs, type IServerTabsProps } from "@fundusstack/gateway-sdk/extension-points";
 import { defineModule, definePlugin } from "@fundusstack/module-sdk";
 
 /** A tab of another module: what it renders with the server's id. */

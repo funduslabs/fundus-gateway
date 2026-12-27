@@ -9,7 +9,7 @@ import type postgres from "postgres";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { TENANT_ID_SETTING } from "../constants/TENANT_ID_SETTING.ts";
 import type { IDataKeys } from "@fundusstack/server-sdk/secrets";
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";
 import { gatewaySchema } from "../tables/gatewaySchema.ts";
 import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";

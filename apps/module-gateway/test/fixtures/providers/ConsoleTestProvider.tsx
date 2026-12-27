@@ -1,4 +1,4 @@
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { TestPlatformProvider } from "@fundusstack/module-sdk/fakes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";

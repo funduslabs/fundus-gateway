@@ -2703,7 +2703,7 @@ export interface components {
           /** @enum {string} */
           focus: "general" | "architecture" | "security" | "compliance";
           /**
-           * @description A step of the focus (`TOUR_STEPS` of `@fundusstack/gateway-contracts`).
+           * @description A step of the focus (`TOUR_STEPS` of `@fundusstack/gateway-sdk/contracts`).
            * @enum {string}
            */
           step:

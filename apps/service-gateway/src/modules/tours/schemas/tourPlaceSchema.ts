@@ -1,4 +1,4 @@
-import { TOUR_CALLS, TOUR_STEPS, type ITourFocus, type ITourStep } from "@fundusstack/gateway-contracts";
+import { TOUR_CALLS, TOUR_STEPS, type ITourFocus, type ITourStep } from "@fundusstack/gateway-sdk/contracts";
 import { z } from "zod";
 
 /** The members that say where in a tour somebody is, each one of the contracts' values. */

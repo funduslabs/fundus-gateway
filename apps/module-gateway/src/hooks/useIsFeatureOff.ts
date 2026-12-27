@@ -1,4 +1,4 @@
-import type { IDemoFeatureName } from "@fundusstack/gateway-contracts";
+import type { IDemoFeatureName } from "@fundusstack/gateway-sdk/contracts";
 import { useFeature } from "@fundusstack/module-sdk";
 
 /**

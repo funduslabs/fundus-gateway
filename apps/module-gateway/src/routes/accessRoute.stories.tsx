@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { Meta } from "@storybook/react-vite";
 import { at, routeMeta, securityLead } from "../../test/fixtures/routeStories.tsx";
 

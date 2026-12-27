@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IWouldBeDenials, IWouldBeDenialsSummary as Summary } from "@fundusstack/gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";

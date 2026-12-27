@@ -1,5 +1,5 @@
 import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { createPlatformJwtVerifier, createTelemetry, type IRequestError } from "@fundusstack/server-sdk/http";
 import { createCallerCredentials } from "./createCallerCredentials.ts";
 import { createContextFoundation } from "./createContextFoundation.ts";

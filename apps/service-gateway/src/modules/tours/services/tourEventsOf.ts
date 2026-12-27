@@ -1,4 +1,4 @@
-import { TOUR_STEPS } from "@fundusstack/gateway-contracts";
+import { TOUR_STEPS } from "@fundusstack/gateway-sdk/contracts";
 import type { ITourEvent } from "../interfaces/ITourEvent.ts";
 import type { ITourRow } from "../interfaces/ITourRow.ts";
 

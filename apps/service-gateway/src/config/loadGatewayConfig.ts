@@ -1,6 +1,6 @@
 import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { loadFundusConfig } from "@fundusstack/server-sdk/config";
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { z } from "zod";
 import { gatewayConfigSchema } from "../schemas/gatewayConfigSchema.ts";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";

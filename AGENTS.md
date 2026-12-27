@@ -14,9 +14,8 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `apps/module-gateway`                | Console: Module Federation remote that the platform host loads              |
 | `apps/service-gateway`               | Backend: API and MCP proxy, features, migrations, OpenAPI, benchmarks       |
-| `packages/gateway-contracts`         | Published: events, permissions, slug, extension points                      |
 | `packages/gateway-authz`             | Internal: SpiceDB schema fragment, object types and object permissions      |
-| `packages/gateway-sdk`               | Published: API client                                                       |
+| `packages/gateway-sdk`               | Internal: API client, events, permissions, slug, extension points           |
 | `packages/gateway-upstream`          | Internal: client for upstream MCP servers                                   |
 | `tooling/gateway-installation`       | Internal: client of a running installation (benchmark, demo seed)           |
 | `deploy/`                            | Compose bundle, Helm chart and the local demo's Compose file and templates  |
@@ -39,7 +38,7 @@ pnpm scan:dependencies             # Trivy over the installed dependencies: vuln
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-gateway/openapi/v1.json
 pnpm format                        # oxfmt
 pnpm lint                          # oxlint, with type information (oxlint-tsgolint)
-pnpm changeset                     # record a change to a published package
+pnpm changeset                     # record a change to the SDK, the service or the console
 ```
 
 Dependency versions live in the `catalog:` of `pnpm-workspace.yaml`. `pnpm install` takes no version younger
@@ -74,4 +73,4 @@ the policy chapter that covers your change before you make it.
 
 - `pnpm check` passes.
 - `README.md` and `.docs/` describe the change.
-- A changeset for every changed published package.
+- A changeset for every change to `gateway-sdk`, `service-gateway` or `module-gateway`.

@@ -177,7 +177,7 @@ features (`features/<tag>/<operationId>.feature`). Every resource of the
 gateway has a UUIDv7 as its ID (component `Id`); a reference to a tenant,
 user, team or service account carries the platform's ID (`PlatformId`).
 Permissions are those of
-`gateway-contracts`, without the `gateway.` prefix in the table; older ticket
+`gateway-sdk/contracts`, without the `gateway.` prefix in the table; older ticket
 names such as `server_manage` mean the names below.
 
 | Tag                 | Resource type(s)                                                                 | Base path                                                                                                                                            | Read                                                                                                                                                                                                                                                                                             | Write                                                                                                                                                                                 | Events (prefix `gateway.`)                                                                                                                                                                                                  | Work                   |
@@ -292,7 +292,7 @@ Rules that hold across the table:
    definitions are harmless.
 10. **Deferred decisions.** Operation-level details (filters, attributes,
     commands, the exact events of updates and removals) belong to the
-    feature that builds them; the event catalogue is in `gateway-contracts`. A person does not
+    feature that builds them; the event catalogue is in `gateway-sdk/contracts`. A person does not
     read their own audit records: `read_audit` is required for every audit read.
 11. **Second person for server approvals.** With
     `isSecondApproverRequired` of `/v1/settings` (per tenant, off by

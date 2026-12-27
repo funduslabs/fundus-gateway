@@ -1,5 +1,5 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
-import { serverTabs } from "@fundusstack/gateway-contracts/extension-points";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
+import { serverTabs } from "@fundusstack/gateway-sdk/extension-points";
 import type { IServer } from "@fundusstack/gateway-sdk";
 import { useServer } from "@fundusstack/gateway-sdk/react";
 import { useLanguage, usePlatform, usePlugin } from "@fundusstack/module-sdk";

@@ -4,7 +4,7 @@ import {
   TOUR_STEPS,
   type ITourFocus,
   type ITourStep,
-} from "@fundusstack/gateway-contracts";
+} from "@fundusstack/gateway-sdk/contracts";
 import { platformTours } from "@fundusstack/module-sdk";
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/fakes";

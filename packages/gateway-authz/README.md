@@ -4,7 +4,7 @@ Internal package (not published) of the Gateway: its SpiceDB schema
 fragment and the names the service writes relationships and checks
 permissions with. Only the service uses it; other products and modules see
 the tenant-wide permissions, and their SpiceDB names
-(`spiceDbPermissionNameOf`), in `@fundusstack/gateway-contracts`.
+(`spiceDbPermissionNameOf`), in `@fundusstack/gateway-sdk/contracts`.
 `src/` holds `constants/`; `pnpm build` bundles it with tsdown into `dist/`.
 
 | Export               | Purpose                                                               |

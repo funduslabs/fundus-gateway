@@ -1,4 +1,4 @@
-import { isStepOfFocus } from "@fundusstack/gateway-contracts";
+import { isStepOfFocus } from "@fundusstack/gateway-sdk/contracts";
 import { and, eq } from "drizzle-orm";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { ITourRow } from "../interfaces/ITourRow.ts";

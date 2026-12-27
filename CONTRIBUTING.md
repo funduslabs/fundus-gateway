@@ -11,7 +11,8 @@
    which needs Docker and the tools of `mise.toml` (`mise install`).
 4. Run `pnpm check` and `pnpm check:commits main HEAD` before opening a pull request. Dependency updates come from
    Renovate and merge automatically when CI is green.
-5. Add a changeset (`pnpm changeset`) for every change to a published package.
+5. Add a changeset (`pnpm changeset`) for every change to `gateway-sdk`, `service-gateway` or
+   `module-gateway`.
 6. Document what a user, an operator or a client of the API sees in [`.docs/`](./.docs/), in the same
    pull request as the change.
 7. This repository will be public: no customer names, pricing or other confidential information, in code,

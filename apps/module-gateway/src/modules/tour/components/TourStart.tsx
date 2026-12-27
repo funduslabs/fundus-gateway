@@ -1,4 +1,4 @@
-import { TOUR_STEPS, type ITourFocus } from "@fundusstack/gateway-contracts";
+import { TOUR_STEPS, type ITourFocus } from "@fundusstack/gateway-sdk/contracts";
 import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { handleDeletionEvent } from "@fundusstack/platform-sdk";
 import type { z } from "zod";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";

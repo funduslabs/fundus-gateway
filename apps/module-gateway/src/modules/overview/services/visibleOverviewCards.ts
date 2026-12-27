@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { OVERVIEW_CARDS } from "../constants/OVERVIEW_CARDS.ts";
 import type { IOverviewCard } from "../interfaces/IOverviewCard.ts";
 

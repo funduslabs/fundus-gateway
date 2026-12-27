@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import {
   createResourceResult,

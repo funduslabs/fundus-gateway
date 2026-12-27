@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { DEMO_FEATURES, type IDemoFeatureName } from "@fundusstack/gateway-contracts";
+import { DEMO_FEATURES, type IDemoFeatureName } from "@fundusstack/gateway-sdk/contracts";
 import { createRequireFeature } from "@fundusstack/platform-sdk";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";

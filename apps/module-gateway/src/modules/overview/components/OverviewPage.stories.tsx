@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { VIEW_DIRECTORY } from "../../../constants/VIEW_DIRECTORY.ts";
 import { gatewayFetch } from "../../../../test/fixtures/services/gatewayFetch.ts";

@@ -1,4 +1,4 @@
-import { spiceDbPermissionNameOf } from "@fundusstack/gateway-contracts";
+import { spiceDbPermissionNameOf } from "@fundusstack/gateway-sdk/contracts";
 import { type IFakePlatform, startFakePlatform } from "@fundusstack/testing-sdk/fakes";
 import {
   createServiceDatabase,
