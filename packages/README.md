@@ -2,7 +2,7 @@
 
 The library of the Gateway, `packages/gateway-sdk` → `@fundusstack/gateway-sdk`:
 
-- `gateway-sdk` (private until something outside the repository needs it): the
+- `gateway-sdk`, public on npm: the
   API client and its React hooks; in `/contracts`, the events, tenant-wide
   permissions and slug; in `/extension-points`, the extension points of the
   console. Extensions depend on this, never on the apps.
@@ -11,4 +11,4 @@ Same package layout as in `fundusstack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends
 `@fundusstack/platform-sdk/tsconfig/library.json`. `gateway-sdk` keeps what a published package needs: `repository`
 (with `directory`) and `publishConfig` `registry: https://registry.npmjs.org/`
-and `access: restricted`.
+and `access: public`.
