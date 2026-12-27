@@ -3,25 +3,25 @@
 The backend of the MCP Gateway on Kubernetes: the image `service-mcp-gateway`
 with several replicas, its own `fundus.config.yaml` and its certificate of
 the platform's internal authority for mutual TLS. Only the platform and its
-gateway reach it. It is normally installed through the umbrella chart
+proxy reach it. It is normally installed through the umbrella chart
 [`fundus-mcp-gateway`](../fundus-mcp-gateway/README.md), which adds the
 platform, the console module, the generated Secret of an evaluation install
 and the checks that span the charts. Its values then go under
 `service-mcp-gateway`.
 
-| Resource                                             | What it is                                                                                                                         |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Deployment `<release>-service-mcp-gateway`           | the gateway, 2 replicas on different nodes, probes on `/api/mcp-gateway/v1/health/live` and `…/health/ready`                       |
-| Service `<release>-service-mcp-gateway`              | port `http` (3000), the product's origin; ClusterIP, reached by the platform and its gateway                                       |
-| Service `…-metrics`                                  | ClusterIP, port `metrics` (9464)                                                                                                   |
-| ConfigMap `<release>-service-mcp-gateway-config`     | the gateway's `fundus.config.yaml`, with the section `products.mcp-gateway` only ([Configuration](#configuration))                 |
-| Certificate (with `tls.enabled`)                     | the gateway's certificate of the internal authority (cert-manager), unless `tls.existingSecret`                                    |
-| NetworkPolicy                                        | the pods of the platform and its gateway only on `http`; `networkPolicy.metricsFrom` on `metrics`                                  |
-| NetworkPolicy `<release>-service-mcp-gateway-egress` | the gateway reaches DNS, the platform, the way out of its gateway, `networkPolicy.bundledServices` and `networkPolicy.egress` only |
-| PodDisruptionBudget                                  | one replica unavailable at a time                                                                                                  |
-| ServiceAccount                                       | no token is mounted                                                                                                                |
-| ServiceMonitor (optional)                            | scrapes `/metrics` (Prometheus Operator)                                                                                           |
-| Pod of `helm test`                                   | the Service is ready and refuses a caller without a credential                                                                     |
+| Resource                                             | What it is                                                                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Deployment `<release>-service-mcp-gateway`           | the gateway, 2 replicas on different nodes, probes on `/api/mcp-gateway/v1/health/live` and `…/health/ready`                     |
+| Service `<release>-service-mcp-gateway`              | port `http` (3000), the product's origin; ClusterIP, reached by the platform and its proxy                                       |
+| Service `…-metrics`                                  | ClusterIP, port `metrics` (9464)                                                                                                 |
+| ConfigMap `<release>-service-mcp-gateway-config`     | the gateway's `fundus.config.yaml`, with the section `products.mcp-gateway` only ([Configuration](#configuration))               |
+| Certificate (with `tls.enabled`)                     | the gateway's certificate of the internal authority (cert-manager), unless `tls.existingSecret`                                  |
+| NetworkPolicy                                        | the pods of the platform and its proxy only on `http`; `networkPolicy.metricsFrom` on `metrics`                                  |
+| NetworkPolicy `<release>-service-mcp-gateway-egress` | the gateway reaches DNS, the platform, the way out of its proxy, `networkPolicy.bundledServices` and `networkPolicy.egress` only |
+| PodDisruptionBudget                                  | one replica unavailable at a time                                                                                                |
+| ServiceAccount                                       | no token is mounted                                                                                                              |
+| ServiceMonitor (optional)                            | scrapes `/metrics` (Prometheus Operator)                                                                                         |
+| Pod of `helm test`                                   | the Service is ready and refuses a caller without a credential                                                                   |
 
 ## Configuration
 
@@ -37,8 +37,8 @@ rendered):
 - `keyManagement`: the key file `master-key-k1` of the Secret,
 - with `tls.enabled`: `http.tls` (the mounted files) and
   `platform.internalUrl`, `https://<release>-service-platform:3000`,
-- `wayOut.url`: the way out of the platform's gateway in the same release,
-  `<scheme>://<release>-service-gateway-way-out:3001`,
+- `wayOut.url`: the way out of the platform's proxy in the same release,
+  `<scheme>://<release>-service-proxy-way-out:3001`,
 - with `metrics.enabled`: `telemetry.prometheus`,
   `{ host: 0.0.0.0, port: <metrics.port> }`.
 
@@ -62,7 +62,7 @@ Secret's variables the section references, so a secret taken from a file
 needs no key in the Secret.
 
 Upstream MCP servers and their authorization servers are reached only
-through the way out of the platform's gateway. The egress NetworkPolicy lets
+through the way out of the platform's proxy. The egress NetworkPolicy lets
 the gateway reach nothing else outside the release: list an external
 PostgreSQL, Valkey or OTLP collector in
 `networkPolicy.egress`, and `networkPolicy.dnsTo` where your cluster's DNS is
@@ -73,7 +73,7 @@ network plugin supports NetworkPolicy.
 
 ## Mutual TLS
 
-The platform and its gateway, `service-gateway`, reach every product over
+The platform and its proxy, `service-proxy`, reach every product over
 mutual TLS only. With `tls.enabled` (the default, like the platform's
 `global.fundus.mtls.enabled`, which it must match) the gateway serves only
 HTTPS with its certificate of the platform's internal authority, mounted at
@@ -91,10 +91,10 @@ address.
   before its end; the gateway reads a renewal without a restart. Or
   `tls.existingSecret`, a Secret with `tls.crt`, `tls.key` and `ca.crt` that
   you issue yourself.
-- **The platform's gateway.** `service-gateway` forwards every request of a
+- **The platform's proxy.** `service-proxy` forwards every request of a
   client for the gateway's paths to this chart's Service, with its
   certificate of the same issuer; the NetworkPolicy admits its pods
-  (`networkPolicy.gatewayPodLabels`, those of the release when empty). The
+  (`networkPolicy.proxyPodLabels`, those of the release when empty). The
   gateway's pods carry `app.kubernetes.io/part-of: fundus`, which the
   platform's NetworkPolicy lets in.
 
@@ -191,9 +191,9 @@ or written by the Vault Agent injector (its annotations in
 | `nodeSelector`, `tolerations`, `affinity`        | `{}`, `[]`, `{}`                                    |                                                                                                                                                                                         |
 | `priorityClassName`                              | `""`                                                |                                                                                                                                                                                         |
 | `terminationGracePeriodSeconds`                  | `30`                                                |                                                                                                                                                                                         |
-| `networkPolicy.enabled`                          | `true`                                              | Only the platform and its gateway reach the gateway                                                                                                                                     |
+| `networkPolicy.enabled`                          | `true`                                              | Only the platform and its proxy reach the gateway                                                                                                                                       |
 | `networkPolicy.platformPodLabels`                | `{}`                                                | The platform's pod labels; those of the release's `service-platform` when empty                                                                                                         |
-| `networkPolicy.gatewayPodLabels`                 | `{}`                                                | The pod labels of the platform's gateway; those of the release's `service-gateway` when empty                                                                                           |
+| `networkPolicy.proxyPodLabels`                   | `{}`                                                | The pod labels of the platform's proxy; those of the release's `service-proxy` when empty                                                                                               |
 | `networkPolicy.metricsFrom`                      | `[]`                                                | NetworkPolicy peers that may scrape `/metrics`; nobody when empty                                                                                                                       |
 | `networkPolicy.bundledServices`                  | `[]`                                                | Bundled services of `fundus-platform` in the release the gateway connects to: `postgresql`, `valkey`                                                                                    |
 | `networkPolicy.dnsTo`                            | the pods `k8s-app: kube-dns` of `kube-system`       | Where the gateway resolves names (port 53)                                                                                                                                              |

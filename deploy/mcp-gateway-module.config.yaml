@@ -1,6 +1,6 @@
 # Configuration of module-mcp-gateway in the bundle: the image's own settings
 # (the build in /srv, /static/) and mutual TLS with the internal authority
-# (README: Mutual TLS). Only the platform's gateway, with its certificate of
+# (README: Mutual TLS). Only the platform's proxy, with its certificate of
 # that authority, gets the module's files.
 moduleMcpGateway:
   # The console with the guided tour, which the platform offers in demos:

@@ -1,4 +1,4 @@
-# The module's files inside the cluster, for service-gateway only.
+# The module's files inside the cluster, for service-proxy only.
 apiVersion: v1
 kind: Service
 metadata:

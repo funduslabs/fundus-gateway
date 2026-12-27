@@ -198,8 +198,8 @@ products:
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
     telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464; a taken port stops the start), see @fundusstack/server-sdk/http
-    wayOut: # required: every call to a URL a tenant entered leaves through the platform's gateway
-      url: https://fundus-service-gateway-way-out:3001 # its way out; https is called over mutual TLS with http.tls
+    wayOut: # required: every call to a URL a tenant entered leaves through the platform's proxy
+      url: https://fundus-service-proxy-way-out:3001 # its way out; https is called over mutual TLS with http.tls
     upstream: # requests to upstream MCP servers
       isHttpAllowed: false # http upstream URLs, and http authorization servers on loopback; https only otherwise; development and tests only
       timeout: 60s # per upstream request; a server may get up to maxTimeout
@@ -268,7 +268,7 @@ A credential the gateway cannot get refuses the call with `-31004`
 
 ### Mutual TLS
 
-The platform and `service-gateway` reach every product origin over mutual TLS only. With `http.tls` the
+The platform and `service-proxy` reach every product origin over mutual TLS only. With `http.tls` the
 gateway serves only HTTPS with its certificate of the installation's internal authority
 (`@fundusstack/server-sdk/mtls`) and answers `403` `forbidden` to every request whose connection presented no client
 certificate of that authority, with two exceptions: `GET` and `HEAD` of `/api/mcp-gateway/v1/health/live` and
@@ -398,7 +398,7 @@ The gateway connects to no URL a tenant entered. Every request to an
 upstream MCP server (discovery, definition checks, `tools/call` with its
 streamed answer, progress and cancellation) and to the authorization server
 of a target system (metadata, registration, tokens, revocation) goes
-through the way out of the platform's gateway (`wayOut.url`, policy § 9.5
+through the way out of the platform's proxy (`wayOut.url`, policy § 9.5
 (6)), with the gateway's JWT for the tenant (`client_credentials` with
 `audience=gateway`). The way out refuses loopback, the metadata addresses of
 cloud providers, the installation's own cluster networks and every network
@@ -425,7 +425,7 @@ The time and size limits are the gateway's (`upstream.timeout`,
 `durations.forwardIdleTimeout` while a streamed answer is silent. A tool
 whose answer takes longer than `forwardTimeout` to start, or whose stream
 stays silent longer than `forwardIdleTimeout`, needs those raised in the
-platform's gateway.
+platform's proxy.
 
 The platform serves its JWKS on its tenant hosts, its operator address and
 its internal address. With `platform.internalUrl` the gateway reads it
@@ -563,14 +563,14 @@ Scenarios tagged `@platform` (`features/platform/` and the folders that
 have moved over: `approvals/`, `audit/`, `me/`, `overview/`, `templates/`, `virtual-servers/`) run against the real platform instead of the
 fake one (06 Testing § 6.3 (7)). Each worker starts
 it on a Docker network of its own (`test/support/platform/`): the images of
-`service-platform`, `service-gateway` and `service-smtp-mail` that
-`deploy/compose.yaml` pins (`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_GATEWAY_IMAGE`,
+`service-platform`, `service-proxy` and `service-smtp-mail` that
+`deploy/compose.yaml` pins (`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_PROXY_IMAGE`,
 `FUNDUS_SMTP_MAIL_IMAGE`, so they follow every move to another platform),
 with SpiceDB, Mailpit behind the SMTP mail service, PostgreSQL and Valkey of
 their own and mutual TLS of one internal authority, as the Compose bundle runs
 them, and a recording webhook endpoint (`webhook-receiver`, a plain Node
 container). The platform's deliveries to it leave through
-`service-gateway`'s way out, whose cluster network is therefore a
+`service-proxy`'s way out, whose cluster network is therefore a
 documentation range, and the platform allows plain `http` endpoints. A second gateway container, with databases of its own, joins that
 network as `mcp-gateway`, the product's origin, and calls the platform at
 its internal address. The images are private on ghcr.io, so pull them once
@@ -583,7 +583,7 @@ the product, its owner accepts the mailed invitation, creates the users and
 service accounts and grants their permissions. Each user signs in with the
 mailed code; each service account gets a client secret and, with the grant
 `client_credentials`, an access token (`fcat_…`) for the product. Calls go
-through `service-gateway` at the tenant's host, with the user's session as
+through `service-proxy` at the tenant's host, with the user's session as
 a browser behind TLS termination sends it (`Origin` and `X-Forwarded-Proto`
 `https`) or with the service account's token, and the platform mints the
 product JWT and answers every permission check, so the scenarios test the
@@ -622,9 +622,9 @@ plain Node image with only that folder copied or mounted in.
 - `startStubAuthorizationServer()` is the OAuth authorization server of
   servers people connect to. Both listen on `127.0.0.1` and name it in their
   URLs unless `host`, `port` and `origin` say otherwise.
-- `startStubWayOut()` stands in for the way out of `service-gateway`: it
+- `startStubWayOut()` stands in for the way out of `service-proxy`: it
   passes each call on to the URL of `X-Fundus-Url`, streamed both ways and
-  without following redirects, accepts only a JWT for `gateway` with a
+  without following redirects, accepts only a JWT for `proxy` with a
   `tenantId` (unverified), refuses the metadata addresses of cloud providers
   and records every call with its tenant. Unlike the real one it reaches
   loopback, where the stub servers are.

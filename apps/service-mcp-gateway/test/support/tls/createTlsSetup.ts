@@ -35,8 +35,8 @@ export async function createTlsSetup(directory: string): Promise<TlsSetup> {
     authority: authority.certificate,
     gateway: await write("gateway", ["server", "client"], "mcp-gateway"),
     platform: await write("platform", ["server", "client"], "service-platform"),
-    trustedClient: await issue(authority, "service-gateway", ["client"]),
-    foreignClient: await issue(foreignAuthority, "service-gateway", ["client"]),
+    trustedClient: await issue(authority, "service-proxy", ["client"]),
+    foreignClient: await issue(foreignAuthority, "service-proxy", ["client"]),
   };
 }
 

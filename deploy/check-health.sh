@@ -4,9 +4,9 @@
 # service unless it was scaled to 0 for another mail service, the gateway's
 # networks hold only what it may reach, no gateway replica reaches the mail
 # service or Mailpit (both hold sign-in codes), the platform is ready
-# through its gateway and the proxy, serves the tenant's sign-in page (the host page of app-platform)
+# through its proxy and Caddy, serves the tenant's sign-in page (the host page of app-platform)
 # and has registered the gateway, the module serves its files over mutual
-# TLS to the platform's gateway and refuses a client without a certificate,
+# TLS to the platform's proxy and refuses a client without a certificate,
 # and every gateway replica reaches the platform's JWKS at its internal
 # address with its client certificate. Ports and replica counts
 # come from the Compose configuration (.env included). The first run up to a
@@ -16,7 +16,7 @@ set -eu
 cd "$(dirname "$0")"
 config=$(docker compose config --format json)
 project=$(printf '%s\n' "$config" | jq -r .name)
-base="http://$(docker compose port proxy 3000)"
+base="http://$(docker compose port caddy 3000)"
 
 # Polls a command once a second until it succeeds or the seconds run out.
 retry() {
@@ -78,7 +78,7 @@ done
 # The gateway's networks must not hold the SMTP mail service, Mailpit or
 # SpiceDB; the gateway must not be in the platform's network, in those of
 # the mail service and Mailpit (`mail`, `smtp`), nor in the one of the
-# platform's gateway and Valkey (the cached JWTs). It shares Valkey, but its
+# platform's proxy and Valkey (the cached JWTs). It shares Valkey, but its
 # ACL user reaches only keys `mcp-gateway:*`, and Valkey has no user without
 # a password.
 for network in fundus database gateway; do
@@ -139,9 +139,9 @@ echo "No gateway replica reaches the mail service or Mailpit."
 echo "Waiting for $base/health/ready"
 retry 180 curl -sf "$base/health/ready" || { echo "The platform did not become ready." >&2; exit 1; }
 
-# The host page, which app-platform serves to the platform's gateway alone:
-# the tenant's sign-in page through the proxy and the
-# platform's gateway, with its Content Security Policy and the nonce filled in.
+# The host page, which app-platform serves to the platform's proxy alone:
+# the tenant's sign-in page through Caddy and the
+# platform's proxy, with its Content Security Policy and the nonce filled in.
 port=${base##*:}
 page=$(curl -sf -D - --connect-to "fundus.localhost:$port:${base#http://}" "http://fundus.localhost:$port/sign-in") || {
   echo "No sign-in page at http://fundus.localhost:$port/sign-in." >&2
@@ -152,7 +152,7 @@ if echo "$page" | grep -q '__FUNDUS_CSP_NONCE__'; then
   echo "The sign-in page still holds the nonce placeholder." >&2
   exit 1
 fi
-echo "The sign-in page is served through the platform's gateway."
+echo "The sign-in page is served through the platform's proxy."
 
 # The platform reads the gateway's manifest at start and every minute; a
 # manifest it cannot use keeps the gateway unavailable to tenants.
@@ -178,14 +178,14 @@ https.get(url, { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt")
   let body = ""; response.on("data", (chunk) => (body += chunk));
   response.on("end", () => { if (response.statusCode !== 200) process.exit(1); process.stdout.write(body); });
 }).on("error", () => process.exit(1)).on("timeout", function () { this.destroy(); });'
-# The console module, from the platform's gateway (its module proxy) with
-# the gateway's certificate, from every module replica at its address in the
+# The console module, from the platform's proxy (its module proxy) with
+# the proxy's certificate, from every module replica at its address in the
 # network `host`; and refused to a client without a certificate of the
 # internal authority.
 for id in $(docker compose ps --quiet mcp-gateway-module); do
   address=$(docker inspect --format "{{(index .NetworkSettings.Networks \"${project}_host\").IPAddress}}" "$id")
-  docker compose exec -T gateway node -e "$get" "https://$address:8080/mf-manifest.json" mcp-gateway-module > /dev/null || {
-    echo "The platform's gateway does not get the console module from $address over mutual TLS." >&2
+  docker compose exec -T proxy node -e "$get" "https://$address:8080/mf-manifest.json" mcp-gateway-module > /dev/null || {
+    echo "The platform's proxy does not get the console module from $address over mutual TLS." >&2
     exit 1
   }
 done
@@ -194,7 +194,7 @@ docker compose exec -T mcp-gateway-module node -e "$refused" || {
   echo "The console module answers a client without a certificate of the internal authority." >&2
   exit 1
 }
-echo "The console module is served over mutual TLS to the platform's gateway only."
+echo "The console module is served over mutual TLS to the platform's proxy only."
 
 replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
 index=1

@@ -2,7 +2,7 @@
 # http://fundus.localhost:3000 (FUNDUS_ADDRESS in .env), which the first start creates from the
 # section `setup`, and the MCP Gateway as its product. Mounted read-only into
 # every platform and MCP gateway replica; each reads its own section
-# (`platform`, `products`). The platform's gateway has gateway.config.yaml.
+# (`platform`, `products`). The platform's proxy has proxy.config.yaml.
 # Secrets are never written here: every `${env:NAME}` comes from the
 # container's environment (compose.yaml, .env).
 platform:
@@ -23,11 +23,11 @@ platform:
     url: http://spicedb:8443
     presharedKey: ${env:SPICEDB_PRESHARED_KEY}
   # Deliveries to the webhooks of tenants leave through the way out of the
-  # platform's gateway, which decides what they may reach (gateway.config.yaml).
+  # platform's proxy, which decides what they may reach (proxy.config.yaml).
   wayOut:
-    url: https://gateway:3001
+    url: https://proxy:3001
   http:
-    # The platform's gateway (its fixed address in compose.yaml): its
+    # The platform's proxy (its fixed address in compose.yaml): its
     # X-Forwarded-For names the client for rate limits and logs.
     trustedProxies:
       - 10.89.250.11
@@ -116,11 +116,11 @@ products:
     valkey:
       url: ${env:MCP_GATEWAY_VALKEY_URL}
     http:
-      # The platform's gateway (its fixed address in compose.yaml): its
+      # The platform's proxy (its fixed address in compose.yaml): its
       # X-Forwarded-For names the client.
       trustedProxies:
         - 10.89.250.11
-      # Mutual TLS: the platform and its gateway reach the MCP gateway over
+      # Mutual TLS: the platform and its proxy reach the MCP gateway over
       # HTTPS only, with a client certificate of the internal authority
       # (./generate-certificates.sh mcp-gateway).
       tls:
@@ -135,12 +135,12 @@ products:
         url: ${env:MCP_GATEWAY_JOURNAL_URL}
         ownerUrl: ${env:MCP_GATEWAY_JOURNAL_OWNER_URL}
     # Every call to a URL a tenant entered, an MCP server or its sign-in
-    # server, leaves through the way out of the platform's gateway, over
-    # mutual TLS with http.tls. The gateway decides what may be reached
-    # (gateway.config.yaml); the MCP gateway has no other way out
+    # server, leaves through the way out of the platform's proxy, over
+    # mutual TLS with http.tls. The proxy decides what may be reached
+    # (proxy.config.yaml); the MCP gateway has no other way out
     # (compose.yaml).
     wayOut:
-      url: https://gateway:3001
+      url: https://proxy:3001
     # GET /metrics on its own port of every replica, inside the bundle's
     # networks only: compose.yaml publishes no port for it.
     telemetry:

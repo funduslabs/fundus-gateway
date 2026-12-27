@@ -3,7 +3,7 @@ name: module-mcp-gateway
 description: >-
   The console module of the Fundus MCP Gateway on Kubernetes: the image
   module-mcp-gateway, its build served as static files over mutual TLS,
-  reached only by the platform's module proxy in service-gateway. Installed
+  reached only by the platform's module proxy in service-proxy. Installed
   through the chart fundus-mcp-gateway.
 type: application
 # Both follow apps/module-mcp-gateway/package.json (scripts/syncChartVersion.ts).

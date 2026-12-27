@@ -8,7 +8,7 @@ import { sendOverTls } from "./sendOverTls.ts";
 
 /**
  * How a principal calls the gateway through the real platform
- * (`@platform`): `service-gateway` at the tenant's host, with a user's
+ * (`@platform`): `service-proxy` at the tenant's host, with a user's
  * signed-in session or a service account's access token. Through an
  * application, the user authorizes it once per scenario (the application
  * registers itself first, remembered as `{application}` with its
@@ -82,7 +82,7 @@ async function fillingRouteOf(world: GatewayWorld, person: DemoPerson, host: str
     send: (request, holdBack) =>
       sendOverTls({
         ...request,
-        client: stack.tls.gateway,
+        client: stack.tls.proxy,
         servername: "mcp-gateway",
         ...(holdBack === undefined ? {} : { holdBack }),
       }),

@@ -9,7 +9,7 @@ const API = "/api/platform/v1";
  * Creates a service account of a tenant as its owner does, with the owner
  * as its owner and a client secret, and takes an access token for the
  * product `mcp-gateway` with the grant `client_credentials` at the tenant's
- * host: an opaque `fcat_…` token that `service-gateway` accepts as a bearer
+ * host: an opaque `fcat_…` token that `service-proxy` accepts as a bearer
  * token for the product alone.
  */
 export async function createServiceAccount(

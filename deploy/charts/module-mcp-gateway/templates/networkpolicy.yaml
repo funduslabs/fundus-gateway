@@ -1,5 +1,5 @@
 {{- if .Values.networkPolicy.enabled }}
-# Closes the module: only service-gateway, the platform's module proxy,
+# Closes the module: only service-proxy, the platform's module proxy,
 # reaches it. The kubelet's probes pass.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -18,5 +18,5 @@ spec:
       from:
         - podSelector:
             matchLabels:
-              {{- include "module-mcp-gateway.gatewayPodLabels" . | nindent 14 }}
+              {{- include "module-mcp-gateway.proxyPodLabels" . | nindent 14 }}
 {{- end }}

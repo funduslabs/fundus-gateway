@@ -65,7 +65,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
     fakePlatform,
     directory: runDirectory,
   });
-  // The real platform for the `@platform` scenarios starts while the fake platform's gateway does.
+  // The real platform for the `@platform` scenarios starts while the fake platform's proxy does.
   const [service, realPlatform] = await Promise.all([
     startGateway({ configFile, runDirectory }),
     startPlatformStack({ network, runDirectory }).then((stack) =>

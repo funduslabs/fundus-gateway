@@ -33,7 +33,7 @@ Feature: The gateway refuses an invalid configuration
 
     Examples:
       | url                     |
-      | https://gateway:3001    |
+      | https://proxy:3001    |
       | ftp://gateway:3001      |
       | not a url               |
 

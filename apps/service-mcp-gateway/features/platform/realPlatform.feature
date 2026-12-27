@@ -1,12 +1,12 @@
 @platform
 Feature: The gateway behind the real platform
   These scenarios run against the published images of `service-platform`
-  and `service-gateway` with their SpiceDB, not the fake platform: every
+  and `service-proxy` with their SpiceDB, not the fake platform: every
   organisation is a fresh tenant the operator creates, every person a user
   its owner creates and who signs in, every service account one the owner
   creates with an access token, every application one a user authorizes,
   and every call goes through
-  `service-gateway` with the session or token, which the platform turns into
+  `service-proxy` with the session or token, which the platform turns into
   the product's JWT. The platform answers every permission check, so the
   arrows of the gateway's schema fragment are tested as installed. Every
   tenant subscribes a recording webhook endpoint to the product's events, so

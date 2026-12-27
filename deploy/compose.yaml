@@ -1,5 +1,5 @@
-# The open-source bundle: the Fundus platform 0.86.0 of fundusstack (the
-# published images service-platform, service-gateway and app-platform, and
+# The open-source bundle: the Fundus platform 0.87.0 of fundusstack (the
+# published images service-platform, service-proxy and app-platform, and
 # its SMTP mail service service-smtp-mail) and
 # the MCP gateway's two deployables, service-mcp-gateway and
 # module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
@@ -70,7 +70,7 @@ services:
 
   # The one Valkey of the installation, with an ACL user per service and no
   # default user: `platform` (the platform's realtime fan-out between its
-  # replicas and the JWTs its gateway caches) and `mcp-gateway`, which may
+  # replicas and the JWTs its proxy caches) and `mcp-gateway`, which may
   # only touch keys `mcp-gateway:*` and no pub/sub channel, for the MCP
   # gateway's `Idempotency-Key` records. Appended to disk, so the records
   # survive a restart.
@@ -111,7 +111,7 @@ services:
   # Replace it by setting MAIL_SERVICE_URL in .env and starting the bundle
   # with `--scale smtp-mail=0` (README: Mail).
   smtp-mail:
-    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.86.0@sha256:6bf33d237833c4251e7d4cc5f62133fc7f2f4279b664532449fc5ef6cd2b1fd4}
+    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.87.0@sha256:e2a66513264b2e9ba40b2c9663748d76af27f0115e25c202e490c1b6c8b0e79c}
     environment:
       MAIL_SIGNING_SECRET: ${MAIL_SIGNING_SECRET:?run ./generate-env.sh first, or add it to .env as README.md says}
       # The password of a real mail server's login (smtp-mail.config.yaml).
@@ -135,11 +135,11 @@ services:
     networks: [smtp]
 
   # The host page: the build of app-platform, served as static files over
-  # mutual TLS to the platform's gateway alone, which sets its Content
+  # mutual TLS to the platform's proxy alone, which sets its Content
   # Security Policy (as fundusstack deploy/compose does). It starts before
-  # the gateway, which forwards every page to it.
+  # the proxy, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.86.0@sha256:40c8693a280ae4218d33b3193f9f641a738a210b092407565ee558af779a7a7e}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.87.0@sha256:66b59f16d50815c20bce4b552ba4ad968a775b61e9b578f4634bf11fa12d01fe}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -150,10 +150,10 @@ services:
   # The published platform image of fundusstack; private on ghcr.io until
   # the move to public registries: `docker login ghcr.io` first. The
   # replicas share PostgreSQL, SpiceDB and Valkey and migrate once under an
-  # advisory lock. Reachable from the gateway and the products only, over
+  # advisory lock. Reachable from the proxy and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.86.0@sha256:b43a6249b0f47534b7ec74415fc6ef79c8d6bdb36566d2fdfa68e69daa36646e}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.87.0@sha256:ce5557626cab8864c49eb01206e525497290dddd015c2384c71b1ab267c2288f}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -199,16 +199,16 @@ services:
     networks: [platform, fundus, mail]
 
   # The single entry point of the platform, the published image
-  # service-gateway of fundusstack: every request from outside passes it,
+  # service-proxy of fundusstack: every request from outside passes it,
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
-  gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.86.0@sha256:4b8eb8ffaf5f464a0858ead3b0e546897ac71afeb4e34b8ae1675332125e7c92}
+  proxy:
+    image: ${FUNDUS_PROXY_IMAGE:-ghcr.io/funduslabs/service-proxy:0.87.0@sha256:883ec32ae077c340e0b6792c1275571640ac851d53e4e14f1e3f014388ef8c1c}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:
-      - ./gateway.config.yaml:/etc/fundus/fundus.config.yaml:ro
-      - ./certificates/gateway:/run/fundus/tls:ro
+      - ./proxy.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      - ./certificates/proxy:/run/fundus/tls:ro
     depends_on:
       app-platform:
         condition: service_healthy
@@ -226,17 +226,17 @@ services:
       host:
 
   # The one published port, http://fundus.localhost:3000, on 127.0.0.1 only:
-  # spreads requests over the gateways. On a server, a reverse proxy that
+  # spreads requests over the platform's proxies. On a server, a reverse proxy that
   # terminates TLS forwards to it (README: Behind a reverse proxy). Its
-  # fixed address is the trusted proxy of the gateway.
-  proxy:
+  # fixed address is the trusted proxy of the platform's proxy.
+  caddy:
     image: caddy:2.11.9-alpine
     ports:
       - "127.0.0.1:${FUNDUS_PORT:-3000}:3000"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
-      - gateway
+      - proxy
     restart: unless-stopped
     # `edge` only for the published port: `fundus` has no route outside.
     networks:
@@ -245,7 +245,7 @@ services:
         ipv4_address: 10.89.250.10
 
   # The console module of the MCP gateway, the image module-mcp-gateway: its
-  # build as static files over mutual TLS, to the platform's gateway alone,
+  # build as static files over mutual TLS, to the platform's proxy alone,
   # whose module proxy serves it to browsers below /_modules/mcp-gateway/
   # (platform.products in fundus.config.yaml). Like app-platform, it is in the
   # network `host` only. `docker compose up --build` builds it from this
@@ -319,24 +319,24 @@ services:
         condition: service_started
     restart: unless-stopped
     # Only networks without a route outside: every call to a URL a tenant
-    # entered goes through the way out of the platform's gateway
+    # entered goes through the way out of the platform's proxy
     # (wayOut in fundus.config.yaml).
     networks: [fundus, database, gateway]
 
 # Nine networks, so that each container sees only what it needs: `fundus`
-# (the proxy, the platform's gateway, the platform and the MCP gateway),
+# (Caddy, the platform's proxy, the platform and the MCP gateway),
 # `database` (PostgreSQL and the MCP gateway), `gateway` (the MCP gateway
 # and Valkey, where its ACL user reaches its own keys only), `platform`
 # (everything the platform uses; the MCP gateway never joins it), `mail`
 # (the platform and the SMTP mail service, which takes the mails with
 # sign-in codes), `smtp` (the SMTP mail service and Mailpit, which holds
 # them; not internal, as a real mail server is outside), `exchange` (the
-# platform's gateway and Valkey, for the cached JWTs), `host` (the
-# platform's gateway, app-platform and the MCP gateway's module, whose files
-# only the gateway serves) and `edge` (the proxy's published port). The MCP
+# platform's proxy and Valkey, for the cached JWTs), `host` (the
+# platform's proxy, app-platform and the MCP gateway's module, whose files
+# only the platform's proxy serves) and `edge` (Caddy's published port). The MCP
 # gateway joins neither `mail` nor `smtp` (check-health.sh checks it). The networks of the MCP
 # gateway are `internal`: no route leads outside from them, so it reaches
-# a tenant's URLs only through the way out of the platform's gateway, which
+# a tenant's URLs only through the way out of the platform's proxy, which
 # reaches them over `exchange` and `host`.
 networks:
   edge:
@@ -346,10 +346,10 @@ networks:
       config:
         - subnet: 10.89.250.0/24
           # Containers get addresses from the upper half only, so the
-          # fixed addresses of the proxy and the gateway stay free.
+          # fixed addresses of Caddy and the platform's proxy stay free.
           ip_range: 10.89.250.128/25
-  # Fixed subnets: the way out of the platform's gateway reaches none of
-  # them (wayOut.clusterNetworks in gateway.config.yaml).
+  # Fixed subnets: the way out of the platform's proxy reaches none of
+  # them (wayOut.clusterNetworks in proxy.config.yaml).
   database:
     internal: true
     ipam:

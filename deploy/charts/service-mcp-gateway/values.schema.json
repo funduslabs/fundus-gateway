@@ -223,7 +223,7 @@
         "metricsFrom": {
           "$ref": "#/definitions/list"
         },
-        "gatewayPodLabels": {
+        "proxyPodLabels": {
           "type": "object",
           "additionalProperties": {
             "type": "string"

@@ -15,9 +15,9 @@ const VALID_FOR_MS = 24 * 60 * 60 * 1000;
 /**
  * Creates the internal authority of the real platform of a run, as the
  * Compose bundle's `generate-certificates.sh` does: a server and client
- * certificate for each of `service-platform`, `service-gateway` and
+ * certificate for each of `service-platform`, `service-proxy` and
  * `mcp-gateway`, named for their host names on the run's network
- * (`platform`, `gateway`, `mcp-gateway`). The files are written below
+ * (`platform`, `proxy`, `mcp-gateway`). The files are written below
  * `directory`, readable for the containers' users.
  */
 export async function createPlatformTls(directory: string): Promise<PlatformTls> {
@@ -27,7 +27,7 @@ export async function createPlatformTls(directory: string): Promise<PlatformTls>
   });
   return {
     platform: await writeService({ directory, authority, commonName: "service-platform", host: "platform" }),
-    gateway: await writeService({ directory, authority, commonName: "service-gateway", host: "gateway" }),
+    proxy: await writeService({ directory, authority, commonName: "service-proxy", host: "proxy" }),
     mcpGateway: await writeService({ directory, authority, commonName: "mcp-gateway", host: "mcp-gateway" }),
   };
 }

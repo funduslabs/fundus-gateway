@@ -28,14 +28,14 @@ const lookup: LookupFunction = (hostname, options, callback) => {
   dnsLookup(hostname, options, callback);
 };
 
-/** Methods a browser sends without `Origin`, which the platform's gateway checks only on writes. */
+/** Methods a browser sends without `Origin`, which the platform's proxy checks only on writes. */
 const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
  * Sends one HTTP request to the bundle, and only there, and reads the
  * whole response. A browser's write (a request with a `CookieJar` and
  * another method than `GET`, `HEAD` or `OPTIONS`) carries the page's
- * `Origin`, the bundle's, as the platform's gateway requires of every write
+ * `Origin`, the bundle's, as the platform's proxy requires of every write
  * with a session cookie.
  * Redirects are returned, never followed, so the caller sees every hop of
  * the OAuth flow as a client and its browser would.

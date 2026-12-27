@@ -34,11 +34,11 @@ const HELD_BACK = new Set([
 ]);
 
 /**
- * A stub of the way out of `service-gateway` (policy § 9.5 (6)) for the
- * features of the gateway, which cannot run the platform's gateway: it
+ * A stub of the way out of `service-proxy` (policy § 9.5 (6)) for the
+ * features of the gateway, which cannot run the platform's proxy: it
  * passes every call on to the URL of `X-Fundus-Url`, streamed both ways,
  * with the service's headers but its own, and follows no redirect. It
- * accepts only a JWT in `Proxy-Authorization` whose `aud` is `gateway`
+ * accepts only a JWT in `Proxy-Authorization` whose `aud` is `proxy`
  * and that names a `tenantId` (`401` `unauthenticated`), without checking
  * its signature, refuses the metadata addresses of cloud providers (`502`
  * `outbound_address_forbidden`) and a target it cannot reach (`502`
@@ -116,7 +116,7 @@ function tenantOf(header: string | undefined): string | undefined {
   if (payload === undefined) return undefined;
   try {
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Record<string, unknown>;
-    return claims["aud"] === "gateway" && typeof claims["tenantId"] === "string"
+    return claims["aud"] === "proxy" && typeof claims["tenantId"] === "string"
       ? claims["tenantId"]
       : undefined;
   } catch {

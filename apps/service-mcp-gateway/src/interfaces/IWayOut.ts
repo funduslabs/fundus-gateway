@@ -1,7 +1,7 @@
 import type { IWayOutFetch } from "@fundusstack/server-sdk/http";
 
 /**
- * The way out of the platform's gateway (`createWayOut`): every call to a
+ * The way out of the platform's proxy (`createWayOut`): every call to a
  * URL a tenant entered, an upstream MCP server or its authorisation server,
  * leaves the installation there (policy § 9.5 (6)).
  */

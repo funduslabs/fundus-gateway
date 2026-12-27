@@ -101,19 +101,19 @@ sed -e 's/^platform:$/platform:\
       interval: 10s\
       poll: 2s|' \
   fundus.config.yaml > "$generated/fundus.config.yaml"
-# The platform's gateway with request limits one seed from one address
+# The platform's proxy with request limits one seed from one address
 # does not hit.
-grep -q '^gateway:$' gateway.config.yaml || {
-  echo "gateway.config.yaml has no section gateway." >&2
+grep -q '^proxy:$' proxy.config.yaml || {
+  echo "proxy.config.yaml has no section proxy." >&2
   exit 1
 }
-sed -e 's/^gateway:$/gateway:\
+sed -e 's/^proxy:$/proxy:\
   rateLimits:\
     perTenant: 100000\
     perCredential: 100000\
-    perClient: 100000/' gateway.config.yaml > "$generated/gateway.config.yaml"
+    perClient: 100000/' proxy.config.yaml > "$generated/proxy.config.yaml"
 
-# The demo's own authority, which the platform's gateway trusts as a public
+# The demo's own authority, which the platform's proxy trusts as a public
 # one, and the certificate of the OAuth target, atlassian.stub.test. Kept,
 # like the target's state, until pnpm demo:reset.
 tls="$generated/tls"

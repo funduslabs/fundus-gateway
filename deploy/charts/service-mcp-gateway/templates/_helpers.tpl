@@ -106,7 +106,7 @@ platform's `global.fundus.mtls.issuerRef` (templated).
 
 {{/*
 Name of a deployable of fundus-platform in the same release
-(`.name`: `service-platform` or `service-gateway`), as its chart derives it
+(`.name`: `service-platform` or `service-proxy`), as its chart derives it
 without a name override.
 */}}
 {{- define "service-mcp-gateway.platformDeployable" -}}
@@ -121,13 +121,13 @@ without a name override.
 The gateway's section `products.mcp-gateway` of its fundus.config.yaml:
 what the chart derives (secret references to the variables of the
 Deployment, the master key file, the files of its certificate, the
-platform's internal address and the way out of the platform's gateway in
+platform's internal address and the way out of the platform's proxy in
 the same release, the Prometheus endpoint), with `.Values.config` merged
 over it. `{{ … }}` in values is rendered.
 */}}
 {{- define "service-mcp-gateway.section" -}}
 {{- $scheme := ternary "https" "http" .Values.tls.enabled }}
-{{- $wayOut := include "service-mcp-gateway.platformDeployable" (dict "root" . "name" "service-gateway") | trunc 55 | trimSuffix "-" }}
+{{- $wayOut := include "service-mcp-gateway.platformDeployable" (dict "root" . "name" "service-proxy") | trunc 55 | trimSuffix "-" }}
 {{- $section := dict
   "platform" (dict "clientSecret" "${env:MCP_GATEWAY_PLATFORM_SECRET}" "webhookSecret" "${env:MCP_GATEWAY_WEBHOOK_SECRET}")
   "database" (dict "url" "${env:MCP_GATEWAY_DATABASE_URL}" "ownerUrl" "${env:MCP_GATEWAY_DATABASE_OWNER_URL}")
@@ -232,7 +232,7 @@ fundus-mcp-gateway: Install).
 {{- fail "config.platform.baseUrl is required: the tenant's address, <publicScheme>://<setup.address> (README: Configuration)" }}
 {{- end }}
 {{- if ne .Values.tls.enabled .Values.global.fundus.mtls.enabled }}
-{{- fail (printf "tls.enabled must be %v like global.fundus.mtls.enabled: the platform and its gateway reach the products over mutual TLS exactly when the platform has it" .Values.global.fundus.mtls.enabled) }}
+{{- fail (printf "tls.enabled must be %v like global.fundus.mtls.enabled: the platform and its proxy reach the products over mutual TLS exactly when the platform has it" .Values.global.fundus.mtls.enabled) }}
 {{- end }}
 {{- $sectionTls := dig "http" "tls" dict $section }}
 {{- $internalUrl := dig "platform" "internalUrl" "" $section }}
@@ -264,13 +264,13 @@ app.kubernetes.io/component: platform
 {{- end }}
 {{- end }}
 
-{{/* Labels of the pods of service-gateway, which forwards every request of a client to the gateway. */}}
-{{- define "service-mcp-gateway.gatewayPodLabels" -}}
-{{- if .Values.networkPolicy.gatewayPodLabels }}
-{{- toYaml .Values.networkPolicy.gatewayPodLabels }}
+{{/* Labels of the pods of service-proxy, which forwards every request of a client to the gateway. */}}
+{{- define "service-mcp-gateway.proxyPodLabels" -}}
+{{- if .Values.networkPolicy.proxyPodLabels }}
+{{- toYaml .Values.networkPolicy.proxyPodLabels }}
 {{- else -}}
-app.kubernetes.io/name: service-gateway
+app.kubernetes.io/name: service-proxy
 app.kubernetes.io/instance: {{ .Release.Name }}
-app.kubernetes.io/component: gateway
+app.kubernetes.io/component: proxy
 {{- end }}
 {{- end }}

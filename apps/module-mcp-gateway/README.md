@@ -6,9 +6,9 @@ for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `@fundusstack/module-sdk`. It needs a platform that loads module
-configurations, with `@fundusstack/module-sdk` 0.86 (the `platform` range the
-build writes into the configuration), such as the platform 0.86.0
-(`app-platform` 0.86.0), which shares `@fundusstack/module-sdk` 0.86.0 with
+configurations, with `@fundusstack/module-sdk` 0.87 (the `platform` range the
+build writes into the configuration), such as the platform 0.87.0
+(`app-platform` 0.87.0), which shares `@fundusstack/module-sdk` 0.87.0 with
 its modules.
 
 ## How it is loaded
@@ -55,7 +55,7 @@ either can be updated without the other.
   `fundus.config.yaml` that the installation mounts at
   `/etc/fundus/fundus.config.yaml`, it serves only HTTPS with a certificate of
   the internal authority. It answers `403` to a client without a certificate
-  of that authority, so only the platform's gateway, which fetches the module
+  of that authority, so only the platform's proxy, which fetches the module
   for its module proxy, gets the files. Renewed certificate files are read
   without a restart. Without `tls` (the image's own file) it serves plain
   HTTP, for development.

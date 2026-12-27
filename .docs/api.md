@@ -52,7 +52,7 @@ service as at the tenant origin:
 - The proxy of `fundus-platform` 0.2 still strips `/api/mcp-gateway` before
   it forwards. The service gives a path that starts with `/v1/` the prefix
   back before routing (`restoreApiPrefix`), so it works with that platform
-  and with `service-gateway` (FUN-127), which forwards the path as sent.
+  and with `service-proxy` (FUN-127), which forwards the path as sent.
 - Health and version stay where the stack's shared contract tests and the
   platform expect them, until FUN-250 moves them below
   `/api/mcp-gateway/v1/`. The manifest is served at
@@ -370,7 +370,7 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
   no body.
 
 - a page of the console may send a message with the person's session, as
-  the guided tour does: `service-gateway` refuses it (`403`) unless `Origin`
+  the guided tour does: `service-proxy` refuses it (`403`) unless `Origin`
   is the tenant origin, and from there it is the same call path, recorded
   with the client "Console" (`flows/consoleCalls.feature`).
 

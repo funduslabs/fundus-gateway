@@ -1,5 +1,5 @@
 {{- if .Values.networkPolicy.enabled }}
-# The gateway is reachable only through the platform and its gateway: its
+# The gateway is reachable only through the platform and its proxy: its
 # port admits their pods only, its metrics port only
 # networkPolicy.metricsFrom. Enforced where the network plugin supports it.
 apiVersion: networking.k8s.io/v1
@@ -24,7 +24,7 @@ spec:
               {{- include "service-mcp-gateway.componentSelectorLabels" (dict "root" . "component" "test") | nindent 14 }}
         - podSelector:
             matchLabels:
-              {{- include "service-mcp-gateway.gatewayPodLabels" . | nindent 14 }}
+              {{- include "service-mcp-gateway.proxyPodLabels" . | nindent 14 }}
       ports:
         - port: http
     {{- if and .Values.metrics.enabled .Values.networkPolicy.metricsFrom }}
@@ -35,7 +35,7 @@ spec:
     {{- end }}
 ---
 # The gateway reaches only what it needs: DNS, the platform, the way out of
-# the platform's gateway, the bundled services of fundus-platform it uses
+# the platform's proxy, the bundled services of fundus-platform it uses
 # (networkPolicy.bundledServices) and networkPolicy.egress. It reaches no MCP server or sign-in server itself:
 # those calls leave through the way out (policy § 9.5 (6)).
 apiVersion: networking.k8s.io/v1
@@ -64,7 +64,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              {{- include "service-mcp-gateway.gatewayPodLabels" . | nindent 14 }}
+              {{- include "service-mcp-gateway.proxyPodLabels" . | nindent 14 }}
       ports:
         - port: way-out
     {{- range .Values.networkPolicy.bundledServices }}

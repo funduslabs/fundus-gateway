@@ -10,7 +10,7 @@ import type { IWayOut } from "../interfaces/IWayOut.ts";
 /**
  * The way out of `wayOut.url`. Every call authenticates with the gateway's
  * own JWT for the tenant of the call (`client_credentials` with `audience`
- * `gateway`), so the way out presents that tenant's client certificate. An
+ * `proxy`), so the way out presents that tenant's client certificate. An
  * `https` way out is called over mutual TLS with the certificate of
  * `http.tls`, an `http` one with the global `fetch`. Answers keep `fetch`'s
  * semantics: the body is decoded, and no redirect is followed. Fails when

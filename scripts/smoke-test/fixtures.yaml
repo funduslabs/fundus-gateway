@@ -4,7 +4,7 @@
 # which CI loads into the cluster. Both Services have fixed addresses in a
 # /24 that `global.fundus.clusterNetworks` of
 # deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml leave out, so
-# that the way out of the platform's gateway reaches them as it would a
+# that the way out of the platform's proxy reaches them as it would a
 # tenant's systems, the platform's webhook deliveries among them.
 apiVersion: apps/v1
 kind: Deployment

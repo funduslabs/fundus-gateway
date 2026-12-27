@@ -53,7 +53,7 @@ headers the client must not send are `internal`.
 - **Sending**: every request goes through `send`, with the server's
   `tenantId`, and comes back as `fetch` answers: its body decoded, no
   redirect followed. The service sends through the way out of
-  `service-gateway` (`createWayOutFetch` of `@fundusstack/server-sdk/http`), which
+  `service-proxy` (`createWayOutFetch` of `@fundusstack/server-sdk/http`), which
   checks the address it connects to and presents the tenant's client
   certificate (policy § 9.5 (6)); `send` maps the way out's refusals to
   upstream error codes. Redirects are followed only as `307`/`308` to the

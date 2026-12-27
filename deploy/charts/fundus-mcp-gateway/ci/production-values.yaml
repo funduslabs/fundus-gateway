@@ -2,7 +2,7 @@
 # operator's Secrets, the one tenant of the platform's `setup`, mutual TLS with
 # the installation's own authority (a cert-manager ClusterIssuer), three
 # replicas of the gateway and its module spread over nodes and of each
-# deployable of the platform, the SMTP mail service with a real mail server, an Ingress to the platform's gateway, Prometheus allowed to
+# deployable of the platform, the SMTP mail service with a real mail server, an Ingress to the platform's proxy, Prometheus allowed to
 # scrape, and a secret file from a CSI driver. CI lints it and validates its
 # manifests against the kind cluster's API server
 # (`kubectl apply --dry-run=server`); it is not installed.
@@ -98,7 +98,7 @@ fundus-platform:
     tls:
       enabled: true
       secretName: fundus-tls
-  service-gateway:
+  service-proxy:
     replicaCount: 3
     imagePullSecrets:
       - name: ghcr

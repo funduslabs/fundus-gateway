@@ -1,9 +1,9 @@
 /**
  * @file The target systems of the Compose smoke test (`compose.sh`), as a
  * tenant's systems outside the installation that the MCP gateway reaches only
- * through the way out of the platform's gateway. One container, `targets`,
+ * through the way out of the platform's proxy. One container, `targets`,
  * outside the way out's `clusterNetworks`, serving HTTPS with a certificate
- * of the smoke test's own authority, which the platform's gateway trusts
+ * of the smoke test's own authority, which the platform's proxy trusts
  * (`NODE_EXTRA_CA_CERTS` in compose.yaml):
  *
  * - `https://targets:4445/mcp`: an MCP server that demands a client

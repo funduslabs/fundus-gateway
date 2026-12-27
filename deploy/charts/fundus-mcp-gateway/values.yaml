@@ -32,8 +32,8 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.86.0 (its README describes every key): the
-# charts of service-platform, service-gateway, app-platform and
+# The fundus-platform chart 0.87.0 (its README describes every key): the
+# charts of service-platform, service-proxy, app-platform and
 # service-smtp-mail, each under its own name, and for evaluation the bundled
 # services. Values are not
 # templated: names below are those of the release `fundus`; set them for
@@ -44,8 +44,8 @@ fundus-platform:
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.86.0"
-      digest: sha256:b43a6249b0f47534b7ec74415fc6ef79c8d6bdb36566d2fdfa68e69daa36646e
+      tag: "0.87.0"
+      digest: sha256:ce5557626cab8864c49eb01206e525497290dddd015c2384c71b1ab267c2288f
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -84,16 +84,16 @@ fundus-platform:
         secretRef:
           name: fundus-fundus-mcp-gateway-secrets
           key: webhook-secret
-  service-gateway:
+  service-proxy:
     image:
-      repository: ghcr.io/funduslabs/service-gateway
-      tag: "0.86.0"
-      digest: sha256:4b8eb8ffaf5f464a0858ead3b0e546897ac71afeb4e34b8ae1675332125e7c92
+      repository: ghcr.io/funduslabs/service-proxy
+      tag: "0.87.0"
+      digest: sha256:883ec32ae077c340e0b6792c1275571640ac851d53e4e14f1e3f014388ef8c1c
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.86.0"
-      digest: sha256:40c8693a280ae4218d33b3193f9f641a738a210b092407565ee558af779a7a7e
+      tag: "0.87.0"
+      digest: sha256:66b59f16d50815c20bce4b552ba4ad968a775b61e9b578f4634bf11fa12d01fe
   # The mail service of the installation (README: Mail): the SMTP mail
   # service, on by default, which the platform finds without further
   # settings and which only the platform's pods reach (NetworkPolicy). The
@@ -102,8 +102,8 @@ fundus-platform:
   service-smtp-mail:
     image:
       repository: ghcr.io/funduslabs/service-smtp-mail
-      tag: "0.86.0"
-      digest: sha256:6bf33d237833c4251e7d4cc5f62133fc7f2f4279b664532449fc5ef6cd2b1fd4
+      tag: "0.87.0"
+      digest: sha256:e2a66513264b2e9ba40b2c9663748d76af27f0115e25c202e490c1b6c8b0e79c
   # The installation's one Valkey (evaluation: the bundled one; README:
   # Valkey). The gateway signs in as the ACL user `mcp-gateway`, which
   # touches only keys `mcp-gateway:*` and no pub/sub channel; its password
@@ -146,7 +146,7 @@ service-mcp-gateway:
 # The chart module-mcp-gateway (README.md: Console module): the console
 # module, its build served as static files over mutual TLS with the
 # platform's internal authority (`global.fundus.mtls`) to the platform's
-# gateway alone. Its image has a version of its own and can be updated
+# proxy alone. Its image has a version of its own and can be updated
 # without the gateway's: `image.tag` defaults to that chart's appVersion.
 module-mcp-gateway:
   replicaCount: 2

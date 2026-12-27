@@ -5,11 +5,11 @@
 # systems (serveTargets.ts: an MCP server that demands a client certificate,
 # and an MCP server with its OAuth authorization server for people's
 # connections) and a webhook receiver, in a network of their own with the
-# platform's gateway, outside its way out's `clusterNetworks`
-# (gateway.config.yaml), as a tenant's systems are. The MCP gateway is not in
+# platform's proxy, outside its way out's `clusterNetworks`
+# (proxy.config.yaml), as a tenant's systems are. The MCP gateway is not in
 # that network: it reaches them only through the way out. The targets serve
 # HTTPS with a certificate of the smoke test's own authority, which compose.sh
-# writes and the platform's gateway trusts. It mounts the bundle's
+# writes and the platform's proxy trusts. It mounts the bundle's
 # configuration with `webhooks.isHttpAllowed`, which compose.sh writes, because
 # the receiver speaks plain HTTP. Neither needs `node_modules`.
 services:
@@ -60,7 +60,7 @@ services:
       - ../scripts/smoke-test/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
 
   # Trusts the smoke test's authority, as a public one, for the targets.
-  gateway:
+  proxy:
     environment:
       NODE_EXTRA_CA_CERTS: /run/smoke/ca.crt
     volumes:

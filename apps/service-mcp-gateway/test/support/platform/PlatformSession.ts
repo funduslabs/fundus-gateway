@@ -17,9 +17,9 @@ export interface PlatformRequest {
 
 /**
  * A browser of the real platform: the cookies it was given, per host, and a
- * client address of its own (`X-Forwarded-For`, which `service-gateway`
+ * client address of its own (`X-Forwarded-For`, which `service-proxy`
  * trusts from the run's networks), so that the platform's limits per
- * address apply to it alone. Every request goes to `service-gateway` on
+ * address apply to it alone. Every request goes to `service-proxy` on
  * 127.0.0.1 and names its tenant in `Host`; one with a cookie and a method
  * that changes something carries the `Origin` a browser sends. That
  * origin is HTTPS, as behind the TLS termination of an installation: the
@@ -31,7 +31,7 @@ export class PlatformSession {
   /** The client address of the session. */
   readonly clientAddress = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 
-  /** The port of `service-gateway` on 127.0.0.1. */
+  /** The port of `service-proxy` on 127.0.0.1. */
   private readonly port: number;
 
   constructor(port: number) {
@@ -50,7 +50,7 @@ export class PlatformSession {
     const cookie = this.cookieOf(host);
     return {
       "x-forwarded-for": this.clientAddress,
-      // As the proxy that ends TLS in front of service-gateway forwards it.
+      // As the proxy that ends TLS in front of service-proxy forwards it.
       "x-forwarded-proto": "https",
       ...(cookie === undefined ? {} : { cookie }),
       ...(cookie !== undefined && !SAFE_METHODS.has(method) ? { origin: `https://${host}` } : {}),

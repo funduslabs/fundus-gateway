@@ -188,7 +188,7 @@ When(
         "x-forwarded-host": address.host,
       },
     };
-    const tls = { client: stack.tls.gateway, servername: "mcp-gateway" };
+    const tls = { client: stack.tls.proxy, servername: "mcp-gateway" };
     this.exchanges.push({ request, response: await sendOverTls({ ...request, ...tls, port: service.port }) });
   },
 );

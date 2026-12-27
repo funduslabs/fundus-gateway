@@ -33,16 +33,16 @@ runs both:
 | Part                   | Image                                    | What it does                                                                                                                                      |
 | ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Platform               | `ghcr.io/funduslabs/service-platform`    | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks                                                    |
-| Platform's gateway     | `ghcr.io/funduslabs/service-gateway`     | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                        |
+| Platform's proxy       | `ghcr.io/funduslabs/service-proxy`       | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                        |
 | Host page              | `ghcr.io/funduslabs/app-platform`        | The console shell (sign-in, administration), which the platform serves from a copy of this image's build                                          |
 | Gateway                | `ghcr.io/funduslabs/service-mcp-gateway` | The gateway's API and the MCP proxy (`/api/mcp-gateway/v1/mcp/<virtual server>`); reached only through the platform                               |
-| Gateway console        | `ghcr.io/funduslabs/module-mcp-gateway`  | The console module as static files, which the platform's gateway fetches over mutual TLS and serves below `/_modules/mcp-gateway/`                |
+| Gateway console        | `ghcr.io/funduslabs/module-mcp-gateway`  | The console module as static files, which the platform's proxy fetches over mutual TLS and serves below `/_modules/mcp-gateway/`                  |
 | PostgreSQL 18          |                                          | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
 | SpiceDB                | `authzed/spicedb`                        | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
 | Valkey (two instances) | `valkey/valkey`                          | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
 | SMTP mail service      | `ghcr.io/funduslabs/service-smtp-mail`   | The platform's mail service: takes every mail from the platform and sends it to your mail server; the compose bundle hands them to Mailpit        |
 
-Every request, MCP clients included, goes to the platform's gateway. It
+Every request, MCP clients included, goes to the platform's proxy. It
 has the platform authenticate it and forwards `/api/mcp-gateway/…` to a gateway replica
 with a short-lived JWT; the gateway's API and MCP endpoint accept nothing
 else (only its health, version and manifest endpoints are open). The
@@ -60,12 +60,12 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.86.0, from its
-published images pinned by version and digest: `service-platform` 0.86.0,
-`service-gateway` 0.86.0, `app-platform` 0.86.0 and the SMTP mail service
-`service-smtp-mail` 0.86.0 (the Helm chart through the platform chart
-`fundus-platform` 0.86.0). `app-platform` 0.86.0 shares
-`@fundusstack/module-sdk` 0.86.0 with its
+The compose bundle and the Helm chart run the platform 0.87.0, from its
+published images pinned by version and digest: `service-platform` 0.87.0,
+`service-proxy` 0.87.0, `app-platform` 0.87.0 and the SMTP mail service
+`service-smtp-mail` 0.87.0 (the Helm chart through the platform chart
+`fundus-platform` 0.87.0). `app-platform` 0.87.0 shares
+`@fundusstack/module-sdk` 0.87.0 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -77,7 +77,7 @@ the platform image and the Helm charts are private on GitHub, and the
 - a classic GitHub personal access token with `read:packages` for the
   `funduslabs` organisation: `docker login ghcr.io -u <github-user>` (the
   token as password) pulls the platform's images `service-platform`,
-  `service-gateway` and `app-platform`; `helm registry login ghcr.io`
+  `service-proxy` and `app-platform`; `helm registry login ghcr.io`
   and an image pull secret for Kubernetes;
 - `NPM_READ_TOKEN=<npm-token>`, a read-only token of the npm organisation
   `fundusstack`, lets the image build install the `@fundusstack/*` packages.
@@ -118,8 +118,8 @@ bridge of your own if you need one.
 ## 3. Install with Docker Compose
 
 The compose bundle in [`deploy/`](../deploy/README.md) runs everything on
-one machine: a Caddy proxy in front of the platform's gateway
-(`service-gateway`), two platform replicas with the host page of
+one machine: a Caddy proxy in front of the platform's proxy
+(`service-proxy`), two platform replicas with the host page of
 `app-platform`, two gateway replicas and two of its console module,
 PostgreSQL, SpiceDB, two Valkeys, the SMTP mail service and Mailpit, one tenant on
 `http://fundus.localhost:3000`, created at the platform's first start, and
@@ -186,7 +186,7 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.86.0 (with `service-platform`, `service-gateway`,
+`fundus-platform` 0.87.0 (with `service-platform`, `service-proxy`,
 `app-platform` and the SMTP mail service `service-smtp-mail`), the gateway with the chart
 [`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
 its console module with the chart `module-mcp-gateway`, two replicas of each
@@ -215,8 +215,8 @@ and charts
      user `mcp-gateway`, limited to keys `mcp-gateway:*`
      ([Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)).
    - **cert-manager.** Mutual TLS, on by default, needs cert-manager.
-     Clients reach the installation at the platform's gateway, the Service
-     `<release>-service-gateway`.
+     Clients reach the installation at the platform's proxy, the Service
+     `<release>-service-proxy`.
 2. **Production:** bring PostgreSQL (with the roles of
    [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey (with the
    gateway's ACL user, [Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)),
@@ -226,7 +226,7 @@ and charts
    ([Production](../deploy/charts/fundus-mcp-gateway/README.md#production),
    [`ci/production-values.yaml`](../deploy/charts/fundus-mcp-gateway/ci/production-values.yaml)).
 3. Check: every pod ready, then the first run (below). `helm test <release>`
-   checks that the platform's gateway is ready, and that the gateway's
+   checks that the platform's proxy is ready, and that the gateway's
    Service is ready and refuses a caller without a credential.
 
 Three things trip up most installations:
@@ -245,7 +245,7 @@ Three things trip up most installations:
   [Mutual TLS](../deploy/charts/service-mcp-gateway/README.md#mutual-tls)).
 - **Cluster networks.** `global.fundus.clusterNetworks` is required: the
   pod, service and node networks, which the way out of the platform's
-  gateway never reaches with a tenant's webhook, MCP server or sign-in
+  proxy never reaches with a tenant's webhook, MCP server or sign-in
   server. The MCP gateway calls those only through the way out
   (`wayOut.url`), and its NetworkPolicy lets it reach nothing else outside
   the cluster.
@@ -441,7 +441,7 @@ environment too.
 `24h`, `7d`. Timer durations (marked _timer_) are at most `24d`.
 
 The gateway must also be registered in the platform's section, so the
-platform's gateway forwards to it, and subscribed to the platform's events:
+platform's proxy forwards to it, and subscribed to the platform's events:
 
 ```yaml
 platform:
@@ -475,7 +475,7 @@ the whole section as one YAML example.
 | Key                                                   | Default             | Meaning                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `logLevel`                                            | `info`              | `debug`, `info`, `warn` or `error`                                                                                                                                                                                                                                                                                                                |
-| **`platform.baseUrl`**                                |                     | The tenant's public address (or the base domain's, whose subdomains are tenants); the gateway accepts JWTs of the issuer `<tenant origin>/` that the platform's gateway forwards                                                                                                                                                                  |
+| **`platform.baseUrl`**                                |                     | The tenant's public address (or the base domain's, whose subdomains are tenants); the gateway accepts JWTs of the issuer `<tenant origin>/` that the platform's proxy forwards                                                                                                                                                                    |
 | `platform.internalUrl`                                | unset               | The platform's internal address, `https://<platform.internalAddress>`: every call to the platform goes there over mutual TLS with `http.tls` as client certificate. Needs `http.tls`                                                                                                                                                              |
 | `platform.url`                                        | `baseUrl`           | Without `internalUrl`: where the gateway reaches the platform's JWKS and API, if not at `baseUrl`                                                                                                                                                                                                                                                 |
 | `platform.demos.baseUrl`                              | unset               | The domain of the demos, `https://<platform.demos.baseDomain>` with its port, exactly when the platform has one: demos are tenants directly below it. Without it the gateway sends nothing to the platform for a demo, not even the confirmation of its deletion                                                                                  |
@@ -500,13 +500,13 @@ the whole section as one YAML example.
 | `definitionChecks.interval`                           | `5m`                | _timer_. Time between two checks of an approved or blocked server's tool definitions against their pinned hashes                                                                                                                                                                                                                                  |
 | `definitionChecks.poll`, `.lease`                     | `10s`, `2m`         | _timer_. Pause when no check is due; how long a replica keeps a claimed check (above `upstream.discoveryTimeout`)                                                                                                                                                                                                                                 |
 | `definitionChecks.batchSize`                          | `10`                | Checks one replica runs side by side                                                                                                                                                                                                                                                                                                              |
-| **`wayOut.url`**                                      |                     | The way out of the platform's gateway, through which every call to an MCP server or its authorization server leaves: `https://<release>-service-gateway-way-out:3001` with mutual TLS (Compose: `https://gateway:3001`)                                                                                                                           |
+| **`wayOut.url`**                                      |                     | The way out of the platform's proxy, through which every call to an MCP server or its authorization server leaves: `https://<release>-service-proxy-way-out:3001` with mutual TLS (Compose: `https://proxy:3001`)                                                                                                                                 |
 | `upstream.isHttpAllowed`                              | `false`             | Allow `http` upstream URLs, and `http` authorization servers on loopback (tests only)                                                                                                                                                                                                                                                             |
 | `upstream.timeout`, `.maxTimeout`                     | `60s`, `60s`        | _timer_. Default timeout per upstream request; the most a server may be given                                                                                                                                                                                                                                                                     |
-| `upstream.discoveryTimeout`                           | `25s`               | _timer_. Tool discovery on registration or URL change; keep it a few seconds below the forward timeout of the platform's gateway                                                                                                                                                                                                                  |
+| `upstream.discoveryTimeout`                           | `25s`               | _timer_. Tool discovery on registration or URL change; keep it a few seconds below the forward timeout of the platform's proxy                                                                                                                                                                                                                    |
 | `upstream.responseSizeLimit`, `.maxResponseSizeLimit` | 10 MiB              | Default and largest size of one upstream answer, in bytes, decoded                                                                                                                                                                                                                                                                                |
 | `mcp.requestBodyLimit`                                | `1048576`           | Bytes of one MCP request; `413` above                                                                                                                                                                                                                                                                                                             |
-| `mcp.streamHeartbeat`                                 | `15s`               | _timer_. Keep-alive on a forwarded call's stream; below the idle timeout of the platform's gateway                                                                                                                                                                                                                                                |
+| `mcp.streamHeartbeat`                                 | `15s`               | _timer_. Keep-alive on a forwarded call's stream; below the idle timeout of the platform's proxy                                                                                                                                                                                                                                                  |
 | `templates.files`                                     | `[]`                | JSON files with your own catalog templates, next to the shipped ones                                                                                                                                                                                                                                                                              |
 | **`audit.erasureJournal.url`, `.ownerUrl`**           |                     | The erasure journal: a PostgreSQL database of its own, never the gateway's, with an application and a migration role ([Backups](#9-backups-and-restore))                                                                                                                                                                                          |
 | `audit.sweeper.poll`, `.grace`                        | `30s`, `2m`         | _timer_. Records left `in_flight` (a lost replica) are finalised as `unknown` after `upstream.maxTimeout` plus `grace`                                                                                                                                                                                                                            |
@@ -547,9 +547,9 @@ be read refuses the calls that need it with `-31004`
 **Providers and the way out.** The gateway has no list of _allowed_
 upstream hosts: an administrator approves each server. It connects to no
 MCP server or authorization server itself: every such call leaves through
-the way out of the platform's gateway (`wayOut.url`), which refuses
+the way out of the platform's proxy (`wayOut.url`), which refuses
 loopback, the metadata addresses of cloud providers, the installation's own
-`clusterNetworks` and the networks it blocks (`service-gateway.wayOut` of
+`clusterNetworks` and the networks it blocks (`service-proxy.wayOut` of
 the platform's chart), on the address it connects to, and presents the
 tenant's client certificate to a server that asks for one. Private networks
 stay reachable unless the way out blocks them.
@@ -595,9 +595,9 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.86`: the platform 0.86.x).
+   manifest's `requiredPlatformVersion`, `^0.87`: the platform 0.87.x).
    Since 0.81 it limits sign-in codes per client network, so check
-   `gateway.http.trustedProxies` first: behind a proxy that is not listed
+   `proxy.http.trustedProxies` first: behind a proxy that is not listed
    there, all people count as one network.
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
@@ -778,7 +778,7 @@ expires. State your backup retention in your records of processing
 
 These endpoints are reached at the replica directly (the images' health
 check and Kubernetes probes use them), not through the platform. At the
-base URL, the platform's gateway answers `/health/ready` once the platform
+base URL, the platform's proxy answers `/health/ready` once the platform
 is ready; `service-platform` itself answers at `/api/platform/v1/health/ready`.
 
 **Metrics** (OpenTelemetry names; Prometheus replaces dots with
@@ -816,22 +816,22 @@ audit access ([data protection guide](./data-protection.md#5-what-remains-linkab
 
 ## 11. Troubleshooting
 
-| Symptom                                                                                                                                                                                   | Cause and fix                                                                                                                                                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up` fails with `Pool overlaps with other one on this address space`                                                                                                       | Another Docker network uses one of `10.89.250.0/24` to `10.89.254.0/24`. Change the subnets in `compose.yaml` together with the fixed addresses, `trustedProxies` and `wayOut.clusterNetworks` ([Networks](../deploy/README.md#configuration)); or remove the other network           |
-| `check-health.sh`: `… is in the networks … instead of …` or `The platform did not register the gateway as available`; platform log `a product manifest could not be used`, `fetch failed` | Compose older than 2.20 attached the second replica to only one network. Upgrade Compose (`docker compose version`), then `docker compose down` and `up -d`                                                                                                                           |
-| Every console page of the gateway or every MCP request answers `503`                                                                                                                      | The gateway cannot reach the platform's JWKS at its internal address (`platform.internalUrl`, the certificates of `http.tls`); or the platform has not registered the gateway yet (wait a minute after start)                                                                         |
-| The gateway answers `403` `forbidden` to every request                                                                                                                                    | It serves mutual TLS (`http.tls`) and the caller presented no client certificate of the internal authority: requests must come through the platform's gateway                                                                                                                         |
-| The platform answers `404` for `/mcp-gateway` or `/api/mcp-gateway/…`                                                                                                                     | No tenant yet, or the MCP Gateway is not enabled for it (it is not in `platform.products`)                                                                                                                                                                                            |
-| The tenant's address shows no sign-in page, but the API answers                                                                                                                           | The platform's gateway cannot reach `app-platform`, which serves the host page over mutual TLS (Compose: the service `app-platform` must be healthy and `certificates/app-platform` exist, run `./generate-certificates.sh`; Helm: the Deployment `app-platform` and its certificate) |
-| A server registration fails with `server_url_refused`                                                                                                                                     | The URL is `http` (set `upstream.isHttpAllowed` only for tests), or the way out refused its address (`upstream_address_forbidden`): loopback, metadata, `clusterNetworks` or a blocked network of the platform's gateway                                                              |
-| Requests fail with `503` `database_unavailable`, and `db.client.connection.timeouts` grows                                                                                                | Every database connection of the replica was busy for `database.connectionTimeout`: PostgreSQL is slow or a transaction holds a lock (look at `pg_stat_activity`), or `database.poolSize` is too small for the load                                                                   |
-| Registrations, calls and connections fail with `503` `upstream_guard_unavailable` or `oauth_target_unavailable`, the gateway logs `way out unavailable`                                   | The gateway cannot reach the way out (`wayOut.url`, the certificates of `http.tls`), or the platform does not issue it a JWT for `gateway`                                                                                                                                            |
-| A tool whose answer takes long fails with `upstream_timed_out` or ends early                                                                                                              | The way out's `durations.forwardTimeout` (until the headers, `30s`) or `forwardIdleTimeout` (a silent stream, `1m`) of the platform's gateway is shorter than `upstream.timeout`; raise them there                                                                                    |
-| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway got no value for the server's secret; the message names the reason: `secret_not_bound` (deleted, or the binding ended: choose it again), `secret_source_unavailable`, or `not_configured` (no secret chosen, as after the upgrade to migration 0030)                      |
-| A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `keyManagement` is not configured                                                                                                                                                                                                                                                     |
-| The platform logs `database migrations failed; retrying` after a restore                                                                                                                  | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                                                  |
-| The gateway does not start: a configuration error                                                                                                                                         | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                                           |
+| Symptom                                                                                                                                                                                   | Cause and fix                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose up` fails with `Pool overlaps with other one on this address space`                                                                                                       | Another Docker network uses one of `10.89.250.0/24` to `10.89.254.0/24`. Change the subnets in `compose.yaml` together with the fixed addresses, `trustedProxies` and `wayOut.clusterNetworks` ([Networks](../deploy/README.md#configuration)); or remove the other network         |
+| `check-health.sh`: `… is in the networks … instead of …` or `The platform did not register the gateway as available`; platform log `a product manifest could not be used`, `fetch failed` | Compose older than 2.20 attached the second replica to only one network. Upgrade Compose (`docker compose version`), then `docker compose down` and `up -d`                                                                                                                         |
+| Every console page of the gateway or every MCP request answers `503`                                                                                                                      | The gateway cannot reach the platform's JWKS at its internal address (`platform.internalUrl`, the certificates of `http.tls`); or the platform has not registered the gateway yet (wait a minute after start)                                                                       |
+| The gateway answers `403` `forbidden` to every request                                                                                                                                    | It serves mutual TLS (`http.tls`) and the caller presented no client certificate of the internal authority: requests must come through the platform's proxy                                                                                                                         |
+| The platform answers `404` for `/mcp-gateway` or `/api/mcp-gateway/…`                                                                                                                     | No tenant yet, or the MCP Gateway is not enabled for it (it is not in `platform.products`)                                                                                                                                                                                          |
+| The tenant's address shows no sign-in page, but the API answers                                                                                                                           | The platform's proxy cannot reach `app-platform`, which serves the host page over mutual TLS (Compose: the service `app-platform` must be healthy and `certificates/app-platform` exist, run `./generate-certificates.sh`; Helm: the Deployment `app-platform` and its certificate) |
+| A server registration fails with `server_url_refused`                                                                                                                                     | The URL is `http` (set `upstream.isHttpAllowed` only for tests), or the way out refused its address (`upstream_address_forbidden`): loopback, metadata, `clusterNetworks` or a blocked network of the platform's proxy                                                              |
+| Requests fail with `503` `database_unavailable`, and `db.client.connection.timeouts` grows                                                                                                | Every database connection of the replica was busy for `database.connectionTimeout`: PostgreSQL is slow or a transaction holds a lock (look at `pg_stat_activity`), or `database.poolSize` is too small for the load                                                                 |
+| Registrations, calls and connections fail with `503` `upstream_guard_unavailable` or `oauth_target_unavailable`, the gateway logs `way out unavailable`                                   | The gateway cannot reach the way out (`wayOut.url`, the certificates of `http.tls`), or the platform does not issue it a JWT for `proxy`                                                                                                                                            |
+| A tool whose answer takes long fails with `upstream_timed_out` or ends early                                                                                                              | The way out's `durations.forwardTimeout` (until the headers, `30s`) or `forwardIdleTimeout` (a silent stream, `1m`) of the platform's proxy is shorter than `upstream.timeout`; raise them there                                                                                    |
+| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway got no value for the server's secret; the message names the reason: `secret_not_bound` (deleted, or the binding ended: choose it again), `secret_source_unavailable`, or `not_configured` (no secret chosen, as after the upgrade to migration 0030)                    |
+| A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `keyManagement` is not configured                                                                                                                                                                                                                                                   |
+| The platform logs `database migrations failed; retrying` after a restore                                                                                                                  | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                                                |
+| The gateway does not start: a configuration error                                                                                                                                         | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                                         |
 
 ## 12. Known limitations
 

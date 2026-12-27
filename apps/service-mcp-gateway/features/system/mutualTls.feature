@@ -1,5 +1,5 @@
 Feature: Mutual TLS inside the installation
-  The platform and `service-gateway` reach every product over mutual TLS
+  The platform and `service-proxy` reach every product over mutual TLS
   only. With `http.tls` the gateway serves only HTTPS, with its certificate
   of the installation's internal authority, and answers no request without a
   client certificate of that authority, except its health checks, which the
