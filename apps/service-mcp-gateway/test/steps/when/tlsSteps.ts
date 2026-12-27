@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import { sendHttpRequest } from "@fundusstack/testing";
+import { sendHttpRequest } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 
 /** The value under which the outcome of a plain HTTP request is remembered. */

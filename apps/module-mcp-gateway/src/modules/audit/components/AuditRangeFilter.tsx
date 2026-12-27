@@ -1,4 +1,4 @@
-import { Field, Input, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
+import { Field, Input, SegmentedControl, SegmentedControlItem } from "@fundusstack/module-sdk/components";
 import { auditRanges } from "../../../constants/auditRanges.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IAuditSearch } from "../../../interfaces/IAuditSearch.ts";

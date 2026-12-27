@@ -1,5 +1,5 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Alert, Button, DataTable, Text } from "@fundusstack/ui";
+import { Alert, Button, DataTable, Text } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useVirtualServerToolRows } from "../hooks/useVirtualServerToolRows.ts";
 import { virtualServerToolColumns } from "../services/virtualServerToolColumns.tsx";

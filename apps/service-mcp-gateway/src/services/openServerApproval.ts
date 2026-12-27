@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { serverApprovalPolicy } from "../constants/serverApprovalPolicy.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import type { IOpenApprovalArgs } from "../interfaces/IOpenApprovalArgs.ts";

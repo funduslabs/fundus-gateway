@@ -1,4 +1,4 @@
-import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/testing";
+import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/fakes";
 
 /** The test platform's session, as `createTestPlatform` sets it up. */
 const testSession = { tenantId: "ten_test", principalId: "usr_test" };

@@ -1,6 +1,6 @@
 import type { IVersionedVirtualServer } from "@fundusstack/mcp-gateway-sdk";
 import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { Spinner } from "@fundusstack/ui";
+import { Spinner } from "@fundusstack/module-sdk/components";
 import { useState, type ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";

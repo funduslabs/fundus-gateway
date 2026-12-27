@@ -1,6 +1,6 @@
-import { ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
-import type { IDataKeyStore } from "@fundusstack/secrets";
+import { ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import type { IDataKeyStore } from "@fundusstack/server-sdk/secrets";
 import { and, eq } from "drizzle-orm";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { runTenantTransaction } from "./runTenantTransaction.ts";
@@ -85,7 +85,7 @@ export function createDataKeyStore(context: IDatabaseContext): IDataKeyStore {
 }
 
 /**
- * `runTenantTransaction` for `IDataKeyStore` of `@fundusstack/secrets`, whose
+ * `runTenantTransaction` for `IDataKeyStore` of `@fundusstack/server-sdk/secrets`, whose
  * methods reject on a failure: the failure is thrown as it was (`rejectedValueOf`).
  */
 async function runDataKeyTransaction<TValue>(

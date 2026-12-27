@@ -1,11 +1,11 @@
+import type { IFakePlatform } from "@fundusstack/testing-sdk/fakes";
 import type {
-  IFakePlatform,
   IPostgresEndpoint,
   IServiceDatabase,
   IStartedContainer,
   IValkeyEndpoint,
   IVaultEndpoint,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/environment";
 import type { GatewayContainer } from "./GatewayContainer.ts";
 import type { StartedNetwork } from "testcontainers";
 import type { RealPlatformEnvironment } from "./RealPlatformEnvironment.ts";

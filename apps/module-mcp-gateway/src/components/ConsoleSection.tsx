@@ -1,4 +1,4 @@
-import { type IPageSectionProps, PageSection } from "@fundusstack/ui";
+import { type IPageSectionProps, PageSection } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { STACK_CLASS } from "../constants/STACK_CLASS.ts";
 

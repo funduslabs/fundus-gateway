@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import {
   callApi,
   CookieJar,

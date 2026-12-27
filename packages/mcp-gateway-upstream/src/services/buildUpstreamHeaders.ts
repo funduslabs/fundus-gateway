@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { err, type IResult, ok } from "@fundusstack/core";
-import { formatTraceparent } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { formatTraceparent } from "@fundusstack/server-sdk/http";
 import { encodeHeaderValue } from "./encodeHeaderValue.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IBuildUpstreamHeadersArgs } from "../interfaces/IBuildUpstreamHeadersArgs.ts";

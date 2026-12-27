@@ -1,6 +1,6 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { isUnstorableText } from "./isUnstorableText.ts";
 import { discoveryFailed } from "../errors/discoveryFailed.ts";
 

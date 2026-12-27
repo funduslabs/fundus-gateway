@@ -1,4 +1,4 @@
-import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
+import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/platform-sdk/api";
 import { jsonApi } from "./jsonApi.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import type { IPermissionsResource } from "../interfaces/IPermissionsResource.ts";

@@ -60,12 +60,12 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.82.0, from its
-published images pinned by version and digest: `service-platform` 0.82.0,
-`service-gateway` 0.82.0, `app-platform` 0.30.0 and the SMTP mail service
-`service-smtp-mail` 0.2.6 (the Helm chart through the platform chart
-`fundus-platform` 0.82.0). `app-platform` 0.30.0 shares
-`@fundusstack/module-sdk` 0.82.0 and `@fundusstack/ui` 3.10.0 with its
+The compose bundle and the Helm chart run the platform 0.85.0, from its
+published images pinned by version and digest: `service-platform` 0.85.0,
+`service-gateway` 0.85.0, `app-platform` 0.85.0 and the SMTP mail service
+`service-smtp-mail` 0.85.0 (the Helm chart through the platform chart
+`fundus-platform` 0.85.0). `app-platform` 0.85.0 shares
+`@fundusstack/module-sdk` 0.85.0 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -186,7 +186,7 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.82.0 (with `service-platform`, `service-gateway`,
+`fundus-platform` 0.85.0 (with `service-platform`, `service-gateway`,
 `app-platform` and the SMTP mail service `service-smtp-mail`), the gateway with the chart
 [`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
 its console module with the chart `module-mcp-gateway`, two replicas of each
@@ -595,7 +595,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.82`: the platform 0.82.x).
+   manifest's `requiredPlatformVersion`, `^0.85`: the platform 0.85.x).
    Since 0.81 it limits sign-in codes per client network, so check
    `gateway.http.trustedProxies` first: behind a proxy that is not listed
    there, all people count as one network.

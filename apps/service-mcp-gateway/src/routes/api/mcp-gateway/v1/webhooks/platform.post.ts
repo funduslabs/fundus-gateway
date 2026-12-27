@@ -1,4 +1,4 @@
-import { describeOperation, readRequestFields, toHttpError } from "@fundusstack/server";
+import { describeOperation, readRequestFields, toHttpError } from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { readLimitedBody } from "../../../../../services/readLimitedBody.ts";
 import { receivePlatformEvent } from "../../../../../modules/lifecycle/services/receivePlatformEvent.ts";

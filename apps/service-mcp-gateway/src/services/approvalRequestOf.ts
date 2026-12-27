@@ -1,5 +1,5 @@
-import type { IApprovalRequest } from "@fundusstack/approvals";
-import { actorSchema, type IActor } from "@fundusstack/core";
+import type { IApprovalRequest } from "@fundusstack/server-sdk/approvals";
+import { actorSchema, type IActor } from "@fundusstack/platform-sdk/core";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import { approvalStatusOf } from "./approvalStatusOf.ts";
 
@@ -12,7 +12,7 @@ function actorOf(type: string, id: string): IActor {
 }
 
 /**
- * Turns a stored row into the `IApprovalRequest` the functions of `@fundusstack/approvals` decide on.
+ * Turns a stored row into the `IApprovalRequest` the functions of `@fundusstack/server-sdk/approvals` decide on.
  *
  * @param row - The stored approval request.
  * @returns The request with ISO timestamps; expiry, closing and withdrawal reason only where the row has them.

@@ -1,4 +1,4 @@
-import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
+import { jsonApiAccept, signalOption } from "@fundusstack/platform-sdk/api";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import type { ITourResource } from "../interfaces/ITourResource.ts";
 import { readVersionedTour } from "./readVersionedTour.ts";

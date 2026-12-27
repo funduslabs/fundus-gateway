@@ -2,7 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { interpolate, requireLastExchange } from "@fundusstack/testing";
+import { interpolate, requireLastExchange } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 
 /** Time the gateway's stdout needs to reach its log file. */

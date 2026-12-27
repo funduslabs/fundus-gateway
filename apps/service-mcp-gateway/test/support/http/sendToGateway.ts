@@ -1,4 +1,4 @@
-import { interpolate } from "@fundusstack/testing";
+import { interpolate } from "@fundusstack/testing-sdk/steps";
 import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
 import { sendToService } from "./sendToService.ts";

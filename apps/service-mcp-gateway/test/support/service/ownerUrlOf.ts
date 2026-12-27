@@ -1,4 +1,4 @@
-import { postgresUrl } from "@fundusstack/testing";
+import { postgresUrl } from "@fundusstack/testing-sdk/environment";
 import type { TestConfigInput } from "../interfaces/TestConfigInput.ts";
 import { postgresInDockerNetwork } from "./inDockerNetwork.ts";
 import { unreachableAddress } from "./unreachableAddress.ts";

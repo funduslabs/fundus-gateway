@@ -1,6 +1,13 @@
 import type { IVersionedServerCredentials } from "@fundusstack/mcp-gateway-sdk";
 import { useServerCredentials } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, Code, DescriptionList, type IDescriptionListItem, Spinner } from "@fundusstack/ui";
+import {
+  Alert,
+  Button,
+  Code,
+  DescriptionList,
+  type IDescriptionListItem,
+  Spinner,
+} from "@fundusstack/module-sdk/components";
 import { SecretField } from "@fundusstack/module-sdk";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";

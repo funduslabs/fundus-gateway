@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { sql } from "drizzle-orm";
 import { LIFECYCLE_SWEEPER_SETTING } from "../constants/LIFECYCLE_SWEEPER_SETTING.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";

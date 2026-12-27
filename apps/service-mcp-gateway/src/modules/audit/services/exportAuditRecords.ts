@@ -1,6 +1,6 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { IOperationResult, IRequestError } from "@fundusstack/server";
+import type { IOperationResult, IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantSnapshot } from "../../../interfaces/ITenantSnapshot.ts";
 import { openTenantSnapshot } from "../../../repositories/openTenantSnapshot.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";

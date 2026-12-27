@@ -1,8 +1,8 @@
-import { attempt, err, type IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { ILogger } from "@fundusstack/core";
-import type { ITelemetry, ITraceContext } from "@fundusstack/server";
+import type { ILogger } from "@fundusstack/platform-sdk/core";
+import type { ITelemetry, ITraceContext } from "@fundusstack/server-sdk/http";
 import { type Attributes, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 
 /**

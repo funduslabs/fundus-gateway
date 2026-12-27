@@ -1,6 +1,6 @@
-import { attemptSync, err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError, ITraceContext } from "@fundusstack/server";
-import { verifyWebhookSignature } from "@fundusstack/events-server";
+import { attemptSync, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError, ITraceContext } from "@fundusstack/server-sdk/http";
+import { verifyWebhookSignature } from "@fundusstack/server-sdk/webhooks";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { runInSpan } from "../../../services/runInSpan.ts";
 import { invalidPlatformEvent } from "../errors/invalidPlatformEvent.ts";

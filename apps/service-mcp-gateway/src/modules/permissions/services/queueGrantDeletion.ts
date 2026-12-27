@@ -1,4 +1,4 @@
-import type { IOutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";

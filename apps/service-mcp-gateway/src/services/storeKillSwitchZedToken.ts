@@ -1,4 +1,4 @@
-import { ok } from "@fundusstack/core";
+import { ok } from "@fundusstack/platform-sdk/core";
 import { withBackgroundTenantTransaction } from "../repositories/withBackgroundTenantTransaction.ts";
 import type { IZedTokenStore } from "../interfaces/IZedTokenStore.ts";
 import { recordGatewayZedToken } from "./recordGatewayZedToken.ts";

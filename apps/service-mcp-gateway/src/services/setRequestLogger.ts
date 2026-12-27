@@ -1,9 +1,9 @@
-import type { ILogger } from "@fundusstack/core";
+import type { ILogger } from "@fundusstack/platform-sdk/core";
 import type { H3Event } from "nitro";
-import { readRequestFields } from "@fundusstack/server";
+import { readRequestFields } from "@fundusstack/server-sdk/http";
 
 /**
- * Replaces the logger of the request fields of `@fundusstack/server`, which
+ * Replaces the logger of the request fields of `@fundusstack/server-sdk/http`, which
  * its middleware, its error handler and `readRequestContext` read from the
  * fields each time they log. Without the request fields there is nothing
  * to replace.

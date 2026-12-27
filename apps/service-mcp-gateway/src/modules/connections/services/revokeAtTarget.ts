@@ -1,5 +1,5 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { findServer } from "../../../repositories/findServer.ts";

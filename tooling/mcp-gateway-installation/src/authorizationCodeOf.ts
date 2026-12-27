@@ -1,4 +1,4 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { callApi } from "./callApi.ts";
 import type { CookieJar } from "./CookieJar.ts";
 import { environment } from "./environment.ts";

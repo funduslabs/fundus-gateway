@@ -1,4 +1,4 @@
-import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
+import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";

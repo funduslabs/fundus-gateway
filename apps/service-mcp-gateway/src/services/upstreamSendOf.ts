@@ -1,4 +1,4 @@
-import { err, type IError, ok } from "@fundusstack/core";
+import { err, type IError, ok } from "@fundusstack/platform-sdk/core";
 import { type IUpstreamError, type IUpstreamSend, upstreamError } from "@fundusstack/mcp-gateway-upstream";
 import type { IWayOut } from "../interfaces/IWayOut.ts";
 

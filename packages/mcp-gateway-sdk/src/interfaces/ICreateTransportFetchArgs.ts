@@ -1,5 +1,5 @@
-import type { IApiError, IFetchFunction } from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+import type { IApiError, IFetchFunction } from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IGatewayTransport } from "./IGatewayTransport.ts";
 
 /** Input of `createTransportFetch`. */

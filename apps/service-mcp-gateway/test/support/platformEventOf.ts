@@ -1,4 +1,4 @@
-import { createUuidV7 } from "@fundusstack/core";
+import { createUuidV7 } from "@fundusstack/platform-sdk/core";
 
 /**
  * A platform event as the platform delivers it to products (`source`:

@@ -1,4 +1,4 @@
-import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
+import { jsonApiAccept, signalOption } from "@fundusstack/platform-sdk/api";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import type { IServersResource } from "../interfaces/IServersResource.ts";
 import { readVersionedServerCredentials } from "./readVersionedServerCredentials.ts";

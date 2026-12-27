@@ -1,6 +1,6 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
-import type { IOAuthConnectionClient } from "@fundusstack/secrets";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import type { IOAuthConnectionClient } from "@fundusstack/server-sdk/secrets";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";

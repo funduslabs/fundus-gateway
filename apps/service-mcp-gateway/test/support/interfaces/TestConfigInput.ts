@@ -1,9 +1,9 @@
+import type { IFakePlatform } from "@fundusstack/testing-sdk/fakes";
 import type {
-  IFakePlatform,
   IPostgresEndpoint,
   IServiceDatabase,
   IValkeyEndpoint,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/environment";
 import type { TlsFiles } from "./TlsSetup.ts";
 import type { UnreachableDependency } from "./UnreachableDependency.ts";
 

@@ -1,4 +1,4 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IExchangeWithServerArgs } from "./IExchangeWithServerArgs.ts";
 import type { ILegacySession } from "./ILegacySession.ts";
 import type { IUpstreamError } from "./IUpstreamError.ts";

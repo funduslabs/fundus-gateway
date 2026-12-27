@@ -1,5 +1,5 @@
-import { attempt, err, type IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * The outcome of the work, or `unavailable` once `timeoutMs` has passed, so

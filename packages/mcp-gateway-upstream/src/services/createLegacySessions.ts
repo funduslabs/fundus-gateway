@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IExchangeAnswer } from "../interfaces/IExchangeAnswer.ts";
 import type { IExchangeWithServerArgs } from "../interfaces/IExchangeWithServerArgs.ts";
 import type { ILegacySession } from "../interfaces/ILegacySession.ts";

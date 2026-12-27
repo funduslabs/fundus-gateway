@@ -1,4 +1,4 @@
-import type { IFakePlatform } from "@fundusstack/testing";
+import type { IFakePlatform } from "@fundusstack/testing-sdk/fakes";
 
 /**
  * The headers the platform proxy adds to every request it forwards: the

@@ -1,6 +1,6 @@
-import { err, type IError, type IResult, ok } from "@fundusstack/core";
-import { createDataKeys, createKeyManagement, type IDataKeys } from "@fundusstack/secrets";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { createDataKeys, createKeyManagement, type IDataKeys } from "@fundusstack/server-sdk/secrets";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
@@ -35,7 +35,7 @@ async function rewrapAll(
  * transit engine of OpenBao or HashiCorp Vault), stored wrapped in
  * `secrets_data_key` and kept unwrapped in memory for `durations.dataKeyCache`. A key
  * file is read now: a missing or bad one fails the start. Every method
- * returns its failure with the code `@fundusstack/secrets` gave it.
+ * returns its failure with the code `@fundusstack/server-sdk/secrets` gave it.
  *
  * @param config - The gateway's configuration with `keyManagement` and the data key cache's duration.
  * @param context - The pool of the data keys, never the one of the transactions that need a key, and the start state.

@@ -1,8 +1,8 @@
-import { describeOperation } from "@fundusstack/server";
+import { describeOperation } from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { operationResponses } from "../../services/operationResponses.ts";
 import { manifest } from "../../constants/manifest.ts";
-import { manifestSchema } from "@fundusstack/manifest";
+import { manifestSchema } from "@fundusstack/platform-sdk/manifest";
 
 /** Localized text in the OpenAPI document. */
 const localizedText = {
@@ -18,7 +18,7 @@ defineRouteMeta({
     tags: ["system"],
     summary: "The gateway's manifest",
     description:
-      "The manifest of the gateway in the format of `@fundusstack/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. The console's pages and navigation are not part of it: the platform loads them from the module configuration of the console module. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
+      "The manifest of the gateway in the format of `@fundusstack/platform-sdk/manifest`: slug, names, the platform versions it works with, the tenant-wide permissions besides `mcp-gateway.use`, the SpiceDB schema fragment, the events that are notifications with their templates, and the OAuth protected resources below `/api/mcp-gateway`. The console's pages and navigation are not part of it: the platform loads them from the module configuration of the console module. The platform reads it from the service address at start and whenever it refreshes its products; it is public, as it holds no tenant data.",
     servers: [
       {
         url: "http://{serviceHost}",
@@ -34,7 +34,7 @@ defineRouteMeta({
             schema: {
               type: "object",
               description:
-                "`@fundusstack/manifest` holds the full schema; the members of the earlier format are listed without their items.",
+                "`@fundusstack/platform-sdk/manifest` holds the full schema; the members of the earlier format are listed without their items.",
               required: [
                 "slug",
                 "name",

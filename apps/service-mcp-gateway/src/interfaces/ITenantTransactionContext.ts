@@ -1,4 +1,4 @@
-import type { IPlatformCaller } from "@fundusstack/server";
+import type { IPlatformCaller } from "@fundusstack/server-sdk/http";
 import type { IDatabaseContext } from "./IDatabaseContext.ts";
 
 /**

@@ -2,7 +2,7 @@
 
 The console module of the MCP Gateway on Kubernetes: the image `module-mcp-gateway`
 ([`apps/module-mcp-gateway`](../../../apps/module-mcp-gateway/README.md#the-image)), the module's build served as static
-files by `@fundusstack/static-server`. It mirrors the chart `app-platform` of fundusstack. The chart
+files by `@fundusstack/server-sdk/static`. It mirrors the chart `app-platform` of fundusstack. The chart
 [`fundus-mcp-gateway`](../fundus-mcp-gateway/README.md) installs it as a dependency and sets its values under
 `module-mcp-gateway`. Its version follows `apps/module-mcp-gateway/package.json`, so the console can be released and
 updated without the service.

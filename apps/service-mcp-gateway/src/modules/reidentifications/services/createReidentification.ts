@@ -1,6 +1,10 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import { REIDENTIFICATION_SUBJECT_TYPE } from "@fundusstack/pseudonymization";
-import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { REIDENTIFICATION_SUBJECT_TYPE } from "@fundusstack/server-sdk/pseudonymization";
+import {
+  createResourceResult,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
 import type { z } from "zod";
 import { isUniqueViolation } from "../../../repositories/isUniqueViolation.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";

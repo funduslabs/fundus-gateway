@@ -1,6 +1,6 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IUpstreamError } from "@fundusstack/mcp-gateway-upstream";
-import type { ITelemetry } from "@fundusstack/server";
+import type { ITelemetry } from "@fundusstack/server-sdk/http";
 import type { IHistogram } from "../interfaces/IHistogram.ts";
 
 /** The histogram of each meter, created once: instruments are registered per meter, not per request. */

@@ -1,4 +1,4 @@
-import { Field, Input, Textarea } from "@fundusstack/ui";
+import { Field, Input, Textarea } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormDetailsProps } from "../interfaces/IVirtualServerFormDetailsProps.ts";
 import { VIRTUAL_SERVER_RULES } from "../services/VIRTUAL_SERVER_RULES.ts";

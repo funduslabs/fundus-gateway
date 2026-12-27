@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /** The credential of a tool call: the headers that carry it upstream, and what rejects it. */
 export interface IToolCredential {

@@ -1,5 +1,5 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { connectionTimedOut } from "../errors/connectionTimedOut.ts";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { PgTransactionConfig } from "drizzle-orm/pg-core";

@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { valueOfResult } from "./valueOfResult.ts";
 
 /** The value type of a result. */

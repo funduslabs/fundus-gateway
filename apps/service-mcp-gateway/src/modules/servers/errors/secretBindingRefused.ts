@@ -1,5 +1,5 @@
 import type { IApiError } from "@fundusstack/platform-sdk";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { credentialUnavailable } from "../../../errors/credentialUnavailable.ts";
 import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 

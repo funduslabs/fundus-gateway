@@ -5,9 +5,9 @@ import {
   type IOAuthClientCredentials,
   type IOAuthConnectionClient,
   type IOAuthGrant,
-} from "@fundusstack/secrets";
-import { err, type IError, type IResult } from "@fundusstack/core";
-import { useDatabase } from "@fundusstack/testing";
+} from "@fundusstack/server-sdk/secrets";
+import { err, type IError, type IResult } from "@fundusstack/platform-sdk/core";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 import { writeMasterKeyFiles } from "./service/writeMasterKeyFiles.ts";
 import { testConnectionKeys } from "./testConnectionKeys.ts";
@@ -116,7 +116,7 @@ export function connectionRowOf(connection: StoredConnection): {
   return { record: "connections_connection", id: connection.id };
 }
 
-/** The value of a result of `@fundusstack/secrets`; its error fails the step. */
+/** The value of a result of `@fundusstack/server-sdk/secrets`; its error fails the step. */
 export function valueOf<TValue>(result: IResult<TValue, IError>): TValue {
   if (!result.isOk) throw new Error(result.error.detail);
   return result.value;

@@ -1,5 +1,12 @@
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
+import {
+  Badge,
+  Code,
+  DataTable,
+  type IDataTableColumn,
+  Link,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";

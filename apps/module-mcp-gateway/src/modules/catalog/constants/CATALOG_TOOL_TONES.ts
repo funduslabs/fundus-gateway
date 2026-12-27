@@ -1,4 +1,4 @@
-import type { IStatusIndicatorProps } from "@fundusstack/ui";
+import type { IStatusIndicatorProps } from "@fundusstack/module-sdk/components";
 import type { ICatalogToolState } from "../interfaces/ICatalogToolState.ts";
 
 /** The tone of each state of a tool. */

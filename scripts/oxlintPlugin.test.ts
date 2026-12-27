@@ -40,7 +40,7 @@ function importsFrom(depth: number): string {
 import type { B } from "${up}modules/access/index.ts";
 export { c } from "${up}shared/c.ts";
 const d = await import("${up}modules/access/index.ts");
-import { e } from "@fundusstack/core";
+import { e } from "@fundusstack/platform-sdk/core";
 `;
 }
 

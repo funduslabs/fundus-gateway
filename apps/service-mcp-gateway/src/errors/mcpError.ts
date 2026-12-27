@@ -1,4 +1,4 @@
-import type { IErrorCode } from "@fundusstack/core";
+import type { IErrorCode } from "@fundusstack/platform-sdk/core";
 import type { IMcpError } from "../interfaces/IMcpError.ts";
 
 /**

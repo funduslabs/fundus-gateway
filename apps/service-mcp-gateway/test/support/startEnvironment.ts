@@ -1,13 +1,12 @@
 import { spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
+import { type IFakePlatform, startFakePlatform } from "@fundusstack/testing-sdk/fakes";
 import {
-  type IFakePlatform,
   createServiceDatabase,
-  saveOpenApiDocument,
-  startFakePlatform,
   startPostgres,
   startValkey,
   startVault,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/environment";
+import { saveOpenApiDocument } from "@fundusstack/testing-sdk/coverage";
 import { mkdtempSync } from "node:fs";
 import { Network, type StartedTestContainer } from "testcontainers";
 import { tmpdir } from "node:os";
@@ -101,7 +100,7 @@ export async function startEnvironment(): Promise<TestEnvironment> {
 
 /**
  * The fake platform, granting `mcp-gateway.<name>` as `assigned_mcp_gateway_<name>`:
- * the one of `@fundusstack/testing` 0.5 turns only the dot into `_` (FUN-279 moves to a version that
+ * the one of `@fundusstack/testing-sdk` 0.5 turns only the dot into `_` (FUN-279 moves to a version that
  * translates the slug's `-` as well).
  */
 function withSpiceDbPermissionNames(fakePlatform: IFakePlatform): IFakePlatform {

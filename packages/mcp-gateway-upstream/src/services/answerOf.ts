@@ -1,4 +1,4 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IBodyReading } from "../interfaces/IBodyReading.ts";
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";

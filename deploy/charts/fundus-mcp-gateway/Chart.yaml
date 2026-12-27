@@ -33,9 +33,9 @@ dependencies:
   # One platform per installation. An exact version: the gateway is tested
   # with it. Helm takes no digest here; CI and the release check that
   # `helm dependency build` pulls this one:
-  # digest: sha256:883ef443f2c61a9a19cec4a6463d8417cb77d3d3571ae898a3aac88b0ceb6687
+  # digest: sha256:0da18a380a4f82541da697dee4dbfaac10e89c93235540eacbeb9d104ff7d01f
   - name: fundus-platform
-    version: 0.82.0
+    version: 0.85.0
     repository: oci://ghcr.io/funduslabs/charts
   # The backend and the console module, from this repository; their
   # versions follow apps/service-mcp-gateway and apps/module-mcp-gateway

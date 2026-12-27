@@ -1,5 +1,5 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IAuditTimeRange } from "../interfaces/IAuditTimeRange.ts";
 
 /** `400` `invalid_request` for a time range the operation does not count over. */

@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { useState, type ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";

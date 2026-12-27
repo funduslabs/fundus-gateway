@@ -1,6 +1,6 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";

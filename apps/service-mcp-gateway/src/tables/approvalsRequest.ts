@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-import type { IApprovalDecision, IApprovalPolicy } from "@fundusstack/approvals";
+import type { IApprovalDecision, IApprovalPolicy } from "@fundusstack/server-sdk/approvals";
 import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
@@ -8,7 +8,7 @@ import type { IDefinitionFinding } from "../interfaces/IDefinitionFinding.ts";
 import { uuidV7IdCheck } from "./uuidV7IdCheck.ts";
 
 /**
- * An approval request of `@fundusstack/approvals`: a subject of
+ * An approval request of `@fundusstack/server-sdk/approvals`: a subject of
  * the gateway, who asked and why, the policy it follows and every decision.
  * It stays after its subject is removed, as the record of who decided what.
  * Requests about a pseudonym belong to a re-identification

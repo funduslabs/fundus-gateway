@@ -10,7 +10,7 @@ import {
   Spinner,
   StatusIndicator,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { TOOL_TONE } from "../constants/TOOL_TONE.ts";

@@ -50,7 +50,7 @@
     "@commitlint/config-conventional": "catalog:",
     "@fundusstack/mcp-gateway-contracts": "workspace:*",
     "@fundusstack/mcp-gateway-installation": "workspace:*",
-    "@fundusstack/tsconfig": "catalog:",
+    "@fundusstack/platform-sdk": "catalog:",
     "@types/node": "catalog:",
     "husky": "catalog:",
     "knip": "catalog:",

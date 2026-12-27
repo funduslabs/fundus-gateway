@@ -7,7 +7,7 @@ import {
   NavigationIcon,
   SegmentedControl,
   SegmentedControlItem,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

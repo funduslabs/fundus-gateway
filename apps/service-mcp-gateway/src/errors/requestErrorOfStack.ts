@@ -1,5 +1,5 @@
-import type { IError } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IError } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * The `IRequestError` of the error of a stack package's result, such as the

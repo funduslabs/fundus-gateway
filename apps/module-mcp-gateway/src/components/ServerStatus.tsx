@@ -1,4 +1,4 @@
-import { StatusIndicator } from "@fundusstack/ui";
+import { StatusIndicator } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { serverStatusTone } from "../constants/serverStatusTone.ts";
 import { useI18n } from "../hooks/useI18n.ts";

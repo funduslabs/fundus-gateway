@@ -1,5 +1,5 @@
-import { ok } from "@fundusstack/core";
-import type { IPollingWorker } from "@fundusstack/events-server";
+import { ok } from "@fundusstack/platform-sdk/core";
+import type { IPollingWorker } from "@fundusstack/server-sdk/events";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { withLifecycleSweeperTransaction } from "../../../repositories/withLifecycleSweeperTransaction.ts";
 import { startTracedPollingWorker } from "../../../services/startTracedPollingWorker.ts";

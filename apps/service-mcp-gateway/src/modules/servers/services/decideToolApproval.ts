@@ -1,6 +1,10 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import {
+  createResourceResult,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -29,7 +33,7 @@ import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
  * `approveApproval` and `rejectApproval` of a tool's approval request. Needs `mcp_gateway/server#approve` on the tool's server;
  * an approval that is missing, of another tenant or whose server the
  * caller may not approve is `404`. The server, the tool and then the
- * request are locked, the decision is recorded with `@fundusstack/approvals`
+ * request are locked, the decision is recorded with `@fundusstack/server-sdk/approvals`
  * (`409` once the request is closed: a newer definition withdraws it) and,
  * in the same transaction, an approval pins the definition of the request
  * (`422` `tool_schema_too_large` above the limits for tool schemas),

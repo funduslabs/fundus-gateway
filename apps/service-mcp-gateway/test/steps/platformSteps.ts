@@ -1,6 +1,6 @@
 /**
  * @file The platform's steps of the features, with the texts of
- * `defineFakePlatformSteps` of `@fundusstack/testing`: organisations,
+ * `defineFakePlatformSteps` of `@fundusstack/testing-sdk/fakes`: organisations,
  * users and service accounts with permissions, relationships in SpiceDB,
  * calls through the platform's proxy and the events the platform received
  * (on the real platform: delivered to the run's webhook receiver).
@@ -8,7 +8,7 @@
  * (`GatewayWorld.isRealPlatform`), every other one against the fake platform.
  */
 import { Given, Then, When } from "@cucumber/cucumber";
-import { interpolate, waitUntil } from "@fundusstack/testing";
+import { interpolate, waitUntil } from "@fundusstack/testing-sdk/steps";
 import { ok, partialDeepStrictEqual, strictEqual } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import type { GatewayWorld } from "../support/GatewayWorld.ts";
@@ -26,7 +26,7 @@ import { hasRelationship, writeRelationship } from "../support/spiceDbRelationsh
 /** How long the event steps wait, in milliseconds. */
 const EVENT_TIMEOUT_MS = 10_000;
 
-/** What a client of the product's API accepts, as the steps of `@fundusstack/testing` send it. */
+/** What a client of the product's API accepts, as the steps of `@fundusstack/testing-sdk` send it. */
 const ACCEPT = { accept: "application/vnd.api+json, application/json" };
 
 /** Fails for a product other than the gateway. */

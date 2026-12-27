@@ -1,4 +1,4 @@
-import { attemptSync } from "@fundusstack/core";
+import { attemptSync } from "@fundusstack/platform-sdk/core";
 import { toolsCursorOf } from "./toolsCursorOf.ts";
 
 /** An exposed name, the only position a `tools/list` cursor holds. */

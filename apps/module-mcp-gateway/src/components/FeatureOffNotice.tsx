@@ -1,6 +1,6 @@
 import { DEMO_FEATURES } from "@fundusstack/mcp-gateway-contracts";
 import { useFeature } from "@fundusstack/module-sdk";
-import { FeatureOffInDemo } from "@fundusstack/ui";
+import { FeatureOffInDemo } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IFeatureOffNoticeProps } from "../interfaces/IFeatureOffNoticeProps.ts";

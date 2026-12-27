@@ -1,6 +1,6 @@
-import { attempt, err, type IResult } from "@fundusstack/core";
-import { type IPollingWorker, startPollingWorker } from "@fundusstack/events-server";
-import type { IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult } from "@fundusstack/platform-sdk/core";
+import { type IPollingWorker, startPollingWorker } from "@fundusstack/server-sdk/events";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";
 import { runInSpan } from "./runInSpan.ts";
@@ -22,7 +22,7 @@ export function startTracedPollingWorker(
   input: {
     readonly spanName: string;
     readonly failureMessage: string;
-    /** The worker, the field `worker` of the entry of a failed round of `@fundusstack/events-server`. */
+    /** The worker, the field `worker` of the entry of a failed round of `@fundusstack/server-sdk/events`. */
     readonly name: string;
     readonly intervalMs: number;
     readonly runRound: (context: IApplicationContext) => Promise<IResult<"more" | "idle", IRequestError>>;

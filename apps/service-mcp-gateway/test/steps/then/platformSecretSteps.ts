@@ -1,7 +1,7 @@
 import { deepStrictEqual, match, ok, strictEqual } from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { Then } from "@cucumber/cucumber";
-import { waitUntil } from "@fundusstack/testing";
+import { waitUntil } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { deletePlatformSecret, readPlatformSecretBindings } from "../../support/platform/platformSecrets.ts";
 import type { StubRequest } from "../../support/stubs/servers/interfaces/StubRequest.ts";

@@ -1,4 +1,4 @@
-import type { IApprovalPolicy } from "@fundusstack/approvals";
+import type { IApprovalPolicy } from "@fundusstack/server-sdk/approvals";
 
 /**
  * The rules a server's approval follows: one approver, who

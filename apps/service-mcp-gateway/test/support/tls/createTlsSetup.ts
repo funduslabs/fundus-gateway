@@ -6,7 +6,7 @@ import {
   revealPrivateKey,
   type ICertificateAuthority,
   type ICertificateUsage,
-} from "@fundusstack/mtls";
+} from "@fundusstack/server-sdk/mtls";
 import type { PemPair, TlsFiles, TlsSetup } from "../interfaces/TlsSetup.ts";
 
 /** How long the scenario's authorities and certificates are valid. */

@@ -1,4 +1,4 @@
-import type { IPageCursor, IResourcePage } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage } from "@fundusstack/platform-sdk/api";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { ITool } from "../interfaces/ITool.ts";
 import type { IToolListSelection } from "../interfaces/IToolListSelection.ts";

@@ -1,4 +1,4 @@
-import type { IRequestSettings } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/platform-sdk/api";
 
 /** Options of `virtualServers.create`. */
 export interface ICreateVirtualServerArgs extends IRequestSettings {

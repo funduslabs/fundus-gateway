@@ -1,7 +1,7 @@
-import type { IIdentifiedActor, IResult } from "@fundusstack/core";
+import type { IIdentifiedActor, IResult } from "@fundusstack/platform-sdk/core";
 import { rowOf } from "./rowOf.ts";
-import type { IRequestError } from "@fundusstack/server";
-import type { IApprovalRequest } from "@fundusstack/approvals";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import type { IApprovalRequest } from "@fundusstack/server-sdk/approvals";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
 import type { IApprovalSnapshot } from "../interfaces/IApprovalSnapshot.ts";
@@ -15,7 +15,7 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
  * subject has an open request already.
  *
  * @param transaction - The tenant transaction to write in.
- * @param input - The request of `@fundusstack/approvals`, its identified requester and author, the snapshot of its subject, its
+ * @param input - The request of `@fundusstack/server-sdk/approvals`, its identified requester and author, the snapshot of its subject, its
  *   warnings and the findings in its definitions.
  * @returns The inserted row, or `internal` when no row was returned.
  */

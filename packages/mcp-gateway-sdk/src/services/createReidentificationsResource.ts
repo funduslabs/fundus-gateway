@@ -1,5 +1,5 @@
-import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
-import { ok } from "@fundusstack/core";
+import { jsonApiAccept, listQuery, signalOption } from "@fundusstack/platform-sdk/api";
+import { ok } from "@fundusstack/platform-sdk/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import type { IReidentificationsResource } from "../interfaces/IReidentificationsResource.ts";

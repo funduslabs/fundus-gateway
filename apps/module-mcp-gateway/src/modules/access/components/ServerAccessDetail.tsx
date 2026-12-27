@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IServer, ITool } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert } from "@fundusstack/ui";
+import { Alert } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";

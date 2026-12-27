@@ -1,10 +1,10 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type {
   IApiError,
   IListOperations,
   IRequestSettings,
   ISortedListSelection,
-} from "@fundusstack/api-client";
+} from "@fundusstack/platform-sdk/api";
 import type { IKillSwitch } from "./IKillSwitch.ts";
 import type { IKillSwitchFilter } from "./IKillSwitchFilter.ts";
 import type { IKillSwitchTrigger } from "./IKillSwitchTrigger.ts";

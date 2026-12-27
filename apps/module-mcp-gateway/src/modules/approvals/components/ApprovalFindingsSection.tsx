@@ -7,7 +7,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";

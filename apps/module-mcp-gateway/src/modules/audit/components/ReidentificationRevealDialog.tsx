@@ -7,7 +7,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationRevealDialogProps } from "../interfaces/IReidentificationRevealDialogProps.ts";
 import { focusAfterReveal } from "../services/focusAfterReveal.ts";

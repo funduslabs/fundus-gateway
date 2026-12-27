@@ -1,5 +1,5 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITransact } from "../interfaces/ITransact.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { LAST_USE_RESOLUTION_MS } from "../constants/LAST_USE_RESOLUTION_MS.ts";
@@ -88,7 +88,7 @@ async function bearerOf(
  * renewal the target refuses (`oauth_grant_invalid`) removes the connection
  * with `mcp-gateway.connection.revoked` by the gateway (`missing`), any
  * other failure of the target is `unavailable` with the code of
- * `@fundusstack/secrets`. A connection whose token is sent records its last
+ * `@fundusstack/server-sdk/secrets`. A connection whose token is sent records its last
  * use, to the minute. `rejected` marks the token expired after the target
  * refused it, so the next request renews it.
  *

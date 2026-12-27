@@ -1,5 +1,5 @@
 import type { IApproval, IServer } from "@fundusstack/mcp-gateway-sdk";
-import { Code, type ITimelineItem } from "@fundusstack/ui";
+import { Code, type ITimelineItem } from "@fundusstack/module-sdk/components";
 import type { ReactNode } from "react";
 import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";

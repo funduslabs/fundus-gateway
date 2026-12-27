@@ -1,5 +1,5 @@
 import { TOUR_STEPS, type ITourFocus } from "@fundusstack/mcp-gateway-contracts";
-import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/ui";
+import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { isKeyOf } from "../../../services/isKeyOf.ts";

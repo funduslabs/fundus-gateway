@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { isRecord } from "./isRecord.ts";
 import { jsonApi } from "./jsonApi.ts";
 import { relatedId } from "./relatedId.ts";

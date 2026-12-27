@@ -1,4 +1,4 @@
-import type { IListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server-sdk/http";
 
 /** A page request of `listVirtualServerRows` with the filters of `listVirtualServers`. */
 export interface IVirtualServerListFilters extends IListRowsRequest {

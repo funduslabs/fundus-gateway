@@ -1,4 +1,4 @@
-import type { IHttpExchange } from "@fundusstack/testing";
+import type { IHttpExchange } from "@fundusstack/testing-sdk/steps";
 
 /** Request headers that carry a credential. */
 const CREDENTIAL_HEADERS = new Set(["authorization", "cookie"]);

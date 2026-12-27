@@ -12,7 +12,7 @@ import {
   readJsonPointer,
   requireLastExchange,
   waitUntil,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { sendMcpMessage } from "../../support/http/sendMcpMessage.ts";

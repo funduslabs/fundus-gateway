@@ -1,5 +1,12 @@
 import { useTemplates } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, Fieldset, RadioGroup, RadioGroupItem, Spinner } from "@fundusstack/ui";
+import {
+  Alert,
+  Button,
+  Fieldset,
+  RadioGroup,
+  RadioGroupItem,
+  Spinner,
+} from "@fundusstack/module-sdk/components";
 import { useState, type ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";

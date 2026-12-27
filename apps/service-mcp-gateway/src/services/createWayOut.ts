@@ -1,6 +1,6 @@
-import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/core";
+import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/platform-sdk/core";
 import type { IServiceCredentials } from "@fundusstack/platform-sdk";
-import { createWayOutFetch, type IWayOutTransportInit, WAY_OUT_AUDIENCE } from "@fundusstack/server";
+import { createWayOutFetch, type IWayOutTransportInit, WAY_OUT_AUDIENCE } from "@fundusstack/server-sdk/http";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { createInternalMtlsFetch } from "./createInternalMtlsFetch.ts";
 import { rejectedValueOf } from "./rejectedValueOf.ts";

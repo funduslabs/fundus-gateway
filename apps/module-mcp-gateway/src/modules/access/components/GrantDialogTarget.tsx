@@ -1,4 +1,4 @@
-import { Code, Fieldset, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
+import { Code, Fieldset, RadioGroup, RadioGroupItem } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { WHOLE_SERVER } from "../constants/WHOLE_SERVER.ts";

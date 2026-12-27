@@ -1,4 +1,4 @@
-import type { IRequestSettings } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/platform-sdk/api";
 import type { IAuditRecordFilter } from "./IAuditRecordFilter.ts";
 
 /** What `auditRecords.exportRecords` exports: a time range with a start, filtered like the list. */

@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { request as httpsRequest } from "node:https";
-import { type IReceivedResponse, type ISendHttpRequestArgs, toReceivedResponse } from "@fundusstack/testing";
+import {
+  type IReceivedResponse,
+  type ISendHttpRequestArgs,
+  toReceivedResponse,
+} from "@fundusstack/testing-sdk/steps";
 import type { TlsFiles } from "../interfaces/TlsSetup.ts";
 
 /** Input of `sendOverTls`. */

@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 
 /**
  * Every item of an iteration of results, in order, or the first failure

@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IApiError } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
 import type { IGateway } from "./IGateway.ts";
 import type { ICreateGatewayArgs } from "./ICreateGatewayArgs.ts";
 

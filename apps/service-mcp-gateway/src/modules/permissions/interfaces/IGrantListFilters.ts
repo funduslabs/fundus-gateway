@@ -1,4 +1,4 @@
-import type { IListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server-sdk/http";
 
 /** A page request of `listGrantRows` with the filters of `listPermissions`; an empty list filters nothing. */
 export interface IGrantListFilters extends IListRowsRequest {

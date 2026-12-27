@@ -1,10 +1,10 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type {
   IApiError,
   IListOperations,
   IRequestSettings,
   ISortedListSelection,
-} from "@fundusstack/api-client";
+} from "@fundusstack/platform-sdk/api";
 import type { ICreateReidentificationArgs } from "./ICreateReidentificationArgs.ts";
 import type { IReidentification } from "./IReidentification.ts";
 import type { IReidentificationDecisionReason } from "./IReidentificationDecisionReason.ts";

@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { type IReceivedResponse, sendHttpRequest } from "@fundusstack/testing";
+import { type IReceivedResponse, sendHttpRequest } from "@fundusstack/testing-sdk/steps";
 
 /** The methods a browser sends without `Origin`. */
 const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);

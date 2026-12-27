@@ -1,4 +1,4 @@
-import type { ICreateTestPlatformArgs, ITestPlatform } from "@fundusstack/module-sdk/testing";
+import type { ICreateTestPlatformArgs, ITestPlatform } from "@fundusstack/module-sdk/fakes";
 import type { ReactNode } from "react";
 
 /** The props of `ConsoleTestProvider`: the test platform or its arguments, the path and the page. */

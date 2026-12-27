@@ -1,4 +1,4 @@
-import type { IPlatformIssuers } from "@fundusstack/server";
+import type { IPlatformIssuers } from "@fundusstack/server-sdk/http";
 import { requestOrigin } from "../constants/requestOrigin.ts";
 
 /**

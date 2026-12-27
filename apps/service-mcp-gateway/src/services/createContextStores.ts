@@ -1,6 +1,6 @@
-import { type IError, type IResult, ok } from "@fundusstack/core";
+import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import { createValkeyIdempotencyStore, type IRequestError } from "@fundusstack/server";
+import { createValkeyIdempotencyStore, type IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";
 import { createValkeyConnection } from "./createValkeyConnection.ts";

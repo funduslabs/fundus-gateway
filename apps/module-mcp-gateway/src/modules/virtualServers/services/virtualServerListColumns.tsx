@@ -1,5 +1,5 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
+import { Badge, Code, type IDataTableColumn, Link, Text } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import type { useConsolePath } from "../../../hooks/useConsolePath.ts";

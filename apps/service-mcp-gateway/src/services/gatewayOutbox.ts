@@ -1,7 +1,7 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
-import { defineOutbox, type IOutboxTransaction } from "@fundusstack/events-server";
-import { createUuidV7 } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import { defineOutbox, type IOutboxTransaction } from "@fundusstack/server-sdk/events";
+import { createUuidV7 } from "@fundusstack/platform-sdk/core";
 import {
   eventSchema,
   type IMcpGatewayActor,
@@ -25,14 +25,14 @@ const outbox = rejectedValueOf(
 
 /**
  * The gateway's outbox (`mcp_gateway.outbox_message`) on
- * the outbox of `@fundusstack/events-server`: events in the plain envelope
+ * the outbox of `@fundusstack/server-sdk/events`: events in the plain envelope
  * with the audience of the contracts' event catalogue, delivered to the
  * platform, and relationship changes in the gateway's SpiceDB namespace,
  * applied through the platform's authorisation API.
  */
 export const gatewayOutbox = {
   ...outbox,
-  /** The outbox of `@fundusstack/events-server` underneath, for its dispatcher. */
+  /** The outbox of `@fundusstack/server-sdk/events` underneath, for its dispatcher. */
   definition: outbox,
   /**
    * Writes the event of a state change in the transaction of the change:

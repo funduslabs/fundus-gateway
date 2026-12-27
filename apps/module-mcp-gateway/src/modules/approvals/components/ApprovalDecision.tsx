@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button } from "@fundusstack/ui";
+import { Alert, Button } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

@@ -3,7 +3,7 @@ import {
   JSON_API_MEDIA_TYPE,
   parseFieldsets,
   type IJsonApiResource,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 import type { H3Event } from "nitro/h3";
 
 /**

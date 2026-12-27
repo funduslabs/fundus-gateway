@@ -1,4 +1,4 @@
-import { attempt, err, type IError, type IResult, ok } from "@fundusstack/core";
+import { attempt, err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type postgres from "postgres";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
 import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";

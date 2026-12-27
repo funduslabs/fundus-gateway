@@ -1,4 +1,4 @@
-import { useDatabase } from "@fundusstack/testing";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { TestEnvironment } from "./interfaces/TestEnvironment.ts";
 
 /**

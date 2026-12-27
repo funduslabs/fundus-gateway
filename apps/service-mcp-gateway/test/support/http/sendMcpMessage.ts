@@ -1,5 +1,5 @@
 import { encodeHeaderValue, PROTOCOL_VERSION } from "@fundusstack/mcp-gateway-upstream";
-import { interpolate, sendHttpRequest } from "@fundusstack/testing";
+import { interpolate, sendHttpRequest } from "@fundusstack/testing-sdk/steps";
 import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { proxyRouteOf } from "./proxyRouteOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";

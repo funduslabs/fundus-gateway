@@ -1,5 +1,5 @@
-import { ok } from "@fundusstack/core";
-import type { IReadinessCheck } from "@fundusstack/server";
+import { ok } from "@fundusstack/platform-sdk/core";
+import type { IReadinessCheck } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
 import { withTimeout } from "./withTimeout.ts";

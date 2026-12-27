@@ -1,4 +1,4 @@
-import { Button } from "@fundusstack/ui";
+import { Button } from "@fundusstack/module-sdk/components";
 import { Link } from "@tanstack/react-router";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useVirtualServerForm } from "../hooks/useVirtualServerForm.ts";

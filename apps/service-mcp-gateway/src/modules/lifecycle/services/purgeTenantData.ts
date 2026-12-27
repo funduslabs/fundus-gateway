@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";

@@ -1,6 +1,13 @@
 import type { IKillSwitch } from "@fundusstack/mcp-gateway-sdk";
 import { useToolPermissionCheck } from "@fundusstack/mcp-gateway-sdk/react";
-import { Code, DataTable, type IDataTableColumn, Spinner, StatusIndicator, Text } from "@fundusstack/ui";
+import {
+  Code,
+  DataTable,
+  type IDataTableColumn,
+  Spinner,
+  StatusIndicator,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";

@@ -1,4 +1,4 @@
-import type { IApprovalPolicy } from "@fundusstack/approvals";
+import type { IApprovalPolicy } from "@fundusstack/server-sdk/approvals";
 
 /**
  * The rules of a re-identification's approval:

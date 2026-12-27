@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
-import { createMtlsServerOptions, loadTlsIdentity, peerCommonNameOf } from "@fundusstack/mtls";
+import { createMtlsServerOptions, loadTlsIdentity, peerCommonNameOf } from "@fundusstack/server-sdk/mtls";
 import type { InternalPlatform, InternalPlatformCall } from "../interfaces/InternalPlatform.ts";
 import type { TlsFiles } from "../interfaces/TlsSetup.ts";
 import { exposeHostPort } from "../service/hostPorts.ts";

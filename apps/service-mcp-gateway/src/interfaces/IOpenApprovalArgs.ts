@@ -1,5 +1,5 @@
-import type { IApprovalPolicy } from "@fundusstack/approvals";
-import type { IIdentifiedActor } from "@fundusstack/core";
+import type { IApprovalPolicy } from "@fundusstack/server-sdk/approvals";
+import type { IIdentifiedActor } from "@fundusstack/platform-sdk/core";
 import type { APPROVAL_STORED_SUBJECT_TYPES } from "../constants/APPROVAL_STORED_SUBJECT_TYPES.ts";
 import type { APPROVAL_WARNINGS } from "../constants/APPROVAL_WARNINGS.ts";
 import type { IApprovalSnapshot } from "./IApprovalSnapshot.ts";

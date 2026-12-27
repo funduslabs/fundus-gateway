@@ -1,6 +1,6 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { rowOf } from "../../../repositories/rowOf.ts";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IReidentificationRow } from "../interfaces/IReidentificationRow.ts";
 import { reidentificationsDeadline } from "../tables/reidentificationsDeadline.ts";

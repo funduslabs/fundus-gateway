@@ -9,7 +9,7 @@ import {
   NavigationIcon,
   StatusIndicator,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { type ReactElement, type Dispatch, type SetStateAction, useState } from "react";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";
 import { useConnectAccount } from "../../../hooks/useConnectAccount.ts";

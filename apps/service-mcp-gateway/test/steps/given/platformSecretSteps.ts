@@ -1,5 +1,5 @@
 import { Given, When } from "@cucumber/cucumber";
-import { waitUntil } from "@fundusstack/testing";
+import { waitUntil } from "@fundusstack/testing-sdk/steps";
 import { Valkey } from "iovalkey";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import {

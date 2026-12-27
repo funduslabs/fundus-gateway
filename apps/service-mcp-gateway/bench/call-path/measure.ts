@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { attempt } from "@fundusstack/core";
+import { attempt } from "@fundusstack/platform-sdk/core";
 import type { Sql } from "postgres";
 import {
   type BacklogSample,

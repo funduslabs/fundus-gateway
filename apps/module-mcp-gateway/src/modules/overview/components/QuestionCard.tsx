@@ -1,4 +1,4 @@
-import { Alert, Button, Spinner } from "@fundusstack/ui";
+import { Alert, Button, Spinner } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
 import type { IQuestionCardProps } from "../interfaces/IQuestionCardProps.ts";

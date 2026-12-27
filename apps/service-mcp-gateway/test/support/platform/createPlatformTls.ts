@@ -5,7 +5,7 @@ import {
   issueCertificate,
   revealPrivateKey,
   type ICertificateAuthority,
-} from "@fundusstack/mtls";
+} from "@fundusstack/server-sdk/mtls";
 import type { TlsFiles } from "../interfaces/TlsSetup.ts";
 import type { PlatformTls } from "../interfaces/PlatformTls.ts";
 

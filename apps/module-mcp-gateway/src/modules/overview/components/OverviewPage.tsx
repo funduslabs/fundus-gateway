@@ -6,7 +6,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";

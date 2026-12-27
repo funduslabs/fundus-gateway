@@ -6,7 +6,7 @@ import { approvalsRequest } from "../tables/approvalsRequest.ts";
 /**
  * Finds an approval request of the transaction's tenant. With `shouldLock`, the
  * row stays locked until the transaction ends, so two decisions never
- * decide the same version (`@fundusstack/approvals`, "Usage").
+ * decide the same version (`@fundusstack/server-sdk/approvals`, "Usage").
  *
  * @param transaction - The tenant transaction to read in.
  * @param input - The approval request's ID and whether to lock its row.

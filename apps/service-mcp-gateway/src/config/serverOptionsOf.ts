@@ -1,4 +1,4 @@
-import { type IError, type IResult, ok } from "@fundusstack/core";
+import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { loadGatewayConfig } from "./loadGatewayConfig.ts";
 import { serverTlsOptionsOf } from "./serverTlsOptionsOf.ts";
 

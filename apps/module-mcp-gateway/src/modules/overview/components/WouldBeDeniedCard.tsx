@@ -1,7 +1,7 @@
 import type { IWouldBeDenials, IWouldBeDenialsSummary } from "@fundusstack/mcp-gateway-sdk";
 import { useWouldBeDenials } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
+import { DataTable, type IDataTableColumn, Text } from "@fundusstack/module-sdk/components";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";

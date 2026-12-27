@@ -4,7 +4,7 @@ import { mergeConfig } from "vite";
 
 /**
  * Stories of the console's pages and routes, rendered without the host:
- * each gets the test platform of `@fundusstack/module-sdk/testing` (see
+ * each gets the test platform of `@fundusstack/module-sdk/fakes` (see
  * `preview.tsx`) and its API from MSW, whose worker `mockServiceWorker()`
  * serves.
  */

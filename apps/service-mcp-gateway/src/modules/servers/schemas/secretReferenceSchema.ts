@@ -1,4 +1,4 @@
-import { parseSecretUri } from "@fundusstack/secrets";
+import { parseSecretUri } from "@fundusstack/platform-sdk/secrets";
 import { z } from "zod";
 
 /** zod twin of `SecretReference`: the reference of a platform secret, kept as its text. The message never repeats it. */

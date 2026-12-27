@@ -1,5 +1,5 @@
 import { useServiceAccounts, useTeams, useUsers } from "@fundusstack/platform-sdk/react";
-import { Field, Input, NavigationIcon } from "@fundusstack/ui";
+import { Field, Input, NavigationIcon } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useDeferredValue, useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IDirectoryMatchesProps } from "../interfaces/IDirectoryMatchesProps.ts";

@@ -1,6 +1,6 @@
 import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert } from "@fundusstack/ui";
+import { Alert } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationStepProps } from "../interfaces/IReidentificationStepProps.ts";
 import { ReidentificationDecide } from "./ReidentificationDecide.tsx";

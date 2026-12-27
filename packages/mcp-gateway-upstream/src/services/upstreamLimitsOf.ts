@@ -1,4 +1,4 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { ICreateUpstreamClientArgs } from "../interfaces/ICreateUpstreamClientArgs.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IUpstreamLimits } from "../interfaces/IUpstreamLimits.ts";

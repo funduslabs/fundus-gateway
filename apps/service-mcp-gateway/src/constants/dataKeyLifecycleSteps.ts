@@ -1,4 +1,4 @@
-import { ok } from "@fundusstack/core";
+import { ok } from "@fundusstack/platform-sdk/core";
 import type { IModuleLifecycleSteps } from "../interfaces/IModuleLifecycleSteps.ts";
 import { PURGE_BATCH_SIZE } from "./PURGE_BATCH_SIZE.ts";
 import { purgeDataKeyRows } from "../repositories/purgeDataKeyRows.ts";

@@ -1,10 +1,10 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type {
   IApiError,
   IListOperations,
   IRequestSettings,
   ISortedListSelection,
-} from "@fundusstack/api-client";
+} from "@fundusstack/platform-sdk/api";
 import type { ICreatePermissionArgs } from "./ICreatePermissionArgs.ts";
 import type { IPermission } from "./IPermission.ts";
 import type { IPermissionFilter } from "./IPermissionFilter.ts";

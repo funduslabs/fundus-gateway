@@ -132,7 +132,7 @@ function parameterNamesOf(operation: Operation, document: OpenApiDocument): stri
 /**
  * Health and version: the stack's shared operations, answered by
  * `handleLiveness`, `handleReadiness` and `handleVersion` of
- * `@fundusstack/server` in one fixed shape for probes, without sparse
+ * `@fundusstack/server-sdk/http` in one fixed shape for probes, without sparse
  * fieldsets, as every service of the stack serves them.
  */
 const SHARED_SYSTEM_OPERATIONS = new Set(["getLiveness", "getReadiness", "getVersion"]);

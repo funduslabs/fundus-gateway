@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   createUpstreamClient,

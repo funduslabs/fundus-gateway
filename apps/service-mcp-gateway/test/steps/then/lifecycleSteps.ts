@@ -1,7 +1,7 @@
 import { Then } from "@cucumber/cucumber";
-import { useDatabase } from "@fundusstack/testing";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { waitUntil } from "@fundusstack/testing";
+import { waitUntil } from "@fundusstack/testing-sdk/steps";
 import { deletionOf, platformDeletionOf } from "../../support/deletionOf.ts";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";

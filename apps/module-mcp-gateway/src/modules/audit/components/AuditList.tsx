@@ -2,7 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
 import { useAuditRecords } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
+import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefreshOnFocus } from "../../../hooks/useRefreshOnFocus.ts";

@@ -7,7 +7,7 @@ packages:
 # Packages reference these with "catalog:". Add an entry together with its first user.
 # The stack packages are the @fundusstack/* ones from npmjs.com.
 # The singletons the platform host shares with the console (react, react-dom,
-# TanStack Router and Query, @fundusstack/ui, @fundusstack/module-sdk) are exact
+# TanStack Router and Query, @fundusstack/module-sdk) are exact
 # versions (05 Dependencies § 5.1 (5)): the build preset of the module SDK makes
 # the console require ^ the version it is built with, and the module SDK is
 # released in one version with the platform.
@@ -16,23 +16,10 @@ catalog:
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
-  "@fundusstack/api-client": ^0.5.11
-  "@fundusstack/authz": ^0.15.2
-  "@fundusstack/approvals": ^0.6.10
-  "@fundusstack/config": ^0.4.14
-  "@fundusstack/events-server": ^0.12.4
-  "@fundusstack/manifest": ^0.12.2
-  "@fundusstack/mtls": ^0.6.10
-  "@fundusstack/pseudonymization": ^0.6.18
-  "@fundusstack/server": ^0.32.2
-  "@fundusstack/static-server": ^0.1.22
-  "@fundusstack/core": ^0.21.0
-  "@fundusstack/secrets": ^0.15.4
-  "@fundusstack/module-sdk": 0.82.0
-  "@fundusstack/platform-sdk": ^0.41.0
-  "@fundusstack/testing": ^0.37.2
-  "@fundusstack/tsconfig": ^0.2.0
-  "@fundusstack/ui": 3.10.0
+  "@fundusstack/server-sdk": ^0.85.0
+  "@fundusstack/module-sdk": 0.85.0
+  "@fundusstack/platform-sdk": ^0.85.0
+  "@fundusstack/testing-sdk": ^0.85.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9

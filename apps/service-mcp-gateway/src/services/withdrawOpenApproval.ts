@@ -1,6 +1,6 @@
-import { withdrawApprovalRequest } from "@fundusstack/approvals";
-import { err, type IIdentifiedActor, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { withdrawApprovalRequest } from "@fundusstack/server-sdk/approvals";
+import { err, type IIdentifiedActor, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";

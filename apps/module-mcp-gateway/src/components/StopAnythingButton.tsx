@@ -1,5 +1,5 @@
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/ui";
+import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/module-sdk/components";
 import { stopPermission } from "../constants/stopPermission.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useReasonDialog } from "../hooks/useReasonDialog.ts";

@@ -1,4 +1,4 @@
-import { Alert, Spinner, Text } from "@fundusstack/ui";
+import { Alert, Spinner, Text } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormToolsProps } from "../interfaces/IVirtualServerFormToolsProps.ts";
 import { ToolPicker } from "./ToolPicker.tsx";

@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.82.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.85.0 of fundusstack (the
 # published images service-platform, service-gateway and app-platform, and
 # its SMTP mail service service-smtp-mail) and
 # the MCP gateway's two deployables, service-mcp-gateway and
@@ -111,7 +111,7 @@ services:
   # Replace it by setting MAIL_SERVICE_URL in .env and starting the bundle
   # with `--scale smtp-mail=0` (README: Mail).
   smtp-mail:
-    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.2.6@sha256:8acc3387e61ab6148f9c420433151840ddbf2d7a2b89fb5cbb6271a3e67d583c}
+    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.85.0@sha256:4b9bf74b8a0d92bf730de1096909ff2d9a847176b414178407c53fdd7690d66c}
     environment:
       MAIL_SIGNING_SECRET: ${MAIL_SIGNING_SECRET:?run ./generate-env.sh first, or add it to .env as README.md says}
       # The password of a real mail server's login (smtp-mail.config.yaml).
@@ -139,7 +139,7 @@ services:
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the gateway, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.30.0@sha256:52d5033a281ba505af99e727f7677d0f940313215b1a77d3e54f4cfc9b55fb7a}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.85.0@sha256:c0c20d52b983bf3a4fa9a7098e1204cfd693d6bf8c0826f0b0ff2e33a5c85b4a}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -153,7 +153,7 @@ services:
   # advisory lock. Reachable from the gateway and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.82.0@sha256:9e627f6e16c6b9ea6e5483955e16afee561189310502d1b0e8d61cf864cf0328}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.85.0@sha256:d7ef7b2fd834f8b478470978d8d45eb1cd6e974a64fd7197ec7d80c180e93a08}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -203,7 +203,7 @@ services:
   # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
   # serves the console module from module-mcp-gateway's, over mutual TLS.
   gateway:
-    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.82.0@sha256:387d7cec52378fe80d624b6dfe961622e9df51bbf0d99e8f44a107056b32e729}
+    image: ${FUNDUS_GATEWAY_IMAGE:-ghcr.io/funduslabs/service-gateway:0.85.0@sha256:282e446654199f4fb4c012fc7396d2f1efdfe266217ce72638af9607d93d57c4}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:

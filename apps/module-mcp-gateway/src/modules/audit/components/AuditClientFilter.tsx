@@ -1,4 +1,4 @@
-import { Field, Input, NavigationIcon } from "@fundusstack/ui";
+import { Field, Input, NavigationIcon } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { CLIENT_LABEL } from "../../../constants/CLIENT_LABEL.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";

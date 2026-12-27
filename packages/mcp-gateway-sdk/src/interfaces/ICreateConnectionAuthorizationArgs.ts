@@ -1,4 +1,4 @@
-import type { IRequestSettings } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/platform-sdk/api";
 
 /** Options of `connections.create`. */
 export interface ICreateConnectionAuthorizationArgs extends IRequestSettings {

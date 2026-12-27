@@ -1,5 +1,5 @@
 import { useApproval } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, EmptyState, NavigationIcon, Spinner } from "@fundusstack/ui";
+import { Alert, Button, EmptyState, NavigationIcon, Spinner } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";

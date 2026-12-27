@@ -1,5 +1,5 @@
-import { toErrorResponse } from "@fundusstack/api-client";
-import { err } from "@fundusstack/core";
+import { toErrorResponse } from "@fundusstack/platform-sdk/api";
+import { err } from "@fundusstack/platform-sdk/core";
 import createClient from "openapi-fetch";
 import { useContext } from "react";
 import { createGatewayResources } from "../services/createGatewayResources.ts";

@@ -1,7 +1,8 @@
 import { strictEqual } from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { interpolate, readJsonPointer, requireLastExchange, useDatabase } from "@fundusstack/testing";
+import { interpolate, readJsonPointer, requireLastExchange } from "@fundusstack/testing-sdk/steps";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { AuthorizationServerStub } from "../../support/interfaces/AuthorizationServerStub.ts";
 import type { StubContainer } from "../../support/interfaces/StubContainer.ts";

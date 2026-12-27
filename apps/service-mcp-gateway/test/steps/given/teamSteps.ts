@@ -1,5 +1,5 @@
 import { Given } from "@cucumber/cucumber";
-import { createUuidV7 } from "@fundusstack/core";
+import { createUuidV7 } from "@fundusstack/platform-sdk/core";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { relationshipOf } from "../../support/relationshipOf.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";

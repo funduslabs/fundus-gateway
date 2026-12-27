@@ -1,5 +1,5 @@
-import { type IApiError, type IFetchFunction, toErrorResponse } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import { type IApiError, type IFetchFunction, toErrorResponse } from "@fundusstack/platform-sdk/api";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IBearerTokenTransport } from "../interfaces/IBearerTokenTransport.ts";
 import type { ICreateTransportFetchArgs } from "../interfaces/ICreateTransportFetchArgs.ts";
 import { gatewayError } from "../errors/gatewayError.ts";
@@ -9,7 +9,7 @@ import { jsonApi } from "./jsonApi.ts";
 const TOKEN = /^[\x21-\x7e]+$/u;
 
 /**
- * The `fetch` of a gateway client, on `reach` of `@fundusstack/api-client`
+ * The `fetch` of a gateway client, on `reach` of `@fundusstack/platform-sdk/api`
  * (no redirects; unreachable is `unavailable`). Every request must go to the
  * client's origin; with `moduleFetch` the request goes through the module's
  * `fetch`, which carries the session; with `bearerToken` it carries

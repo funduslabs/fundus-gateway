@@ -1,12 +1,12 @@
 import { World } from "@cucumber/cucumber";
+import type { ISpiceDbEndpoint } from "@fundusstack/testing-sdk/environment";
 import type {
-  ISpiceDbEndpoint,
   IFakeOrganization,
   IFakePlatform,
   IFakePlatformWorld,
   IFakePrincipal,
-  IHttpExchange,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/fakes";
+import type { IHttpExchange } from "@fundusstack/testing-sdk/steps";
 import type { StubTool } from "./stubs/servers/interfaces/StubTool.ts";
 import type { AuthorizationServerStub } from "./interfaces/AuthorizationServerStub.ts";
 import type { McpServerStub } from "./interfaces/McpServerStub.ts";
@@ -111,7 +111,7 @@ export class GatewayWorld extends World implements IFakePlatformWorld {
   }
 
   /**
-   * Adds an exchange to `exchanges`, as the steps of `@fundusstack/testing` record theirs.
+   * Adds an exchange to `exchanges`, as the steps of `@fundusstack/testing-sdk` record theirs.
    *
    * @param exchange - The request and the response it got.
    */

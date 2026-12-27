@@ -1,7 +1,7 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IOperationResult, IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IOperationResult, IRequestError } from "@fundusstack/server-sdk/http";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { productPlatformClientOf } from "../../../services/productPlatformClientOf.ts";

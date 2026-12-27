@@ -1,9 +1,10 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { createUuidV7 } from "@fundusstack/core";
-import { createPseudonym } from "@fundusstack/pseudonymization";
-import { interpolate, useDatabase, waitUntil } from "@fundusstack/testing";
+import { createUuidV7 } from "@fundusstack/platform-sdk/core";
+import { createPseudonym } from "@fundusstack/server-sdk/pseudonymization";
+import { interpolate, waitUntil } from "@fundusstack/testing-sdk/steps";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { randomResourceId } from "../../support/randomResourceId.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";

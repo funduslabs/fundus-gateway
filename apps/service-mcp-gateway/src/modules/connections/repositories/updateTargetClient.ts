@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { IOAuthClientCredentials } from "@fundusstack/secrets";
+import type { IOAuthClientCredentials } from "@fundusstack/server-sdk/secrets";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { connectionsTarget } from "../../../tables/connectionsTarget.ts";
 

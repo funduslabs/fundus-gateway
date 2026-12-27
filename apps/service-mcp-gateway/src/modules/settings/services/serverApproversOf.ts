@@ -1,4 +1,4 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { PERMISSIONS, spiceDbPermissionNameOf } from "@fundusstack/mcp-gateway-contracts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";

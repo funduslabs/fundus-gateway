@@ -1,7 +1,8 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { readJsonPointer, useDatabase } from "@fundusstack/testing";
+import { readJsonPointer } from "@fundusstack/testing-sdk/steps";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendMcpMessage } from "../../support/http/sendMcpMessage.ts";
 import { sendToGateway } from "../../support/http/sendToGateway.ts";

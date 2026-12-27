@@ -1,4 +1,4 @@
-import { Button } from "@fundusstack/ui";
+import { Button } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useTourPage } from "../hooks/useTourPage.ts";

@@ -4,7 +4,7 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 
 /**
- * The wrapped data keys of envelope encryption (`@fundusstack/secrets`): one
+ * The wrapped data keys of envelope encryption (`@fundusstack/server-sdk/secrets`): one
  * row per tenant and version. A data key is stored only encrypted with the
  * master key of `keyManagement`; the secrets of the tenant are encrypted
  * with it. The rewrap after a master key rotation reads the tenants of every

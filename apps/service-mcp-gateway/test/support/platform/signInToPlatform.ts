@@ -1,5 +1,5 @@
 import { totpOf } from "@fundusstack/mcp-gateway-installation";
-import { deleteMail, type IMailpitEndpoint, waitForMail } from "@fundusstack/testing";
+import { deleteMail, type IMailpitEndpoint, waitForMail } from "@fundusstack/testing-sdk/environment";
 import type { PlatformSession } from "./PlatformSession.ts";
 
 /** The platform's authentication API. */

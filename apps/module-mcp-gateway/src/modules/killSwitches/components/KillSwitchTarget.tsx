@@ -1,4 +1,4 @@
-import { Code, Link } from "@fundusstack/ui";
+import { Code, Link } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";

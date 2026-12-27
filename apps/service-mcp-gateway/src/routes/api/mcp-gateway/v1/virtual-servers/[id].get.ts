@@ -1,4 +1,4 @@
-import { JSON_API_MEDIA_TYPE, readValidatedPath, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, readValidatedPath, toHttpError } from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../services/authenticatedOperation.ts";
 import { operationResponses } from "../../../../../services/operationResponses.ts";

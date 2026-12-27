@@ -1,4 +1,4 @@
-import { Alert, Button, DataTable, Text } from "@fundusstack/ui";
+import { Alert, Button, DataTable, Text } from "@fundusstack/module-sdk/components";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IServerListResultsProps } from "../interfaces/IServerListResultsProps.ts";

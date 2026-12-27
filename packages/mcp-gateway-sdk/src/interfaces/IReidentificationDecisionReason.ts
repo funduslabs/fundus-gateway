@@ -1,4 +1,4 @@
-import type { IRequestSettings } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/platform-sdk/api";
 
 /** What `reidentifications.approve` and `reject` take: both decisions need a comment. */
 export interface IReidentificationDecisionReason extends IRequestSettings {

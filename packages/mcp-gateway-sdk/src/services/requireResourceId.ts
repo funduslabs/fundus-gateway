@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { gatewayError } from "../errors/gatewayError.ts";
 
 /** The id of a resource of the gateway: a UUIDv7 in lowercase. */

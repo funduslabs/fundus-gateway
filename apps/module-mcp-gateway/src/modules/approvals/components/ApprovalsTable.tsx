@@ -1,5 +1,5 @@
 import type { IApproval } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
+import { Badge, DataTable, type IDataTableColumn, Link, Text } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { ProseCell } from "../../../components/ProseCell.tsx";

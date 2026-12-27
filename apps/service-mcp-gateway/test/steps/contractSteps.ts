@@ -1,16 +1,15 @@
 /**
- * @file The contract test suite of `@fundusstack/testing`: the steps of the contract features the gateway runs
+ * @file The contract test suite of `@fundusstack/testing-sdk`: the steps of the contract features the gateway runs
  * (see `cucumber.json`) with what they need to know about it. The
  * two-tenant probes are the gateway's own features.
  */
-import { createUuidV7, type IEventEnvelope } from "@fundusstack/core";
+import { createUuidV7, type IEventEnvelope } from "@fundusstack/platform-sdk/core";
 import {
   defineContractSteps,
   defineDatabaseContractSteps,
   type IContractSteps,
-  postgresUrl,
-  useDatabase,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/contract";
+import { postgresUrl, useDatabase } from "@fundusstack/testing-sdk/environment";
 import { coverageDirectory } from "../support/coverageDirectory.ts";
 import { insertTenantRows } from "../support/insertTenantRows.ts";
 import type { GatewayWorld } from "../support/GatewayWorld.ts";
@@ -37,7 +36,7 @@ const contract: IContractSteps = {
       applicationUrl: postgresUrl({ endpoint: postgres, role: postgres.application }),
       schema: "mcp_gateway",
       // Drizzle's records of the applied migrations belong to no tenant. The key versions of
-      // @fundusstack/pseudonymization are one row per tenant, keyed on tenant_id alone (its upsert
+      // @fundusstack/server-sdk/pseudonymization are one row per tenant, keyed on tenant_id alone (its upsert
       // needs that key), with forced row-level security from the package; the contract asks for
       // composite keys, so it is listed here until the contract accepts a key that is tenant_id.
       globalTables: ["__drizzle_migrations", "audit_pseudonym_key"],

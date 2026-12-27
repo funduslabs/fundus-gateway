@@ -1,4 +1,4 @@
-import { attemptSync } from "@fundusstack/core";
+import { attemptSync } from "@fundusstack/platform-sdk/core";
 import type { z } from "zod";
 import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
 import { jsonRpcResponseSchema } from "../schemas/jsonRpcResponseSchema.ts";

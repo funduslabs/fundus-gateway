@@ -1,10 +1,10 @@
 import {
   createServiceDatabase,
-  type IFakePlatform,
   type IPostgresEndpoint,
   type IValkeyEndpoint,
   postgresUrl,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/environment";
+import { type IFakePlatform } from "@fundusstack/testing-sdk/fakes";
 import type { StartedNetwork } from "testcontainers";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import type { RealPlatformEnvironment } from "../interfaces/RealPlatformEnvironment.ts";

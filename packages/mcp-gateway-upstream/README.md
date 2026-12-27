@@ -22,7 +22,7 @@ Types: `IUpstreamClient`, `ICreateUpstreamClientArgs`, `IUpstreamSend`,
 `IJsonRpcError`, `IClientInfo`, `IUpstreamErrorCode`, `IUpstreamError`.
 
 Nothing of the client throws: `createUpstreamClient` and every request
-return an `IResult` of `@fundusstack/core`. The error, an `IUpstreamError`,
+return an `IResult` of `@fundusstack/platform-sdk/core`. The error, an `IUpstreamError`,
 has an upstream code with its status (`502` for answers, `504` for silence,
 `499` for a cancelled request) and `details` (`maxResponseBytes`,
 `timeoutMs`, the HTTP `status`) that the MCP endpoint reports; limits or
@@ -53,7 +53,7 @@ headers the client must not send are `internal`.
 - **Sending**: every request goes through `send`, with the server's
   `tenantId`, and comes back as `fetch` answers: its body decoded, no
   redirect followed. The service sends through the way out of
-  `service-gateway` (`createWayOutFetch` of `@fundusstack/server`), which
+  `service-gateway` (`createWayOutFetch` of `@fundusstack/server-sdk/http`), which
   checks the address it connects to and presents the tenant's client
   certificate (policy § 9.5 (6)); `send` maps the way out's refusals to
   upstream error codes. Redirects are followed only as `307`/`308` to the

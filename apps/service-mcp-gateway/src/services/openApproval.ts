@@ -1,6 +1,6 @@
-import { createApprovalRequest } from "@fundusstack/approvals";
-import { err, type IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { createApprovalRequest } from "@fundusstack/server-sdk/approvals";
+import { err, type IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -11,7 +11,7 @@ import { createUuidV7 } from "./createUuidV7.ts";
 
 /**
  * Opens a pending approval request for a subject in the caller's
- * transaction, with `@fundusstack/approvals` and the policy of the subject's
+ * transaction, with `@fundusstack/server-sdk/approvals` and the policy of the subject's
  * type. The tool definitions of the snapshot are checked for hidden
  * instructions first (`approvalCheckOf`), so no request is opened, and none
  * approved, without the check. The subject's own state change emits the

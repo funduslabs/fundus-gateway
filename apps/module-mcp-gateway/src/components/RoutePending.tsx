@@ -1,4 +1,4 @@
-import { Spinner } from "@fundusstack/ui";
+import { Spinner } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 

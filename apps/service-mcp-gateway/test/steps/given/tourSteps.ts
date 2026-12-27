@@ -1,7 +1,8 @@
 /** @file Steps of the guided tour: a person who gets on in it, as the console stores it, and what is left of it. */
 import { ok, strictEqual } from "node:assert/strict";
 import { Given, Then } from "@cucumber/cucumber";
-import { interpolate, requireLastExchange, useDatabase } from "@fundusstack/testing";
+import { interpolate, requireLastExchange } from "@fundusstack/testing-sdk/steps";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";

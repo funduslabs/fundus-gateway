@@ -18,12 +18,11 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fundusstack/core": "catalog:",
-    "@fundusstack/server": "catalog:",
+    "@fundusstack/platform-sdk": "catalog:",
+    "@fundusstack/server-sdk": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@fundusstack/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "msw": "catalog:",
     "tsdown": "catalog:",

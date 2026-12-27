@@ -111,7 +111,7 @@ follow-up [11] (one demo instance, 2026-10-14):
    protected resource metadata, as wanting a credential, without following
    it (gateway).
 2. **Authorization server metadata.** With the instance as issuer,
-   `@fundusstack/secrets` reads
+   `@fundusstack/server-sdk/secrets` reads
    `https://<instance>.service-now.com/.well-known/oauth-authorization-server`,
    then `/.well-known/openid-configuration`. The spike observed the metadata
    under the MCP path; whether the root serves it is unknown, and without it
@@ -122,7 +122,7 @@ follow-up [11] (one demo instance, 2026-10-14):
    names the MCP URL as authorization server, while the metadata's `issuer`
    is the instance, and the client checks that they are equal. Fixes would
    accept `null` for optional metadata fields and let a pinned issuer's
-   metadata be read at the path-suffixed URL (`@fundusstack/secrets`).
+   metadata be read at the path-suffixed URL (`@fundusstack/server-sdk/secrets`).
 3. **MCP itself.** After the spike's client completed consent and the token
    exchange, every authenticated `initialize` got an HTML "Page not found".
    Its author put this down to the instance's server not being provisioned

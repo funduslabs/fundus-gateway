@@ -1,4 +1,4 @@
-import type { IListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server-sdk/http";
 
 /** A page request of `listReidentificationViews` with the filters of `listReidentifications`. */
 export interface IReidentificationListFilters extends IListRowsRequest {

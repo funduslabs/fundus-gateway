@@ -1,5 +1,5 @@
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
-import { Code, type IDataTableColumn, Link, Text } from "@fundusstack/ui";
+import { Code, type IDataTableColumn, Link, Text } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";

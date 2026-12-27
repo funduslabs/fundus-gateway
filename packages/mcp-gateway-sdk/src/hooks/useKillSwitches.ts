@@ -1,4 +1,4 @@
-import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/platform-sdk/api";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { IKillSwitch } from "../interfaces/IKillSwitch.ts";
 import type { IKillSwitchFilter } from "../interfaces/IKillSwitchFilter.ts";

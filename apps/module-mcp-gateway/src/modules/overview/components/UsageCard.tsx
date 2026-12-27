@@ -1,7 +1,7 @@
 import type { IUsageOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useUsageOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { DataTable, type IDataTableColumn, Text } from "@fundusstack/ui";
+import { DataTable, type IDataTableColumn, Text } from "@fundusstack/module-sdk/components";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";

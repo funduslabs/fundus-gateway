@@ -1,6 +1,6 @@
 import { ok, strictEqual } from "node:assert/strict";
 import { Then } from "@cucumber/cucumber";
-import { postgresUrl, useDatabase } from "@fundusstack/testing";
+import { postgresUrl, useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 
 Then(

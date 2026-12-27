@@ -1,5 +1,5 @@
-import { createPseudonym } from "@fundusstack/pseudonymization";
-import { useDatabase } from "@fundusstack/testing";
+import { createPseudonym } from "@fundusstack/server-sdk/pseudonymization";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import { randomUUID } from "node:crypto";
 import { randomResourceId } from "./randomResourceId.ts";
 

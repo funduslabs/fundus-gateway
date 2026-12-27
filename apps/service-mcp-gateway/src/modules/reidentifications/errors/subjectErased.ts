@@ -1,4 +1,4 @@
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * `409` `subject_erased`: the person behind the pseudonym was deleted, so nobody can re-identify them.

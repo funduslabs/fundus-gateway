@@ -7,7 +7,7 @@ const source = join(import.meta.dirname, "../src");
 
 test("every class of the console is in the design system's stylesheet, as the module ships none", () => {
   const css = readFileSync(
-    createRequire(import.meta.url).resolve("@fundusstack/ui/styles.css"),
+    createRequire(import.meta.url).resolve("@fundusstack/module-sdk/styles/styles.css"),
     "utf8",
   ).replaceAll("\\", "");
   const files = globSync("**/*.{ts,tsx}", { cwd: source });

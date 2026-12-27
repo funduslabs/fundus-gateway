@@ -18,7 +18,6 @@
     "@fundusstack/mcp-gateway-sdk": "workspace:*",
     "@fundusstack/module-sdk": "catalog:",
     "@fundusstack/platform-sdk": "catalog:",
-    "@fundusstack/ui": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "i18next": "catalog:",
@@ -26,8 +25,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@fundusstack/static-server": "catalog:",
-    "@fundusstack/tsconfig": "catalog:",
+    "@fundusstack/server-sdk": "catalog:",
     "@rsbuild/core": "catalog:",
     "@storybook/addon-a11y": "catalog:",
     "@storybook/react-vite": "catalog:",

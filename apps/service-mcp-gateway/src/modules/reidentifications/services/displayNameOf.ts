@@ -1,4 +1,4 @@
-import { attempt } from "@fundusstack/core";
+import { attempt } from "@fundusstack/platform-sdk/core";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 

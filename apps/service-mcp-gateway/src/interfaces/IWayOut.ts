@@ -1,4 +1,4 @@
-import type { IWayOutFetch } from "@fundusstack/server";
+import type { IWayOutFetch } from "@fundusstack/server-sdk/http";
 
 /**
  * The way out of the platform's gateway (`createWayOut`): every call to a

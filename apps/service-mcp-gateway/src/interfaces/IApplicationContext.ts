@@ -1,15 +1,15 @@
 import type { IUpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { ISecretBinder, ISecretClient, IServiceCredentials } from "@fundusstack/platform-sdk";
-import type { IPseudonymizer } from "@fundusstack/pseudonymization";
+import type { IPseudonymizer } from "@fundusstack/server-sdk/pseudonymization";
 import type {
   IHttpApplication,
   IPlatformJwtVerifier,
   IServerApplication,
   ITelemetry,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 import type { Valkey } from "iovalkey";
 import type postgres from "postgres";
-import type { IOutboxDispatcher } from "@fundusstack/events-server";
+import type { IOutboxDispatcher } from "@fundusstack/server-sdk/events";
 import type { IGatewayConfig } from "./IGatewayConfig.ts";
 import type { ITemplateCatalog } from "./ITemplateCatalog.ts";
 import type { IGatewayDatabase } from "./IGatewayDatabase.ts";
@@ -26,7 +26,7 @@ import type { ISecretEventRelay } from "./ISecretEventRelay.ts";
 
 /**
  * Everything the service creates once at start and shares between
- * requests: what the HTTP layer of `@fundusstack/server` needs (logger,
+ * requests: what the HTTP layer of `@fundusstack/server-sdk/http` needs (logger,
  * idempotency store, server settings), what health and version report
  * (readiness checks, build) and the gateway's own dependencies. Created by
  * the Nitro plugin.

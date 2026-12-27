@@ -1,5 +1,9 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import {
+  createResourceResult,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { reidentificationResourceOf } from "./reidentificationResourceOf.ts";
@@ -14,7 +18,7 @@ import { revealIdentity } from "./revealIdentity.ts";
  * approved re-identification sees, once and within the reveal window, the
  * user id behind the pseudonym, the display name the platform shows them,
  * and the client of each cited record: its label and the id and name behind it. In one transaction:
- * `@fundusstack/pseudonymization` resolves the pseudonym under its subject
+ * `@fundusstack/server-sdk/pseudonymization` resolves the pseudonym under its subject
  * lock and fences the approval against a second use, the
  * re-identification becomes `revealed` only if it is still `approved`, and
  * `mcp-gateway.pseudonym.reidentified` (the approval id only) is queued.

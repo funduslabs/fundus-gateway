@@ -1,4 +1,4 @@
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IReidentificationView } from "../interfaces/IReidentificationView.ts";
 import { notRequester } from "../errors/notRequester.ts";
 import { revealRefused } from "../errors/revealRefused.ts";

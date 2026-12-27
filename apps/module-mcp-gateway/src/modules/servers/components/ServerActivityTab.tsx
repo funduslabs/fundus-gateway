@@ -1,5 +1,5 @@
 import { useApprovals } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, Link, Spinner, Text, Timeline } from "@fundusstack/ui";
+import { Alert, Button, Link, Spinner, Text, Timeline } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { PAGE_SIZE } from "../../../constants/PAGE_SIZE.ts";

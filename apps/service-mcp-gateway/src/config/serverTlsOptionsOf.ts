@@ -1,5 +1,9 @@
-import { createLogger, err, type IError, type IResult, ok } from "@fundusstack/core";
-import { createMtlsServerOptions, loadTlsIdentity, type IMtlsServerSettings } from "@fundusstack/mtls";
+import { createLogger, err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import {
+  createMtlsServerOptions,
+  loadTlsIdentity,
+  type IMtlsServerSettings,
+} from "@fundusstack/server-sdk/mtls";
 import packageJson from "../../package.json" with { type: "json" };
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 

@@ -23,7 +23,7 @@ SpiceDB object.
 ## Tests
 
 `pnpm test` runs Vitest from `test/` against the package by its name: the
-fragment passes `schemaFragmentProblemOf` of `@fundusstack/authz`, and its
+fragment passes `schemaFragmentProblemOf` of `@fundusstack/server-sdk/spicedb`, and its
 definitions and permissions carry the names of `SCHEMA_TYPES` and
 `OBJECT_PERMISSIONS`. A package test reaches no network, so the fragment's
 behaviour in a real SpiceDB is checked by the service's features: there the

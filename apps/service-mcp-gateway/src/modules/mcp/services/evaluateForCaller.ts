@@ -1,6 +1,6 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { callerPlatformClientOf } from "../../../services/callerPlatformClientOf.ts";
 import type { IMcpRequestContext } from "../interfaces/IMcpRequestContext.ts";
 import { MAX_CHECKS_PER_EVALUATION } from "../constants/MAX_CHECKS_PER_EVALUATION.ts";

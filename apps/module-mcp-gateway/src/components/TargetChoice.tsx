@@ -1,5 +1,13 @@
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
-import { Alert, Code, Fieldset, RadioGroup, RadioGroupItem, Spinner, Text } from "@fundusstack/ui";
+import {
+  Alert,
+  Code,
+  Fieldset,
+  RadioGroup,
+  RadioGroupItem,
+  Spinner,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useAllServers } from "../hooks/useAllServers.ts";
 import { useI18n } from "../hooks/useI18n.ts";

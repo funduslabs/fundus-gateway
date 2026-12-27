@@ -1,4 +1,4 @@
-import type { IFakeOrganization } from "@fundusstack/testing";
+import type { IFakeOrganization } from "@fundusstack/testing-sdk/fakes";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 
 /** The organisation a scenario created under that name; fails for an unknown name. */

@@ -1,4 +1,4 @@
-import type { IListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server-sdk/http";
 
 /** A page request of `listKillSwitchRows` with the filters of `listKillSwitches`; an empty list filters nothing. */
 export interface IKillSwitchListFilters extends IListRowsRequest {

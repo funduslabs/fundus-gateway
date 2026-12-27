@@ -1,4 +1,4 @@
-import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/testing";
+import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/fakes";
 
 /** A fake gateway: the `fetch` handler of the test platform and what a test changes behind the console's back. */
 export type FakeGateway = NonNullable<ICreateTestPlatformArgs["fetch"]> & {

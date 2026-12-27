@@ -1,6 +1,6 @@
-import { readMail as readMailpitMessage, searchMails } from "@fundusstack/testing";
+import { readMail as readMailpitMessage, searchMails } from "@fundusstack/testing-sdk/environment";
 import { setTimeout as delay } from "node:timers/promises";
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { environment } from "./environment.ts";
 import { installationError } from "./installationError.ts";
 import type { IInstallationError } from "./interfaces/IInstallationError.ts";
@@ -25,7 +25,7 @@ const read = new Set<string>();
 export async function readMail(to: string, subject: string): Promise<IResult<string, IInstallationError>> {
   const deadline = Date.now() + MAIL_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    // The Mailpit fixtures of `@fundusstack/testing` reject when Mailpit fails.
+    // The Mailpit fixtures of `@fundusstack/testing-sdk` reject when Mailpit fails.
     const found = await attempt(() => searchMails(mailpit, to));
     if (!found.isOk) return err(installationError("Mailpit could not be searched.", found.error));
     const message = found.value.find(({ ID, Subject }) => !read.has(ID) && Subject.includes(subject));

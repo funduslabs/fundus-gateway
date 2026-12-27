@@ -1,4 +1,4 @@
-import { Alert, Button, Text } from "@fundusstack/ui";
+import { Alert, Button, Text } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { rangeProblemOf } from "../../../services/rangeProblemOf.ts";
 import { useAuditNames } from "../hooks/useAuditNames.ts";

@@ -1,8 +1,8 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { createSecretBinder, createSecretClient } from "@fundusstack/platform-sdk";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { findServer } from "../repositories/findServer.ts";

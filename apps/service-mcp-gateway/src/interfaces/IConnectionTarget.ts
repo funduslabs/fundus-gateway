@@ -1,4 +1,4 @@
-import type { IOAuthClientCredentials, IOAuthTarget } from "@fundusstack/secrets";
+import type { IOAuthClientCredentials, IOAuthTarget } from "@fundusstack/server-sdk/secrets";
 
 /** The target system of a server as the gateway found it. */
 export interface IConnectionTarget {

@@ -1,4 +1,4 @@
--- The tenant keys of @fundusstack/pseudonymization 0.5 (pseudonymTenantKeyMigrationSql with schema
+-- The tenant keys of @fundusstack/server-sdk/pseudonymization 0.5 (pseudonymTenantKeyMigrationSql with schema
 -- mcp_gateway and prefix audit_pseudonym), without its grants: the service grants the application
 -- role every table after each migration. The package generates each tenant's keys and stores them
 -- encrypted with the tenant's data key; audit.pseudonymKeys is gone. Mappings of a tenant without a

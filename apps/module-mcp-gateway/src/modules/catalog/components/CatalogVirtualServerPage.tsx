@@ -1,5 +1,5 @@
 import { useCatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { Spinner, Text } from "@fundusstack/ui";
+import { Spinner, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";

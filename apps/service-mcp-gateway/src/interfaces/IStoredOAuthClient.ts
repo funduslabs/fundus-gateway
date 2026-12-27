@@ -1,4 +1,4 @@
-import type { IOAuthClientCredentials } from "@fundusstack/secrets";
+import type { IOAuthClientCredentials } from "@fundusstack/server-sdk/secrets";
 
 /**
  * The `IOAuthClientCredentials` of a target as `connections_target` stores

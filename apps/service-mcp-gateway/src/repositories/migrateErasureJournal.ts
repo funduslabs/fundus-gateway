@@ -1,5 +1,5 @@
-import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/core";
-import { erasureJournalMigrationSql } from "@fundusstack/pseudonymization";
+import { attempt, attemptSync, err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { erasureJournalMigrationSql } from "@fundusstack/server-sdk/pseudonymization";
 import postgres from "postgres";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { invalidConnectionUrl } from "../errors/invalidConnectionUrl.ts";

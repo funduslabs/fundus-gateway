@@ -1,7 +1,7 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { IOperationResult } from "@fundusstack/server";
+import type { IOperationResult } from "@fundusstack/server-sdk/http";
 import type { z } from "zod";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";

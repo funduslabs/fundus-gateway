@@ -1,7 +1,7 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { IOAuthGrant } from "@fundusstack/secrets";
-import type { IRequestError } from "@fundusstack/server";
+import type { IOAuthGrant } from "@fundusstack/server-sdk/secrets";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { rejectedValueOf } from "../../../services/rejectedValueOf.ts";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";

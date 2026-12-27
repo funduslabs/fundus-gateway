@@ -1,4 +1,4 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { DISCOVERY_TTL_MS } from "../constants/DISCOVERY_TTL_MS.ts";
 import { supportedProtocolVersions } from "../constants/supportedProtocolVersions.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";

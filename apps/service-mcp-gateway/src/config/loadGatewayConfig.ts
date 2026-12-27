@@ -1,5 +1,5 @@
-import { type IError, type IResult, ok } from "@fundusstack/core";
-import { loadFundusConfig } from "@fundusstack/config";
+import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { loadFundusConfig } from "@fundusstack/server-sdk/config";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { z } from "zod";
 import { gatewayConfigSchema } from "../schemas/gatewayConfigSchema.ts";

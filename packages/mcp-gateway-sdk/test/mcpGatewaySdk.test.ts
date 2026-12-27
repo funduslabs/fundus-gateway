@@ -1,4 +1,4 @@
-import type { FundusError } from "@fundusstack/core";
+import type { FundusError } from "@fundusstack/platform-sdk/core";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -113,8 +113,8 @@ afterAll(() => network.close());
 
 /**
  * The error a promise rejects with: a `FundusError`, recognised by its name,
- * as the console does, since `@fundusstack/api-client` throws the class of
- * the `@fundusstack/core` version it depends on.
+ * as the console does, since `@fundusstack/platform-sdk/api` throws the class of
+ * the `@fundusstack/platform-sdk/core` version it depends on.
  */
 async function rejectionOf(promise: Promise<unknown>): Promise<FundusError> {
   try {

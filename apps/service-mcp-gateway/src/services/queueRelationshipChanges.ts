@@ -1,4 +1,4 @@
-import type { IOutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
 import { SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import { gatewayOutbox } from "./gatewayOutbox.ts";

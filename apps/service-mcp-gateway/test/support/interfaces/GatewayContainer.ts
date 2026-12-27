@@ -1,4 +1,4 @@
-import type { IServiceProcess } from "@fundusstack/testing";
+import type { IServiceProcess } from "@fundusstack/testing-sdk/environment";
 
 /** A running gateway container (`startGateway`), reached on the test machine. */
 export interface GatewayContainer extends IServiceProcess {

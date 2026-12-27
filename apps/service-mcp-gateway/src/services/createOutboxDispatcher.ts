@@ -1,12 +1,12 @@
 import { rejectedValueOf } from "./rejectedValueOf.ts";
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import {
   createOutboxDispatcher as createDispatcher,
   type IOutboxDispatcher,
   platformEventTarget,
   platformRelationshipTarget,
-} from "@fundusstack/events-server";
+} from "@fundusstack/server-sdk/events";
 import { withOutboxDispatcherTransaction } from "../repositories/withOutboxDispatcherTransaction.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { executeStatement } from "../repositories/executeStatement.ts";

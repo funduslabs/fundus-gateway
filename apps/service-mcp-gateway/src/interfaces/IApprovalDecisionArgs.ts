@@ -1,4 +1,4 @@
-import type { IApprovalOutcome } from "@fundusstack/approvals";
+import type { IApprovalOutcome } from "@fundusstack/server-sdk/approvals";
 
 /** What `decideApproval` needs: the request, the decision and why. */
 export interface IApprovalDecisionArgs {

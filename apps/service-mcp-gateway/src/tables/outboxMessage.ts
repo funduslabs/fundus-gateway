@@ -15,7 +15,7 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 
 /**
  * The gateway's outbox, the columns of `outboxTableSql`
- * of `@fundusstack/events-server`: a state change writes its event and its
+ * of `@fundusstack/server-sdk/events`: a state change writes its event and its
  * relationship changes here in its own tenant transaction; the dispatcher
  * delivers them. Requests see only their tenant's messages; the
  * dispatcher's transactions (`app.outbox_dispatcher`) see all.
@@ -25,9 +25,9 @@ export const outboxMessage = mcpGatewaySchema.table(
   {
     /** Tenant of the message; from the state change's transaction. */
     tenantId: uuid("tenant_id").notNull(),
-    /** Message id, a UUIDv7 of `@fundusstack/events-server`. */
+    /** Message id, a UUIDv7 of `@fundusstack/server-sdk/events`. */
     id: uuid("id").notNull(),
-    /** The event or relationship change, as `@fundusstack/events-server` writes it. */
+    /** The event or relationship change, as `@fundusstack/server-sdk/events` writes it. */
     payload: jsonb("payload").notNull(),
     /** `pending`, `processed` or `dead`. */
     status: text("status").notNull().default("pending"),

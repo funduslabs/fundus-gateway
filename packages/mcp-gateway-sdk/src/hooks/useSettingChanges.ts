@@ -1,4 +1,4 @@
-import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/api-client";
+import type { IPageCursor, IResourcePage, ISortedListSelection } from "@fundusstack/platform-sdk/api";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import type { ISettingChange } from "../interfaces/ISettingChange.ts";
 import { mcpGatewayQueryKey } from "../services/mcpGatewayQueryKey.ts";

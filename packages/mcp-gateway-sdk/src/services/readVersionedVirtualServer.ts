@@ -1,5 +1,5 @@
-import type { IApiError, IJsonApiAnswer } from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+import type { IApiError, IJsonApiAnswer } from "@fundusstack/platform-sdk/api";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IVersionedVirtualServer } from "../interfaces/IVersionedVirtualServer.ts";
 import { toVirtualServer } from "./toVirtualServer.ts";

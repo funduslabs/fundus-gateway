@@ -1,4 +1,4 @@
-import { computeEtag } from "@fundusstack/server";
+import { computeEtag } from "@fundusstack/server-sdk/http";
 import type { IRecommendedPermissionResource } from "../interfaces/IRecommendedPermissionResource.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 import { serverResourceOf } from "./serverResourceOf.ts";

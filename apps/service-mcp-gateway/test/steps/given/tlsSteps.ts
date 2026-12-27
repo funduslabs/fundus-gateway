@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Given } from "@cucumber/cucumber";
-import { waitUntil } from "@fundusstack/testing";
+import { waitUntil } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendToService } from "../../support/http/sendToService.ts";
 import type { TlsSetup } from "../../support/interfaces/TlsSetup.ts";

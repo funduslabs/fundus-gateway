@@ -1,7 +1,7 @@
-import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
+import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/platform-sdk/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import type { IOAuthGrant } from "@fundusstack/secrets";
-import type { IRequestError } from "@fundusstack/server";
+import type { IOAuthGrant } from "@fundusstack/server-sdk/secrets";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -47,7 +47,7 @@ function pageOf(
  * token; a failure there leaves the server waiting and the
  * connection in place. Returns where the browser goes: the console's "My
  * connections" page with `connected=<serverId>`, or `error=<code>` (a code
- * of `@fundusstack/secrets` or of the gateway, never what the target said).
+ * of `@fundusstack/server-sdk/secrets` or of the gateway, never what the target said).
  * A server that is missing, of another tenant or not `oauth_per_person` is
  * `404`: no authorization of the gateway leads there.
  *

@@ -1,4 +1,4 @@
-import { memoize } from "@fundusstack/core";
+import { memoize } from "@fundusstack/platform-sdk/core";
 import type { IArgumentValidatorPool } from "../interfaces/IArgumentValidatorPool.ts";
 
 /**

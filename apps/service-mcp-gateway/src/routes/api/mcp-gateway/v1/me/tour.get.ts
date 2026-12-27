@@ -1,4 +1,4 @@
-import { JSON_API_MEDIA_TYPE, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, toHttpError } from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { toursDocumentSchema } from "../../../../../modules/tours/schemas/toursDocumentSchema.ts";
 import { getTour } from "../../../../../modules/tours/services/getTour.ts";

@@ -1,4 +1,4 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { ICreateUpstreamClientArgs } from "../interfaces/ICreateUpstreamClientArgs.ts";
 import type { IExchangeWithServerArgs } from "../interfaces/IExchangeWithServerArgs.ts";
 import type { ILegacyHeaders } from "../interfaces/ILegacyHeaders.ts";

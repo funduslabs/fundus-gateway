@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IApiError, IRequestSettings } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IApiError, IRequestSettings } from "@fundusstack/platform-sdk/api";
 import type { ICaller } from "./ICaller.ts";
 
 /** The caller, `/v1/me` (`mcp-gateway.use`). */

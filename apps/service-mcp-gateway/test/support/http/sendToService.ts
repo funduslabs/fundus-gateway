@@ -4,7 +4,7 @@ import {
   toReceivedResponse,
   type ISendHttpRequestArgs,
   type IReceivedResponse,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 
 /**

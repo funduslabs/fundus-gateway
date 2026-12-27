@@ -6,7 +6,7 @@ import {
   type ICreateTestPlatformArgs,
   TestPlatformProvider,
   uncoveredRoutes,
-} from "@fundusstack/module-sdk/testing";
+} from "@fundusstack/module-sdk/fakes";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";

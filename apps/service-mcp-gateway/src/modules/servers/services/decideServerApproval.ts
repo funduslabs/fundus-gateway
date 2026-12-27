@@ -1,6 +1,10 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import {
+  createResourceResult,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -29,7 +33,7 @@ import { queueRelationshipChanges } from "../../../services/queueRelationshipCha
  * `approveApproval` and `rejectApproval` of a server's approval request. Needs `mcp_gateway/server#approve` on the server; an
  * approval that is missing, of another tenant or whose server the caller
  * may not approve is `404`. The server and then the request are locked, the
- * decision is recorded with `@fundusstack/approvals` (`409` once the request
+ * decision is recorded with `@fundusstack/server-sdk/approvals` (`409` once the request
  * is closed) and, in the same transaction, an approval makes the server
  * `approved`, pins the definitions of the tools of its snapshot whose
  * listed hash is still the request's (a schema above the

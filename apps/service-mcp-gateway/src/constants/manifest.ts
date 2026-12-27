@@ -1,6 +1,6 @@
 import { schemaFragment } from "@fundusstack/mcp-gateway-authz";
 import { DEMO_FEATURES, SLUG } from "@fundusstack/mcp-gateway-contracts";
-import type { IFundusManifestSource } from "@fundusstack/manifest";
+import type { IFundusManifestSource } from "@fundusstack/platform-sdk/manifest";
 
 /**
  * The gateway's manifest, served at `/.well-known/fundus-manifest`: slug,
@@ -20,7 +20,7 @@ export const manifest: IFundusManifestSource = {
     en: "Approve, govern and audit every access of AI agents to internal systems via MCP.",
     de: "Jeden Zugriff von KI-Agenten auf interne Systeme über MCP freigeben, steuern und nachweisen.",
   },
-  requiredPlatformVersion: "^0.82",
+  requiredPlatformVersion: "^0.85",
   permissions: [
     {
       name: "manage_servers",

@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "./IApplicationContext.ts";
 
 /** Work a module runs once after the start migrated the database, tried again until it succeeds. */

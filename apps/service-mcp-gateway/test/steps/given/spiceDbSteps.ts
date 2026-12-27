@@ -1,5 +1,5 @@
 import { Given } from "@cucumber/cucumber";
-import { interpolate } from "@fundusstack/testing";
+import { interpolate } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { relationshipOf } from "../../support/relationshipOf.ts";
 

@@ -1,5 +1,5 @@
-import type { ILogFields } from "@fundusstack/core";
-import { createErrorHandler } from "@fundusstack/server";
+import type { ILogFields } from "@fundusstack/platform-sdk/core";
+import { createErrorHandler } from "@fundusstack/server-sdk/http";
 import type { H3Event } from "nitro";
 import { findRequestLogger } from "./findRequestLogger.ts";
 import { setRequestLogger } from "./setRequestLogger.ts";
@@ -14,7 +14,7 @@ const handleError = createErrorHandler({ applicationOf: readApplicationContext }
 /**
  * `handleError`, whose one log entry of a server error has a fixed
  * message and only the name, code and stack trace of its cause: the
- * handler of `@fundusstack/server` uses the error's message as the entry's
+ * handler of `@fundusstack/server-sdk/http` uses the error's message as the entry's
  * message and logs the message of the cause.
  */
 function handleErrorWithoutMessages(error: unknown, event: H3Event): Response | undefined {
@@ -49,7 +49,7 @@ function serverErrorFieldsOf(fields: ILogFields | undefined): ILogFields {
  *
  * @param error - The error a route, a middleware or Nitro itself threw.
  * @param event - The request the error belongs to.
- * @returns The error response, or undefined when the error handler of `@fundusstack/server` writes none.
+ * @returns The error response, or undefined when the error handler of `@fundusstack/server-sdk/http` writes none.
  */
 export function answerError(error: unknown, event: H3Event): Response | undefined {
   const response = handleErrorWithoutMessages(error, event);

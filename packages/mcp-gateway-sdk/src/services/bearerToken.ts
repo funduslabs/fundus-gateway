@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { attempt, err, type IResult, isErrorCode, ok } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { attempt, err, type IResult, isErrorCode, ok } from "@fundusstack/platform-sdk/core";
 import { gatewayError } from "../errors/gatewayError.ts";
 import type { IBearerTokenTransport } from "../interfaces/IBearerTokenTransport.ts";
 

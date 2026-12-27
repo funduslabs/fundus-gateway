@@ -5,7 +5,7 @@ import type { IGatewayTransaction } from "../interfaces/IGatewayTransaction.ts";
  * Runs a statement of the outbox or of the pseudonymisation (`$1`, `$2`, …
  * placeholders) in an open Drizzle transaction and returns its rows. The
  * caller names the rows' type, as `OutboxExecute` of
- * `@fundusstack/events-server` requires: its statement fixes their columns.
+ * `@fundusstack/server-sdk/events` requires: its statement fixes their columns.
  * @param database - The open transaction.
  * @param statement - The statement's text with `$n` placeholders and their values.
  * @returns The rows the statement returned.

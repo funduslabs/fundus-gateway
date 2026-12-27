@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 
 /** A server whose credential configuration is saved together with the bindings of its secrets. */

@@ -1,4 +1,4 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IInstallationError } from "./IInstallationError.ts";
 
 /** An MCP client registered at the platform (`connectClient`) that asks for tokens with the person's console session. */
