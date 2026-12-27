@@ -1,5 +1,16 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.41.0
+
+### Minor Changes
+
+- 1f11077: Needs the platform 0.86 (`requiredPlatformVersion` `^0.86`): upgrade the platform first. The console no longer has the pages "Fundus Products" and "Support" of its own.
+
+### Patch Changes
+
+- Updated dependencies [1f11077]
+  - @fundusstack/mcp-gateway-contracts@0.15.2
+
 ## 0.40.0
 
 ### Minor Changes
