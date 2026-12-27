@@ -7,8 +7,6 @@ Libraries of the Gateway: `packages/gateway-<part>` →
   API client and its React hooks; in `/contracts`, the events, tenant-wide
   permissions and slug; in `/extension-points`, the extension points of the
   console. Extensions depend on this, never on the apps.
-- `gateway-authz` (internal, not published): the SpiceDB schema fragment,
-  its object types and per-object permissions.
 - `gateway-upstream` (internal, not published): the client for upstream
   MCP servers.
 

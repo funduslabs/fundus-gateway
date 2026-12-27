@@ -1,4 +1,4 @@
-import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
+import { SCHEMA_TYPES } from "../../../constants/SCHEMA_TYPES.ts";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 
 /**

@@ -1,5 +1,6 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { OBJECT_PERMISSIONS, SCHEMA_TYPES } from "@fundusstack/gateway-authz";
+import { OBJECT_PERMISSIONS } from "../../../constants/OBJECT_PERMISSIONS.ts";
+import { SCHEMA_TYPES } from "../../../constants/SCHEMA_TYPES.ts";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";

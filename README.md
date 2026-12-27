@@ -139,7 +139,6 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/module-gateway`           | Console, a module of the platform ([README](./apps/module-gateway/README.md))                                                  |
 | `apps/service-gateway`          | API and MCP proxy in one service ([README](./apps/service-gateway/README.md))                                                  |
-| `packages/gateway-authz`        | Internal: SpiceDB schema fragment and its names ([README](./packages/gateway-authz/README.md))                                 |
 | `packages/gateway-sdk`          | API client, events, permissions, extension points ([README](./packages/gateway-sdk/README.md))                                 |
 | `packages/gateway-upstream`     | Internal: client for upstream MCP servers ([README](./packages/gateway-upstream/README.md))                                    |
 | `deploy/`                       | Compose bundle: the platform 0.87.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))    |

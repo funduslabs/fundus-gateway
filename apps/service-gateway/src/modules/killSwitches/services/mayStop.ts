@@ -1,6 +1,6 @@
 import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
-import { OBJECT_PERMISSIONS } from "@fundusstack/gateway-authz";
+import { OBJECT_PERMISSIONS } from "../../../constants/OBJECT_PERMISSIONS.ts";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 

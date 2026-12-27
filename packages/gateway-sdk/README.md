@@ -275,8 +275,7 @@ extensions and other products may depend on, instead of the gateway's apps:
 its events, its tenant-wide permissions and its slug. The gateway's service
 uses the same values, so the contracts and the running gateway never differ.
 It imports only `zod`, so the service loads neither React nor the API client. What only the service uses (its manifest,
-the SpiceDB schema fragment, the MCP error codes) lives in the service and the
-internal package `@fundusstack/gateway-authz`.
+the SpiceDB schema fragment, the MCP error codes) lives in the service.
 
 | Export                    | Contract                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------- |

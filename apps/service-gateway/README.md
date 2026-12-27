@@ -140,6 +140,7 @@ src/
   modules/<module>/             services, repositories, tables, schemas, interfaces, constants, errors; imported by the defining file
   services/, repositories/, …   shared by the modules: application context, database, outbox, platform client,
                                 Valkey, start, upstream client, route middleware, request context
+  constants/schemaFragment.ts   the SpiceDB schema fragment of the manifest; SCHEMA_TYPES and OBJECT_PERMISSIONS name its parts
   constants/zedTokenStores.ts   which module stores the ZedToken of a SpiceDB type
   constants/lifecycleOrder.ts   the order of the modules' tenant purge and erasure steps
 migrations/                     Drizzle migrations, applied at start
@@ -446,6 +447,19 @@ have the scheme of `baseUrl`, and `baseUrl` may be neither at nor below it.
 `products` and validates its own key; the secret references of other
 products under `products` must therefore resolve in the gateway's
 environment as well.
+
+## SpiceDB schema
+
+`schemaFragment` is the `schema` of the manifest; the platform composes it with its own schema. It declares
+`gateway/gateway` (person kill switch, `admitted`), `gateway/server`, `gateway/tool` and `gateway/prompt`. Every
+definition has `relation tenant: tenant` and every permission ends with `& tenant->member`. Virtual servers are no
+SpiceDB object.
+
+`SCHEMA_TYPES` holds the object types and `OBJECT_PERMISSIONS` the per-object permissions
+(`gateway/<definition>#<permission>`) with which the service writes relationships and checks permissions. Rename one
+together with the fragment. The features check both: the platform composes the fragment into a real SpiceDB, and a
+name that the fragment does not have fails every scenario that needs the permission. Other products and modules see
+only the tenant-wide permissions and their SpiceDB names, in `@fundusstack/gateway-sdk/contracts`.
 
 ## Data and events
 

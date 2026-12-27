@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { OBJECT_PERMISSIONS } from "@fundusstack/gateway-authz";
+import { OBJECT_PERMISSIONS } from "../../../constants/OBJECT_PERMISSIONS.ts";
 import {
   type ICollectionDocument,
   createCollectionDocument,
