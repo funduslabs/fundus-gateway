@@ -14,7 +14,7 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `apps/module-gateway`                | Console: Module Federation remote that the platform host loads              |
 | `apps/service-gateway`               | Backend: API and MCP proxy, features, migrations, OpenAPI, benchmarks       |
-| `packages/gateway-sdk`               | Internal: API client, events, permissions, slug, extension points           |
+| `packages/gateway-sdk`               | Public on npm: API client, events, permissions, slug, extension points      |
 | `tooling/gateway-installation`       | Internal: client of a running installation (benchmark, demo seed)           |
 | `deploy/`                            | Compose bundle, Helm chart and the local demo's Compose file and templates  |
 | `scripts/`                           | Scripts of the root `package.json` and the CI workflows: smoke tests, demo  |
@@ -26,23 +26,45 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 
 ```bash
 mise install                       # the command-line tools of mise.toml (gitleaks, oasdiff, helm, …)
-pnpm install                       # needs a read:packages token, see README.md
+pnpm install
 pnpm check:push                    # OpenAPI, format, lint, secrets, shell and YAML, types, tests, missing scenarios, build (pre-push hook, needs Docker)
-pnpm check                         # check:push, then the Cucumber features and the module tests
-pnpm test:smoke                    # the features tagged @smoke, a quick check while developing (needs Docker and NPM_READ_TOKEN)
-pnpm check:smoke                   # check:push, the smoke tests and the module tests (CI, except on release/*)
+pnpm check                         # check:push, then the Cucumber features and the module tests (CI, for a release and a hotfix)
+pnpm test:smoke                    # the features tagged @smoke, a quick check while developing (needs Docker)
+pnpm check:smoke                   # check:push, the smoke tests and the module tests (CI, for a pull request to next)
 pnpm check:commits <base> <head>   # message, scope, secrets, changesets, migrations and breaking changes of every commit
 pnpm scan:dependencies             # Trivy over the installed dependencies: vulnerabilities and licences (CI, not check:push)
 pnpm openapi:export                # after a change to route metadata: rewrite apps/service-gateway/openapi/v1.json
 pnpm format                        # oxfmt
 pnpm lint                          # oxlint, with type information (oxlint-tsgolint)
-pnpm changeset                     # record a change to the SDK, the service or the console
+pnpm changeset                     # record a change to the SDK, the service or the console: patch or minor, never major below 1.0.0
+pnpm changeset:version             # raise the version of everything (release:start does it; you only for a hotfix)
+pnpm release:start                 # owners only: open the pull request that releases next, or update it after a fix
 ```
 
 Dependency versions live in the `catalog:` of `pnpm-workspace.yaml`. `pnpm install` takes no version younger
 than 3 days, except of `@fundusstack/*`, and fails on a dependency with an install script until
 `pnpm-workspace.yaml` lists it under `onlyBuiltDependencies` (its script runs) or `ignoredBuiltDependencies`
 (it does not). Renovate takes its settings from the preset of the workspace repository.
+
+## Branches and releases
+
+- `next` is the default branch: create every branch from it and open every pull request to it. `main` holds what customers
+  have and changes only through releases (`release/<version>`, created from `next`) and hotfixes (`hotfix/<summary>`,
+  created from `main`). How to contribute: [CONTRIBUTING.md](./CONTRIBUTING.md).
+- An owner releases with `pnpm release:start`: it creates `release/<version>` and its pull request to `main`. Every test runs
+  there, and merging it publishes. When a test fails, merge the fix into `next` and run the command again.
+- Pull requests to `main` are merged with a merge commit, so `next` and `main` share their commits; those to `next` by rebase.
+- Everything here has one version: the SDK, the deployables, the tooling and the charts.
+
+| Workflow         | Runs                                                         | Does                                                                        |
+| ---------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `ci.yml`         | Pull requests, pushes to `next`, and called by `release.yml` | The checks: smoke tests for `next`, every test for `main`                   |
+| `release.yml`    | Every push to `main`                                         | Every test again, then publishes, tags, and brings `main` back into `next`  |
+| `merge-back.yml` | Started by an owner                                          | Moves `next` to a merge of `main` whose conflicts were resolved on a branch |
+| `scan.yml`       | Every day                                                    | Scans the published images and the dependencies of `main`                   |
+| `benchmark.yml`  | Every weekday night, on `main`, and on demand                | Measures the call path                                                      |
+
+A failed publication or scan opens an issue for the owners in `.github/CODEOWNERS`.
 
 ## Where the rules live
 
@@ -64,7 +86,7 @@ the policy chapter that covers your change before you make it.
   nesting depth of 2, in every `src/` of `apps/`, `packages/` and `tooling/`. Tests, stories and the SDK's
   generated code are exempt where the paragraph allows it (`.oxlintrc.json`). A module-level `let`
   (§ 7.12 (1)) is checked in review.
-- **This repository will be public.** No customer names, interview notes, pricing, competitor analysis or
+- **This repository is public.** No customer names, interview notes, pricing, competitor analysis or
   other confidential information, and no text copied from the internal vault's strategy or discovery notes.
 
 ## Definition of done

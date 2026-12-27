@@ -24,17 +24,13 @@ permissions:
 
 jobs:
   benchmark:
-    # A Blacksmith runner of its own, as for every job of a private
-    # repository (04 Continuous integration § 4.6 (1)); no job runs on a
-    # self-hosted runner (§ 4.6 (3)). Eight vCPUs for the bundle and the
-    # load generator; results are comparable only with runs of the same size.
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    # The runner GitHub hosts for public repositories (04 Continuous integration § 4.6 (2)), with 4 vCPUs for the bundle and
+    # the load generator. Results are comparable only with runs on the same runner.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       # Earlier runs and their results, for the skip and the trend.
       actions: read
-      # The platform's private images of fundusstack.
-      packages: read
     timeout-minutes: 30
     if: github.ref == 'refs/heads/main'
     concurrency:
@@ -90,25 +86,13 @@ jobs:
           cache: pnpm
       - if: steps.changed.outputs.run == 'true'
         run: pnpm install --frozen-lockfile --filter @fundusstack/service-gateway --filter @fundusstack/gateway-installation
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # The platform's images are private on ghcr.io: GITHUB_TOKEN pulls them.
-      - if: steps.changed.outputs.run == 'true'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - if: steps.changed.outputs.run == 'true'
         run: ./generate-env.sh
-      # The token reaches the image builds as a secret only (deploy/compose.yaml).
       - name: Build the images
         if: steps.changed.outputs.run == 'true'
         run: |
           FUNDUS_GATEWAY_IMAGE=fundus-gateway:benchmark FUNDUS_GATEWAY_MODULE_IMAGE=module-gateway:benchmark \
             docker compose build gateway gateway-module
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       - name: Benchmark
         if: steps.changed.outputs.run == 'true'
         run: ../apps/service-gateway/bench/call-path/run.sh --no-build
@@ -116,7 +100,7 @@ jobs:
           BENCH_RATE: ${{ inputs.rate || '500' }}
           BENCH_DURATION: ${{ inputs.duration || '30' }}
           BENCH_RESULTS_DIR: ${{ env.RESULTS }}
-          BENCH_RUNNER: blacksmith-8vcpu-ubuntu-2404
+          BENCH_RUNNER: ubuntu-24.04
       # The results of the last runs on main, for the trend.
       - name: Trend
         if: always() && steps.changed.outputs.run == 'true'
