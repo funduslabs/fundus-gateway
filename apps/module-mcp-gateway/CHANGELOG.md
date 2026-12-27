@@ -1,5 +1,18 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.25.0
+
+### Minor Changes
+
+- 1f11077: Built with `@fundusstack/module-sdk` 0.86.0: needs the platform 0.86.0, whose console refuses a module built for 0.85.
+
+### Patch Changes
+
+- Updated dependencies [1f11077]
+- Updated dependencies [1f11077]
+  - @fundusstack/mcp-gateway-contracts@0.15.2
+  - @fundusstack/mcp-gateway-sdk@0.22.0
+
 ## 0.24.0
 
 ### Minor Changes

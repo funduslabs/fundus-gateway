@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-sdk
 
+## 0.22.0
+
+### Minor Changes
+
+- 1f11077: The SDK depends on `@fundusstack/platform-sdk` 0.86.0. Nothing it exports changed.
+
 ## 0.21.0
 
 ### Minor Changes
