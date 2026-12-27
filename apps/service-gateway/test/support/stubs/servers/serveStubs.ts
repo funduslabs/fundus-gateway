@@ -5,7 +5,7 @@
  * and change them over HTTP on `CONTROL_PORT`. Each server takes a port of
  * `STUB_PORTS` (`<first>-<last>`) and names `http://127.0.0.1:<port>` in
  * its URLs, the address the gateway reaches it at. The port of a closed
- * server is given to a later one, except that of an MCP server of a legacy
+ * server is given to a later one, except that of an MCP server that spoke a legacy
  * version. JSON bodies throughout;
  * a server is addressed by the id it was given, and what it recorded stays
  * readable after it closed.
@@ -13,7 +13,8 @@
  * - `POST /mcp-servers` with a `StubMcpServerInput`, whose `authorizationServer`
  *   is the id of an authorization server: `{ id, url, resourceMetadataUrl }`
  * - `GET /mcp-servers/<id>/requests`, `GET /mcp-servers/<id>/closed-early`
- * - `PUT /mcp-servers/<id>/tools`
+ * - `PUT /mcp-servers/<id>/tools`, `PUT /mcp-servers/<id>/redirect` (`{ status, location, count }`),
+ *   `POST /mcp-servers/<id>/end-sessions`, `PUT /mcp-servers/<id>/legacy` (`{ legacy }`, without one MCP 2026-07-28)
  * - `POST /authorization-servers` with a `StubAuthorizationServerInput`: `{ id, issuer }`
  * - `GET /authorization-servers/<id>/<token-requests|registered-clients|issued-tokens|revoked-subjects>`
  * - `GET /authorization-servers/<id>/subject?token=<token>`: `{ subject }`
@@ -29,6 +30,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { StubAuthorizationServer } from "./interfaces/StubAuthorizationServer.ts";
 import type { StubAuthorizationServerInput } from "./interfaces/StubAuthorizationServerInput.ts";
+import type { StubLegacy } from "./interfaces/StubLegacy.ts";
 import type { StubMcpServer } from "./interfaces/StubMcpServer.ts";
 import type { StubMcpServerInput } from "./interfaces/StubMcpServerInput.ts";
 import { startStubAuthorizationServer } from "./startStubAuthorizationServer.ts";
@@ -44,7 +46,7 @@ const freePorts = Array.from({ length: last - first + 1 }, (_, index) => first +
 interface Started<T> {
   readonly server: T;
   readonly port: number;
-  readonly isPortReusable: boolean;
+  isPortReusable: boolean;
   closed: boolean;
 }
 
@@ -146,6 +148,12 @@ async function control(method: string, url: URL, body: unknown): Promise<unknown
     if (method === "GET" && action === "requests") return server.requests;
     if (method === "GET" && action === "closed-early") return server.closedEarly();
     if (method === "PUT" && action === "tools") return server.setTools(body as never);
+    if (method === "PUT" && action === "redirect") return server.setRedirect(body as never);
+    if (method === "POST" && action === "end-sessions") return server.endSessions();
+    if (method === "PUT" && action === "legacy") {
+      started.isPortReusable = false;
+      return server.setLegacy((body as { legacy?: StubLegacy }).legacy);
+    }
     if (method === "DELETE" && action === "") return close(started);
   }
   if (kind === "authorization-servers") {

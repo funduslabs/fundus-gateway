@@ -1,6 +1,8 @@
 import { Given } from "@cucumber/cucumber";
 import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
+import type { GatewayContainer } from "../../support/interfaces/GatewayContainer.ts";
+import type { TestConfigInput } from "../../support/interfaces/TestConfigInput.ts";
 import type { UnreachableDependency } from "../../support/interfaces/UnreachableDependency.ts";
 import { startGateway } from "../../support/service/startGateway.ts";
 import { waitForReadiness } from "../../support/service/waitForReadiness.ts";
@@ -12,8 +14,8 @@ const DEPENDENCIES: readonly UnreachableDependency[] = ["platform", "database", 
 /** Starts a second gateway on the shared dependencies, ready to serve the scenario. */
 async function startSecondGateway(
   world: GatewayWorld,
-  input: { readonly defaultTelemetry?: boolean },
-): Promise<void> {
+  input: Pick<TestConfigInput, "defaultTelemetry" | "upstream">,
+): Promise<GatewayContainer> {
   const { environment } = world;
   const name = `replica-${world.replicas.length + 1}`;
   const configFile = writeTestConfig({
@@ -33,6 +35,7 @@ async function startSecondGateway(
   world.replicas.push(replica);
   // A replica serves the scenario only once it reached PostgreSQL and migrated, like the shared one.
   await waitForReadiness(replica.port);
+  return replica;
 }
 
 /**
@@ -57,6 +60,16 @@ Given(
   { timeout: 120_000 },
   async function (this: GatewayWorld) {
     await startSecondGateway(this, { defaultTelemetry: true });
+  },
+);
+
+Given(
+  "a second gateway with the upstream settings {string}, which takes the direct calls",
+  { timeout: 120_000 },
+  async function (this: GatewayWorld, settings: string) {
+    this.target = await startSecondGateway(this, {
+      upstream: JSON.parse(settings) as Record<string, unknown>,
+    });
   },
 );
 

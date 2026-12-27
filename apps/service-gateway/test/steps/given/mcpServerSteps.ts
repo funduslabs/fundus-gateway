@@ -1,7 +1,7 @@
 import { strictEqual } from "node:assert/strict";
 import { Given } from "@cucumber/cucumber";
 import type { StubAnswer } from "../../support/stubs/servers/interfaces/StubAnswer.ts";
-import { requireLastExchange } from "@fundusstack/testing-sdk/steps";
+import { interpolate, requireLastExchange } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { sendToGateway } from "../../support/http/sendToGateway.ts";
@@ -22,6 +22,79 @@ Given(
   "an MCP server {string} speaking MCP {string} with the tools {string}",
   async function (this: GatewayWorld, name: string, protocolVersion: string, tools: string) {
     await startMcpServer(this, name, { tools: stubToolsOf(tools), legacy: { protocolVersion } });
+  },
+);
+
+Given(
+  "an MCP server {string} speaking MCP {string} without sessions with the tools {string}",
+  async function (this: GatewayWorld, name: string, protocolVersion: string, tools: string) {
+    await startMcpServer(this, name, {
+      tools: stubToolsOf(tools),
+      legacy: { protocolVersion, sessions: false },
+    });
+  },
+);
+
+Given(
+  "an MCP server {string} speaking MCP {string} that takes {int} ms to initialize, with the tools {string}",
+  async function (
+    this: GatewayWorld,
+    name: string,
+    protocolVersion: string,
+    initializeDelayMs: number,
+    tools: string,
+  ) {
+    await startMcpServer(this, name, {
+      tools: stubToolsOf(tools),
+      legacy: { protocolVersion, initializeDelayMs },
+    });
+  },
+);
+
+Given(
+  "the MCP server {string} now speaks MCP {string}",
+  async function (this: GatewayWorld, name: string, protocolVersion: string) {
+    // The stub speaks MCP 2026-07-28 unless it is told a legacy version.
+    await requireMcpServer(this, name).setLegacy(
+      protocolVersion === "2026-07-28" ? undefined : { protocolVersion },
+    );
+  },
+);
+
+Given("the MCP server {string} forgot its sessions", async function (this: GatewayWorld, name: string) {
+  await requireMcpServer(this, name).endSessions();
+});
+
+Given(
+  "the MCP server {string} redirects the next {int} request(s) with {int} to {string}",
+  async function (this: GatewayWorld, name: string, count: number, status: number, location: string) {
+    await requireMcpServer(this, name).redirect({
+      status,
+      location: interpolate(location, this.values),
+      count,
+    });
+  },
+);
+
+Given(
+  "an MCP server {string} that lists {int} tool(s) per page of the tools {string}",
+  async function (this: GatewayWorld, name: string, pageSize: number, tools: string) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools), pageSize });
+  },
+);
+
+Given(
+  "an MCP server {string} that lists {int} tool(s) per page of the tools {string} each described in {int} bytes",
+  async function (this: GatewayWorld, name: string, pageSize: number, tools: string, bytes: number) {
+    await startMcpServer(this, name, { tools: stubToolsOf(tools, "x".repeat(bytes)), pageSize });
+  },
+);
+
+Given(
+  "an MCP server {string} that lists {int} tools on as many pages",
+  async function (this: GatewayWorld, name: string, count: number) {
+    const names = Array.from({ length: count }, (_, index) => `tool_${index + 1}`);
+    await startMcpServer(this, name, { tools: stubToolsOf(names.join(",")), pageSize: 1 });
   },
 );
 
@@ -235,10 +308,31 @@ Given(
   },
 );
 
-/** The JSON:API body that registers the stub MCP server `server` for `principal` with the credential mode `mode`. */
+Given(
+  "{string} registered the MCP server {string} with the prefix {string} as {string}",
+  async function (this: GatewayWorld, principal: string, server: string, prefix: string, valueName: string) {
+    await callThroughProxy(this, {
+      name: principal,
+      method: "POST",
+      path: "/v1/servers",
+      body: serverRegistrationOf(this, { principal, server, mode: "none", prefix }),
+    });
+    rememberRegisteredServer(this, server, valueName);
+  },
+);
+
+/**
+ * The JSON:API body that registers the stub MCP server `server` for `principal` with the credential mode `mode`,
+ * with its name as the prefix unless `prefix` says otherwise.
+ */
 function serverRegistrationOf(
   world: GatewayWorld,
-  input: { readonly principal: string; readonly server: string; readonly mode: string },
+  input: {
+    readonly principal: string;
+    readonly server: string;
+    readonly mode: string;
+    readonly prefix?: string;
+  },
 ): string {
   return JSON.stringify({
     data: {
@@ -246,7 +340,7 @@ function serverRegistrationOf(
       attributes: {
         name: `The ${input.server} server`,
         url: requireMcpServer(world, input.server).url,
-        prefix: input.server,
+        prefix: input.prefix ?? input.server,
         owner: { type: "user", id: requirePrincipal(world, input.principal).id },
         credentialMode: input.mode,
       },

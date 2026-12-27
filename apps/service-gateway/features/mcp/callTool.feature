@@ -73,13 +73,19 @@ Feature: Call a tool of a virtual server
         "relationships": { "tool": { "data": { "type": "tools", "id": "{wikiLookup}" } } } } }
       """
     And the outbox of "acme" delivered everything
-    When "bob" calls the MCP tool "wiki__lookup" at "/v1/mcp/wiki" on "gateway" with the arguments '{"query": "printer"}'
+    And the MCP server "wiki" answers a call of "lookup" with:
+      """
+      { "stream": true, "progress": 2 }
+      """
+    When "bob" calls the MCP tool "wiki__lookup" at "/v1/mcp/wiki" on "gateway" with the arguments '{"query": "printer"}' and the progress token "call-7"
     Then the response status is 200
     And the event stream's last message has the value "complete" at "/result/resultType"
     And the event stream's last message has the value "lookup called with {\"query\":\"printer\"}" at "/result/content/0/text"
     And the last call to the MCP server "wiki" has the header "MCP-Protocol-Version" "2025-11-25"
     And the last call to the MCP server "wiki" has no header "Mcp-Name"
     And the last call to the MCP server "wiki" has the value "printer" at "/params/arguments/query"
+    And the last call to the MCP server "wiki" has the value "{\"progressToken\":\"call-7\"}" at "/params/_meta"
+    And the event stream carries 2 messages with the method "notifications/progress"
 
   @operation:callMcp:200
   Scenario: A result that takes longer than the platform waits for headers streams with progress
@@ -357,6 +363,21 @@ Feature: Call a tool of a virtual server
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "gateway" with the arguments '{}'
       Then the response value "/error/data/paths" is "[\"/id\"]"
 
+    Scenario Outline: A header value in Base64 is compared decoded, and encoded again for the server
+      When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "gateway" with the arguments '{"id": "A-1", "region": "<region>"}' and the header "Mcp-Param-Region" "<header>"
+      Then the event stream's last message has the value "complete" at "/result/resultType"
+      And the last call to the MCP server "crm" has the header "Mcp-Param-Region" "<sent>"
+
+      @operation:callMcp:200
+      Examples: Outside ASCII; spaces at the ends; a line break; empty; a byte order mark; only the start of an encoded value
+        | region | header | sent |
+        | Hello, 世界 | =?base64?SGVsbG8sIOS4lueVjA==?= | =?base64?SGVsbG8sIOS4lueVjA==?= |
+        | \\u0020padded\\u0020 | =?base64?IHBhZGRlZCA=?= | =?base64?IHBhZGRlZCA=?= |
+        | line\\nbreak | =?base64?bGluZQpicmVhaw==?= | =?base64?bGluZQpicmVhaw==?= |
+        |  | =?base64??= |  |
+        | \\ufeffname | =?base64?77u/bmFtZQ==?= | =?base64?77u/bmFtZQ==?= |
+        | =?base64?abc | =?base64?abc | =?base64?PT9iYXNlNjQ/YWJj?= |
+
     Scenario Outline: An Mcp-Param header that does not repeat its argument is a header mismatch
       When "bob" calls the MCP tool "crm__get_account" at "/v1/mcp/sales" on "gateway" with the arguments '<arguments>' and the header "<header>" "<value>"
       Then the response status is 400
@@ -372,6 +393,13 @@ Feature: Call a tool of a virtual server
         | {"id": "A-1"}                   | Mcp-Param-Region | eu    | Mcp-Param-Region |
         | {"id": "A-1", "region": "eu"}   | Mcp-Param-Other  | x     | Mcp-Param-Region |
         | {"id": "A-1", "filter": {}}     | Mcp-Param-Limit  | 5     | Mcp-Param-Limit  |
+
+      @operation:callMcp:400
+      Examples: Not Base64; bytes that are not UTF-8; not encoded although it has to be
+        | arguments | header | value | named |
+        | {"id": "A-1", "region": "=?base64?not base64?="} | Mcp-Param-Region | =?base64?not base64?= | Mcp-Param-Region |
+        | {"id": "A-1", "region": "\\ufffd"} | Mcp-Param-Region | =?base64?/w==?= | Mcp-Param-Region |
+        | {"id": "A-1", "region": "Gr\\u00c3\\u00bcn"} | Mcp-Param-Region | Grün | Mcp-Param-Region |
 
   Rule: A pinned input schema the gateway cannot check admits no call
 
