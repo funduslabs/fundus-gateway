@@ -35,7 +35,7 @@ dependencies:
   # `helm dependency build` pulls this one:
   # digest: sha256:f1913824002f2c50a3ab545f3125c06e37e0dee4a88b144775b9e4a75b8a874a
   - name: fundus-platform
-    version: 0.87.0
+    version: 0.88.0
     repository: oci://ghcr.io/funduslabs/charts
   # The backend and the console module, from this repository; their
   # versions follow apps/service-gateway and apps/module-gateway

@@ -1,4 +1,4 @@
-# The open-source bundle: the Fundus platform 0.87.0 of fundusstack (the
+# The open-source bundle: the Fundus platform 0.88.0 of fundusstack (the
 # published images service-platform, service-proxy and app-platform, and
 # its SMTP mail service service-smtp-mail) and
 # the gateway's two deployables, service-gateway and
@@ -111,7 +111,7 @@ services:
   # Replace it by setting MAIL_SERVICE_URL in .env and starting the bundle
   # with `--scale smtp-mail=0` (README: Mail).
   smtp-mail:
-    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.87.0@sha256:e2a66513264b2e9ba40b2c9663748d76af27f0115e25c202e490c1b6c8b0e79c}
+    image: ${FUNDUS_SMTP_MAIL_IMAGE:-ghcr.io/funduslabs/service-smtp-mail:0.88.0@sha256:bcf5a8059f3ea85268932432981f14e634459312fe993df45f5e7483a55a7a2c}
     environment:
       MAIL_SIGNING_SECRET: ${MAIL_SIGNING_SECRET:?run ./generate-env.sh first, or add it to .env as README.md says}
       # The password of a real mail server's login (smtp-mail.config.yaml).
@@ -139,7 +139,7 @@ services:
   # Security Policy (as fundusstack deploy/compose does). It starts before
   # the proxy, which forwards every page to it.
   app-platform:
-    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.87.0@sha256:66b59f16d50815c20bce4b552ba4ad968a775b61e9b578f4634bf11fa12d01fe}
+    image: ${FUNDUS_APP_PLATFORM_IMAGE:-ghcr.io/funduslabs/app-platform:0.88.0@sha256:22a45fdc8689f86deb2664c21b6dcb0d0075863411622a0fbb2b65dfd66d14c5}
     volumes:
       - ./app-platform.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh).
@@ -153,7 +153,7 @@ services:
   # advisory lock. Reachable from the proxy and the products only, over
   # mutual TLS.
   platform:
-    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.87.0@sha256:ce5557626cab8864c49eb01206e525497290dddd015c2384c71b1ab267c2288f}
+    image: ${FUNDUS_PLATFORM_IMAGE:-ghcr.io/funduslabs/service-platform:0.88.0@sha256:8d83bf9fc1c8d1f0a74f169b0a619f7c3e7db96d024429548bd9dc708f4bb8c1}
     deploy:
       replicas: ${PLATFORM_REPLICAS:-2}
     environment:
@@ -203,7 +203,7 @@ services:
   # and it forwards /api/gateway/… to the gateway's replicas and
   # serves the console module from module-gateway's, over mutual TLS.
   proxy:
-    image: ${FUNDUS_PROXY_IMAGE:-ghcr.io/funduslabs/service-proxy:0.87.0@sha256:883ec32ae077c340e0b6792c1275571640ac851d53e4e14f1e3f014388ef8c1c}
+    image: ${FUNDUS_PROXY_IMAGE:-ghcr.io/funduslabs/service-proxy:0.88.0@sha256:c3eada9f377c9c94ba278278e92932aa46773938d4bf072a00e1ba03d02cf9ca}
     environment:
       PLATFORM_VALKEY_URL: redis://platform:${PLATFORM_VALKEY_PASSWORD}@valkey:6379
     volumes:

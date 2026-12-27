@@ -3,11 +3,11 @@
 The Gateway on Kubernetes with everything it needs: the umbrella chart of
 an installation. It depends on three charts:
 
-- `fundus-platform` 0.87.0, the platform: its four deployables, each from
+- `fundus-platform` 0.88.0, the platform: its four deployables, each from
   its published image pinned by version and digest in this chart's values
-  (`service-platform` 0.87.0, `service-proxy` 0.87.0, the single entry
-  point in front of the platform and the gateway, `app-platform` 0.87.0,
-  the host page, and `service-smtp-mail` 0.87.0, the mail service
+  (`service-platform` 0.88.0, `service-proxy` 0.88.0, the single entry
+  point in front of the platform and the gateway, `app-platform` 0.88.0,
+  the host page, and `service-smtp-mail` 0.88.0, the mail service
   ([Mail](#mail))), and for evaluation PostgreSQL, SpiceDB, Valkey and Mailpit;
 - [`service-gateway`](../service-gateway/README.md), the gateway's
   backend;
@@ -417,9 +417,9 @@ chart as a new release with a new database and a new SpiceDB
 | `global.fundus.*`                                                                      | the platform chart's                                          | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the installation                             |
 | `secrets.generate`                                                                     | `false`                                                       | Evaluation: generate the gateway's Secret; needs the platform's bundled PostgreSQL and Valkey and its generated secrets |
 | `databaseInit.image`                                                                   | `postgres:18.7-alpine`                                        | Evaluation: the image of the Job that creates the gateway's roles                                                       |
-| `fundus-platform.service-platform.image`                                               | `service-platform` 0.87.0, by digest                          | The platform's image                                                                                                    |
-| `fundus-platform.service-proxy.image`, `fundus-platform.app-platform.image`            | 0.87.0, 0.87.0, by digest                                     | The images of the platform's proxy and of the host page                                                                 |
-| `fundus-platform.service-smtp-mail.image`                                              | `service-smtp-mail` 0.87.0, by digest                         | The image of the SMTP mail service ([Mail](#mail))                                                                      |
+| `fundus-platform.service-platform.image`                                               | `service-platform` 0.88.0, by digest                          | The platform's image                                                                                                    |
+| `fundus-platform.service-proxy.image`, `fundus-platform.app-platform.image`            | 0.88.0, 0.88.0, by digest                                     | The images of the platform's proxy and of the host page                                                                 |
+| `fundus-platform.service-smtp-mail.image`                                              | `service-smtp-mail` 0.88.0, by digest                         | The image of the SMTP mail service ([Mail](#mail))                                                                      |
 | `fundus-platform.service-smtp-mail.config.smtp`                                        |                                                               | The mail server; `host` is required while the SMTP mail service is on ([Mail](#mail))                                   |
 | `fundus-platform.service-platform.extraEnv`                                            | `NODE_EXTRA_CA_CERTS`                                         | The platform trusts the internal authority for its deliveries to the gateway                                            |
 | `fundus-platform.service-platform.products.gateway`                                    | the release `fundus`'s Services                               | The registration ([Configuration](#configuration))                                                                      |
@@ -492,7 +492,7 @@ after the image of its version. A change to this chart or to
 service-gateway, a change to `module-gateway` with the next version
 of the module: add a changeset for `@fundusstack/service-gateway` or
 `@fundusstack/module-gateway`. The platform chart's version is pinned
-exactly (0.87.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
+exactly (0.88.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
 the versions of the local charts can change without a new lock. Helm takes
 no digest for a dependency, so `Chart.yaml` names the chart's digest in a
 comment, which CI and the release compare with the one `helm dependency
