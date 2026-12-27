@@ -1,5 +1,5 @@
 import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
-import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
+import { SCHEMA_TYPES } from "../../../constants/SCHEMA_TYPES.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { grantRelationshipOf } from "./grantRelationshipOf.ts";

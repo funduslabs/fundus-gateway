@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { SLUG } from "@fundusstack/gateway-sdk/contracts";
-import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
+import { SCHEMA_TYPES } from "../constants/SCHEMA_TYPES.ts";
 import { createSecretBinder, createSecretClient } from "@fundusstack/platform-sdk";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";

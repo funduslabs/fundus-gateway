@@ -1,4 +1,4 @@
-import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
+import { SCHEMA_TYPES } from "./SCHEMA_TYPES.ts";
 import { storeGatewayZedToken } from "../services/storeGatewayZedToken.ts";
 import { KILL_SWITCH_RECORD_TYPE } from "./KILL_SWITCH_RECORD_TYPE.ts";
 import { storeKillSwitchZedToken } from "../services/storeKillSwitchZedToken.ts";

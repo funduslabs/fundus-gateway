@@ -23,7 +23,7 @@ The stack-wide rules, in short (the sources are linked):
   checked in CI, one Cucumber feature per operation and, for every
   documented status, a scenario tagged `@operation:<operationId>:<status>`
   (`pnpm tests:missing`).
-- The SpiceDB fragment: `packages/gateway-authz`.
+- The SpiceDB fragment: `apps/service-gateway/src/constants/schemaFragment.ts`.
 
 The OpenAPI document of the running service is the contract. This page is
 the plan it is built to; a feature that adds operations updates the

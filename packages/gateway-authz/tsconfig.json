@@ -1,4 +1,0 @@
-{
-  "extends": "@fundusstack/platform-sdk/tsconfig/library.json",
-  "include": ["src", "test", "*.config.ts"]
-}

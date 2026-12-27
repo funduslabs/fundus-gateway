@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
-import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
+import { SCHEMA_TYPES } from "../../../constants/SCHEMA_TYPES.ts";
 import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
