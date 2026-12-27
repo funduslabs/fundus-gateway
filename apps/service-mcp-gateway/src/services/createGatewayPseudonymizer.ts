@@ -1,14 +1,14 @@
-import type { IError, IResult } from "@fundusstack/core";
+import type { IError, IResult } from "@fundusstack/platform-sdk/core";
 import {
   createPseudonymizer,
   createSqlErasureJournal,
   createSqlPseudonymKeys,
   type IPseudonymizer,
-} from "@fundusstack/pseudonymization";
+} from "@fundusstack/server-sdk/pseudonymization";
 import type postgres from "postgres";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import { TENANT_ID_SETTING } from "../constants/TENANT_ID_SETTING.ts";
-import type { IDataKeys } from "@fundusstack/secrets";
+import type { IDataKeys } from "@fundusstack/server-sdk/secrets";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { ERASURE_JOURNAL_SCHEMA } from "../constants/ERASURE_JOURNAL_SCHEMA.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";

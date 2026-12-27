@@ -1,6 +1,11 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import { checkIfMatch, computeEtag, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import {
+  checkIfMatch,
+  computeEtag,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
 import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import { notFoundError } from "../../../errors/notFoundError.ts";

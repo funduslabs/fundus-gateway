@@ -4,7 +4,7 @@ import { MIGRATIONS_TABLE } from "../constants/MIGRATIONS_TABLE.ts";
 
 /**
  * Tables whose rows the application role may not update: the approvals
- * used for a re-identification are written once (`@fundusstack/pseudonymization`).
+ * used for a re-identification are written once (`@fundusstack/server-sdk/pseudonymization`).
  */
 const WRITE_ONCE_TABLES: ReadonlySet<string> = new Set(["audit_pseudonym_reidentification"]);
 

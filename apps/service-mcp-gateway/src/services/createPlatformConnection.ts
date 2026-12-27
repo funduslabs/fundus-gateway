@@ -1,6 +1,6 @@
 import { rejectedValueOf } from "./rejectedValueOf.ts";
-import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/core";
-import { createMtlsFetch, type IMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
+import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/platform-sdk/core";
+import { createMtlsFetch, type IMtlsFetch, loadTlsIdentity } from "@fundusstack/server-sdk/mtls";
 import type { IFetchFunction } from "@fundusstack/platform-sdk";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 import type { IPlatformConnection } from "../interfaces/IPlatformConnection.ts";
@@ -31,7 +31,7 @@ function internalFetchOf(mtls: IMtlsFetch, internalOrigin: string): IFetchFuncti
 }
 
 /**
- * The `fetchJson` of the platform JWT verifier of `@fundusstack/server`,
+ * The `fetchJson` of the platform JWT verifier of `@fundusstack/server-sdk/http`,
  * which rejects on a failure: one read of a JSON document within `JWKS_TIMEOUT_MS`.
  *
  * @param fetch - The fetch function to the platform.

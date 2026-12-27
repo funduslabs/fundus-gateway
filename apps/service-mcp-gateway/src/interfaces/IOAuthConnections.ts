@@ -1,11 +1,11 @@
-import type { IResult } from "@fundusstack/core";
-import type { IOAuthConnectionClient } from "@fundusstack/secrets";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IOAuthConnectionClient } from "@fundusstack/server-sdk/secrets";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * The OAuth clients of people's connections to target systems, one per
  * tenant with its data key. Made by `createOAuthConnections`; the client's
- * methods return the results of `@fundusstack/secrets`.
+ * methods return the results of `@fundusstack/server-sdk/secrets`.
  */
 export interface IOAuthConnections {
   /**

@@ -11,7 +11,7 @@ import {
   type IDescriptionListItem,
   Link,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";

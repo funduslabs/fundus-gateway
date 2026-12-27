@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";

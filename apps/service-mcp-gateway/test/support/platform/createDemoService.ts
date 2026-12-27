@@ -1,5 +1,5 @@
 import { randomUUID, sign } from "node:crypto";
-import type { IReceivedResponse } from "@fundusstack/testing";
+import type { IReceivedResponse } from "@fundusstack/testing-sdk/steps";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import { sendOverTls } from "../http/sendOverTls.ts";
 import { encodeJwtPart } from "../tokens/encodeJwtPart.ts";

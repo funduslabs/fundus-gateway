@@ -1,10 +1,10 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type {
   IApiError,
   IListOperations,
   IRequestSettings,
   ISortedListSelection,
-} from "@fundusstack/api-client";
+} from "@fundusstack/platform-sdk/api";
 import type { IApproval } from "./IApproval.ts";
 import type { IApproveApprovalArgs } from "./IApproveApprovalArgs.ts";
 import type { IApprovalFilter } from "./IApprovalFilter.ts";

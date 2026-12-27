@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IRequestContext } from "./IRequestContext.ts";
 
 /** Whether the caller may read a part of an overview; a module provides it in `IOverviewReads`. */

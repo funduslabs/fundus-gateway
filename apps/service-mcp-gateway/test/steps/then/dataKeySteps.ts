@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { Then } from "@cucumber/cucumber";
-import { createFileKeyManagement } from "@fundusstack/secrets";
-import { useDatabase } from "@fundusstack/testing";
+import { createFileKeyManagement } from "@fundusstack/server-sdk/secrets";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";
 import { writeMasterKeyFiles } from "../../support/service/writeMasterKeyFiles.ts";

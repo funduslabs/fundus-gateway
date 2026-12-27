@@ -1,4 +1,4 @@
-import { Alert } from "@fundusstack/ui";
+import { Alert } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useKillSwitchesInEffect } from "../../../hooks/useKillSwitchesInEffect.ts";
 import type { IServerStoppedProps } from "../interfaces/IServerStoppedProps.ts";

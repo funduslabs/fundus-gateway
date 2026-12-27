@@ -1,4 +1,4 @@
-import { Alert, DescriptionList, Link } from "@fundusstack/ui";
+import { Alert, DescriptionList, Link } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";

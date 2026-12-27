@@ -1,6 +1,6 @@
 import { usePlatform } from "@fundusstack/module-sdk";
 import { useServiceAccount, useTeam, useUser } from "@fundusstack/platform-sdk/react";
-import { Code } from "@fundusstack/ui";
+import { Code } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { VIEW_DIRECTORY } from "../constants/VIEW_DIRECTORY.ts";
 import { useI18n } from "../hooks/useI18n.ts";

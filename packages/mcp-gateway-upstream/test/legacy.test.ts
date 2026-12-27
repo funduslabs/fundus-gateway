@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import {
   createUpstreamClient,
   LEGACY_PROTOCOL_VERSIONS,

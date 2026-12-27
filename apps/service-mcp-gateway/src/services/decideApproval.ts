@@ -3,9 +3,9 @@ import {
   type IApprovalOutcome,
   approveApprovalRequest,
   rejectApprovalRequest,
-} from "@fundusstack/approvals";
-import { err, type IIdentifiedActor, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+} from "@fundusstack/server-sdk/approvals";
+import { err, type IIdentifiedActor, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { approvalFailureError } from "../errors/approvalFailureError.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -15,7 +15,7 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
 
 /**
  * Records one decision on a request the caller locked in its transaction
- * (`findApproval` with `lock`), with `@fundusstack/approvals`, and stores
+ * (`findApproval` with `lock`), with `@fundusstack/server-sdk/approvals`, and stores
  * the result. The caller has checked the approver's permission on the
  * subject and emits the subject's event for `change.kind`. A refusal is
  * its error (`approvalFailureError`), also an approval without a reason
@@ -23,7 +23,7 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
  *
  * @param transaction - The tenant transaction that locked the request.
  * @param input - The locked request's row, the approver, the outcome and the approver's optional reason.
- * @returns The updated row and the change, or the refusal of `@fundusstack/approvals` or the failed write.
+ * @returns The updated row and the change, or the refusal of `@fundusstack/server-sdk/approvals` or the failed write.
  */
 export async function decideApproval(
   transaction: ITenantTransaction,

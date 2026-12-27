@@ -1,7 +1,7 @@
 import { strictEqual } from "node:assert/strict";
 import { Given } from "@cucumber/cucumber";
 import type { StubAnswer } from "../../support/stubs/servers/interfaces/StubAnswer.ts";
-import { requireLastExchange } from "@fundusstack/testing";
+import { requireLastExchange } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy, sendThroughProxy } from "../../support/http/callThroughProxy.ts";
 import { sendToGateway } from "../../support/http/sendToGateway.ts";

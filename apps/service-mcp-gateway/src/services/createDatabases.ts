@@ -1,4 +1,4 @@
-import { type IError, type IResult, ok } from "@fundusstack/core";
+import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { DATA_KEY_POOL_SIZE } from "../constants/DATA_KEY_POOL_SIZE.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";

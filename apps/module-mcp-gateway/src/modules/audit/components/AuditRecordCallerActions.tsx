@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Button } from "@fundusstack/ui";
+import { Button } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";

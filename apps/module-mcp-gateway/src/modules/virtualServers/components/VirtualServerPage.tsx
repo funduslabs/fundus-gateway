@@ -1,5 +1,5 @@
 import { useVirtualServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { Button, Spinner } from "@fundusstack/ui";
+import { Button, Spinner } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

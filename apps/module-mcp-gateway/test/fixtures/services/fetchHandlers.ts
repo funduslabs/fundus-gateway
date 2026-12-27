@@ -1,4 +1,4 @@
-import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/testing";
+import type { ICreateTestPlatformArgs } from "@fundusstack/module-sdk/fakes";
 import { http, type RequestHandler } from "msw";
 import type { IRecordedRequest } from "../interfaces/IRecordedRequest.ts";
 

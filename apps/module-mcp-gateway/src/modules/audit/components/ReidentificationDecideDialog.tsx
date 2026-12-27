@@ -10,7 +10,7 @@ import {
   DialogTitle,
   Field,
   Textarea,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecideDialogProps } from "../interfaces/IReidentificationDecideDialogProps.ts";
 import type { IReidentificationDecision } from "../interfaces/IReidentificationDecision.ts";

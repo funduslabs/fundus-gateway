@@ -1,4 +1,4 @@
-import { attemptSync } from "@fundusstack/core";
+import { attemptSync } from "@fundusstack/platform-sdk/core";
 
 /**
  * Whether a pattern compiles as an anchored regular expression.

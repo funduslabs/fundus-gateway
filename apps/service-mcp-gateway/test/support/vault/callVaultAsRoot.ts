@@ -1,4 +1,4 @@
-import type { IVaultEndpoint } from "@fundusstack/testing";
+import type { IVaultEndpoint } from "@fundusstack/testing-sdk/environment";
 
 /**
  * Calls Vault's HTTP API with the root token, to set it up or look into

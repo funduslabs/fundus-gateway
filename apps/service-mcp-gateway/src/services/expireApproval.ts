@@ -1,6 +1,6 @@
-import { expireApprovalRequest } from "@fundusstack/approvals";
-import { type IActor, err, type IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { expireApprovalRequest } from "@fundusstack/server-sdk/approvals";
+import { type IActor, err, type IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IApprovalRow } from "../interfaces/IApprovalRow.ts";
@@ -9,7 +9,7 @@ import { updateApprovalRow } from "../repositories/updateApprovalRow.ts";
 
 /**
  * Closes a pending request past its `expiresAt` as `expired`, with
- * `@fundusstack/approvals`, in the caller's transaction, which locked it
+ * `@fundusstack/server-sdk/approvals`, in the caller's transaction, which locked it
  * (`findApproval` with `lock`). The caller emits its subject's event.
  *
  * @param transaction - The tenant transaction that locked the request.

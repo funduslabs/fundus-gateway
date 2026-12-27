@@ -1,4 +1,4 @@
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * A refusal of the MCP endpoint before a method runs, which the error

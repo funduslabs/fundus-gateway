@@ -1,4 +1,4 @@
-import { runIdempotentRequest, toHttpError } from "@fundusstack/server";
+import { runIdempotentRequest, toHttpError } from "@fundusstack/server-sdk/http";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "./readApplicationContext.ts";
 import { readCaller } from "./readCaller.ts";

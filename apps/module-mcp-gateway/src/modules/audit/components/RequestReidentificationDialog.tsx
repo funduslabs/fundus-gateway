@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { RequestReidentificationForm } from "./RequestReidentificationForm.tsx";

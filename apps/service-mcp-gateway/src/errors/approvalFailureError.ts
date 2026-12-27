@@ -1,6 +1,6 @@
-import type { IApprovalFailure } from "@fundusstack/approvals";
-import type { IErrorCode } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IApprovalFailure } from "@fundusstack/server-sdk/approvals";
+import type { IErrorCode } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { notFoundError } from "./notFoundError.ts";
 import { requestErrorOf } from "./requestErrorOf.ts";
 
@@ -13,11 +13,11 @@ const CONFLICTS: Readonly<Partial<Record<IApprovalFailure["code"], IErrorCode>>>
 };
 
 /**
- * The error of a refusal of `@fundusstack/approvals`: a request of
+ * The error of a refusal of `@fundusstack/server-sdk/approvals`: a request of
  * another tenant is `404` like a missing one, a missing reason `400`, and a
  * request that can no longer be decided by this principal `409`.
  *
- * @param failure - The refusal of `@fundusstack/approvals`, with its code and message.
+ * @param failure - The refusal of `@fundusstack/server-sdk/approvals`, with its code and message.
  * @returns The request error to answer; a failure the gateway caused itself becomes a server error.
  */
 export function approvalFailureError(failure: IApprovalFailure): IRequestError {

@@ -1,4 +1,4 @@
-import { Alert, Button, Text } from "@fundusstack/ui";
+import { Alert, Button, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";

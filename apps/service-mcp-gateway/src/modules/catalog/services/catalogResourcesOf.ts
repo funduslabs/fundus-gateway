@@ -1,6 +1,6 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { findConnectedServerIds } from "../../../repositories/findConnectedServerIds.ts";

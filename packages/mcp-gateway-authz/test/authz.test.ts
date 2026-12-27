@@ -1,4 +1,4 @@
-import { schemaFragmentProblemOf } from "@fundusstack/authz";
+import { schemaFragmentProblemOf } from "@fundusstack/server-sdk/spicedb";
 import { OBJECT_PERMISSIONS, schemaFragment, SCHEMA_TYPES } from "@fundusstack/mcp-gateway-authz";
 import { describe, expect, it } from "vitest";
 

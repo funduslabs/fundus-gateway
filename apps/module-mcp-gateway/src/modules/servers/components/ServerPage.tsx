@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
-import { Button } from "@fundusstack/ui";
+import { Button } from "@fundusstack/module-sdk/components";
 import { Link } from "@tanstack/react-router";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { StopButton } from "../../../components/StopButton.tsx";

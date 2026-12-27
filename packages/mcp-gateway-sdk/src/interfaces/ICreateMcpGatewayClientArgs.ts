@@ -1,4 +1,4 @@
-import type { IFetchFunction } from "@fundusstack/api-client";
+import type { IFetchFunction } from "@fundusstack/platform-sdk/api";
 import type { IGatewayTransport } from "./IGatewayTransport.ts";
 
 /** Input of `createMcpGatewayClient`. */

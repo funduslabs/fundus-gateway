@@ -1,6 +1,6 @@
-import { err } from "@fundusstack/core";
+import { err } from "@fundusstack/platform-sdk/core";
 import { rejectedValueOf } from "../services/rejectedValueOf.ts";
-import type { IListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server-sdk/http";
 import { asc, desc, sql, type SQL } from "drizzle-orm";
 import type { ISortConditions } from "../interfaces/ISortConditions.ts";
 import { keysetCondition } from "./keysetCondition.ts";

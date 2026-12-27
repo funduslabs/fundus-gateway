@@ -1,4 +1,4 @@
-import { err, type IError, type IResult, ok } from "@fundusstack/core";
+import { err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { createUpstreamClient } from "@fundusstack/mcp-gateway-upstream";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { upstreamSendOf } from "./upstreamSendOf.ts";

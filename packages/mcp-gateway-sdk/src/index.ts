@@ -2,11 +2,11 @@
  * @file Public API of `@fundusstack/mcp-gateway-sdk`: the hand-written
  * client of the gateway API on types generated from
  * `service-mcp-gateway/openapi/v1.json` and the JSON:API client core of
- * `@fundusstack/api-client`, with the browser transport of the console
+ * `@fundusstack/platform-sdk/api`, with the browser transport of the console
  * (`moduleFetch`) and the bearer token transport of automation.
  * React hooks: `@fundusstack/mcp-gateway-sdk/react`.
  */
-export { moduleFetch } from "@fundusstack/api-client";
+export { moduleFetch } from "@fundusstack/platform-sdk/api";
 export type {
   IApiError,
   IApiErrorObject,
@@ -16,7 +16,7 @@ export type {
   IRequestSettings,
   IResourcePage,
   ISortedListSelection,
-} from "@fundusstack/api-client";
+} from "@fundusstack/platform-sdk/api";
 export { collect } from "./services/collect.ts";
 export { createMcpGatewayClient } from "./services/createMcpGatewayClient.ts";
 export type { IApplyRecommendedPermissionsArgs } from "./interfaces/IApplyRecommendedPermissionsArgs.ts";

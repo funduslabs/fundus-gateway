@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { isErrorCode } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { isErrorCode } from "@fundusstack/platform-sdk/core";
 
 /**
  * The `IApiError` of an error a query or mutation failed with, as

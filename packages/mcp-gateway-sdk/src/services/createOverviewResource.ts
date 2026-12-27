@@ -1,5 +1,5 @@
-import { jsonApiAccept, signalOption } from "@fundusstack/api-client";
-import { err } from "@fundusstack/core";
+import { jsonApiAccept, signalOption } from "@fundusstack/platform-sdk/api";
+import { err } from "@fundusstack/platform-sdk/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
 import type { IOverviewRange } from "../interfaces/IOverviewRange.ts";

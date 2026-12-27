@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { IOAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/server-sdk/secrets";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { grantColumnsOf } from "../../../services/grantColumnsOf.ts";
 import { connectionsConnection } from "../../../tables/connectionsConnection.ts";

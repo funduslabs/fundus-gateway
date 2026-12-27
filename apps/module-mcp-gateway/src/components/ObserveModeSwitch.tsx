@@ -14,7 +14,7 @@ import {
   Field,
   StatusIndicator,
   Switch,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { type ReactElement, type RefObject, useRef, useState } from "react";
 import { useChangeObserveMode } from "../hooks/useChangeObserveMode.ts";
 import { useI18n } from "../hooks/useI18n.ts";

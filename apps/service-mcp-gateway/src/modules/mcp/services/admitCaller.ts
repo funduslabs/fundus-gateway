@@ -1,6 +1,6 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { OBJECT_PERMISSIONS } from "@fundusstack/mcp-gateway-authz";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";

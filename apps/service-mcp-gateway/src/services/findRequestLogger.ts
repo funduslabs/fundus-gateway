@@ -1,6 +1,6 @@
-import type { ILogger } from "@fundusstack/core";
+import type { ILogger } from "@fundusstack/platform-sdk/core";
 import type { H3Event } from "nitro";
-import { readRequestFields } from "@fundusstack/server";
+import { readRequestFields } from "@fundusstack/server-sdk/http";
 
 /**
  * The logger of the request, or `undefined` before the request fields

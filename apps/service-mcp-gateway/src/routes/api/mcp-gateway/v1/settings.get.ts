@@ -1,4 +1,4 @@
-import { JSON_API_MEDIA_TYPE, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, toHttpError } from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { settingsDocumentSchema } from "../../../../modules/settings/schemas/settingsDocumentSchema.ts";
 import { getSettings } from "../../../../modules/settings/services/getSettings.ts";

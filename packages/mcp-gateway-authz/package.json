@@ -18,8 +18,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@fundusstack/authz": "catalog:",
-    "@fundusstack/tsconfig": "catalog:",
+    "@fundusstack/platform-sdk": "catalog:",
+    "@fundusstack/server-sdk": "catalog:",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

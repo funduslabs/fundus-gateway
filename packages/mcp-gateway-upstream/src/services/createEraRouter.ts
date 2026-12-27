@@ -1,4 +1,4 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IEraState } from "../interfaces/IEraState.ts";
 import type { IExchangeWithServerArgs } from "../interfaces/IExchangeWithServerArgs.ts";
 import type { IServerExchange } from "../interfaces/IServerExchange.ts";

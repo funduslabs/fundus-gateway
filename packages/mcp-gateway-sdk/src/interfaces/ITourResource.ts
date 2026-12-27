@@ -1,5 +1,5 @@
-import type { IApiError, IRequestSettings } from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+import type { IApiError, IRequestSettings } from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { ITourPlace } from "./ITourPlace.ts";
 import type { ITourWrite } from "./ITourWrite.ts";
 import type { IVersionedTour } from "./IVersionedTour.ts";

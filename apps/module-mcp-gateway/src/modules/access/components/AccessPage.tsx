@@ -10,7 +10,7 @@ import {
   Link,
   StatusIndicator,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { ProseCell } from "../../../components/ProseCell.tsx";

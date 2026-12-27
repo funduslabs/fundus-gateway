@@ -1,4 +1,4 @@
-import type { IFakePlatform } from "@fundusstack/testing";
+import type { IFakePlatform } from "@fundusstack/testing-sdk/fakes";
 
 /** A relationship as the fake platform writes it. */
 export type TestRelationship = Parameters<IFakePlatform["writeRelationships"]>[0][number];

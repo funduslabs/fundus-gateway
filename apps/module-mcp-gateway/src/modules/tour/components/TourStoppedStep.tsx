@@ -1,6 +1,6 @@
 import type { IStoppedOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
-import { Text } from "@fundusstack/ui";
+import { Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ITourStoppedStepProps } from "../interfaces/ITourStoppedStepProps.ts";

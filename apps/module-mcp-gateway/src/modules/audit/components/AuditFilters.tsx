@@ -1,4 +1,4 @@
-import { Button, SegmentedControl, SegmentedControlItem } from "@fundusstack/ui";
+import { Button, SegmentedControl, SegmentedControlItem } from "@fundusstack/module-sdk/components";
 import { AUDIT_DECISION_FILTERS } from "../../../constants/AUDIT_DECISION_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { isFiltered } from "../../../services/isFiltered.ts";

@@ -1,4 +1,4 @@
-import { Code, type IDataTableColumn, StatusIndicator } from "@fundusstack/ui";
+import { Code, type IDataTableColumn, StatusIndicator } from "@fundusstack/module-sdk/components";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { IToolRow } from "../interfaces/IToolRow.ts";
 

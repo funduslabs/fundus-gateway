@@ -1,7 +1,7 @@
 {
   "name": "@fundusstack/mcp-gateway-sdk",
   "version": "0.20.0",
-  "description": "Client of the Fundus MCP Gateway API: browser and bearer-token transports, the gateway's resources and TanStack Query hooks, on the JSON:API client core of @fundusstack/api-client.",
+  "description": "Client of the Fundus MCP Gateway API: browser and bearer-token transports, the gateway's resources and TanStack Query hooks, on the JSON:API client core of @fundusstack/platform-sdk/api.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -40,13 +40,11 @@
     "publint": "publint --pack pnpm --strict"
   },
   "dependencies": {
-    "@fundusstack/api-client": "catalog:",
-    "@fundusstack/core": "catalog:",
+    "@fundusstack/platform-sdk": "catalog:",
     "openapi-fetch": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@fundusstack/tsconfig": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@testing-library/react": "catalog:",
     "@types/node": "catalog:",

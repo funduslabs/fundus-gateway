@@ -2,8 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IStoppedOverview } from "@fundusstack/mcp-gateway-sdk";
 import { useStoppedOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
-import { Link as RouterLink } from "@tanstack/react-router";
+import { DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { StopAnythingButton } from "../../../components/StopAnythingButton.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
@@ -12,12 +11,11 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { OVERVIEW } from "../constants/OVERVIEW.ts";
+import { STOPPED } from "../constants/STOPPED.ts";
 import { NameOrId } from "./NameOrId.tsx";
 import { OpenButton } from "./OpenButton.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
-
-/** Texts of `pages.overview.stopped`. */
-const STOPPED = `${OVERVIEW}.stopped`;
+import { StoppedCardBlocked } from "./StoppedCardBlocked.tsx";
 
 /**
  * "Is anything stopped?": the kill switches in effect and the blocked
@@ -113,34 +111,6 @@ function StoppedCardKillSwitches({
   );
 }
 
-/** The blocked servers, or nothing where the viewer may not read them. */
-function StoppedCardBlocked({
-  blocked,
-  canLinkServers,
-}: {
-  readonly blocked: IStoppedOverview["blockedServers"];
-  readonly canLinkServers: boolean;
-}) {
-  const i18n = useI18n();
-  const path = useConsolePath();
-  if (blocked === null) return null;
-  if (blocked.count === 0) return <Text>{i18n.t(`${STOPPED}.blockedNone`)}</Text>;
-  return (
-    <>
-      <Text weight="medium">{i18n.t(`${STOPPED}.blocked`, { count: blocked.count })}</Text>
-      <DataTable
-        columns={blockedColumns(
-          i18n,
-          canLinkServers ? (serverId) => path(consoleAreas.servers, serverId) : undefined,
-        )}
-        rows={[...blocked.latest]}
-        getRowId={(row) => row.serverId}
-        caption={i18n.t(`${STOPPED}.blockedList`)}
-      />
-    </>
-  );
-}
-
 function killSwitchColumns(
   i18n: IConsoleI18n,
 ): IDataTableColumn<NonNullable<IStoppedOverview["killSwitches"]>["latest"][number]>[] {
@@ -172,27 +142,6 @@ function killSwitchColumns(
       id: "since",
       header: i18n.t(`${STOPPED}.columnSince`),
       cell: (row) => <time dateTime={row.triggeredAt}>{i18n.formatRelativeTime(row.triggeredAt)}</time>,
-    },
-  ];
-}
-
-/** The blocked servers, each linking to its page when `pathOf` is given. */
-function blockedColumns(
-  i18n: IConsoleI18n,
-  pathOf: ((serverId: string) => string) | undefined,
-): IDataTableColumn<NonNullable<IStoppedOverview["blockedServers"]>["latest"][number]>[] {
-  return [
-    {
-      id: "server",
-      header: i18n.t(`${OVERVIEW}.columnServer`),
-      cell: (row) =>
-        pathOf === undefined ? (
-          row.serverName
-        ) : (
-          <Link asChild>
-            <RouterLink to={pathOf(row.serverId)}>{row.serverName}</RouterLink>
-          </Link>
-        ),
     },
   ];
 }

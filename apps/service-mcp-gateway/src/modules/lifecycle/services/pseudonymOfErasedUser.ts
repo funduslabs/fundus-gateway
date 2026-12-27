@@ -1,5 +1,5 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { pseudonymSqlOf } from "../../../repositories/pseudonymSqlOf.ts";
@@ -7,7 +7,7 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 
 /**
  * The pseudonym of a user being erased, found in a transaction before the
- * erasure's. `@fundusstack/pseudonymization` offers no lookup
+ * erasure's. `@fundusstack/server-sdk/pseudonymization` offers no lookup
  * by user id, so `assign` finds it under the subject lock; for a user who
  * never had one it writes a mapping row that the erasure's `forget` deletes. `undefined` when the user was erased before (a
  * redelivery after the journal entry) or the tenant is being purged: then

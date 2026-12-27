@@ -1,4 +1,4 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import type { IMcpHeaders } from "../interfaces/IMcpHeaders.ts";

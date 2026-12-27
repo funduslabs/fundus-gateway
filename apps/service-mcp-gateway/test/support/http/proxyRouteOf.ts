@@ -1,5 +1,5 @@
-import { createUuidV7 } from "@fundusstack/core";
-import type { IReceivedResponse, ISendHttpRequestArgs } from "@fundusstack/testing";
+import { createUuidV7 } from "@fundusstack/platform-sdk/core";
+import type { IReceivedResponse, ISendHttpRequestArgs } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import { requirePrincipal } from "../requirePrincipal.ts";
 import { realProxyRouteOf } from "./realProxyRouteOf.ts";

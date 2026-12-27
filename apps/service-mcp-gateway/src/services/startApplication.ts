@@ -1,6 +1,6 @@
-import { attempt, err, type IError, type IResult } from "@fundusstack/core";
+import { attempt, err, type IError, type IResult } from "@fundusstack/platform-sdk/core";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
-import type { IPollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/server-sdk/events";
 import { setTimeout as sleep } from "node:timers/promises";
 import { assertApplicationRole } from "../repositories/assertApplicationRole.ts";
 import { migrateDatabase } from "../repositories/migrateDatabase.ts";

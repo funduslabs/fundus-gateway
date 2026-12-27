@@ -6,10 +6,10 @@ for users with `mcp-gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `@fundusstack/module-sdk`. It needs a platform that loads module
-configurations, with `@fundusstack/module-sdk` 0.82 (the `platform` range the
-build writes into the configuration), such as the platform 0.82.0
-(`app-platform` 0.30.0), which shares `@fundusstack/module-sdk` 0.82.0 and
-`@fundusstack/ui` 3.10.0 with its modules.
+configurations, with `@fundusstack/module-sdk` 0.85 (the `platform` range the
+build writes into the configuration), such as the platform 0.85.0
+(`app-platform` 0.85.0), which shares `@fundusstack/module-sdk` 0.85.0 with
+its modules.
 
 ## How it is loaded
 
@@ -23,7 +23,7 @@ build writes into the configuration), such as the platform 0.82.0
 2. `pnpm build` builds it with the preset of `@fundusstack/module-sdk/build`
    (`rsbuild.config.ts`): remote `fundus_mcp_gateway`, only `./module`
    exposed, `react`, `react-dom`, TanStack Router and Query,
-   `@fundusstack/ui` and `@fundusstack/module-sdk` shared as strict
+   `@fundusstack/module-sdk` with its `/components` shared as strict
    singletons the host provides, addresses relative to `mf-manifest.json`
    and a content hash in every other file name.
    `scripts/checkModuleEntry.ts` then fails the build when importing the
@@ -42,7 +42,7 @@ it receives are in [.docs/extension-points.md](../../.docs/extension-points.md).
 ## The image
 
 `Dockerfile` builds the image `module-mcp-gateway`: `dist/` in `/srv` and
-`server/serve.ts`, bundled with `@fundusstack/static-server` into one file
+`server/serve.ts`, bundled with `@fundusstack/server-sdk/static` into one file
 (`bundle/serve.js`, written by `pnpm build`), on Node.js alone. It is the
 same server as in fundusstack's `app-platform` image. The image holds no code
 of the service, and the service's image holds no file of the module, so
@@ -389,7 +389,7 @@ them no decision.
 ## Adding a page
 
 1. A component in `src/modules/<area>/components/`, inside `ConsolePage` (heading,
-   permission, gateway client) and built from `@fundusstack/ui` components
+   permission, gateway client) and built from components of `@fundusstack/module-sdk/components`
    only: a module ships no CSS of its own and changes nothing outside its
    outlet.
 2. A route file `src/routes/<name>Route.tsx` with
@@ -412,7 +412,7 @@ them no decision.
    gateway's queries (`GatewayEvents`); events are never read as data.
 5. Stories next to the page; parameters `platform` set permissions,
    language and the initial path of the fake platform of
-   `@fundusstack/module-sdk/testing`, `mockApi.handlers` the API through
+   `@fundusstack/module-sdk/fakes`, `mockApi.handlers` the API through
    MSW, as named lists a story replaces by name
    (`{ gateway: gatewayHandlers() }`). `gatewayHandlers(fixtures)` answers
    like `fakeGateway(fixtures)`: servers, tools, credentials, templates,

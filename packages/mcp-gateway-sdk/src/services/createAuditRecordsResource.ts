@@ -5,8 +5,8 @@ import {
   listQuery,
   type IRequestSettings,
   signalOption,
-} from "@fundusstack/api-client";
-import { err, type IResult, ok } from "@fundusstack/core";
+} from "@fundusstack/platform-sdk/api";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { gatewayError } from "../errors/gatewayError.ts";
 import { jsonApi } from "./jsonApi.ts";
 import type { IAuditRecord } from "../interfaces/IAuditRecord.ts";

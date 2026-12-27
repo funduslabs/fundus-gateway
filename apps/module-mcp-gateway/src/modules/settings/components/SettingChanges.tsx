@@ -1,6 +1,12 @@
 import type { ISettingChange } from "@fundusstack/mcp-gateway-sdk";
 import { useSettingChanges } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, Button, DataTable, type IDataTableColumn, EmptyState } from "@fundusstack/ui";
+import {
+  Alert,
+  Button,
+  DataTable,
+  type IDataTableColumn,
+  EmptyState,
+} from "@fundusstack/module-sdk/components";
 import { type Dispatch, type ReactElement, type SetStateAction, useState } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";

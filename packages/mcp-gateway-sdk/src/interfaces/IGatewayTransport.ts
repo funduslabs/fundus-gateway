@@ -1,4 +1,4 @@
-import type { IModuleFetchTransport } from "@fundusstack/api-client";
+import type { IModuleFetchTransport } from "@fundusstack/platform-sdk/api";
 import type { IBearerTokenTransport } from "./IBearerTokenTransport.ts";
 
 /**

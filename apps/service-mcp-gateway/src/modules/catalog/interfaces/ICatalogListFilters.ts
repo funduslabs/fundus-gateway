@@ -1,4 +1,4 @@
-import type { IListRowsRequest } from "@fundusstack/server";
+import type { IListRowsRequest } from "@fundusstack/server-sdk/http";
 import type { ICatalogSearch } from "./ICatalogSearch.ts";
 
 /** A page request of `listCatalogVirtualServerRows` with the search of `listCatalogVirtualServers`. */

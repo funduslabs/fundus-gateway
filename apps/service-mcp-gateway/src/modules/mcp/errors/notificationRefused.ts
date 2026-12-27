@@ -1,4 +1,4 @@
-import { ERROR_CODES, isErrorCode } from "@fundusstack/core";
+import { ERROR_CODES, isErrorCode } from "@fundusstack/platform-sdk/core";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import { mcpError } from "../../../errors/mcpError.ts";

@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IBodyReading } from "../interfaces/IBodyReading.ts";
 import type { IExchangeAnswer } from "../interfaces/IExchangeAnswer.ts";
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";

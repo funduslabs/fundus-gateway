@@ -1,5 +1,5 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ICallDecision } from "../../../interfaces/ICallDecision.ts";
 import type { ICallEnding } from "../../../interfaces/ICallEnding.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";

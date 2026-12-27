@@ -1,4 +1,4 @@
-import type { ISpiceDbEndpoint } from "@fundusstack/testing";
+import type { ISpiceDbEndpoint } from "@fundusstack/testing-sdk/environment";
 import type { TestRelationship } from "./relationshipOf.ts";
 
 /** A subject filter of SpiceDB's HTTP API. */

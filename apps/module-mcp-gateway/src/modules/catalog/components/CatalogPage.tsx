@@ -1,4 +1,4 @@
-import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
+import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

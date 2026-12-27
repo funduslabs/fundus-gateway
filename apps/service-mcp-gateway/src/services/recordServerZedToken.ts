@@ -1,5 +1,5 @@
-import type { IRequestError } from "@fundusstack/server";
-import type { IResult } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { recordGatewayZedToken } from "./recordGatewayZedToken.ts";
 import { updateServerZedToken } from "../repositories/updateServerZedToken.ts";

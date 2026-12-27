@@ -9,7 +9,7 @@ import {
   NavigationIcon,
   StatusIndicator,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";

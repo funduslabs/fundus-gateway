@@ -1,4 +1,4 @@
-import { Alert, DataTable, Text } from "@fundusstack/ui";
+import { Alert, DataTable, Text } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormNamesProps } from "../interfaces/IVirtualServerFormNamesProps.ts";
 import { virtualServerNameColumns } from "../services/virtualServerNameColumns.tsx";

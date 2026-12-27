@@ -1,4 +1,4 @@
-import { Code, DescriptionList, Text } from "@fundusstack/ui";
+import { Code, DescriptionList, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";

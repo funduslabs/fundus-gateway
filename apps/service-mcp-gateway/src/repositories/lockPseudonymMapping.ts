@@ -3,7 +3,7 @@ import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { mcpGatewaySchema } from "../tables/mcpGatewaySchema.ts";
 import { PSEUDONYM_TABLE_PREFIX } from "../constants/PSEUDONYM_TABLE_PREFIX.ts";
 
-/** The mapping table of `@fundusstack/pseudonymization` in `mcp_gateway`. */
+/** The mapping table of `@fundusstack/server-sdk/pseudonymization` in `mcp_gateway`. */
 const MAPPING_TABLE = sql.raw(`"${mcpGatewaySchema.schemaName}"."${PSEUDONYM_TABLE_PREFIX}_mapping"`);
 
 /**

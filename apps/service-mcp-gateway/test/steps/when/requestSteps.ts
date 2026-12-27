@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import { interpolate } from "@fundusstack/testing";
+import { interpolate } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { sendToGateway } from "../../support/http/sendToGateway.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";

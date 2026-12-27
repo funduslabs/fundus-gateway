@@ -1,4 +1,4 @@
-import { Field, Fieldset, RadioGroup, RadioGroupItem, Textarea } from "@fundusstack/ui";
+import { Field, Fieldset, RadioGroup, RadioGroupItem, Textarea } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRegistrationDirectFieldsProps } from "../interfaces/IRegistrationDirectFieldsProps.ts";
 import type { ReactElement } from "react";

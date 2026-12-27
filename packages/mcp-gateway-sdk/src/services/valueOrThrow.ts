@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 
 /**
  * The value of a result, or its error thrown, for the `queryFn` or

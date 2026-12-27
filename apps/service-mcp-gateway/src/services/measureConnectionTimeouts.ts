@@ -1,4 +1,4 @@
-import type { ITelemetry } from "@fundusstack/server";
+import type { ITelemetry } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 
 /**

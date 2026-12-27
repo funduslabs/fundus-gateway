@@ -1,5 +1,5 @@
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
-import { Text } from "@fundusstack/ui";
+import { Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ITourDecisionStepProps } from "../interfaces/ITourDecisionStepProps.ts";

@@ -1,5 +1,5 @@
 {
-  "extends": "@fundusstack/tsconfig/app.json",
+  "extends": "@fundusstack/platform-sdk/tsconfig/react.json",
   "compilerOptions": { "types": ["@rsbuild/core/types", "vite/client", "node"] },
   "include": ["src", "test", "scripts", "server", ".storybook", "*.config.ts"]
 }

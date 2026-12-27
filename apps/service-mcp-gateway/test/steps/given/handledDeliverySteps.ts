@@ -1,6 +1,7 @@
 import { Given, Then, When } from "@cucumber/cucumber";
-import { createUuidV7 } from "@fundusstack/core";
-import { interpolate, postgresUrl, useDatabase } from "@fundusstack/testing";
+import { createUuidV7 } from "@fundusstack/platform-sdk/core";
+import { interpolate } from "@fundusstack/testing-sdk/steps";
+import { postgresUrl, useDatabase } from "@fundusstack/testing-sdk/environment";
 import { deepStrictEqual, ok } from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";

@@ -1,5 +1,10 @@
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
-import { Code, CopyButton, DescriptionList, type IDescriptionListItem } from "@fundusstack/ui";
+import {
+  Code,
+  CopyButton,
+  DescriptionList,
+  type IDescriptionListItem,
+} from "@fundusstack/module-sdk/components";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";

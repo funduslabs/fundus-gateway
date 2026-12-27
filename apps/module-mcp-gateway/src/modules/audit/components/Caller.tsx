@@ -1,4 +1,4 @@
-import { Code } from "@fundusstack/ui";
+import { Code } from "@fundusstack/module-sdk/components";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ICallerProps } from "../interfaces/ICallerProps.ts";

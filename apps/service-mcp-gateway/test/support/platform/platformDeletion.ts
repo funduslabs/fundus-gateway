@@ -1,4 +1,4 @@
-import { waitUntil } from "@fundusstack/testing";
+import { waitUntil } from "@fundusstack/testing-sdk/steps";
 import type { PlatformSession } from "./PlatformSession.ts";
 
 /** The platform's API. */

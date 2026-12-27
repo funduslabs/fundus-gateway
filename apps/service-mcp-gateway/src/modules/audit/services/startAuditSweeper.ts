@@ -1,5 +1,5 @@
-import { ok } from "@fundusstack/core";
-import type { IPollingWorker } from "@fundusstack/events-server";
+import { ok } from "@fundusstack/platform-sdk/core";
+import type { IPollingWorker } from "@fundusstack/server-sdk/events";
 import { sql } from "drizzle-orm";
 import { withAuditSweeperTransaction } from "../../../repositories/withAuditSweeperTransaction.ts";
 import { withBackgroundTenantTransaction } from "../../../repositories/withBackgroundTenantTransaction.ts";

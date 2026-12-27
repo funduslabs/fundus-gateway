@@ -1,5 +1,5 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import type { IApprovalRow } from "../../../interfaces/IApprovalRow.ts";
 import type { ICallerPrincipal } from "../../../interfaces/ICallerPrincipal.ts";

@@ -15,6 +15,6 @@ Libraries of the MCP Gateway: `packages/mcp-gateway-<part>` →
 
 Same package layout as in `fundusstack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends
-`@fundusstack/tsconfig/library.json`. A published package sets `repository`
+`@fundusstack/platform-sdk/tsconfig/library.json`. A published package sets `repository`
 (with `directory`) and `publishConfig` `registry: https://registry.npmjs.org/`
 and `access: restricted`.

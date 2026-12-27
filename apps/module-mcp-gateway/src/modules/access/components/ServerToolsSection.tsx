@@ -1,4 +1,10 @@
-import { Code, DataTable, type IDataTableColumn, StatusIndicator, Text } from "@fundusstack/ui";
+import {
+  Code,
+  DataTable,
+  type IDataTableColumn,
+  StatusIndicator,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ProseCell } from "../../../components/ProseCell.tsx";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";

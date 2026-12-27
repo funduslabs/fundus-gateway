@@ -1,5 +1,5 @@
 import { Then } from "@cucumber/cucumber";
-import { interpolate, readJsonPointer, requireLastExchange } from "@fundusstack/testing";
+import { interpolate, readJsonPointer, requireLastExchange } from "@fundusstack/testing-sdk/steps";
 import { deepStrictEqual } from "node:assert/strict";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 

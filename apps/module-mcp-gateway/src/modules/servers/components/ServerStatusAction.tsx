@@ -14,7 +14,7 @@ import {
   DialogTrigger,
   Field,
   Textarea,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { type FormEvent, useState, type ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";

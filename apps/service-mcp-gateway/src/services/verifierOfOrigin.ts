@@ -1,4 +1,4 @@
-import type { IPlatformJwtVerifier } from "@fundusstack/server";
+import type { IPlatformJwtVerifier } from "@fundusstack/server-sdk/http";
 import { requestOrigin } from "../constants/requestOrigin.ts";
 
 /**

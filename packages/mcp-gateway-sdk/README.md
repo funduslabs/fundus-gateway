@@ -6,22 +6,22 @@ hand-written and domain-shaped, on types generated with `openapi-typescript`
 from the service's OpenAPI snapshot
 ([`apps/service-mcp-gateway/openapi/v1.json`](../../apps/service-mcp-gateway/openapi/v1.json)),
 requests made with `openapi-fetch`, answers read by the JSON:API client
-core of [`@fundusstack/api-client`](https://github.com/funduslabs/fundus-stack/tree/main/packages/api-client), as in `@fundusstack/platform-sdk`. Every
-method returns an `IResult` of `@fundusstack/core` whose error is an
+core of [`@fundusstack/platform-sdk/api`](https://github.com/funduslabs/fundus-stack/tree/main/packages/platform-sdk), as in `@fundusstack/platform-sdk`. Every
+method returns an `IResult` of `@fundusstack/platform-sdk/core` whose error is an
 `IApiError` (see [Errors](#errors)); nothing throws. This package holds only what is the gateway's: its origin,
 transports, resources and hooks.
 
 | Export                               | Purpose                                                                                                                                                                                                             |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createMcpGatewayClient`             | `createMcpGatewayClient({ tenantUrl, transport, fetch? })` → `{ me, gateway, servers, approvals, templates, permissions, killSwitches, virtualServers, catalog, audit, reidentifications, auditRecords, overview }` |
-| `moduleFetch`                        | Transport of the console in the browser (from `@fundusstack/api-client`)                                                                                                                                            |
+| `moduleFetch`                        | Transport of the console in the browser (from `@fundusstack/platform-sdk/api`)                                                                                                                                      |
 | `bearerToken`                        | Transport of automation: an access token the platform issued to a service account or an OAuth client, as a result (`bad_request` for an empty token)                                                                |
 | `collect`                            | Every item of `list(input?)` in an array, or the error that ended the list                                                                                                                                          |
-| `IApiError`, `IApiErrorObject`       | The error of every result, from `@fundusstack/api-client`                                                                                                                                                           |
+| `IApiError`, `IApiErrorObject`       | The error of every result, from `@fundusstack/platform-sdk/api`                                                                                                                                                     |
 | `IGatewayTransport`                  | What `transport` takes: an `IModuleFetchTransport` or an `IBearerTokenTransport`                                                                                                                                    |
 | `paths`, `components`, `operations`  | The generated OpenAPI types                                                                                                                                                                                         |
 | `ICaller`, `IServer`, `IApproval`, … | Domain types of the resources: the `id` and the attributes, flat                                                                                                                                                    |
-| `IFetchFunction`, `IRequestSettings` | `fetch` and request options, from `@fundusstack/api-client`                                                                                                                                                         |
+| `IFetchFunction`, `IRequestSettings` | `fetch` and request options, from `@fundusstack/platform-sdk/api`                                                                                                                                                   |
 
 The sub-path `@fundusstack/mcp-gateway-sdk/react` holds the TanStack Query
 hooks (see [React hooks](#react-hooks)).
@@ -54,7 +54,7 @@ else console.error(me.error.code, me.error.status, me.error.detail);
 ```
 
 - **Module in the browser:** `moduleFetch(usePlatform().fetch)` (the one of
-  `@fundusstack/api-client`, which the platform SDK uses too) sends the requests through the
+  `@fundusstack/platform-sdk/api`, which the platform SDK uses too) sends the requests through the
   platform's `fetch`, which carries the session; the module never sees a
   token. `tenantUrl` must be the origin the page runs on;
   every request of a client for another origin fails with `forbidden`.
@@ -135,7 +135,7 @@ decides on is checked (the caller's principal and tenant, a server's owner,
 status and times, a grant's access, subject and server, every answer of a
 check); an answer without them is a malformed answer.
 
-Lists use `listOperations` of `@fundusstack/api-client`, as in the platform
+Lists use `listOperations` of `@fundusstack/platform-sdk/api`, as in the platform
 SDK: `list(input?)` iterates over every page and yields one result per
 item, a failure as its last result (`collect(list(input))` gives them all
 or the error); `page(input?)` reads one page and returns `{ items, after }`; `input` is `{ filter?, sort?, pageSize? }`
@@ -149,13 +149,13 @@ malformed server id is refused (`bad_request`) before anything is sent.
 ## Errors
 
 Every method returns `{ isOk: true, value }` or `{ isOk: false, error }`.
-The error is an `IApiError` of `@fundusstack/api-client`: a JSON:API error
+The error is an `IApiError` of `@fundusstack/platform-sdk/api`: a JSON:API error
 document, of the gateway or of the platform proxy in front of it, gives its
 `code` and `detail` from its first error and its HTTP `status`; `errors`
-holds every error object in the shape `@fundusstack/server` writes (a
+holds every error object in the shape `@fundusstack/server-sdk/http` writes (a
 `source.pointer` names the invalid member), `retryAfter` the seconds of
 `Retry-After`. `code` is a code of the error code registry of
-`@fundusstack/core`; an error answer without one gets its code from the
+`@fundusstack/platform-sdk/core`; an error answer without one gets its code from the
 status (`401` `unauthenticated`, `404` `not_found`, …), and the code as the
 gateway sent it stays in `errors[0].code`. In the browser an error the
 platform's `fetch` throws keeps its code and status. A gateway that cannot
@@ -163,7 +163,7 @@ be reached or answers with a redirect is `unavailable` (`503`), a cancelled
 request `client_closed_request` (`499`); a success answer that is not the
 documented body is `internal` (`502`): each resource is read with a zod
 schema (`src/services/to*.ts`, shared parts in `src/schemas/`) through
-`toResource` of `@fundusstack/api-client`, which drops the attributes the
+`toResource` of `@fundusstack/platform-sdk/api`, which drops the attributes the
 schema does not name. What the SDK refuses before sending
 (a malformed id, a refused tenant URL or token) has the status of its code.
 

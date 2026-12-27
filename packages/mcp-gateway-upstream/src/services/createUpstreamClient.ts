@@ -1,4 +1,4 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { checkLimits } from "./checkLimits.ts";
 import { createEraRouter } from "./createEraRouter.ts";
 import { listUpstreamTools } from "./listUpstreamTools.ts";

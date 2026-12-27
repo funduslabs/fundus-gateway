@@ -1,5 +1,5 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Code, DescriptionList } from "@fundusstack/ui";
+import { Code, DescriptionList } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";

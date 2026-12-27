@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@fundusstack/module-sdk": "catalog:",
-    "@fundusstack/tsconfig": "catalog:",
+    "@fundusstack/platform-sdk": "catalog:",
     "@types/node": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",

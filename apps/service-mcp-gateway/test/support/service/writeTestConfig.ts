@@ -1,4 +1,4 @@
-import { postgresUrl } from "@fundusstack/testing";
+import { postgresUrl } from "@fundusstack/testing-sdk/environment";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { appDirectory } from "../appDirectory.ts";

@@ -1,6 +1,6 @@
 import type { PlatformToast } from "@fundusstack/module-sdk";
 import { expect } from "@fundusstack/module-sdk/playwright";
-import type { ITestPlatform } from "@fundusstack/module-sdk/testing";
+import type { ITestPlatform } from "@fundusstack/module-sdk/fakes";
 import type { Page } from "playwright/test";
 import type { IRecordedRequest } from "../fixtures/interfaces/IRecordedRequest.ts";
 

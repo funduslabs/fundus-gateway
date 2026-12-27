@@ -1,4 +1,4 @@
-import type { IPlatformCaller } from "@fundusstack/server";
+import type { IPlatformCaller } from "@fundusstack/server-sdk/http";
 import type { ICaller } from "../interfaces/ICaller.ts";
 import type { ITokenClaims } from "../interfaces/ITokenClaims.ts";
 import { SESSION_CLIENT_ID } from "../constants/SESSION_CLIENT_ID.ts";

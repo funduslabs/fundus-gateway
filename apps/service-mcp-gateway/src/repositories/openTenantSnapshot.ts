@@ -1,5 +1,5 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { sql } from "drizzle-orm";
 import { requestErrorOf } from "../errors/requestErrorOf.ts";
 import type { IGatewayDatabase } from "../interfaces/IGatewayDatabase.ts";

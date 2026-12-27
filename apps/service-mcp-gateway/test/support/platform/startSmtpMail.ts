@@ -1,6 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { findFreePort, type IMailpitEndpoint, startServiceContainer } from "@fundusstack/testing";
+import {
+  findFreePort,
+  type IMailpitEndpoint,
+  startServiceContainer,
+} from "@fundusstack/testing-sdk/environment";
 import type { StartedNetwork } from "testcontainers";
 import { testMailSigningSecret } from "../testMailSigningSecret.ts";
 import { platformImages } from "./platformImages.ts";

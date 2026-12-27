@@ -1,4 +1,4 @@
-import { err, type IError, type IResult, ok } from "@fundusstack/core";
+import { err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { LIFECYCLE_ORDER } from "../constants/LIFECYCLE_ORDER.ts";
 import type { ILifecycleOperations } from "../interfaces/ILifecycleOperations.ts";
 import type { IModuleLifecycleSteps } from "../interfaces/IModuleLifecycleSteps.ts";

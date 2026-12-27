@@ -6,7 +6,7 @@ import {
   startServiceContainer,
   startSpiceDb,
   startValkey,
-} from "@fundusstack/testing";
+} from "@fundusstack/testing-sdk/environment";
 import type { StartedNetwork } from "testcontainers";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import type { TlsFiles } from "../interfaces/TlsSetup.ts";

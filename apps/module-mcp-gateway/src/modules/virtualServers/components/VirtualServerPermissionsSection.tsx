@@ -1,5 +1,5 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Alert, Button } from "@fundusstack/ui";
+import { Alert, Button } from "@fundusstack/module-sdk/components";
 import { GrantsTable } from "../../../components/GrantsTable.tsx";
 import { useAllPermissions } from "../../../hooks/useAllPermissions.ts";
 import { useAllServers } from "../../../hooks/useAllServers.ts";

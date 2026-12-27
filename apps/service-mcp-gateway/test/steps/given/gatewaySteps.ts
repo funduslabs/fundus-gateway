@@ -1,5 +1,5 @@
 import { Given } from "@cucumber/cucumber";
-import { useDatabase } from "@fundusstack/testing";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import type { UnreachableDependency } from "../../support/interfaces/UnreachableDependency.ts";
 import { startGateway } from "../../support/service/startGateway.ts";

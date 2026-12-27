@@ -1,4 +1,4 @@
-import { Button } from "@fundusstack/ui";
+import { Button } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { IOpenButtonProps } from "../interfaces/IOpenButtonProps.ts";
 import type { ReactElement } from "react";

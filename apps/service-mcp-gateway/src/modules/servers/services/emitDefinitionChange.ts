@@ -1,4 +1,4 @@
-import type { IOutboxTransaction } from "@fundusstack/events-server";
+import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 

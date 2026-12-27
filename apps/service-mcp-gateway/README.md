@@ -33,7 +33,7 @@ image's Service, not the service's origin.
 
 The service accepts exactly one credential: the JWT the platform signs for
 the audience `mcp-gateway`, verified against
-the platform's JWKS by `@fundusstack/server`. Tenant and principal come only
+the platform's JWKS by `@fundusstack/server-sdk/http`. Tenant and principal come only
 from it (`readRequestContext(event).caller`). Its `iss` must be the issuer
 of the tenant origin the platform proxy forwarded the request from
 (`tenantIssuers`), so there is no tenancy mode: the same configuration
@@ -104,7 +104,7 @@ the audit module), the forward through `application.upstream`, and the
 final record (`finishCallRecord`). A call that ends
 before the forward is recorded by `recordToolCall` in one transaction.
 A call is no event: it goes only to the audit log. A user is named by a pseudonym
-of `@fundusstack/pseudonymization`, never by their id. A handler that forwards returns
+of `@fundusstack/server-sdk/pseudonymization`, never by their id. A handler that forwards returns
 `{ forward }`; `writeMcpReply` then answers with an event stream that opens
 at once, carries `: keep-alive` every `mcp.streamHeartbeat` and relayed
 progress, ends with the response, and aborts the forward when the client
@@ -197,7 +197,7 @@ products:
       poll: 10s # pause of a replica's checker when nothing was due
       lease: 2m # a claimed check stays with its replica; above upstream.discoveryTimeout
       batchSize: 10 # checks one replica runs side by side
-    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464; a taken port stops the start), see @fundusstack/server
+    telemetry: {} # otlp (off) and prometheus (127.0.0.1:9464; a taken port stops the start), see @fundusstack/server-sdk/http
     wayOut: # required: every call to a URL a tenant entered leaves through the platform's gateway
       url: https://fundus-service-gateway-way-out:3001 # its way out; https is called over mutual TLS with http.tls
     upstream: # requests to upstream MCP servers
@@ -224,7 +224,7 @@ products:
         revealWindowHours: 24 # 1 to 168: how long after its approval the requester can reveal the identity, once
         sweepInterval: 1m # how often a replica closes requests and approvals past their deadline
         # restoredAt: 2026-12-02T10:00:00Z # after restoring a backup: closes every earlier re-identification; leave it set
-    keyManagement: # required: master key of the data keys, which encrypt people's tokens and the pseudonym keys (@fundusstack/secrets)
+    keyManagement: # required: master key of the data keys, which encrypt people's tokens and the pseudonym keys (@fundusstack/server-sdk/secrets)
       type: file # key files, also a mounted Kubernetes secret
       active: k1
       keys:
@@ -270,7 +270,7 @@ A credential the gateway cannot get refuses the call with `-31004`
 
 The platform and `service-gateway` reach every product origin over mutual TLS only. With `http.tls` the
 gateway serves only HTTPS with its certificate of the installation's internal authority
-(`@fundusstack/mtls`) and answers `403` `forbidden` to every request whose connection presented no client
+(`@fundusstack/server-sdk/mtls`) and answers `403` `forbidden` to every request whose connection presented no client
 certificate of that authority, with two exceptions: `GET` and `HEAD` of `/api/mcp-gateway/v1/health/live` and
 `…/health/ready`, which the kubelet and the image's health check probe without one, and `POST
 /api/mcp-gateway/v1/webhooks/platform`, which the platform posts to its internal subscribers without a
@@ -289,7 +289,7 @@ takes the tenant from the JWT there. Without it the gateway calls the platform a
 
 ### Data keys
 
-The gateway encrypts what it keeps itself with `@fundusstack/secrets`
+The gateway encrypts what it keeps itself with `@fundusstack/server-sdk/secrets`
 (envelope encryption): the tokens of people's connections, the secrets of
 OAuth clients it registered, and the pseudonym keys. AES-256-GCM with the data key of the
 tenant binds each to its tenant and row, so a ciphertext copied elsewhere
@@ -442,7 +442,7 @@ refused before it is sent, the confirmation of its deletion included. A
 deeper level or a name that only ends alike is no tenant. The domain must
 have the scheme of `baseUrl`, and `baseUrl` may be neither at nor below it.
 
-`@fundusstack/config` reads only top-level sections, so the service reads
+`@fundusstack/server-sdk/config` reads only top-level sections, so the service reads
 `products` and validates its own key; the secret references of other
 products under `products` must therefore resolve in the gateway's
 environment as well.
@@ -480,7 +480,7 @@ The data layer:
   keeps its attempts and its schedule.
 - The audit module keeps one `audit_record` per call, the deadline of each
   `in_flight` one in `audit_in_flight` (read by the sweeper), and the mapping tables
-  of `@fundusstack/pseudonymization` (`audit_pseudonym_*`, a custom
+  of `@fundusstack/server-sdk/pseudonymization` (`audit_pseudonym_*`, a custom
   migration); the erasure journal is in its own database, schema
   `mcp_gateway_journal`, created at start. It also
   serves the audit API: the list with its filters, one record with the
@@ -532,7 +532,7 @@ of the test process through Testcontainers' tunnel. So
 the gateway reaches PostgreSQL, Valkey, the platform and the stub servers
 at `127.0.0.1:<port>`, the same addresses the test configuration and the
 scenarios name. The platform is the fake platform of
-`@fundusstack/testing` with its own SpiceDB. Scenarios call the service
+`@fundusstack/testing-sdk` with its own SpiceDB. Scenarios call the service
 through the fake platform's proxy (`"alice" calls GET "/v1/me" on
 "mcp-gateway"`) or directly with a product JWT it mints. Steps never import
 `src/`. Scenarios that reach an upstream MCP server start a stub MCP
@@ -650,10 +650,10 @@ one of them has a tagged scenario or is no longer declared. The gateway receives
 webhook of a third party and exposes no MCP tool of its own, so it has no
 `@webhook:` or `@mcp:` tags.
 
-The contract suite of `@fundusstack/testing` runs with
+The contract suite of `@fundusstack/testing-sdk` runs with
 them: `authentication`, `dataIsolation`, `deletion`, `events`, `manifest`,
 `system` and `webhooks` from
-`node_modules/@fundusstack/testing/features/contract/` (`cucumber.json`),
+`node_modules/@fundusstack/testing-sdk/features/contract/` (`cucumber.json`),
 configured in `test/steps/contractSteps.ts`, which registers the database
 features `dataIsolation` and `deletion` with `defineDatabaseContractSteps` in
 the same run. After the run, `scripts/checkContractCoverage.ts` fails unless

@@ -1,5 +1,5 @@
-import { err, type IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import { PURGE_LEASE_MS } from "../constants/PURGE_LEASE_MS.ts";

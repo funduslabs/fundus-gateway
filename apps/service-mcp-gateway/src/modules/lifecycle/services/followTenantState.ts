@@ -1,5 +1,5 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { withPlatformEventTransaction } from "../../../repositories/withPlatformEventTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import type { IPlatformEvent } from "../interfaces/IPlatformEvent.ts";

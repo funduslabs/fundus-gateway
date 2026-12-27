@@ -1,8 +1,12 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
-import type { IAuthorizationRequest } from "@fundusstack/secrets";
-import type { IOAuthConnectionClient } from "@fundusstack/secrets";
+import {
+  createResourceResult,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
+import type { IAuthorizationRequest } from "@fundusstack/server-sdk/secrets";
+import type { IOAuthConnectionClient } from "@fundusstack/server-sdk/secrets";
 import type { z } from "zod";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
@@ -118,7 +122,7 @@ async function storeAuthorization(
  * authorization URL carries PKCE, the resource indicator and a `state` bound
  * to the tenant, the person and the server, usable once until it expires.
  * A target that cannot be used is `502` with the code of
- * `@fundusstack/secrets` (`oauth_discovery_failed`, …), one that does not
+ * `@fundusstack/server-sdk/secrets` (`oauth_discovery_failed`, …), one that does not
  * answer `503` `oauth_target_unavailable`. Writes no event: the connection,
  * once authorized, is the state change (`mcp-gateway.connection.created`).
  *

@@ -1,4 +1,4 @@
-import { Alert, Button } from "@fundusstack/ui";
+import { Alert, Button } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useReidentificationDecision } from "../hooks/useReidentificationDecision.ts";
 import type { IReidentificationDecideProps } from "../interfaces/IReidentificationDecideProps.ts";

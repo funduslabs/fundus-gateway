@@ -1,4 +1,4 @@
-import type { IRequestSettings } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/platform-sdk/api";
 
 /** What `approvals.approve` takes: an optional reason. */
 export interface IApproveApprovalArgs extends IRequestSettings {

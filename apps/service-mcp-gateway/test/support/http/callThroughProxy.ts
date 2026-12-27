@@ -1,4 +1,4 @@
-import { type IHttpExchange, interpolate, sendHttpRequest } from "@fundusstack/testing";
+import { type IHttpExchange, interpolate, sendHttpRequest } from "@fundusstack/testing-sdk/steps";
 import { proxyRouteOf } from "./proxyRouteOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
@@ -7,7 +7,7 @@ import type { ProxyCallInput } from "../interfaces/ProxyCallInput.ts";
 /**
  * Sends a request of a principal through the platform's proxy
  * (`proxyRouteOf`), like `"alice" calls … on "mcp-gateway"` of
- * `@fundusstack/testing`, with headers of its own (the proxy forwards
+ * `@fundusstack/testing-sdk`, with headers of its own (the proxy forwards
  * them), records it (`recordApiCall`) unless the fake platform answered
  * itself, and returns the exchange. With `holdBack`, a request in the name
  * of an invented person of a demo arrives completely only once it settles.

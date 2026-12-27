@@ -2,7 +2,7 @@ import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IPendingOverview } from "@fundusstack/mcp-gateway-sdk";
 import { usePendingOverview } from "@fundusstack/mcp-gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Text } from "@fundusstack/ui";
+import { Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";

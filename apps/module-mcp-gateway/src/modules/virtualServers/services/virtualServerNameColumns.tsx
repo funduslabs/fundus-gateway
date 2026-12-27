@@ -1,4 +1,4 @@
-import { Badge, Code, type IDataTableColumn } from "@fundusstack/ui";
+import { Badge, Code, type IDataTableColumn } from "@fundusstack/module-sdk/components";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import type { INamedSelection } from "../interfaces/INamedSelection.ts";
 

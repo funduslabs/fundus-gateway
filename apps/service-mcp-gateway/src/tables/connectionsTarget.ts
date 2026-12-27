@@ -3,7 +3,7 @@ import { mcpGatewaySchema } from "./mcpGatewaySchema.ts";
 import { tenantIsolationPolicy } from "./tenantIsolationPolicy.ts";
 import { connectionKeyMovePolicy } from "./connectionKeyMovePolicy.ts";
 import { serversServer } from "./serversServer.ts";
-import type { IOAuthTarget } from "@fundusstack/secrets";
+import type { IOAuthTarget } from "@fundusstack/server-sdk/secrets";
 import type { IStoredOAuthClient } from "../interfaces/IStoredOAuthClient.ts";
 
 /**
@@ -30,7 +30,7 @@ export const connectionsTarget = mcpGatewaySchema.table(
     configuredAt: timestamp("configured_at", { withTimezone: true }),
     /** The callback URL the authorizations use and a registered client was registered with. */
     redirectUri: text("redirect_uri").notNull(),
-    /** The `IOAuthTarget` of `@fundusstack/secrets`: issuer and endpoints. */
+    /** The `IOAuthTarget` of `@fundusstack/server-sdk/secrets`: issuer and endpoints. */
     target: jsonb("target").$type<IOAuthTarget>().notNull(),
     /** The `OAuthClientCredentials`: a secret reference or a ciphertext, never a value. */
     client: jsonb("client").$type<IStoredOAuthClient>().notNull(),

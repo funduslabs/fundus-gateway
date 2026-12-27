@@ -1,4 +1,4 @@
--- @fundusstack/events-server 0.3 and later expect the outbox's tenant_id and id as uuid. Prefixed
+-- @fundusstack/server-sdk/events 0.3 and later expect the outbox's tenant_id and id as uuid. Prefixed
 -- ids of earlier versions (`obx_…`, `ten_…`) are not converted, as in 0019: this migration fails on
 -- a database that holds them, so create the database anew. Added by hand: the policy that reads
 -- tenant_id is dropped before its column changes type and created again afterwards.

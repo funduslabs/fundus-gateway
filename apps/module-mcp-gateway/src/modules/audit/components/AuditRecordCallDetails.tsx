@@ -1,5 +1,11 @@
 import type { IAuditRecord } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, DescriptionList, type IDescriptionListItem, Text } from "@fundusstack/ui";
+import {
+  Badge,
+  Code,
+  DescriptionList,
+  type IDescriptionListItem,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { DECISION_TONE } from "../constants/DECISION_TONE.ts";

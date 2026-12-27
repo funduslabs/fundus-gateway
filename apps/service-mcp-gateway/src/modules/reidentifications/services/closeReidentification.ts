@@ -1,5 +1,5 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { GATEWAY_ACTOR } from "../../../constants/GATEWAY_ACTOR.ts";
 import { GATEWAY_APPROVAL_ACTOR } from "../../../constants/GATEWAY_APPROVAL_ACTOR.ts";
@@ -18,7 +18,7 @@ import { emitReidentificationEvent } from "./emitReidentificationEvent.ts";
  * still waiting for its decision closes its approval request too: expired
  * once past its expiry (also when the person was erased meanwhile),
  * withdrawn otherwise; an approved one stays
- * approved, and `@fundusstack/pseudonymization` refuses it after the window
+ * approved, and `@fundusstack/server-sdk/pseudonymization` refuses it after the window
  * anyway. Returns `undefined` when it was not open any more.
  *
  * @param transaction - The tenant transaction that holds the re-identification's lock.

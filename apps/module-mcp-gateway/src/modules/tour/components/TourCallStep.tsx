@@ -1,5 +1,5 @@
 import type { ICatalogVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { Button, Spinner, Text } from "@fundusstack/ui";
+import { Button, Spinner, Text } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

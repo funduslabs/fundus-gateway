@@ -1,5 +1,5 @@
-import { err, type IError, type IResult, ok } from "@fundusstack/core";
-import { createOAuthConnectionClient, type IOAuthWayOut } from "@fundusstack/secrets";
+import { err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { createOAuthConnectionClient, type IOAuthWayOut } from "@fundusstack/server-sdk/secrets";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IOAuthConnections } from "../interfaces/IOAuthConnections.ts";
 import type { IOAuthWayOutCode } from "../interfaces/IOAuthWayOutCode.ts";

@@ -1,5 +1,5 @@
 # module-mcp-gateway: the build of the console module, served as static
-# files by @fundusstack/static-server on port 8080, with mutual TLS only to
+# files by @fundusstack/server-sdk/static on port 8080, with mutual TLS only to
 # clients of the internal authority but its health checks.
 apiVersion: apps/v1
 kind: Deployment

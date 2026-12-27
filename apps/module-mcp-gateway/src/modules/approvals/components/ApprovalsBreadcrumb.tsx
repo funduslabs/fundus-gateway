@@ -5,7 +5,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { Link } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

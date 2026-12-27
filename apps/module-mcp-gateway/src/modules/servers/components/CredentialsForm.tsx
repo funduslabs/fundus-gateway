@@ -1,6 +1,14 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { SecretField, usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
+import {
+  Alert,
+  Button,
+  Field,
+  Fieldset,
+  Input,
+  RadioGroup,
+  RadioGroupItem,
+} from "@fundusstack/module-sdk/components";
 import type { FormEvent, ReactElement } from "react";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";

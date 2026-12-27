@@ -1,10 +1,10 @@
-import { err, type IResult, ok } from "@fundusstack/core";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import {
   type IUpstreamError,
   type IUpstreamTool,
   UPSTREAM_ERROR_CODES,
 } from "@fundusstack/mcp-gateway-upstream";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { requestErrorOfUpstream } from "../errors/requestErrorOfUpstream.ts";
 import { discoveryFailed } from "../errors/discoveryFailed.ts";

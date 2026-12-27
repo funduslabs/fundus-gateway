@@ -8,7 +8,7 @@
 #   docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
 #     -f apps/module-mcp-gateway/Dockerfile -t module-mcp-gateway .
 #
-# It serves port 8080 with @fundusstack/static-server (server/serve.ts):
+# It serves port 8080 with @fundusstack/server-sdk/static (server/serve.ts):
 # plain HTTP with the image's own fundus.config.yaml, mutual TLS with the
 # internal authority when the installation mounts one whose section
 # `moduleMcpGateway` names TLS files. The platform's gateway fetches the

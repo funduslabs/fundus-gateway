@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { ERROR_CODES, type IErrorCode } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { ERROR_CODES, type IErrorCode } from "@fundusstack/platform-sdk/core";
 
 /**
  * An `IApiError` of the SDK itself, refused before a request is sent, with

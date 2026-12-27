@@ -1,4 +1,4 @@
-import { durationSchema } from "@fundusstack/config";
+import { durationSchema } from "@fundusstack/server-sdk/config";
 import { z } from "zod";
 
 /** A duration a Node.js timer can hold: at least 1 ms and at most about 24.8 days. */

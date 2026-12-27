@@ -1,4 +1,4 @@
-import { attemptSync, err, type IError, type IResult } from "@fundusstack/core";
+import { attemptSync, err, type IError, type IResult } from "@fundusstack/platform-sdk/core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";

@@ -1,5 +1,5 @@
 import { SecretField } from "@fundusstack/module-sdk";
-import { Code, DescriptionList, type IDescriptionListItem } from "@fundusstack/ui";
+import { Code, DescriptionList, type IDescriptionListItem } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { FeatureOffNotice } from "../../../components/FeatureOffNotice.tsx";

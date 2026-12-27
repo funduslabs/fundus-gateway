@@ -1,5 +1,5 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
-import type { IReadinessCheck, IRequestError } from "@fundusstack/server";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IReadinessCheck, IRequestError } from "@fundusstack/server-sdk/http";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 

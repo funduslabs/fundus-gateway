@@ -3,7 +3,7 @@ import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points"
 import type { IServer } from "@fundusstack/mcp-gateway-sdk";
 import { useServer } from "@fundusstack/mcp-gateway-sdk/react";
 import { useLanguage, usePlatform, usePlugin } from "@fundusstack/module-sdk";
-import { Spinner, Tabs, TabsContent, TabsList, TabsTrigger } from "@fundusstack/ui";
+import { Spinner, Tabs, TabsContent, TabsList, TabsTrigger } from "@fundusstack/module-sdk/components";
 import { useState, type ReactElement } from "react";
 import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
 import { ServerStatus } from "../../../components/ServerStatus.tsx";

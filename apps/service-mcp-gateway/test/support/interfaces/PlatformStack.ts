@@ -1,5 +1,5 @@
 import type { DemoServiceKey } from "../platform/createDemoServiceKey.ts";
-import type { IMailpitEndpoint, ISpiceDbEndpoint } from "@fundusstack/testing";
+import type { IMailpitEndpoint, ISpiceDbEndpoint } from "@fundusstack/testing-sdk/environment";
 import type { PlatformTls } from "./PlatformTls.ts";
 import type { WebhookReceiver } from "./WebhookReceiver.ts";
 

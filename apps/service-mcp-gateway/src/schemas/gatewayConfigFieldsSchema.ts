@@ -1,7 +1,7 @@
-import { durationSchema } from "@fundusstack/config";
-import { tlsFilesSchema } from "@fundusstack/mtls";
-import { keyManagementSchema, keyRingSchema } from "@fundusstack/secrets";
-import { telemetryConfigSchema } from "@fundusstack/server";
+import { durationSchema } from "@fundusstack/server-sdk/config";
+import { tlsFilesSchema } from "@fundusstack/server-sdk/mtls";
+import { keyManagementSchema, keyRingSchema } from "@fundusstack/server-sdk/secrets";
+import { telemetryConfigSchema } from "@fundusstack/server-sdk/http";
 import { z } from "zod";
 import { timerDurationSchema } from "./timerDurationSchema.ts";
 import { platformConfigSchema } from "./platformConfigSchema.ts";
@@ -158,7 +158,7 @@ export const gatewayConfigFieldsSchema = z.object({
    */
   audit: auditConfigSchema,
   /**
-   * The master key of the data keys (`@fundusstack/secrets`): a
+   * The master key of the data keys (`@fundusstack/server-sdk/secrets`): a
    * key file (`type: file`, `active` and the path of each key, also a
    * mounted Kubernetes secret) or the transit engine of OpenBao or HashiCorp
    * Vault (`type: transit`). It encrypts the data key of every tenant, which

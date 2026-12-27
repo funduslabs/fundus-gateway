@@ -4,8 +4,8 @@ import {
   listQuery,
   type IRequestSettings,
   signalOption,
-} from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+} from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { IApproval } from "../interfaces/IApproval.ts";
 import type { IApprovalsResource } from "../interfaces/IApprovalsResource.ts";

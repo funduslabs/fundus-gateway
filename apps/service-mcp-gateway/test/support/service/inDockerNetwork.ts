@@ -1,4 +1,4 @@
-import type { IPostgresEndpoint, IValkeyEndpoint } from "@fundusstack/testing";
+import type { IPostgresEndpoint, IValkeyEndpoint } from "@fundusstack/testing-sdk/environment";
 import { containerTargetOf } from "./hostPorts.ts";
 
 /**

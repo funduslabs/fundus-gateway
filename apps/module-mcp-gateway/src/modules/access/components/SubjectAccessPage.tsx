@@ -1,6 +1,6 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/ui";
+import { Alert, Button, EmptyState, NavigationIcon } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";

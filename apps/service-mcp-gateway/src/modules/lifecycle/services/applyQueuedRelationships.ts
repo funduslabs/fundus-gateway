@@ -1,4 +1,4 @@
-import { attempt } from "@fundusstack/core";
+import { attempt } from "@fundusstack/platform-sdk/core";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";
 

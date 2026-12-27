@@ -1,5 +1,5 @@
-import { attempt, attemptSync, type ILogger } from "@fundusstack/core";
-import type { IOperationResult } from "@fundusstack/server";
+import { attempt, attemptSync, type ILogger } from "@fundusstack/platform-sdk/core";
+import type { IOperationResult } from "@fundusstack/server-sdk/http";
 import { jsonRpcErrorOf } from "./jsonRpcErrorOf.ts";
 import type { IMcpReply } from "../interfaces/IMcpReply.ts";
 import { errorFieldsOf } from "./errorFieldsOf.ts";

@@ -1,4 +1,4 @@
-import type { IFakeDeletionEventType, IDeletionEventOfArgs } from "@fundusstack/testing";
+import type { IFakeDeletionEventType, IDeletionEventOfArgs } from "@fundusstack/testing-sdk/fakes";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 import type { PlatformDeletion } from "./platform/platformDeletion.ts";
 import { requireOrganization } from "./requireOrganization.ts";

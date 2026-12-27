@@ -1,12 +1,12 @@
 // Runs the image of module-mcp-gateway (Dockerfile): the module's build in
 // /srv, or in /srv-tour the one with the guided tour, served by
-// @fundusstack/static-server, as fundusstack's app-platform image does. The
+// @fundusstack/server-sdk/static, as fundusstack's app-platform image does. The
 // section `moduleMcpGateway` of fundus.config.yaml chooses the build
 // (`directory`) and adds the TLS files of mutual TLS with the internal
 // authority; the image's own file has neither. `node serve.js health` is the health check of the image.
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { runStaticServer } from "@fundusstack/static-server";
+import { runStaticServer } from "@fundusstack/server-sdk/static";
 
 const port = 8080;
 

@@ -1,4 +1,4 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { expectStatus } from "./expectStatus.ts";
 import type { IHttpRequest } from "./interfaces/IHttpRequest.ts";
 import type { IInstallationError } from "./interfaces/IInstallationError.ts";

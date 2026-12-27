@@ -1,5 +1,5 @@
-import type { IRequestError } from "@fundusstack/server";
-import { createLogger, type IError, type IResult, ok } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import { createLogger, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { createServiceCredentials } from "@fundusstack/platform-sdk";
 import packageJson from "../../package.json" with { type: "json" };

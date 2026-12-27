@@ -2,13 +2,13 @@
   "default": {
     "paths": [
       "features/**/*.feature",
-      "node_modules/@fundusstack/testing/features/contract/authentication.feature",
-      "node_modules/@fundusstack/testing/features/contract/dataIsolation.feature",
-      "node_modules/@fundusstack/testing/features/contract/deletion.feature",
-      "node_modules/@fundusstack/testing/features/contract/events.feature",
-      "node_modules/@fundusstack/testing/features/contract/manifest.feature",
-      "node_modules/@fundusstack/testing/features/contract/system.feature",
-      "node_modules/@fundusstack/testing/features/contract/webhooks.feature"
+      "node_modules/@fundusstack/testing-sdk/features/contract/authentication.feature",
+      "node_modules/@fundusstack/testing-sdk/features/contract/dataIsolation.feature",
+      "node_modules/@fundusstack/testing-sdk/features/contract/deletion.feature",
+      "node_modules/@fundusstack/testing-sdk/features/contract/events.feature",
+      "node_modules/@fundusstack/testing-sdk/features/contract/manifest.feature",
+      "node_modules/@fundusstack/testing-sdk/features/contract/system.feature",
+      "node_modules/@fundusstack/testing-sdk/features/contract/webhooks.feature"
     ],
     "import": ["test/support/hooks.ts", "test/steps/**/*.ts"],
     "format": ["progress"],

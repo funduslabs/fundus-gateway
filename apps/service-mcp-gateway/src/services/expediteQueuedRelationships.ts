@@ -2,7 +2,7 @@ import type {
   IApplyQueuedRelationshipsArgs,
   IOutboxDispatcher,
   IQueuedRelationshipsOutcome,
-} from "@fundusstack/events-server";
+} from "@fundusstack/server-sdk/events";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IDatabaseContext } from "../interfaces/IDatabaseContext.ts";
 import { expediteHeldRelationship } from "../repositories/expediteHeldRelationship.ts";

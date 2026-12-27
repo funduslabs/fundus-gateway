@@ -1,4 +1,4 @@
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * `409` `kill_switch_exists`: the target is stopped already, or its release is not confirmed yet.

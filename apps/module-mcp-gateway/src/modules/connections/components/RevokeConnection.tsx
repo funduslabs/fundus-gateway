@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRevokeConnection } from "../hooks/useRevokeConnection.ts";

@@ -1,4 +1,4 @@
-import type { IComboboxOption } from "@fundusstack/ui";
+import type { IComboboxOption } from "@fundusstack/module-sdk/components";
 
 /**
  * The options of a filter, with the chosen id kept even when the session cannot read its name.

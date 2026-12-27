@@ -1,4 +1,4 @@
-import { Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/ui";
+import { Field, Fieldset, Input, RadioGroup, RadioGroupItem } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { TEAM_ID } from "../constants/TEAM_ID.ts";
 import type { IRegistrationOwnerFieldsProps } from "../interfaces/IRegistrationOwnerFieldsProps.ts";

@@ -1,6 +1,6 @@
-import { err, ok } from "@fundusstack/core";
+import { err, ok } from "@fundusstack/platform-sdk/core";
 import { readinessCheckOf } from "./readinessCheckOf.ts";
-import type { IReadinessCheck } from "@fundusstack/server";
+import type { IReadinessCheck } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 
 /**

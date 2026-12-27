@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { Then } from "@cucumber/cucumber";
-import { interpolate, readJsonPointer, useDatabase } from "@fundusstack/testing";
+import { interpolate, readJsonPointer } from "@fundusstack/testing-sdk/steps";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import { Ajv } from "ajv";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { requireOrganization } from "../../support/requireOrganization.ts";

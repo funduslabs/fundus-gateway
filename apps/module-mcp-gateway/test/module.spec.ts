@@ -2,8 +2,8 @@ import { PERMISSIONS, SLUG } from "@fundusstack/mcp-gateway-contracts";
 import { serverTabs } from "@fundusstack/mcp-gateway-contracts/extension-points";
 import { platformNavigationItems } from "@fundusstack/module-sdk";
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
-import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/testing";
-import { isNavigationIconName } from "@fundusstack/ui";
+import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/fakes";
+import { isNavigationIconName } from "@fundusstack/module-sdk/components";
 import type { Page } from "playwright/test";
 import { consoleAreas } from "../src/constants/consoleAreas.ts";
 import { EVENT_REFETCH_DELAY_MS } from "../src/constants/EVENT_REFETCH_DELAY_MS.ts";
@@ -61,7 +61,7 @@ test.describe("the module configuration", () => {
     expect(module.extensionPoints).toEqual([serverTabs]);
   });
 
-  test("has one navigation item per console area, in English and German, with an icon of @fundusstack/ui", () => {
+  test("has one navigation item per console area, in English and German, with an icon of @fundusstack/module-sdk/components", () => {
     const items = (module.plugins ?? [])
       .filter((plugin) => plugin.extensionPoint === platformNavigationItems)
       .map((plugin) => plugin.meta as { label: { en: string; de: string }; icon: string; path: string });

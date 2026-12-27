@@ -1,5 +1,12 @@
 import { useAuditRecord } from "@fundusstack/mcp-gateway-sdk/react";
-import { Alert, SheetBody, SheetDescription, SheetHeader, SheetTitle, Spinner } from "@fundusstack/ui";
+import {
+  Alert,
+  SheetBody,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  Spinner,
+} from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/mcp-gateway-sdk/react";
 import type { IAuditRecordDetailProps } from "../interfaces/IAuditRecordDetailProps.ts";

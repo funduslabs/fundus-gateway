@@ -1,4 +1,4 @@
-import { Field, Input } from "@fundusstack/ui";
+import { Field, Input } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { ISubjectChoiceProps } from "../interfaces/ISubjectChoiceProps.ts";

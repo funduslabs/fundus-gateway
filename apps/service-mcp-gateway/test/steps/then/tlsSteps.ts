@@ -1,6 +1,6 @@
 import { Then } from "@cucumber/cucumber";
 import { readFileSync } from "node:fs";
-import { requireLastExchange } from "@fundusstack/testing";
+import { requireLastExchange } from "@fundusstack/testing-sdk/steps";
 import type { InternalPlatformCall } from "../../support/interfaces/InternalPlatform.ts";
 import { requirePrincipal } from "../../support/requirePrincipal.ts";
 import { decodeJwtPart } from "../../support/tokens/decodeJwtPart.ts";

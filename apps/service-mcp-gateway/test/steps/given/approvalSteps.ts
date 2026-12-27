@@ -1,5 +1,6 @@
 import { Given } from "@cucumber/cucumber";
-import { interpolate, useDatabase } from "@fundusstack/testing";
+import { interpolate } from "@fundusstack/testing-sdk/steps";
+import { useDatabase } from "@fundusstack/testing-sdk/environment";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 
 Given(

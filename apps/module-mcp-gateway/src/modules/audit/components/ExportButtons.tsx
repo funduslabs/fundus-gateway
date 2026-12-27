@@ -1,4 +1,4 @@
-import { Button } from "@fundusstack/ui";
+import { Button } from "@fundusstack/module-sdk/components";
 import { useExportAuditRecords } from "../hooks/useExportAuditRecords.ts";
 import type { IExportButtonsProps } from "../interfaces/IExportButtonsProps.ts";
 import type { IExportFormat } from "../interfaces/IExportFormat.ts";

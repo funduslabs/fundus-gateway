@@ -1,4 +1,4 @@
-import type { IPostgresEndpoint } from "@fundusstack/testing";
+import type { IPostgresEndpoint } from "@fundusstack/testing-sdk/environment";
 import type { GatewayContainer } from "./GatewayContainer.ts";
 import type { PlatformStack } from "./PlatformStack.ts";
 import type { RealPlatform } from "./RealPlatform.ts";

@@ -1,11 +1,11 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * The value of a result, for a callback of a stack interface that reports
  * its failure by rejecting: `DataKeyStore`, the outbox dispatcher's
  * `execute` and `onZedToken`, `ReadinessCheck`, `SecretProvider` and the
- * OAuth state callback of `@fundusstack/secrets`. What a library threw, the
+ * OAuth state callback of `@fundusstack/server-sdk/secrets`. What a library threw, the
  * cause of a `500` `internal`, is thrown as it was; any other failure as an
  * `Error` with its code, which the stack packages read like their own.
  * @param result - The result.

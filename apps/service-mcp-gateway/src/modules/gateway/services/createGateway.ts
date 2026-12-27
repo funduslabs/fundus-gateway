@@ -1,6 +1,10 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
-import { err, type IResult, ok } from "@fundusstack/core";
-import { createResourceResult, type IOperationResult, type IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import {
+  createResourceResult,
+  type IOperationResult,
+  type IRequestError,
+} from "@fundusstack/server-sdk/http";
 import { requireTenantPermission } from "../../../services/requireTenantPermission.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";

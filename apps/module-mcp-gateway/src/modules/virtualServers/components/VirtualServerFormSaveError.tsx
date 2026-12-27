@@ -1,4 +1,4 @@
-import { Alert } from "@fundusstack/ui";
+import { Alert } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IVirtualServerFormSaveErrorProps } from "../interfaces/IVirtualServerFormSaveErrorProps.ts";
 import type { ReactElement } from "react";

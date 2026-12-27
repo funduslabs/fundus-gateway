@@ -1,5 +1,5 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IReadinessCheck, IRequestError } from "@fundusstack/server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IReadinessCheck, IRequestError } from "@fundusstack/server-sdk/http";
 import type { Valkey } from "iovalkey";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { readinessCheckOf } from "./readinessCheckOf.ts";

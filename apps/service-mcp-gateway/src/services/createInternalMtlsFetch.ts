@@ -1,5 +1,5 @@
-import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/core";
-import { createMtlsFetch, type IMtlsFetch, loadTlsIdentity } from "@fundusstack/mtls";
+import { err, type IError, type IResult, type ILogger, ok } from "@fundusstack/platform-sdk/core";
+import { createMtlsFetch, type IMtlsFetch, loadTlsIdentity } from "@fundusstack/server-sdk/mtls";
 import type { IGatewayConfig } from "../interfaces/IGatewayConfig.ts";
 
 /**

@@ -1,4 +1,4 @@
-import type { IError } from "@fundusstack/core";
+import type { IError } from "@fundusstack/platform-sdk/core";
 
 /**
  * The error of a connection URL its driver cannot parse. It names the

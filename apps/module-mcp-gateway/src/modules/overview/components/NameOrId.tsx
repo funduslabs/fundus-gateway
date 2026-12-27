@@ -1,4 +1,4 @@
-import { Code } from "@fundusstack/ui";
+import { Code } from "@fundusstack/module-sdk/components";
 import type { INameOrIdProps } from "../interfaces/INameOrIdProps.ts";
 import type { ReactElement } from "react";
 

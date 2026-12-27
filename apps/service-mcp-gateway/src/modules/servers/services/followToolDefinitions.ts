@@ -1,8 +1,8 @@
-import { type IResult, ok } from "@fundusstack/core";
-import type { IOutboxTransaction } from "@fundusstack/events-server";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { openServerApproval } from "../../../services/openServerApproval.ts";

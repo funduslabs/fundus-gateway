@@ -1,6 +1,6 @@
 import type { CookieJar } from "./CookieJar.ts";
 import { environment } from "./environment.ts";
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IHttpResponse } from "./interfaces/IHttpResponse.ts";
 import type { IInstallationError } from "./interfaces/IInstallationError.ts";
 import { sendRequest } from "./sendRequest.ts";

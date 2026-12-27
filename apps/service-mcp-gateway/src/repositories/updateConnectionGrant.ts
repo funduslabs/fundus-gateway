@@ -1,8 +1,8 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { rowOf } from "./rowOf.ts";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { and, eq, sql } from "drizzle-orm";
-import type { IOAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/server-sdk/secrets";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import type { IConnectionRow } from "../interfaces/IConnectionRow.ts";
 import { grantColumnsOf } from "../services/grantColumnsOf.ts";

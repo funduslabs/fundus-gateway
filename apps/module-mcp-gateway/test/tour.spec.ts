@@ -7,7 +7,7 @@ import {
 } from "@fundusstack/mcp-gateway-contracts";
 import { platformTours } from "@fundusstack/module-sdk";
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
-import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/testing";
+import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/fakes";
 import type { Locator, Page } from "playwright/test";
 import de from "../src/locales/de/translation.json" with { type: "json" };
 import en from "../src/locales/en/translation.json" with { type: "json" };

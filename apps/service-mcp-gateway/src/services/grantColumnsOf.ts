@@ -1,4 +1,4 @@
-import type { IOAuthGrant } from "@fundusstack/secrets";
+import type { IOAuthGrant } from "@fundusstack/server-sdk/secrets";
 
 /**
  * The columns of `connections_connection` that hold a grant, encrypted as the OAuth client returned it.

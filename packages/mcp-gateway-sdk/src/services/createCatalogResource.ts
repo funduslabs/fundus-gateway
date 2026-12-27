@@ -1,5 +1,5 @@
-import { type IApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+import { type IApiError, jsonApiAccept, listQuery, signalOption } from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { jsonApi } from "./jsonApi.ts";
 import type { ICatalogResource } from "../interfaces/ICatalogResource.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";

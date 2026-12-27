@@ -1,4 +1,4 @@
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**
  * `409` `gateway_not_provisioned`: the tenant's gateway, which servers point to, does not exist yet.

@@ -1,5 +1,5 @@
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/ui";
+import { Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { VIEW_DIRECTORY } from "../constants/VIEW_DIRECTORY.ts";
 import { useI18n } from "../hooks/useI18n.ts";

@@ -1,4 +1,4 @@
-import type { IFakePrincipal } from "@fundusstack/testing";
+import type { IFakePrincipal } from "@fundusstack/testing-sdk/fakes";
 import type { GatewayWorld } from "./GatewayWorld.ts";
 
 /** The principal a scenario created under that name; fails for an unknown name. */

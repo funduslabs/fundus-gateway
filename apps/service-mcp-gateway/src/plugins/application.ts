@@ -1,4 +1,4 @@
-import { ok } from "@fundusstack/core";
+import { ok } from "@fundusstack/platform-sdk/core";
 import { definePlugin } from "nitro";
 import { APPLICATION_CONTEXT_KEY } from "../constants/APPLICATION_CONTEXT_KEY.ts";
 import { restoreApiPrefix } from "../services/restoreApiPrefix.ts";
@@ -19,7 +19,7 @@ import type { ILifecycleOperations } from "../interfaces/ILifecycleOperations.ts
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import type { IRunningApplication } from "../interfaces/IRunningApplication.ts";
 import type { IStartTask } from "../interfaces/IStartTask.ts";
-import type { IPollingWorker } from "@fundusstack/events-server";
+import type { IPollingWorker } from "@fundusstack/server-sdk/events";
 import { dataKeyLifecycleSteps } from "../constants/dataKeyLifecycleSteps.ts";
 import { approvalLifecycleSteps } from "../modules/approvals/constants/approvalLifecycleSteps.ts";
 import { auditLifecycleSteps } from "../modules/audit/constants/auditLifecycleSteps.ts";

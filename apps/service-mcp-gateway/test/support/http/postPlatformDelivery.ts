@@ -1,4 +1,4 @@
-import { signWebhook } from "@fundusstack/events-server";
+import { signWebhook } from "@fundusstack/server-sdk/webhooks";
 import { recordApiCall } from "./recordApiCall.ts";
 import { sendToService } from "./sendToService.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";

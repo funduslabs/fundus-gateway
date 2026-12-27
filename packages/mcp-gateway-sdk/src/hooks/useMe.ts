@@ -1,4 +1,4 @@
-import { err } from "@fundusstack/core";
+import { err } from "@fundusstack/platform-sdk/core";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { gatewayError } from "../errors/gatewayError.ts";
 import type { ICaller } from "../interfaces/ICaller.ts";

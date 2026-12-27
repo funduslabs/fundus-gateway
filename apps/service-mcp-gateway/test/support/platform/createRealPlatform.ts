@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { waitForMail } from "@fundusstack/testing";
+import { waitForMail } from "@fundusstack/testing-sdk/environment";
 import type { PlatformStack } from "../interfaces/PlatformStack.ts";
 import type { RealOrganization, RealPlatform, RealPrincipal } from "../interfaces/RealPlatform.ts";
 import { authorizeApplication, registerApplication } from "./authorizeApplication.ts";

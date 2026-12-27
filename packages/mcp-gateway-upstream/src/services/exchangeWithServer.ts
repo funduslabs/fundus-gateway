@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IExchangeAnswer } from "../interfaces/IExchangeAnswer.ts";
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
 import type { IExchangeWithServerArgs } from "../interfaces/IExchangeWithServerArgs.ts";

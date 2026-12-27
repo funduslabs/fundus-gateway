@@ -1,4 +1,4 @@
-import { JSON_API_MEDIA_TYPE, readValidatedQuery, toHttpError } from "@fundusstack/server";
+import { JSON_API_MEDIA_TYPE, readValidatedQuery, toHttpError } from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { listSettingChangesQuerySchema } from "../../../../../modules/settings/schemas/listSettingChangesQuerySchema.ts";
 import { settingChangesListDocumentSchema } from "../../../../../modules/settings/schemas/settingChangesListDocumentSchema.ts";

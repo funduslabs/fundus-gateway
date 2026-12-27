@@ -1,4 +1,8 @@
-import type { IConnectionRow, IOAuthConnectionClient, IOAuthGrantOwner } from "@fundusstack/secrets";
+import type {
+  IConnectionRow,
+  IOAuthConnectionClient,
+  IOAuthGrantOwner,
+} from "@fundusstack/server-sdk/secrets";
 import type { IConnectionTarget } from "../../../interfaces/IConnectionTarget.ts";
 import type { IServerRow } from "../../../interfaces/IServerRow.ts";
 

@@ -1,6 +1,6 @@
 import type { ITemplate } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Alert, Button, Code } from "@fundusstack/ui";
+import { Alert, Button, Code } from "@fundusstack/module-sdk/components";
 import { Link } from "@tanstack/react-router";
 import type { FormEvent, ReactElement } from "react";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";

@@ -1,4 +1,4 @@
-import { sendHttpRequest, waitUntil } from "@fundusstack/testing";
+import { sendHttpRequest, waitUntil } from "@fundusstack/testing-sdk/steps";
 
 /** How long the gateway may take to reach its dependencies after start. */
 const READINESS_TIMEOUT_MS = 60_000;

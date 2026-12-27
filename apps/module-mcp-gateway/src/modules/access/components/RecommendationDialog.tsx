@@ -11,7 +11,7 @@ import {
   DialogTrigger,
   Field,
   Switch,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { SubjectPicker } from "../../../components/SubjectPicker.tsx";

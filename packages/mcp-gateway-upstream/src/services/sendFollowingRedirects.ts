@@ -1,4 +1,4 @@
-import { attempt, err, type IResult, ok } from "@fundusstack/core";
+import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { ISendFollowingRedirectsArgs } from "../interfaces/ISendFollowingRedirectsArgs.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import { discard } from "./discard.ts";

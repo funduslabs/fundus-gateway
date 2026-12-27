@@ -3,8 +3,8 @@ import type {
   IListOperations,
   IRequestSettings,
   ISortedListSelection,
-} from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+} from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IReadSettings } from "./IReadSettings.ts";
 import type { ISettingChange } from "./ISettingChange.ts";
 import type { ISettings } from "./ISettings.ts";

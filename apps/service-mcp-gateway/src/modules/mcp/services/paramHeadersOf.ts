@@ -1,5 +1,5 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { headerMismatch } from "../errors/headerMismatch.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";
 import type { IParamHeaderAnnotation } from "../interfaces/IParamHeaderAnnotation.ts";

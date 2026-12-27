@@ -1,4 +1,4 @@
-import { attemptSync, err, type IResult } from "@fundusstack/core";
+import { attemptSync, err, type IResult } from "@fundusstack/platform-sdk/core";
 import { installationError } from "./installationError.ts";
 import type { IHttpResponse } from "./interfaces/IHttpResponse.ts";
 import type { IInstallationError } from "./interfaces/IInstallationError.ts";

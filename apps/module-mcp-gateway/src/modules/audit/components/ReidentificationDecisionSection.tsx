@@ -1,4 +1,4 @@
-import { DescriptionList } from "@fundusstack/ui";
+import { DescriptionList } from "@fundusstack/module-sdk/components";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationDecisionSectionProps } from "../interfaces/IReidentificationDecisionSectionProps.ts";

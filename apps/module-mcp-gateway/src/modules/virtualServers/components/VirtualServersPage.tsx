@@ -10,7 +10,7 @@ import {
   Input,
   NavigationIcon,
   Text,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { useDeferredValue, useState, type ReactElement } from "react";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";

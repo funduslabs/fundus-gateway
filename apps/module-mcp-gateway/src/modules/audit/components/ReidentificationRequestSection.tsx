@@ -1,5 +1,5 @@
 import type { IReidentification } from "@fundusstack/mcp-gateway-sdk";
-import { Badge, Code, DescriptionList, Link } from "@fundusstack/ui";
+import { Badge, Code, DescriptionList, Link } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import { PrincipalName } from "../../../components/PrincipalName.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";

@@ -1,4 +1,13 @@
-import { Checkbox, Code, EmptyState, Field, Fieldset, Input, NavigationIcon, Text } from "@fundusstack/ui";
+import {
+  Checkbox,
+  Code,
+  EmptyState,
+  Field,
+  Fieldset,
+  Input,
+  NavigationIcon,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IServerTools } from "../../../interfaces/IServerTools.ts";
 import { useToolSearch } from "../hooks/useToolSearch.ts";
@@ -81,7 +90,7 @@ function ToolPickerServer({
   return (
     <Fieldset
       legend={server.name}
-      // The legend of @fundusstack/ui 1.1.0 is not the fieldset's first child, so it does not name the group.
+      // The legend of @fundusstack/module-sdk/components 1.1.0 is not the fieldset's first child, so it does not name the group.
       aria-label={server.name}
       description={i18n.t(`${FORM}.serverGroup`, { prefix: server.prefix, count: tools.length })}
     >

@@ -1,4 +1,4 @@
-import { CodeBlock, Text } from "@fundusstack/ui";
+import { CodeBlock, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ITourCallOutcomeProps } from "../interfaces/ITourCallOutcomeProps.ts";

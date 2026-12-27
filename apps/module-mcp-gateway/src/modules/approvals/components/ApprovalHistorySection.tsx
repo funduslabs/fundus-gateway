@@ -1,4 +1,4 @@
-import { Timeline } from "@fundusstack/ui";
+import { Timeline } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { approvalReasonOf } from "../../../services/approvalReasonOf.ts";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";

@@ -4,7 +4,7 @@
  * by path was probed from another tenant. Catalog templates belong to no
  * tenant.
  */
-import { checkContractCoverage } from "@fundusstack/testing";
+import { checkContractCoverage } from "@fundusstack/testing-sdk/contract";
 import { coverageDirectory } from "../test/support/coverageDirectory.ts";
 
 /**

@@ -1,11 +1,11 @@
-import { type ILogFields } from "@fundusstack/core";
+import { type ILogFields } from "@fundusstack/platform-sdk/core";
 import {
   authenticateProductRequest,
   describeOperation,
   readBearerToken,
   readRequestFields,
   toHttpError,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 import type { Middleware } from "nitro/h3";
 import { readApplicationContext } from "./readApplicationContext.ts";
 import { callerOf } from "./callerOf.ts";
@@ -16,7 +16,7 @@ import { setRequestLogger } from "./setRequestLogger.ts";
 import { CALLER_KEY } from "../constants/CALLER_KEY.ts";
 
 /**
- * The product authentication of `@fundusstack/server`, whose request logger
+ * The product authentication of `@fundusstack/server-sdk/http`, whose request logger
  * then adds `sub`, `tenantId` and, for a client acting for the principal,
  * `act` to every entry. A refused JWT is a `401`, which is not logged.
  */

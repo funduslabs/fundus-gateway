@@ -14,7 +14,7 @@ The stack-wide rules, in short (the sources are linked):
   resource), a strong `ETag` on every resource and `If-Match` on every
   `PATCH` and `DELETE`, `Idempotency-Key` on every creating `POST`, a command
   that answers the resource it addressed, errors as JSON:API `errors` with a code of the error code
-  registry of `@fundusstack/core`, a missing resource or one a per-object permission denies as `404`,
+  registry of `@fundusstack/platform-sdk/core`, a missing resource or one a per-object permission denies as `404`,
   and a caller without the operation's tenant-wide permission as `403`
   (rule 4)
   ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundus-stack/blob/main/docs/conventions.md#http-apis)).
@@ -112,7 +112,7 @@ this description:
 > request.
 
 `503` is in the list because every authenticated operation answers it
-the same way, from the product authentication of `@fundusstack/server`;
+the same way, from the product authentication of `@fundusstack/server-sdk/http`;
 `flows/productAuthentication.feature` proves it once. `400` is not in that
 shared list: every operation that takes input
 documents its `400` and proves it.
@@ -152,7 +152,7 @@ schemas follow the platform's names per resource type: `<Type>Attributes`,
 `<Type>`, `<Type>Document`, `<Type>ListDocument`, `<Type>CreateDocument`,
 `<Type>UpdateDocument` (`Servers`, `VirtualServersDocument`, …). A schema
 used by more than one module is declared once there too. The server
-package is `@fundusstack/server`.
+package is `@fundusstack/server-sdk/http`.
 
 **Extensions** on every operation:
 
@@ -338,7 +338,7 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
    input and `401`), `x-fundus-permission`, `x-fundus-events`.
 2. Report every failure as a result (07 Code style § 7.10): services and the
    functions they call return `IResult<…, RequestError>` with `ok` and `err`
-   of `@fundusstack/core`, whose code is one of the registry; the route's
+   of `@fundusstack/platform-sdk/core`, whose code is one of the registry; the route's
    default export is the only place that throws, with `toHttpError` of the
    failed result. A transaction helper (`withTenantTransaction` and the other
    `with…Transaction`) commits on `ok(…)` and rolls back on `err(…)`; a failed

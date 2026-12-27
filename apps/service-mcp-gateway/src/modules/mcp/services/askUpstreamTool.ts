@@ -1,4 +1,4 @@
-import { attempt, err, ok } from "@fundusstack/core";
+import { attempt, err, ok } from "@fundusstack/platform-sdk/core";
 import type { IToolCall } from "@fundusstack/mcp-gateway-upstream";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";

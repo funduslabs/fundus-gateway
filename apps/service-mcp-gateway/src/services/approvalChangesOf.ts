@@ -1,12 +1,12 @@
-import type { IApprovalRequest } from "@fundusstack/approvals";
+import type { IApprovalRequest } from "@fundusstack/server-sdk/approvals";
 import type { IApprovalChanges } from "../interfaces/IApprovalChanges.ts";
 
 /**
- * What a change of `@fundusstack/approvals` writes to a stored request: its
+ * What a change of `@fundusstack/server-sdk/approvals` writes to a stored request: its
  * status, decisions and how it was closed. Actors are stored by type and
  * id only, so a display name never reaches the table.
  *
- * @param request - The request as `@fundusstack/approvals` changed it.
+ * @param request - The request as `@fundusstack/server-sdk/approvals` changed it.
  * @returns The columns to update; `null` for a request that is still open or was not withdrawn.
  */
 export function approvalChangesOf(request: IApprovalRequest): IApprovalChanges {

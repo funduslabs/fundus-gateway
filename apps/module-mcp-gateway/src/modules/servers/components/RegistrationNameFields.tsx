@@ -1,5 +1,5 @@
 import { UrlField } from "@fundusstack/module-sdk";
-import { Field, Input } from "@fundusstack/ui";
+import { Field, Input } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { PREFIX } from "../constants/PREFIX.ts";
 import type { IRegistrationForm } from "../interfaces/IRegistrationForm.ts";

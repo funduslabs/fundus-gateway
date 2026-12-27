@@ -1,5 +1,5 @@
 import { When } from "@cucumber/cucumber";
-import { requireLastExchange, waitUntil } from "@fundusstack/testing";
+import { requireLastExchange, waitUntil } from "@fundusstack/testing-sdk/steps";
 import type { GatewayWorld } from "../../support/GatewayWorld.ts";
 import { callThroughProxy } from "../../support/http/callThroughProxy.ts";
 

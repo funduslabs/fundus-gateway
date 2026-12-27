@@ -1,10 +1,10 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type {
   IApiError,
   IListOperations,
   IRequestSettings,
   ISortedListSelection,
-} from "@fundusstack/api-client";
+} from "@fundusstack/platform-sdk/api";
 import type { ICreateVirtualServerArgs } from "./ICreateVirtualServerArgs.ts";
 import type { IVersionedVirtualServer } from "./IVersionedVirtualServer.ts";
 import type { IVirtualServer } from "./IVirtualServer.ts";

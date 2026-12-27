@@ -1,5 +1,5 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IAcceptedRecommendation } from "../interfaces/IAcceptedRecommendation.ts";
 import type { IGrantee } from "../interfaces/IGrantee.ts";
 import type { IRecommendedPermissionResource } from "../interfaces/IRecommendedPermissionResource.ts";

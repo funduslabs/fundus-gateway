@@ -1,4 +1,4 @@
-import type { IRequestSettings } from "@fundusstack/api-client";
+import type { IRequestSettings } from "@fundusstack/platform-sdk/api";
 
 /** What `approvals.reject` takes: a rejection needs a reason. */
 export interface IRejectApprovalArgs extends IRequestSettings {

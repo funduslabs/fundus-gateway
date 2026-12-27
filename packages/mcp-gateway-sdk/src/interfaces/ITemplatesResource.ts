@@ -1,5 +1,5 @@
-import type { IResult } from "@fundusstack/core";
-import type { IApiError, IRequestSettings } from "@fundusstack/api-client";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IApiError, IRequestSettings } from "@fundusstack/platform-sdk/api";
 import type { ITemplate } from "./ITemplate.ts";
 
 /** The catalog templates of the installation, `/v1/templates`: read with `mcp-gateway.manage_servers`. */

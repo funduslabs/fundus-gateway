@@ -1,7 +1,7 @@
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
-import type { IRequestError } from "@fundusstack/server";
-import { attempt, err, type IResult } from "@fundusstack/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import { attempt, err, type IResult } from "@fundusstack/platform-sdk/core";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { IPersonalCredential } from "../../../interfaces/IPersonalCredential.ts";
 import { personalCredentialOf } from "../../../services/personalCredentialOf.ts";

@@ -1,5 +1,5 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -48,7 +48,7 @@ async function closedAs(
 }
 
 /**
- * Resolves the pseudonym with `@fundusstack/pseudonymization`, which takes
+ * Resolves the pseudonym with `@fundusstack/server-sdk/pseudonymization`, which takes
  * the subject lock, checks the erasure journal before the mapping and
  * fences the approval against a second use.
  *

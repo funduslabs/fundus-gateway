@@ -1,4 +1,4 @@
-import { Field, Input, NavigationIcon, Switch } from "@fundusstack/ui";
+import { Field, Input, NavigationIcon, Switch } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ICatalogFiltersProps } from "../interfaces/ICatalogFiltersProps.ts";

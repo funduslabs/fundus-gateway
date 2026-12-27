@@ -1,4 +1,4 @@
-import { RadioGroup, RadioGroupItem, Spinner, Text } from "@fundusstack/ui";
+import { RadioGroup, RadioGroupItem, Spinner, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IMatchListProps } from "../interfaces/IMatchListProps.ts";

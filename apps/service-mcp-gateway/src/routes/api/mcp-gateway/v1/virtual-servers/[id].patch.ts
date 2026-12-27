@@ -4,7 +4,7 @@ import {
   readValidatedPath,
   readValidatedRequestBody,
   toHttpError,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { authenticatedOperation } from "../../../../../services/authenticatedOperation.ts";
 import { operationResponses } from "../../../../../services/operationResponses.ts";

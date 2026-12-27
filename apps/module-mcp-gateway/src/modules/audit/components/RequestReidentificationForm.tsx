@@ -1,4 +1,4 @@
-import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/ui";
+import { Alert, Button, Code, Field, Text, Textarea } from "@fundusstack/module-sdk/components";
 import { type ReactElement, type FormEvent, useState } from "react";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";

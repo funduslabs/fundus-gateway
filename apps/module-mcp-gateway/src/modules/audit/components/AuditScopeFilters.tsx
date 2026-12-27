@@ -1,4 +1,4 @@
-import { Combobox, type IComboboxOption, Field } from "@fundusstack/ui";
+import { Combobox, type IComboboxOption, Field } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useServerTools } from "../hooks/useServerTools.ts";
 import type { IAuditScopeFiltersProps } from "../interfaces/IAuditScopeFiltersProps.ts";

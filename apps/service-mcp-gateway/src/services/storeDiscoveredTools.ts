@@ -1,6 +1,6 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IUpstreamTool } from "@fundusstack/mcp-gateway-upstream";
-import type { IRequestError } from "@fundusstack/server";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { ITenantTransaction } from "../interfaces/ITenantTransaction.ts";
 import { openServerApproval } from "./openServerApproval.ts";
 import type { IServerRow } from "../interfaces/IServerRow.ts";

@@ -14,7 +14,7 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import postgres from "postgres";
-import { attempt, attemptSync, err, type IResult, ok } from "@fundusstack/core";
+import { attempt, attemptSync, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import {
   callApi,
   connectClient,

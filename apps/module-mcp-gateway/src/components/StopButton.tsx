@@ -1,6 +1,6 @@
 import type { IKillSwitchTrigger } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Button, Text } from "@fundusstack/ui";
+import { Button, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { stopPermission } from "../constants/stopPermission.ts";
 import { useI18n } from "../hooks/useI18n.ts";

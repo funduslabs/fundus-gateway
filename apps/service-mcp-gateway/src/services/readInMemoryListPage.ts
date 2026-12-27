@@ -1,4 +1,4 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import {
   type IListPage,
   type IListQuery,
@@ -6,7 +6,7 @@ import {
   readListPage,
   type IRequestError,
   type ISortField,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 
 /**
  * One page of a list whose rows are all in memory (the catalog templates,

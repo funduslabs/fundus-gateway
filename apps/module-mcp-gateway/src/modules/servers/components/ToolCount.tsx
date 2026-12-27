@@ -1,4 +1,4 @@
-import { Text } from "@fundusstack/ui";
+import { Text } from "@fundusstack/module-sdk/components";
 import { useAllServerTools } from "../../../hooks/useAllServerTools.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IToolCountProps } from "../interfaces/IToolCountProps.ts";

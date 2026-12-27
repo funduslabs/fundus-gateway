@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import type { IResult } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import { z } from "zod";
 import { jsonApi } from "./jsonApi.ts";
 import { jsonObjectSchema } from "../schemas/jsonObjectSchema.ts";

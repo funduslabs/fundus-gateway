@@ -1,4 +1,4 @@
-import { Card, CardContent, CardFooter, CardHeader } from "@fundusstack/ui";
+import { Card, CardContent, CardFooter, CardHeader } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useEffect, useRef } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ITourCardProps } from "../interfaces/ITourCardProps.ts";

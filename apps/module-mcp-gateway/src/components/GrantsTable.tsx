@@ -1,7 +1,14 @@
 import { PERMISSIONS } from "@fundusstack/mcp-gateway-contracts";
 import type { IPermission } from "@fundusstack/mcp-gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
-import { Code, DataTable, type IDataTableColumn, Link, StatusIndicator, Text } from "@fundusstack/ui";
+import {
+  Code,
+  DataTable,
+  type IDataTableColumn,
+  Link,
+  StatusIndicator,
+  Text,
+} from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { consoleAreas } from "../constants/consoleAreas.ts";
@@ -76,7 +83,7 @@ function subjectColumn(i18n: IConsoleI18n): IDataTableColumn<IPermission> {
     cell: (row) => (
       <>
         <PrincipalName principal={row.subject} />
-        {row.subject.type === "team" && row.subject.shouldIncludeSubteams === true ? (
+        {row.subject.type === "team" && row.subject.shouldIncludeSubteams ? (
           <Text tone="muted"> {i18n.t(`${GRANTS}.withSubteams`)}</Text>
         ) : null}
       </>

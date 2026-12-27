@@ -1,5 +1,5 @@
 import { SLUG } from "@fundusstack/mcp-gateway-contracts";
-import { TestPlatformProvider } from "@fundusstack/module-sdk/testing";
+import { TestPlatformProvider } from "@fundusstack/module-sdk/fakes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";

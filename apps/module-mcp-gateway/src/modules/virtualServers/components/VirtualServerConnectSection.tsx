@@ -1,5 +1,5 @@
 import type { IVirtualServer } from "@fundusstack/mcp-gateway-sdk";
-import { CopyButton, Field, Input } from "@fundusstack/ui";
+import { CopyButton, Field, Input } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { mcpUrlOf } from "../services/mcpUrlOf.ts";
 import type { ReactElement } from "react";

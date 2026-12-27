@@ -1,4 +1,4 @@
-import type { ITraceContext } from "@fundusstack/server";
+import type { ITraceContext } from "@fundusstack/server-sdk/http";
 
 /** Per-request input of the upstream client. */
 export interface IUpstreamRequestContext {

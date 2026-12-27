@@ -1,6 +1,6 @@
-import type { IResult } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
-import type { IDataKeys, IKeyRing } from "@fundusstack/secrets";
+import type { IResult } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import type { IDataKeys, IKeyRing } from "@fundusstack/server-sdk/secrets";
 
 /**
  * The data keys of the tenants, which encrypt what the gateway keeps

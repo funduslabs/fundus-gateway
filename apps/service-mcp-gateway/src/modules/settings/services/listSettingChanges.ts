@@ -1,10 +1,10 @@
-import { type IResult, ok } from "@fundusstack/core";
+import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import {
   createCollectionDocument,
   type IOperationResult,
   type IRequestError,
   readListPage,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 import type { z } from "zod";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";

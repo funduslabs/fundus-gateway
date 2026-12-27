@@ -1,6 +1,10 @@
-import { err, type IResult, ok } from "@fundusstack/core";
-import type { IRequestError } from "@fundusstack/server";
-import type { IOAuthClientCredentials, IOAuthConnectionClient, IOAuthTarget } from "@fundusstack/secrets";
+import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import type { IRequestError } from "@fundusstack/server-sdk/http";
+import type {
+  IOAuthClientCredentials,
+  IOAuthConnectionClient,
+  IOAuthTarget,
+} from "@fundusstack/server-sdk/secrets";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { oauthRedirectUriOf } from "../../../services/oauthRedirectUriOf.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
@@ -78,7 +82,7 @@ async function clientAt(
  * the server's Protected Resource Metadata, and the configured client (only
  * at its configured issuer) or one registered there for the server's
  * callback URL. A target found for another callback URL is found again. Fails with the codes of
- * `@fundusstack/secrets` (`oauth_discovery_failed`, `oauth_target_unsupported`,
+ * `@fundusstack/server-sdk/secrets` (`oauth_discovery_failed`, `oauth_target_unsupported`,
  * …) when the target cannot be used.
  *
  * @param context - The request context, whose tenant origin gives the callback URL.

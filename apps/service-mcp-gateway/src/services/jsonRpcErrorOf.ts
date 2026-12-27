@@ -45,7 +45,7 @@ function errorDataOf(thrown: unknown): object | undefined {
 }
 
 /**
- * The error that `toHttpError` of `@fundusstack/server` keeps as the `data`
+ * The error that `toHttpError` of `@fundusstack/server-sdk/http` keeps as the `data`
  * of an h3 `HTTPError`: an `McpError` of the endpoint, or the
  * `RequestError` of a stack package, such as the `401` of the product
  * authentication.

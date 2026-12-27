@@ -1,4 +1,4 @@
-import { Field, Input } from "@fundusstack/ui";
+import { Field, Input } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IRegistrationVariableFieldsProps } from "../interfaces/IRegistrationVariableFieldsProps.ts";
 import type { ReactNode } from "react";

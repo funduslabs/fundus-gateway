@@ -8,7 +8,7 @@ import { uuidV7IdCheck } from "../../../tables/uuidV7IdCheck.ts";
  * A request to re-identify the person behind a pseudonym: the
  * pseudonym, the audit records it cites and who asks. The reason, the
  * decision and the approver's comment are in its approval request
- * (`approvals_request`, subject `pseudonym`), which `@fundusstack/approvals`
+ * (`approvals_request`, subject `pseudonym`), which `@fundusstack/server-sdk/approvals`
  * decides. The identity itself is stored nowhere.
  */
 export const reidentificationsRequest = mcpGatewaySchema.table(

@@ -1,4 +1,4 @@
-import type { IResult } from "@fundusstack/core";
+import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IToolCall } from "./IToolCall.ts";
 import type { IUpstreamError } from "./IUpstreamError.ts";
 import type { IUpstreamOutcome } from "./IUpstreamOutcome.ts";

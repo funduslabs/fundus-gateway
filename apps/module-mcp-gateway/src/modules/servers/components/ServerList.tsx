@@ -9,7 +9,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   Switch,
-} from "@fundusstack/ui";
+} from "@fundusstack/module-sdk/components";
 import { useDeferredValue, useState, type ReactElement } from "react";
 import { SERVER_STATUS_FILTERS } from "../../../constants/SERVER_STATUS_FILTERS.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";

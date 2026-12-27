@@ -1,4 +1,4 @@
-import { Alert, Code, DescriptionList, Text } from "@fundusstack/ui";
+import { Alert, Code, DescriptionList, Text } from "@fundusstack/module-sdk/components";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IReidentificationRevealedIdentityProps } from "../interfaces/IReidentificationRevealedIdentityProps.ts";
 import type { IRevealedClient } from "../interfaces/IRevealedClient.ts";

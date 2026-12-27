@@ -1,7 +1,7 @@
 import { lookup as dnsLookup } from "node:dns";
 import { request } from "node:http";
 import type { LookupFunction } from "node:net";
-import { attempt, err, type IResult } from "@fundusstack/core";
+import { attempt, err, type IResult } from "@fundusstack/platform-sdk/core";
 import { environment } from "./environment.ts";
 import { installationError } from "./installationError.ts";
 import type { IHttpRequest } from "./interfaces/IHttpRequest.ts";

@@ -1,5 +1,5 @@
-import { ok } from "@fundusstack/core";
-import type { IPollingWorker } from "@fundusstack/events-server";
+import { ok } from "@fundusstack/platform-sdk/core";
+import type { IPollingWorker } from "@fundusstack/server-sdk/events";
 import { withReidentificationSweeperTransaction } from "../../../repositories/withReidentificationSweeperTransaction.ts";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { errorFieldsOf } from "../../../services/errorFieldsOf.ts";

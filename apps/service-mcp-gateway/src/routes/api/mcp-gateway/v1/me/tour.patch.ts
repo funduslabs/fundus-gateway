@@ -3,7 +3,7 @@ import {
   readValidatedHeaders,
   readValidatedRequestBody,
   toHttpError,
-} from "@fundusstack/server";
+} from "@fundusstack/server-sdk/http";
 import { defineHandler, defineRouteMeta } from "nitro";
 import { ifMatchHeadersSchema } from "../../../../../modules/servers/schemas/ifMatchHeadersSchema.ts";
 import { toursDocumentSchema } from "../../../../../modules/tours/schemas/toursDocumentSchema.ts";

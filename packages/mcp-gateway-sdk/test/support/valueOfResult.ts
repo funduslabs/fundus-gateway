@@ -1,5 +1,5 @@
-import type { IApiError } from "@fundusstack/api-client";
-import { FundusError, type IResult } from "@fundusstack/core";
+import type { IApiError } from "@fundusstack/platform-sdk/api";
+import { FundusError, type IResult } from "@fundusstack/platform-sdk/core";
 
 /**
  * The value of a result for the tests, or its error thrown as the
