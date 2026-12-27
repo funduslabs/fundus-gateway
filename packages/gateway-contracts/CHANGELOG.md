@@ -1,5 +1,11 @@
 # @fundusstack/gateway-contracts
 
+## 0.87.0
+
+### Minor Changes
+
+- 1d512b7: **Breaking.** The package is now `@fundusstack/gateway-contracts` (before: `@fundusstack/mcp-gateway-contracts`). The slug is `gateway`, and events, permissions, object types and extension points start with `gateway` instead of `mcp-gateway`.
+
 ## 0.15.2
 
 ### Patch Changes

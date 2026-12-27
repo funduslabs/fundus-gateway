@@ -1,5 +1,18 @@
 # @fundusstack/module-gateway
 
+## 0.87.0
+
+### Minor Changes
+
+- 1d512b7: **Breaking.** The console module of the Fundus Gateway is now `module-gateway` (before: `module-mcp-gateway`): image, chart and the configuration section `moduleGateway`. Its pages are below `/gateway`. The chart value `networkPolicy.gatewayPodLabels` is now `networkPolicy.proxyPodLabels`. Needs the platform 0.87.
+
+### Patch Changes
+
+- Updated dependencies [1d512b7]
+- Updated dependencies [1d512b7]
+  - @fundusstack/gateway-contracts@0.87.0
+  - @fundusstack/gateway-sdk@0.87.0
+
 ## 0.25.0
 
 ### Minor Changes
