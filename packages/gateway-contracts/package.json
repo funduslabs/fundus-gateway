@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/gateway-contracts",
-  "version": "0.86.1",
+  "version": "0.87.0",
   "description": "Contracts of the Fundus Gateway: its events in the plain envelope, its tenant-wide permissions, its slug and the extension points of the console.",
   "license": "Apache-2.0",
   "repository": {

@@ -1,5 +1,11 @@
 # @fundusstack/gateway-sdk
 
+## 0.87.0
+
+### Minor Changes
+
+- 1d512b7: **Breaking.** The package is now `@fundusstack/gateway-sdk` (before: `@fundusstack/mcp-gateway-sdk`), calls `/api/gateway/v1`, and its names no longer carry `Mcp`.
+
 ## 0.22.0
 
 ### Minor Changes
