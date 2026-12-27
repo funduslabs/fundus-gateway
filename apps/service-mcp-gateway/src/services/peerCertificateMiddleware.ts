@@ -20,7 +20,7 @@ const PLATFORM_WEBHOOK_PATH = "/api/mcp-gateway/v1/webhooks/platform";
 /**
  * Mutual TLS inside the installation: with `http.tls` every request is
  * `403` `forbidden` unless its connection presented a client certificate
- * of the internal authority, such as the one of `service-gateway` or
+ * of the internal authority, such as the one of `service-proxy` or
  * `service-platform`. Without one only `GET` and `HEAD` of
  * `/api/mcp-gateway/v1/health/live` and `…/health/ready` go on, so that the kubelet can probe
  * the gateway, and `POST` of the platform's webhook, which is signed. The

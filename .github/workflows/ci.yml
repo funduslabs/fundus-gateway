@@ -76,7 +76,7 @@ jobs:
 
   # The gateway's two images and every Compose file of deploy/ from empty
   # volumes (§ 4.5): the images are built from this checkout and scanned,
-  # then the published platform 0.85.0 (service-platform, service-gateway,
+  # then the published platform 0.87.0 (service-platform, service-proxy,
   # app-platform, service-smtp-mail) and two replicas of the gateway and of its module must
   # become healthy, the
   # scripted first run must pass, and the local demo must start and seed.
@@ -135,7 +135,7 @@ jobs:
       # The smoke test of the bundle (scripts/smoke-test/compose.sh): the
       # scripted first run of README.md on the same image, in a fresh bundle
       # with a stub MCP server and a webhook receiver: from the owner's
-      # invitation to a tool called through the platform's gateway and the
+      # invitation to a tool called through the platform's proxy and the
       # events at the tenant's webhook (first-run.sh).
       - name: First run
         run: ../scripts/smoke-test/compose.sh --no-build
@@ -180,8 +180,8 @@ jobs:
   # deployables, the platform chart it pulls is the pinned one, it lints and
   # renders a valid gateway section with every values file in ci/, its
   # production-like manifests pass the API server, and an evaluation install
-  # with the published fundus-platform 0.85.0 on kind (service-platform,
-  # service-gateway, app-platform and service-smtp-mail), with mutual TLS through cert-manager
+  # with the published fundus-platform 0.87.0 on kind (service-platform,
+  # service-proxy, app-platform and service-smtp-mail), with mutual TLS through cert-manager
   # and the image built from this checkout, passes
   # scripts/smoke-test/chart.sh, with the scripted first run
   # (deploy/first-run.sh) inside, before and after an upgrade to three
@@ -273,7 +273,7 @@ jobs:
       - name: First run fixtures
         run: kubectl apply -f scripts/smoke-test/fixtures.yaml
       # The cluster pulls the platform's images (service-platform,
-      # service-gateway, app-platform, service-smtp-mail) itself, by the digests of the chart's
+      # service-proxy, app-platform, service-smtp-mail) itself, by the digests of the chart's
       # values, with GITHUB_TOKEN, valid while the job runs: `kind load`
       # cannot import a multi-platform image pulled into Docker's containerd
       # store.
@@ -293,7 +293,7 @@ jobs:
             --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
             --set module-mcp-gateway.image.pullPolicy=Never \
             --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
+            --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
       # The first run (deploy/first-run.sh) runs inside the smoke test, with
@@ -325,7 +325,7 @@ jobs:
             --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
             --set module-mcp-gateway.image.pullPolicy=Never \
             --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
+            --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
             --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --set service-mcp-gateway.replicaCount=3 \
             --wait --timeout 6m

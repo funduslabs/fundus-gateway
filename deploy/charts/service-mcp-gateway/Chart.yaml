@@ -4,7 +4,7 @@ description: >-
   The backend of the Fundus MCP Gateway on Kubernetes: the image
   service-mcp-gateway with several replicas, its section of
   fundus.config.yaml and its certificate of the internal authority for
-  mutual TLS, reached only by the platform and its gateway. Installed
+  mutual TLS, reached only by the platform and its proxy. Installed
   through the chart fundus-mcp-gateway.
 type: application
 # Both follow apps/service-mcp-gateway/package.json (scripts/syncChartVersion.ts).

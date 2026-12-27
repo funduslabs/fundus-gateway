@@ -80,7 +80,7 @@ export const gatewayConfigFieldsSchema = z.object({
   /** Durations, written like `5s`. */
   durations: durationsConfigSchema,
   /**
-   * The way out of the platform's gateway (`service-gateway`), through
+   * The way out of the platform's proxy (`service-proxy`), through
    * which every call to a URL a tenant entered leaves the installation:
    * upstream MCP servers and their authorisation servers (policy § 9.5 (6)).
    * The gateway refuses loopback, metadata, the cluster's and blocked
@@ -89,7 +89,7 @@ export const gatewayConfigFieldsSchema = z.object({
    */
   wayOut: z.object({
     /**
-     * Its address inside the installation, e.g. `https://gateway:3001`. An
+     * Its address inside the installation, e.g. `https://proxy:3001`. An
      * `https` address is called over mutual TLS with the certificate of
      * `http.tls`.
      */

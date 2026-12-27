@@ -77,7 +77,7 @@ app.kubernetes.io/component: {{ .component }}
 
 {{/*
 The values of a deployable's chart inside fundus-platform (`.name`:
-`service-platform`, `service-gateway` or `app-platform`); `.root` is this
+`service-platform`, `service-proxy` or `app-platform`); `.root` is this
 chart's context.
 */}}
 {{- define "fundus-mcp-gateway.deployableValues" -}}

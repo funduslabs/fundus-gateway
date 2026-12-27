@@ -28,7 +28,7 @@ You need:
   on npm.
 - `docker login ghcr.io` with a GitHub token that may read the
   `funduslabs` packages: the platform's images (`service-platform`,
-  `service-gateway`, `app-platform`) are private on ghcr.io until the move
+  `service-proxy`, `app-platform`) are private on ghcr.io until the move
   to public registries ([bundle](../deploy/README.md#start)).
 
 Docker Desktop ships a current Compose and Buildx. With colima or another
@@ -232,11 +232,11 @@ and claude.ai connect from Anthropic's side and cannot reach
 - [`scripts/demo/serveOAuthTarget.ts`](../scripts/demo/serveOAuthTarget.ts) is the stub Jira
   and Confluence with its authorization server, over HTTPS at
   `atlassian.stub.test` with a certificate of the demo's authority, which
-  the platform's gateway trusts. Your browser reaches only its
+  the platform's proxy trusts. Your browser reaches only its
   authorization endpoint, over plain HTTP at http://127.0.0.1:4202. It keeps
   its clients and tokens on a volume, so connections outlive a restart.
 - The stubs and the OAuth target are a tenant's systems: the MCP gateway
-  reaches them only through the way out of the platform's gateway, in the
+  reaches them only through the way out of the platform's proxy, in the
   network `tenant`, as it reaches every MCP server.
 - [`deploy/demo/templates/`](../deploy/demo/templates) hold the demo variants of the Atlassian,
   ServiceNow and Microsoft 365 templates.

@@ -16,7 +16,7 @@ const RECEIVER_PORT = 8080;
  * Starts the recording webhook endpoint of the real platform
  * (`receiver/serveWebhookReceiver.ts`) on the run's network as
  * `webhook-receiver`, where the platform's deliveries reach it through
- * `service-gateway`'s way out; the test machine reads what it recorded
+ * `service-proxy`'s way out; the test machine reads what it recorded
  * through its published port.
  */
 export async function startWebhookReceiver(network: StartedNetwork): Promise<WebhookReceiver> {

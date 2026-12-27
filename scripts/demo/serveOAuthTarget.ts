@@ -4,7 +4,7 @@
  * authorization server, issuer `https://atlassian.stub.test:4443`.
  *
  * The gateway reaches both only through the way out of the platform's
- * gateway, which reaches this container in the network `tenant` of
+ * proxy, which reaches this container in the network `tenant` of
  * `deploy/demo/compose.yaml` and trusts the demo's authority
  * (`deploy/demo/.generated/tls`, written by `up.sh`), as a public one. A
  * person's browser trusts no such authority, so the authorization endpoint

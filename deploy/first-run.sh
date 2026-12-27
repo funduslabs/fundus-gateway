@@ -19,7 +19,7 @@
 #     bundles and grants its tool as well.
 #  3. An MCP client signs the owner in with OAuth and PKCE (a new browser,
 #     code from Mailpit, consent), lists the tools and calls each tool
-#     through the platform's gateway.
+#     through the platform's proxy.
 #  4. The call has its audit record, read through the audit API and, with
 #     FUNDUS_PSQL, in the database. A call is no event: only changes of
 #     state reach the webhook receiver, signed, among them the virtual
@@ -114,7 +114,7 @@ retry() {
 # $tmp/body and $tmp/headers, its status in $status. The platform's
 # cookies are Secure, which curl does not keep from http: they are kept
 # and sent by hand. A browser sends its page's origin, which the platform's
-# gateway requires of every write with a session cookie.
+# proxy requires of every write with a session cookie.
 call() {
   method=$1 url=$2 browser=$3
   touch "$tmp/$browser.cookies"
@@ -160,7 +160,7 @@ header() {
   grep -i "^$1:" "$tmp/headers" | tail -1 | sed 's/^[^:]*: *//' | tr -d '\r'
 }
 
-# A call of the gateway's API through the platform's gateway. Every platform
+# A call of the gateway's API through the platform's proxy. Every platform
 # replica registers the gateway on its own, so right after a start one may
 # still answer `503` `product_unavailable`; the proxy never reached the
 # gateway then, so the call is sent again.
@@ -285,7 +285,7 @@ fi
 # console and an MCP client use it: its API and its OAuth resources (the
 # metadata of the MCP endpoint, which the client's sign-in needs). A replica
 # whose first reading came before the gateway was up reads it again within a
-# minute. The platform's gateway keeps its connections, so calls one after
+# minute. The platform's proxy keeps its connections, so calls one after
 # another all reach the same replica. Calls at the same time need a
 # connection each, and those spread over the replicas: with 24 of them, two
 # replicas are both asked but for a chance of one in millions. curl drops
@@ -481,7 +481,7 @@ jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc
   fail "tools/list does not list $exposed_name."
 decision=allowed reason=granted permission=mcp_gateway/tool#call
 
-step "The MCP client calls $exposed_name through the platform's gateway"
+step "The MCP client calls $exposed_name through the platform's proxy"
 mcp tools/call "$(jq -cn --arg name "$exposed_name" '{name: $name, arguments: {}}')" "$access_token" "$exposed_name"
 expect 200 "tools/call"
 # Only codes are logged: a tool's output is the upstream system's data.

@@ -5,9 +5,9 @@ import type { PlatformTls } from "./PlatformTls.ts";
 export interface PlatformPorts {
   /** `service-platform`: its public and internal address, with mutual TLS. */
   readonly platform: number;
-  /** `service-gateway`'s public port: every request of a scenario goes there. */
+  /** `service-proxy`'s public port: every request of a scenario goes there. */
   readonly public: number;
-  /** `service-gateway`'s way out, through which the platform calls URLs of tenants. */
+  /** `service-proxy`'s way out, through which the platform calls URLs of tenants. */
   readonly wayOut: number;
 }
 

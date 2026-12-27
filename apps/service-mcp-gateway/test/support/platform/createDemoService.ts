@@ -51,7 +51,7 @@ export function createDemoService(stack: PlatformStack): DemoService {
     call: { readonly headers: Readonly<Record<string, string>>; readonly body?: string },
   ): Promise<IReceivedResponse> => {
     const host = `platform:${stack.platformPort}`;
-    const client = stack.tls.gateway;
+    const client = stack.tls.proxy;
     return sendOverTls({
       port: stack.platformPort,
       host,

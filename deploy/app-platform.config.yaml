@@ -1,7 +1,7 @@
 # Configuration of app-platform in the bundle (as in fundusstack
 # deploy/compose): the image's own settings (the build, its app shell,
 # /static/) and mutual TLS with the internal authority (README: Mutual TLS).
-# Only the platform's gateway, with its certificate of that authority, gets
+# Only the platform's proxy, with its certificate of that authority, gets
 # the host page.
 appPlatform:
   tls:

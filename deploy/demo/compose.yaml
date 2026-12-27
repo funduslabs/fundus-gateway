@@ -7,9 +7,9 @@
 # It adds the demo's stub MCP servers, the OAuth target people connect to
 # (scripts/demo/serveOAuthTarget.ts) and the webhook receiver of the smoke
 # test, as a tenant's systems in the network `tenant` with the platform's
-# gateway, outside its way out's `clusterNetworks` (gateway.config.yaml):
+# proxy, outside its way out's `clusterNetworks` (proxy.config.yaml):
 # the MCP gateway reaches them only through the way out. The platform's
-# gateway trusts the demo's authority of the OAuth target's certificate,
+# proxy trusts the demo's authority of the OAuth target's certificate,
 # which `up.sh` writes. It mounts the configuration `up.sh` writes (plain
 # HTTP upstreams, the demo templates, fast definition checks, higher rate
 # limits) with the demo's catalog templates. One replica of the platform
@@ -66,7 +66,7 @@ services:
       tenant:
         aliases: [atlassian.stub.test]
 
-  # The tenant webhook's endpoint: the platform's gateway posts the
+  # The tenant webhook's endpoint: the platform's proxy posts the
   # deliveries there. Its deliveries are at http://127.0.0.1:4100/deliveries.
   webhook-receiver:
     image: node:24.11.1-alpine
@@ -93,11 +93,11 @@ services:
 
   # Trusts the demo's authority, as a public one, for the OAuth target, with
   # the request limits of up.sh.
-  gateway:
+  proxy:
     environment:
       NODE_EXTRA_CA_CERTS: /run/demo-tls/ca.crt
     volumes:
-      - ./demo/.generated/gateway.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      - ./demo/.generated/proxy.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./demo/.generated/tls/ca.crt:/run/demo-tls/ca.crt:ro
     networks:
       tenant: {}

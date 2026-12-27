@@ -2,7 +2,7 @@
 Feature: A person calls a tool from the console, with their browser session
   A page of the console can speak MCP to `callMcp` itself, without an MCP
   client. The session takes the way of every other request of the console:
-  `service-gateway` refuses a request of another origin before it looks at
+  `service-proxy` refuses a request of another origin before it looks at
   the session, and exchanges the cookie for the JWT. From there it is the
   call path of every MCP client, with the person's own permissions, and the
   audit log shows it with the client "Console".
@@ -66,8 +66,8 @@ Feature: A person calls a tool from the console, with their browser session
     Then every line of the export is a valid OCSF 1.10.0 API Activity event
     And line 2 of the export has the value "\"Console\"" at "/src_endpoint/name"
 
-  Scenario: A request of another origin is refused by service-gateway, before the session counts
-    # The MCP gateway checks the Origin too, but answers JSON-RPC (origin_forbidden): this code is service-gateway's.
+  Scenario: A request of another origin is refused by service-proxy, before the session counts
+    # The MCP gateway checks the Origin too, but answers JSON-RPC (origin_forbidden): this code is service-proxy's.
     Given the product "mcp-gateway" is enabled for the organization "globex"
     And the service for demos created the demo "demo" with the invented owner "helene"
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "mcp-gateway" with the arguments '{}' and the header "Origin" "https://attacker.example"

@@ -50,7 +50,7 @@ app.kubernetes.io/component: module
 {{/*
 The `moduleMcpGateway` section of its fundus.config.yaml: with mutual TLS
 the files of its certificate of the internal authority, which is also the
-only authority of its clients (the platform's gateway); with the guided tour
+only authority of its clients (the platform's proxy); with the guided tour
 the build that has it.
 */}}
 {{- define "module-mcp-gateway.config" -}}
@@ -64,12 +64,12 @@ the build that has it.
 {{- toYaml (dict "moduleMcpGateway" $section) }}
 {{- end }}
 
-{{/* Labels of the pods of service-gateway, the module proxy, the only client. */}}
-{{- define "module-mcp-gateway.gatewayPodLabels" -}}
-{{- if .Values.networkPolicy.gatewayPodLabels }}
-{{- toYaml .Values.networkPolicy.gatewayPodLabels }}
+{{/* Labels of the pods of service-proxy, the module proxy, the only client. */}}
+{{- define "module-mcp-gateway.proxyPodLabels" -}}
+{{- if .Values.networkPolicy.proxyPodLabels }}
+{{- toYaml .Values.networkPolicy.proxyPodLabels }}
 {{- else -}}
-app.kubernetes.io/name: service-gateway
+app.kubernetes.io/name: service-proxy
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 {{- end }}

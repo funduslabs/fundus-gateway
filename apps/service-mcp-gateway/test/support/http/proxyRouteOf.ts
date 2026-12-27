@@ -29,7 +29,7 @@ export interface ProxyRouteInput {
  * How a principal of the scenario calls the gateway through the platform's
  * proxy. On the fake platform: its proxy with the principal's bearer
  * token, or one issued for an application. On the real platform
- * (`@platform`): `service-gateway` at the tenant's host
+ * (`@platform`): `service-proxy` at the tenant's host
  * (`realProxyRouteOf`). Sets `{tenantOrigin}`, the origin the request
  * reaches the platform at.
  */

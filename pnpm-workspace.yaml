@@ -16,10 +16,10 @@ catalog:
   "@commitlint/cli": ^21.2.4
   "@commitlint/config-conventional": ^21.2.4
   "@cucumber/cucumber": ^13.3.0
-  "@fundusstack/server-sdk": ^0.86.0
-  "@fundusstack/module-sdk": 0.86.0
-  "@fundusstack/platform-sdk": ^0.86.0
-  "@fundusstack/testing-sdk": ^0.86.0
+  "@fundusstack/server-sdk": ^0.87.0
+  "@fundusstack/module-sdk": 0.87.0
+  "@fundusstack/platform-sdk": ^0.87.0
+  "@fundusstack/testing-sdk": ^0.87.0
   "@opentelemetry/api": ^1.10.0
   "@rsbuild/core": ^2.3.5
   "@storybook/addon-a11y": ^10.6.9

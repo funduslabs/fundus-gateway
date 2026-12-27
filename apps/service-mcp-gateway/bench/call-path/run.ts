@@ -231,7 +231,7 @@ async function runScenarios(): Promise<IResult<void, IInstallationError>> {
   );
   const scaled = await awaitHealthy("mcp-gateway", 2);
   if (!scaled.isOk) return scaled;
-  // The platform's gateway forwards to the MCP gateway's instances on the connections it keeps: restarted,
+  // The platform's proxy forwards to the MCP gateway's instances on the connections it keeps: restarted,
   // it spreads the calls over both.
   await compose("restart", "gateway");
   const restarted = await awaitHealthy("gateway", 1);

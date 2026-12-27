@@ -3,11 +3,11 @@
 The MCP Gateway on Kubernetes with everything it needs: the umbrella chart of
 an installation. It depends on three charts:
 
-- `fundus-platform` 0.86.0, the platform: its four deployables, each from
+- `fundus-platform` 0.87.0, the platform: its four deployables, each from
   its published image pinned by version and digest in this chart's values
-  (`service-platform` 0.86.0, `service-gateway` 0.86.0, the single entry
-  point in front of the platform and the gateway, `app-platform` 0.86.0,
-  the host page, and `service-smtp-mail` 0.86.0, the mail service
+  (`service-platform` 0.87.0, `service-proxy` 0.87.0, the single entry
+  point in front of the platform and the gateway, `app-platform` 0.87.0,
+  the host page, and `service-smtp-mail` 0.87.0, the mail service
   ([Mail](#mail))), and for evaluation PostgreSQL, SpiceDB, Valkey and Mailpit;
 - [`service-mcp-gateway`](../service-mcp-gateway/README.md), the gateway's
   backend;
@@ -29,7 +29,7 @@ platform's deployables (their charts' defaults),
 | The `service-mcp-gateway` chart                    | Deployment and Service `<release>-service-mcp-gateway`, its ConfigMap, Certificate and NetworkPolicies ([README](../service-mcp-gateway/README.md)) |
 | The `module-mcp-gateway` chart                     | the console module, 2 replicas of static files over mutual TLS ([Console module](#console-module))                                                  |
 | The `fundus-platform` chart                        | the platform, with the gateway in `products` and `internalSubscribers`, and the ACL user `mcp-gateway` in its bundled Valkey                        |
-| (from it) `<release>-service-gateway`              | the platform's gateway: every request of a client passes it, and it forwards the gateway's paths                                                    |
+| (from it) `<release>-service-proxy`                | the platform's proxy: every request of a client passes it, and it forwards the gateway's paths                                                      |
 | Secret `<release>-fundus-mcp-gateway-secrets`      | evaluation only (`secrets.generate`): the gateway's generated secrets ([Secrets](#secrets))                                                         |
 | Job `<release>-fundus-mcp-gateway-database-<hash>` | evaluation only: creates the gateway's roles in the platform's bundled PostgreSQL                                                                   |
 
@@ -116,10 +116,10 @@ helm install fundus oci://ghcr.io/funduslabs/charts/fundus-mcp-gateway --version
   --set 'service-mcp-gateway.imagePullSecrets[0].name=ghcr' \
   --set 'module-mcp-gateway.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
+  --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --wait
-kubectl port-forward service/fundus-service-gateway 3000:3000 &
+kubectl port-forward service/fundus-service-proxy 3000:3000 &
 kubectl port-forward deployment/fundus-fundus-platform-mailpit 8025 &   # its UI listens on loopback only
 curl -s http://fundus.localhost:3000/health/ready
 ```
@@ -132,7 +132,7 @@ networks, but for the /24 of the first run's webhook receiver; set those of
 your cluster.
 
 Every request of a client reaches the platform and the gateway through the
-platform's gateway, the Service `fundus-service-gateway`, which an Ingress
+platform's proxy, the Service `fundus-service-proxy`, which an Ingress
 of the platform chart (`fundus-platform.ingress`) names in production.
 
 [`scripts/smoke-test/chart.sh`](../../../scripts/smoke-test/chart.sh) checks such an install
@@ -191,7 +191,7 @@ fundus-platform:
     enabled: true
     className: nginx
     tls: { enabled: true, secretName: fundus-tls }
-  service-gateway:
+  service-proxy:
     imagePullSecrets: [{ name: ghcr }]
   app-platform:
     imagePullSecrets: [{ name: ghcr }]
@@ -235,7 +235,7 @@ As for the compose bundle ([deploy/README.md](../../README.md#first-run)): with
 tenant and invites its owner by mail, and enables every product listed, the
 MCP Gateway among them. The gateway provisions itself for the tenant when
 the platform enables it, so the owner can register servers after the first
-sign-in. `helm test <release>` checks that the platform's gateway is ready,
+sign-in. `helm test <release>` checks that the platform's proxy is ready,
 and that the gateway's Service is ready and refuses a caller without a
 credential (`403` without a client certificate with `tls.enabled`).
 
@@ -333,7 +333,7 @@ released and updated without the service, and the other way round.
   a certificate of the same issuer (`global.fundus.mtls.issuerRef`) and
   answers `403` to a client without a certificate of the internal
   authority. Its health checks are the exception.
-- **Who reaches it.** Its NetworkPolicy admits only `service-gateway`, the
+- **Who reaches it.** Its NetworkPolicy admits only `service-proxy`, the
   platform's module proxy. The product's `module.url` must name its Service,
   `https://<release>-module-mcp-gateway:8080` (the chart fails to render
   otherwise).
@@ -441,15 +441,15 @@ values moved under `fundus-platform.service-platform` (`products`,
 `fundus-platform.secrets.existingSecret` is `global.fundus.secretName`,
 `fundus-platform.mtls.*` is `global.fundus.mtls.*` and on by default,
 `global.fundus.clusterNetworks` is required, and clients reach
-`<release>-service-gateway`.
+`<release>-service-proxy`.
 
 **Moving from 0.13 or earlier**: the gateway calls MCP servers and their
-authorization servers only through the way out of the platform's gateway.
+authorization servers only through the way out of the platform's proxy.
 Remove `upstream.protectedHosts`, `upstream.allowLoopback`,
 `upstream.addressRefresh`, `upstream.nat64Prefixes` and
 `connections.allowedHosts` from the gateway's section. Block further
 networks in the way out instead
-(`fundus-platform.service-gateway.wayOut.blockedNetworks`,
+(`fundus-platform.service-proxy.wayOut.blockedNetworks`,
 `shouldBlockPrivateNetworks`).
 
 **Moving to the platform 0.57** (from a chart on `fundus-platform` 0.36):
@@ -459,8 +459,8 @@ the platform refuses its old keys. Rename `webhooks.allowHttp` to
 `shouldValidateResponses`, `isHttpAllowed` and `canReachPrivateNetworks`) in
 the platform's section, and the way out's `blockPrivateNetworks` to
 `shouldBlockPrivateNetworks`. Request limits are set on the platform's
-gateway only: `gateway.rateLimits.perTenant`, `perCredential`, `perClient`
-and `services.<slug>` and `gateway.durations.rateLimitWindow` replace
+proxy only: `proxy.rateLimits.perTenant`, `perCredential`, `perClient`
+and `services.<slug>` and `proxy.durations.rateLimitWindow` replace
 `platform.rateLimits.requestsPerClient`, `platform.durations.rateLimitWindow`
 and `products[].rateLimits`. The platform's own health checks are at
 `/api/platform/v1/health/live` and `…/ready`.
@@ -472,9 +472,9 @@ and `products[].rateLimits`. The platform's own health checks are at
 | `global.fundus.*`                                                                      | the platform chart's                                              | `secretName`, `clusterNetworks` (required), `mtls`: read by every chart of the installation                             |
 | `secrets.generate`                                                                     | `false`                                                           | Evaluation: generate the gateway's Secret; needs the platform's bundled PostgreSQL and Valkey and its generated secrets |
 | `databaseInit.image`                                                                   | `postgres:18.7-alpine`                                            | Evaluation: the image of the Job that creates the gateway's roles                                                       |
-| `fundus-platform.service-platform.image`                                               | `service-platform` 0.86.0, by digest                              | The platform's image                                                                                                    |
-| `fundus-platform.service-gateway.image`, `fundus-platform.app-platform.image`          | 0.86.0, 0.86.0, by digest                                         | The images of the platform's gateway and of the host page                                                               |
-| `fundus-platform.service-smtp-mail.image`                                              | `service-smtp-mail` 0.86.0, by digest                             | The image of the SMTP mail service ([Mail](#mail))                                                                      |
+| `fundus-platform.service-platform.image`                                               | `service-platform` 0.87.0, by digest                              | The platform's image                                                                                                    |
+| `fundus-platform.service-proxy.image`, `fundus-platform.app-platform.image`            | 0.87.0, 0.87.0, by digest                                         | The images of the platform's proxy and of the host page                                                                 |
+| `fundus-platform.service-smtp-mail.image`                                              | `service-smtp-mail` 0.87.0, by digest                             | The image of the SMTP mail service ([Mail](#mail))                                                                      |
 | `fundus-platform.service-smtp-mail.config.smtp`                                        |                                                                   | The mail server; `host` is required while the SMTP mail service is on ([Mail](#mail))                                   |
 | `fundus-platform.service-platform.extraEnv`                                            | `NODE_EXTRA_CA_CERTS`                                             | The platform trusts the internal authority for its deliveries to the gateway                                            |
 | `fundus-platform.service-platform.products.mcp-gateway`                                | the release `fundus`'s Services                                   | The registration ([Configuration](#configuration))                                                                      |
@@ -509,7 +509,7 @@ helm install fundus deploy/charts/fundus-mcp-gateway -f deploy/charts/fundus-mcp
   --set module-mcp-gateway.image.repository=module-mcp-gateway --set module-mcp-gateway.image.tag=ci \
   --set module-mcp-gateway.image.pullPolicy=Never \
   --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.service-gateway.imagePullSecrets[0].name=ghcr' \
+  --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
   --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --wait
 kubectl port-forward service/first-run-webhook-receiver 4100:4100 &
 FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh" MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp \
@@ -518,12 +518,12 @@ FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh" MCP_SERVER_URL=http://first-run-mcp-
   scripts/smoke-test/chart.sh fundus
 ```
 
-The smoke test checks every replica of the platform, its gateway, its host
+The smoke test checks every replica of the platform, its proxy, its host
 app, the MCP gateway and its module, the module over mutual TLS from the
-platform's gateway and its refusal of a client without a certificate, that
+platform's proxy and its refusal of a client without a certificate, that
 the gateway's Valkey user reaches only its own keys, the sign-in page
-through the platform's gateway, mutual TLS, the NetworkPolicy, the
-registration and the MCP endpoint's `401` through the platform's gateway.
+through the platform's proxy, mutual TLS, the NetworkPolicy, the
+registration and the MCP endpoint's `401` through the platform's proxy.
 With `FIRST_RUN_SCRIPT` it also runs the scripted first run up to a
 protected tool call (the script's header lists what it gets), which needs a
 fresh install. CI runs the same (`.github/workflows/ci.yml`, job `chart`)
@@ -547,7 +547,7 @@ after the image of its version. A change to this chart or to
 service-mcp-gateway, a change to `module-mcp-gateway` with the next version
 of the module: add a changeset for `@fundusstack/service-mcp-gateway` or
 `@fundusstack/module-mcp-gateway`. The platform chart's version is pinned
-exactly (0.86.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
+exactly (0.87.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
 the versions of the local charts can change without a new lock. Helm takes
 no digest for a dependency, so `Chart.yaml` names the chart's digest in a
 comment, which CI and the release compare with the one `helm dependency

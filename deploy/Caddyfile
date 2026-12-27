@@ -1,5 +1,5 @@
 # The entry point of the bundle: http://fundus.localhost:3000 to the
-# platform's gateway, which forwards to the platform and the MCP gateway.
+# platform's proxy, which forwards to the platform and the MCP gateway.
 {
 	admin off
 	auto_https off
@@ -13,9 +13,9 @@
 
 :3000 {
 	reverse_proxy {
-		# Every address of the service `gateway`, looked up again every
-		# few seconds, so scaled gateways join and leave by themselves.
-		dynamic a gateway 3000 {
+		# Every address of the service `proxy`, looked up again every
+		# few seconds, so scaled proxies join and leave by themselves.
+		dynamic a proxy 3000 {
 			refresh 5s
 		}
 		lb_policy round_robin

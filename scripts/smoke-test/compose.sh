@@ -6,7 +6,7 @@
 # from empty volumes unless `SMOKE_KEEP_RUNNING` names a running one, waits
 # until it is healthy and runs the scripted first run (deploy/first-run.sh):
 # from the owner's invitation of the first start to tools called through the
-# platform's gateway and the events at the tenant's webhook. The MCP gateway
+# platform's proxy and the events at the tenant's webhook. The MCP gateway
 # has no route outside its networks: it reaches the targets only through the
 # way out, which presents the tenant's client certificate to the server that
 # demands one and calls the server people connect to with OAuth. `--no-build`
@@ -31,7 +31,7 @@ sed -e 's/^platform:$/platform:\
   webhooks:\
     isHttpAllowed: true/' fundus.config.yaml > "$smoke/.generated/fundus.config.yaml"
 
-# The smoke test's own authority, which the platform's gateway trusts as a
+# The smoke test's own authority, which the platform's proxy trusts as a
 # public one, and the certificate of the targets.
 generated="$smoke/.generated"
 # New for every run that starts the bundle, so they never run out.

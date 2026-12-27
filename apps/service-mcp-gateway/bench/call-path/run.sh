@@ -33,15 +33,15 @@ sed -e 's/^    wayOut:$/    upstream:\
       isHttpAllowed: true\
     wayOut:/' \
   fundus.config.yaml > "$bench/.generated/fundus.config.yaml"
-grep -q '^gateway:$' gateway.config.yaml || {
-  echo "gateway.config.yaml has no section gateway." >&2
+grep -q '^proxy:$' proxy.config.yaml || {
+  echo "proxy.config.yaml has no section proxy." >&2
   exit 1
 }
-sed -e 's/^gateway:$/gateway:\
+sed -e 's/^proxy:$/proxy:\
   rateLimits:\
     perTenant: 100000000\
     perCredential: 100000000\
-    perClient: 100000000/' gateway.config.yaml > "$bench/.generated/gateway.config.yaml"
+    perClient: 100000000/' proxy.config.yaml > "$bench/.generated/proxy.config.yaml"
 
 [ -e .env ] || ./generate-env.sh
 if [ -z "${BENCH_KEEP_RUNNING:-}" ]; then

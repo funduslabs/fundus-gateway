@@ -69,7 +69,7 @@ export interface IApplicationContext
   readonly valkey: Valkey;
   /** The client for upstream MCP servers. */
   readonly upstream: IUpstreamClient;
-  /** The way out of the platform's gateway, through which every call to a URL a tenant entered leaves. */
+  /** The way out of the platform's proxy, through which every call to a URL a tenant entered leaves. */
   readonly wayOut: IWayOut;
   /** Resolves the platform secrets bound to the gateway (`secret://…`) and keeps them in the memory of this process. */
   readonly secretResolver: ISecretClient;

@@ -48,13 +48,13 @@ extraVolumes: []
 extraVolumeMounts: []
 
 # The gateway's API and MCP endpoint, reached by the platform and its
-# gateway only (networkPolicy). Always ClusterIP: the
-# platform's gateway is the one entry point.
+# proxy only (networkPolicy). Always ClusterIP: the
+# platform's proxy is the one entry point.
 service:
   port: 3000
 
 # Mutual TLS inside the installation (README: Mutual TLS), as the platform
-# and its gateway reach every product over mutual TLS only: the gateway
+# and its proxy reach every product over mutual TLS only: the gateway
 # serves HTTPS with its certificate of the internal authority, mounted at
 # /etc/fundus-tls, and calls the platform at its internal address with it.
 # The chart sets the section's `http.tls` and `platform.internalUrl`; the
@@ -154,16 +154,16 @@ affinity: {}
 priorityClassName: ""
 terminationGracePeriodSeconds: 30
 
-# A NetworkPolicy that admits only the platform's pods and its gateway's to
+# A NetworkPolicy that admits only the platform's pods and its proxy's to
 # the gateway's port, and only `metricsFrom` to its metrics port;
 # enforced where the network plugin supports it.
 networkPolicy:
   enabled: true
   # The pods of service-platform; those of this release when empty.
   platformPodLabels: {}
-  # The pods of the platform's gateway, service-gateway, which forwards every
+  # The pods of the platform's proxy, service-proxy, which forwards every
   # request of a client; those of this release when empty.
-  gatewayPodLabels: {}
+  proxyPodLabels: {}
   # NetworkPolicy peers that may scrape /metrics, e.g. Prometheus:
   #   - namespaceSelector:
   #       matchLabels: { kubernetes.io/metadata.name: monitoring }
@@ -174,7 +174,7 @@ networkPolicy:
   # Where the gateway resolves names: the cluster's DNS. Its egress allows
   # nothing else outside the release but `egress`: every call to an MCP
   # server or its sign-in server leaves through the way out of the platform's
-  # gateway (README: Configuration).
+  # proxy (README: Configuration).
   dnsTo:
     - namespaceSelector:
         matchLabels:
@@ -193,7 +193,7 @@ networkPolicy:
 # derives: the secrets as references to the variables of the Deployment
 # (README: Secrets), the master key file `master-key-k1` of the Secret, the
 # files of the certificate and the platform's internal address with
-# tls.enabled, the way out of the platform's gateway in the same release
+# tls.enabled, the way out of the platform's proxy in the same release
 # (README: Way out) and the Prometheus endpoint. `{{ … }}` is rendered.
 config:
   logLevel: info

@@ -4,7 +4,7 @@ import type { IUpstreamSend } from "./IUpstreamSend.ts";
 
 /** Input of `createUpstreamClient`. */
 export interface ICreateUpstreamClientArgs {
-  /** Sends every request: through the way out of `service-gateway` in the service. */
+  /** Sends every request: through the way out of `service-proxy` in the service. */
   readonly send: IUpstreamSend;
   /** Allows `http` upstream URLs; only `https` otherwise. */
   readonly isHttpAllowed?: boolean;

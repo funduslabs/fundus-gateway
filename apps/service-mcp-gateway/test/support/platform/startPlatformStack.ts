@@ -29,7 +29,7 @@ export interface PlatformStackInput {
  * SpiceDB in memory, Mailpit behind the SMTP mail service
  * (`startSmtpMail`), PostgreSQL and Valkey of its own, a
  * recording webhook endpoint (`startWebhookReceiver`), the
- * published images of `service-platform` and `service-gateway` in front of
+ * published images of `service-platform` and `service-proxy` in front of
  * it, with mutual TLS of one internal authority (`createPlatformTls`), as
  * the Compose bundle runs them. The run's data stores stay off the network:
  * connecting a running container to a second network can cut its published
@@ -80,15 +80,15 @@ export async function startPlatformStack(input: PlatformStackInput): Promise<Pla
     isTls: true,
     livenessPath: "/api/platform/v1/health/live",
   });
-  const gateway = await startServiceContainer({
-    image: images.gateway,
+  const proxy = await startServiceContainer({
+    image: images.proxy,
     network,
     port: publicPort,
     extraPorts: [wayOutPort],
-    environment: environmentOf(configs.gateway, tls.gateway),
-    files: [configs.gateway, ...filesOf(tls.gateway)],
+    environment: environmentOf(configs.proxy, tls.proxy),
+    files: [configs.proxy, ...filesOf(tls.proxy)],
     runDirectory,
-    name: "gateway",
+    name: "proxy",
   });
   return {
     publicPort,
@@ -100,7 +100,7 @@ export async function startPlatformStack(input: PlatformStackInput): Promise<Pla
     webhookReceiver,
     platformLogFile: platform.logFile,
     stop: async () => {
-      await Promise.allSettled([gateway.stop(), platform.stop(), webhookReceiver.stop(), smtpMail.stop()]);
+      await Promise.allSettled([proxy.stop(), platform.stop(), webhookReceiver.stop(), smtpMail.stop()]);
       await Promise.allSettled(
         [spiceDb, mailpit, postgres, valkey].map((started) => started.container.stop()),
       );

@@ -8,7 +8,7 @@ const API_PREFIX = `/api/${SLUG}`;
  * Gives a request the platform proxy forwarded without `/api/mcp-gateway`
  * (`/v1/…`) its path back before it is routed, so each operation has one
  * route, below `/api/mcp-gateway/v1/`. The proxy of `fundus-platform` 0.2
- * strips the prefix; `service-gateway` (FUN-127) forwards the path as sent.
+ * strips the prefix; `service-proxy` (FUN-127) forwards the path as sent.
  *
  * @param event - The request, whose URL is changed in place when its path starts with `/v1/`.
  */

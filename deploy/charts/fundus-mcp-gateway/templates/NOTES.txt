@@ -1,6 +1,6 @@
 The Fundus MCP Gateway runs with the platform: {{ include "fundus-mcp-gateway.subchartName" (dict "root" . "name" "service-mcp-gateway") }} (the gateway) and
-{{ include "fundus-mcp-gateway.subchartName" (dict "root" . "name" "module-mcp-gateway") }} (its console module), reached only through the platform's gateway,
-the Service {{ include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-gateway") }}:
+{{ include "fundus-mcp-gateway.subchartName" (dict "root" . "name" "module-mcp-gateway") }} (its console module), reached only through the platform's proxy,
+the Service {{ include "fundus-mcp-gateway.deployableName" (dict "root" . "name" "service-proxy") }}:
   console   <tenant origin>/mcp-gateway
   API       <tenant origin>/api/mcp-gateway/v1/…
   MCP       <tenant origin>/api/mcp-gateway/v1/mcp/<virtual server>
@@ -11,7 +11,7 @@ The gateway provisions itself for the tenant once the platform enables it.
 {{- end }}
 
 The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
-checks that the platform's gateway is ready, and that the MCP gateway is ready and refuses a
+checks that the platform's proxy is ready, and that the MCP gateway is ready and refuses a
 caller without a credential.
 {{- if .Values.secrets.generate }}
 

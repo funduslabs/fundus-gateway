@@ -3,7 +3,7 @@
 # cluster, generated secrets, the SMTP mail service handing every mail to
 # the bundled Mailpit, mutual TLS with the platform's internal
 # authority (cert-manager), and one tenant on http://fundus.localhost:3000,
-# which the platform's gateway, `fundus-service-gateway`, serves to the host
+# which the platform's proxy, `fundus-service-proxy`, serves to the host
 # through a port-forward.
 global:
   fundus:

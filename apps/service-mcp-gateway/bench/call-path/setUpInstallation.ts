@@ -32,7 +32,7 @@ interface ListDocument {
 const REGISTRY_TIMEOUT_MS = 90_000;
 
 /**
- * Calls the gateway's API through the platform's gateway with the owner's
+ * Calls the gateway's API through the platform's proxy with the owner's
  * console session. Every platform replica registers the gateway on its
  * own, so right after a start one may still answer `503`
  * `product_unavailable`; such a call is tried again, which is safe since
@@ -121,7 +121,7 @@ export async function setUpInstallation(): Promise<IResult<Installation, IInstal
   // Every platform replica must have read the gateway's manifest: its API and its OAuth resources (the
   // MCP endpoint's metadata, which the sign-in of the MCP client needs) are served once a replica has.
   // A replica whose first reading came before the gateway was up reads it again within a minute. The
-  // platform's gateway spreads the calls over the replicas.
+  // platform's proxy spreads the calls over the replicas.
   const deadline = Date.now() + REGISTRY_TIMEOUT_MS;
   for (let successes = 0; successes < CONSECUTIVE_SUCCESSES;) {
     const [api, metadata] = await Promise.all([

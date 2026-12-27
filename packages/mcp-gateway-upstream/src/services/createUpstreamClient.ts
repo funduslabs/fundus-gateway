@@ -32,7 +32,7 @@ function toolCallParamsOf(call: IToolCall, clientInfo: IClientInfo): Record<stri
  * (`LEGACY_PROTOCOL_VERSIONS`) with an `initialize` handshake and sessions
  * to a server that does not speak 2026-07-28 (`createEraRouter`). Every request is
  * built from its input, never copied from a client's request, and sent with
- * `input.send`, in the service through the way out of `service-gateway`,
+ * `input.send`, in the service through the way out of `service-proxy`,
  * which checks the address it connects to for the server's tenant.
  * Defaults or maxima that are not positive or that a timer cannot hold are
  * `internal`.

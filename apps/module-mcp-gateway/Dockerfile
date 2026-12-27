@@ -11,7 +11,7 @@
 # It serves port 8080 with @fundusstack/server-sdk/static (server/serve.ts):
 # plain HTTP with the image's own fundus.config.yaml, mutual TLS with the
 # internal authority when the installation mounts one whose section
-# `moduleMcpGateway` names TLS files. The platform's gateway fetches the
+# `moduleMcpGateway` names TLS files. The platform's proxy fetches the
 # files there and serves them to browsers below /_modules/mcp-gateway/.
 
 # Tag and digest; Renovate updates both.

@@ -2,7 +2,7 @@
 {{- $fullname := include "service-mcp-gateway.fullname" . }}
 {{- $issuerRef := include "service-mcp-gateway.issuerRef" . | fromJson }}
 # The gateway's certificate of the internal authority, for its server (the
-# platform and its gateway reach it at the product's origin) and for its
+# platform and its proxy reach it at the product's origin) and for its
 # calls to the platform's internal address. cert-manager renews it
 # `renewBefore` its end with a new key; the gateway reads the files again
 # without a restart.

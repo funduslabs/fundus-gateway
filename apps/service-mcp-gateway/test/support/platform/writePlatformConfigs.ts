@@ -29,21 +29,21 @@ const MCP_GATEWAY_ORIGIN = `https://mcp-gateway:${gatewayPorts.http}`;
 
 /**
  * Writes the `fundus.config.yaml` of the real platform and the one of its
- * `service-gateway`, as the Compose bundle has them: the platform in
+ * `service-proxy`, as the Compose bundle has them: the platform in
  * operator mode (`platformOperatorEmail`) on the base domain
  * `platformBaseHost` at the public port, with mutual TLS on its internal
  * address `platform:<port>`, SpiceDB, the SMTP mail service (which hands
  * every mail to Mailpit), PostgreSQL and Valkey of the run, the gateway
  * under test as the product `mcp-gateway` at `https://mcp-gateway` with the test client and webhook secrets, and short
- * durations; `service-gateway` in front of it on the public port, with its
+ * durations; `service-proxy` in front of it on the public port, with its
  * way out. Returns both files' paths.
  */
-export function writePlatformConfigs(input: PlatformConfigInput): { platform: string; gateway: string } {
+export function writePlatformConfigs(input: PlatformConfigInput): { platform: string; proxy: string } {
   const platform = join(input.directory, "platform.yaml");
-  const gateway = join(input.directory, "platform-gateway.yaml");
+  const proxy = join(input.directory, "platform-proxy.yaml");
   writeFileSync(platform, JSON.stringify({ platform: platformSectionOf(input) }, null, 2));
-  writeFileSync(gateway, JSON.stringify({ gateway: gatewaySectionOf(input) }, null, 2));
-  return { platform, gateway };
+  writeFileSync(proxy, JSON.stringify({ proxy: proxySectionOf(input) }, null, 2));
+  return { platform, proxy };
 }
 
 /** The `platform` section. */
@@ -60,7 +60,7 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
       products: ["mcp-gateway"],
       service: { slug: "demo", jwks: { keys: [input.demoServiceJwk] } },
     },
-    // Installations end TLS before service-gateway, and browsers send HTTPS origins (`isOriginOfHost`).
+    // Installations end TLS before service-proxy, and browsers send HTTPS origins (`isOriginOfHost`).
     publicScheme: "https",
     internalAddress: `platform:${input.ports.platform}`,
     database: input.database,
@@ -76,7 +76,7 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
     webhooks: { isHttpAllowed: true },
     keyManagement: { type: "file", active: "k1", keys: { k1: input.masterKeyFile } },
     valkey: { url: input.valkeyUrl },
-    wayOut: { url: `https://gateway:${input.ports.wayOut}` },
+    wayOut: { url: `https://proxy:${input.ports.wayOut}` },
     internalSubscribers: [
       {
         name: "mcp-gateway",
@@ -108,17 +108,17 @@ function platformSectionOf(input: PlatformConfigInput): Record<string, unknown> 
   };
 }
 
-/** The `gateway` section of `service-gateway`. */
-function gatewaySectionOf(input: PlatformConfigInput): Record<string, unknown> {
+/** The `proxy` section of `service-proxy`. */
+function proxySectionOf(input: PlatformConfigInput): Record<string, unknown> {
   return {
     logLevel: "info",
     platformUrl: `https://platform:${input.ports.platform}`,
     // Serves the host page, which no scenario opens: nothing listens there.
     appPlatformUrl: "https://app-platform:8443",
-    tls: input.tls.gateway,
+    tls: input.tls.proxy,
     // The platform's deliveries to the recording webhook endpoint leave through it, and that endpoint is
     // on the run's network: the documentation range stands for the cluster, and the platform and Valkey
-    // stay refused as the gateway's own hosts.
+    // stay refused as the proxy's own hosts.
     wayOut: { port: input.ports.wayOut, clusterNetworks: ["192.0.2.0/24"], blockedNetworks: [] },
     valkey: { url: input.valkeyUrl },
     http: { trustedProxies: PRIVATE_NETWORKS },

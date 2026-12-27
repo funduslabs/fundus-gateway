@@ -145,7 +145,7 @@
         "enabled": {
           "type": "boolean"
         },
-        "gatewayPodLabels": {
+        "proxyPodLabels": {
           "type": "object"
         }
       }

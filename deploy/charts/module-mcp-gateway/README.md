@@ -13,14 +13,14 @@ updated without the service.
 | Service `<release>-module-mcp-gateway`                  | port `http` (8080), the product's `module.url`; ClusterIP                                          |
 | ConfigMap `<release>-module-mcp-gateway-config`         | its section `moduleMcpGateway` of `fundus.config.yaml`: the TLS files with mutual TLS              |
 | Certificate `<release>-module-mcp-gateway-internal-tls` | with `global.fundus.mtls.enabled`: its server certificate of the internal authority (cert-manager) |
-| NetworkPolicy                                           | only the pods of `service-gateway`, the platform's module proxy, on `http`                         |
+| NetworkPolicy                                           | only the pods of `service-proxy`, the platform's module proxy, on `http`                           |
 | PodDisruptionBudget                                     | one replica unavailable at a time                                                                  |
 
 **Mutual TLS.** With `global.fundus.mtls.enabled` (the default, like the platform's) the server answers only HTTPS
 with its certificate of the internal authority from `global.fundus.mtls.issuerRef`. A client without a certificate of
 that authority gets `403`, except on the health checks, which the probes reach over `scheme: HTTPS`. cert-manager
 renews the certificate `renewBefore` its end, and the server reads the renewed files without a restart. Only
-`service-gateway` holds a client certificate it accepts and reaches the pods, and it serves the files to browsers
+`service-proxy` holds a client certificate it accepts and reaches the pods, and it serves the files to browsers
 below `/_modules/mcp-gateway/`.
 
 **Guided tour.** The image holds the console twice, without and with the guided tour through its pages. With
@@ -40,8 +40,8 @@ console has nothing that shows the tour: no question, no menu entry and no reque
 | `tour.enabled`                                       | `false`                                        | The guided tour, which the platform offers in demos (above)                 |
 | `extraVolumes`, `extraVolumeMounts`                  | `[]`                                           |                                                                             |
 | `service.type`, `service.port`                       | `ClusterIP`, `8080`                            |                                                                             |
-| `networkPolicy.enabled`                              | `true`                                         | Only the platform's gateway reaches the module                              |
-| `networkPolicy.gatewayPodLabels`                     | `{}`                                           | The pod labels of `service-gateway`; those of the release's when empty      |
+| `networkPolicy.enabled`                              | `true`                                         | Only the platform's proxy reaches the module                                |
+| `networkPolicy.proxyPodLabels`                       | `{}`                                           | The pod labels of `service-proxy`; those of the release's when empty        |
 | `podDisruptionBudget.enabled`, `.maxUnavailable`     | `true`, `1`                                    |                                                                             |
 | `serviceAccount.create`, `.name`, `.annotations`     | `true`, `""`, `{}`                             | No token is mounted                                                         |
 | `podAnnotations`, `podLabels`                        | `{}`                                           |                                                                             |

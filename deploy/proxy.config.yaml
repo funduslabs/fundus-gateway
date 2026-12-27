@@ -1,13 +1,13 @@
-# Configuration of the platform's gateway, service-gateway of fundusstack,
+# Configuration of the platform's proxy, service-proxy of fundusstack,
 # in the bundle (as in fundusstack deploy/compose).
-gateway:
+proxy:
   # Docker's DNS answers with the addresses of every platform replica.
   platformUrl: https://platform:3000
-  # The image of app-platform, reached by the gateway alone on the network
+  # The image of app-platform, reached by the proxy alone on the network
   # `host`, over mutual TLS like the platform.
   appPlatformUrl: https://app-platform:8080
   # Mutual TLS to the platform and the MCP gateway (README: Mutual TLS): the
-  # gateway's certificate of the internal authority, which is the only one
+  # proxy's certificate of the internal authority, which is the only one
   # it trusts for them. No plain http: address is reached.
   tls:
     certificateFile: /run/fundus/tls/tls.crt
@@ -37,7 +37,7 @@ gateway:
     # shouldBlockPrivateNetworks: true, no private address at all.
     blockedNetworks: []
   http:
-    # The proxy service (its fixed address in compose.yaml): its
+    # Caddy (its fixed address in compose.yaml): its
     # X-Forwarded-For names the client for rate limits and logs.
     trustedProxies:
       - 10.89.250.10

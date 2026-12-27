@@ -2,7 +2,7 @@ Feature: OAuth per person: each person calls a target system with their own acco
   A server registered with `oauth_per_person` is called with the token of
   the person who calls, never with someone else's or the client's. The
   server and its authorization server are called through the way out of
-  the platform's gateway, for the tenant. The person connects once; the gateway renews the access token
+  the platform's proxy, for the tenant. The person connects once; the gateway renews the access token
   when it expires and stores the rotated refresh token. A call without a
   usable connection is refused with the link to "My connections"; a
   connection the target no longer renews, or the person revoked, is removed. The definition checks

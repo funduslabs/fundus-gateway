@@ -5,7 +5,7 @@ import type { WebhookReceiver } from "./WebhookReceiver.ts";
 
 /** The real platform of a run (`startPlatformStack`): its services and data stores on the run's network. */
 export interface PlatformStack {
-  /** `service-gateway`'s public port on 127.0.0.1; requests name the tenant in `Host`. */
+  /** `service-proxy`'s public port on 127.0.0.1; requests name the tenant in `Host`. */
   readonly publicPort: number;
   /** `service-platform`'s port on the run's network, where its internal address `platform:<port>` is. */
   readonly platformPort: number;

@@ -3,7 +3,7 @@
 # credential, and refuses its API to a caller without one: `403` without a
 # client certificate of the internal authority with tls.enabled, `401`
 # without a JWT otherwise. Every request of a client reaches the gateway
-# through the platform's gateway, whose readiness fundus-platform's own test
+# through the platform's proxy, whose readiness fundus-platform's own test
 # checks.
 apiVersion: v1
 kind: Pod

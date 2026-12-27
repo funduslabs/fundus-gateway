@@ -11,14 +11,14 @@ through the APIs (`setUpInstallation.ts`), grants the stub's tool to the owner a
 as an MCP client does, then runs with [oha](https://github.com/hatoo/oha) at a fixed rate
 (latency corrected):
 
-| Scenario            | Instances | Rate | What                                                                                                    |
-| ------------------- | --------- | ---- | ------------------------------------------------------------------------------------------------------- |
-| `direct`            | –         | 500  | `tools/call` straight to the stub: the baseline                                                         |
-| `direct tools/list` | –         | 500  | `tools/list` straight to the stub: the baseline of `tools/list`                                         |
-| `tools/list`        | 1         | 500  | through the proxy, the platform's gateway, the MCP gateway and the way out of the platform's gateway    |
-| `tools/call`        | 1         | 500  | the same; every call's audit record                                                                     |
-| `direct x2`         | –         | 1000 | the baseline at twice the rate                                                                          |
-| `tools/call x2`     | 2         | 1000 | the horizontal check: the gateway scaled to two instances, the platform's gateway restarted to use both |
+| Scenario            | Instances | Rate | What                                                                                                  |
+| ------------------- | --------- | ---- | ----------------------------------------------------------------------------------------------------- |
+| `direct`            | –         | 500  | `tools/call` straight to the stub: the baseline                                                       |
+| `direct tools/list` | –         | 500  | `tools/list` straight to the stub: the baseline of `tools/list`                                       |
+| `tools/list`        | 1         | 500  | through the proxy, the platform's proxy, the MCP gateway and the way out of the platform's proxy      |
+| `tools/call`        | 1         | 500  | the same; every call's audit record                                                                   |
+| `direct x2`         | –         | 1000 | the baseline at twice the rate                                                                        |
+| `tools/call x2`     | 2         | 1000 | the horizontal check: the gateway scaled to two instances, the platform's proxy restarted to use both |
 
 Added latency is a scenario's percentile minus the `direct` percentile of
 the same method and rate.
@@ -38,9 +38,9 @@ pnpm --filter @fundusstack/service-mcp-gateway bench:call-path --build   # oha, 
 
 `call-path/run.sh` writes the bundle's configuration with plain HTTP to
 the stub, and with request limits that one load generator
-with one token does not hit: the limits of the platform's gateway per
-tenant, per credential and per client address (`gateway.rateLimits.perTenant`,
-`perCredential` and `perClient` in `gateway.config.yaml`, 6,000, 600 and 600
+with one token does not hit: the limits of the platform's proxy per
+tenant, per credential and per client address (`proxy.rateLimits.perTenant`,
+`perCredential` and `perClient` in `proxy.config.yaml`, 6,000, 600 and 600
 a minute by default). Real traffic comes from many clients; the counters
 still run on every request. It starts the bundle from empty volumes as the Compose
 project `fundus-mcp-gateway-benchmark` with one gateway instance and

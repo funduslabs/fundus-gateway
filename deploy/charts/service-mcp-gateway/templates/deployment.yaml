@@ -43,7 +43,7 @@ spec:
       labels:
         {{- include "service-mcp-gateway.selectorLabels" . | nindent 8 }}
         # A pod of the installation, which the NetworkPolicies of the
-        # platform and of its gateway's way out let in.
+        # platform and of its proxy's way out let in.
         app.kubernetes.io/part-of: fundus
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
