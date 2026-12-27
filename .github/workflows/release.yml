@@ -1,3 +1,9 @@
+# Publishes what is on main, after the pull request of a release (scripts/startRelease.sh) or a hotfix was merged: the
+# packages, the images, the charts, the tag and the GitHub release, and then brings main back into next. What is published
+# already stays as it is, so a failed run can be run again.
+#
+# Customers verify the signatures against this file on refs/heads/main, and npm trusts this file: do not rename it, and
+# publish nowhere else.
 name: Release
 
 on:
@@ -12,59 +18,55 @@ permissions:
   contents: read
 
 jobs:
-  # CI is disabled by Luis's decision of 2026-12-18: changes are tested locally
-  # before they merge, so Release publishes without running CI first and the
-  # version PR gets no CI dispatch.
-  release:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
-    permissions:
-      contents: write
-      pull-requests: write
+  # The one version of everything in the repository.
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
           persist-credentials: false
-      # release.sh reads the packages with jq.
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - name: Read the version
+        id: version
+        run: |
+          # A release and a hotfix use their changesets up when they raise the version.
+          if [ -n "$(find .changeset -name '*.md' ! -name README.md)" ]; then
+            echo "::error::main has changesets, so the version was not raised. Ship a hotfix that runs \`pnpm changeset:version\`."
+            exit 1
+          fi
+          echo "version=$(jq -r .version apps/service-gateway/package.json)" >> "$GITHUB_OUTPUT"
+
+  # Every test, on this commit: nothing is published without them (04 Continuous integration § 4.8 (2)).
+  test:
+    uses: ./.github/workflows/ci.yml
+    with:
+      full: true
+
+  # npm trusts this workflow through its OIDC token (npm trusted publishing), and adds the provenance itself.
+  packages:
+    needs: [version, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          version: 2026.12.6
-          install_args: jq
+          persist-credentials: false
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # Reads the restricted @fundusstack packages of npm; publishing below
-      # writes the gateway's own packages to npm with NPM_TOKEN.
       - run: pnpm install --frozen-lockfile
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # Runs on every push, so a merged version PR publishes even when new
-      # changesets have landed on main since it was last updated.
-      - name: Publish new versions
-        # The repository's .npmrc sets the token of registry.npmjs.org from
-        # NPM_READ_TOKEN, and npm prefers it to any user config, so the
-        # publishing token goes into that variable here.
-        run: pnpm release
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Open or update the version PR
-        id: changesets
-        # v2 for Changesets CLI 3; it pushes commits through the GitHub API.
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          version-script: pnpm changeset:version
-          commit-message: "chore(release): version packages"
-          pr-title: "chore(release): version packages"
+      - run: pnpm release
 
   # One image per deployable, named after it (Components and deployment,
-  # Packaging), as in fundusstack: service-gateway and
-  # module-gateway, each published once per version of its deployable,
-  # like the packages after their version PR is merged, so either can be
-  # released without the other.
+  # Packaging): published once per version.
   image:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    needs: [version, test]
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -86,18 +88,14 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
-          install_args: jq cosign trivy
+          install_args: jq cosign
       - name: Find the version to publish
         id: version
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ github.token }}
+          version: ${{ needs.version.outputs.version }}
         run: |
-          version=$(jq -r .version "apps/$DEPLOYABLE/package.json")
-          if [ "$version" = "0.0.0" ]; then
-            echo "$DEPLOYABLE has no version yet."
-            exit 0
-          fi
           {
             echo "version=$version"
             echo "minor=${version%.*}"
@@ -116,13 +114,6 @@ jobs:
             echo "$IMAGE:$version is published already."
             echo "published=true" >> "$GITHUB_OUTPUT"
           elif [ "$status" = 404 ] && jq -e '[.errors[].code] | any(. == "MANIFEST_UNKNOWN" or . == "NAME_UNKNOWN")' lookup.json > /dev/null; then
-            # A pending changeset means the tree holds changes of the next
-            # version: the version is built only from a commit without one,
-            # such as the merged version PR.
-            if [ -n "$(find .changeset -name '*.md' ! -name README.md)" ]; then
-              echo "::notice::$IMAGE:$version is not published, and changesets are pending: the version PR publishes the next version."
-              exit 0
-            fi
             echo "published=false" >> "$GITHUB_OUTPUT"
           else
             echo "Could not look up $IMAGE:$version (HTTP $status): $(cat lookup.json)" >&2
@@ -145,30 +136,6 @@ jobs:
           image: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
       - if: steps.version.outputs.published != ''
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # The @fundusstack packages are read with the read-only token, passed
-      # as a BuildKit secret that never reaches a layer. Built for amd64
-      # first and scanned before anything is pushed (§ 4.5 (3): every HIGH
-      # or CRITICAL finding that has a fix); the push below reuses the cache.
-      - name: Build the version for the scan
-        if: steps.version.outputs.published == 'false'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: apps/${{ matrix.deployable }}/Dockerfile
-          platforms: linux/amd64
-          load: true
-          tags: ${{ matrix.deployable }}:scan
-          secrets: |
-            npm_read_token=${{ secrets.NPM_READ_TOKEN }}
-          build-args: |
-            VERSION=${{ steps.version.outputs.version }}
-            REVISION=${{ github.sha }}
-            CREATED=${{ steps.version.outputs.created }}
-          cache-from: type=gha,scope=${{ matrix.deployable }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.deployable }}
-      - name: Scan the version with Trivy
-        if: steps.version.outputs.published == 'false'
-        run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$DEPLOYABLE:scan"
       - name: Build and push the version
         if: steps.version.outputs.published == 'false'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -178,8 +145,6 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
-          secrets: |
-            npm_read_token=${{ secrets.NPM_READ_TOKEN }}
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             REVISION=${{ github.sha }}
@@ -217,13 +182,11 @@ jobs:
         if: steps.digest.outputs.sign == 'true'
         run: scripts/signArtifact.sh "$IMAGE" "${{ steps.digest.outputs.digest }}"
 
-  # The chart of each deployable: module-gateway, and fundus-gateway,
-  # the chart of service-gateway that installs the module's chart and the
-  # platform's with it. Published with the images of the same versions, as
-  # OCI artifacts next to fundus-platform's chart, private like the images.
+  # The charts of the deployables, and the umbrella chart that includes them and the platform's: published with the
+  # images of the same version, as OCI artifacts next to them.
   chart:
-    needs: image
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    needs: [version, image]
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -233,11 +196,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - chart: module-gateway
-            deployable: module-gateway
           - chart: service-gateway
             deployable: service-gateway
-          # The umbrella chart, versioned with service-gateway.
+          - chart: module-gateway
+            deployable: module-gateway
+          # The umbrella chart, signed when the image of service-gateway is.
           - chart: fundus-gateway
             deployable: service-gateway
     env:
@@ -249,10 +212,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      # Runs scripts/syncChartVersion.ts.
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .nvmrc
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -261,15 +220,12 @@ jobs:
         id: version
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version: ${{ needs.version.outputs.version }}
         run: |
-          version=$(jq -r .version "apps/$DEPLOYABLE/package.json")
-          if [ "$version" = "0.0.0" ]; then
-            echo "$DEPLOYABLE has no version yet."
-            exit 0
+          if ! grep -qx "version: $version" "$CHART/Chart.yaml"; then
+            echo "$CHART/Chart.yaml is not at $version (scripts/syncChartVersion.ts)." >&2
+            exit 1
           fi
-          # version, appVersion and the module's dependency
-          # (scripts/syncChartVersion.ts).
-          node scripts/syncChartVersion.ts --check
           # Like the image: 200 is published, 404 with MANIFEST_UNKNOWN or
           # NAME_UNKNOWN is absent, anything else stops the job, so a
           # published version is never pushed again.
@@ -285,12 +241,6 @@ jobs:
               echo "published=true"
             } >> "$GITHUB_OUTPUT"
           elif [ "$status" = 404 ] && jq -e '[.errors[].code] | any(. == "MANIFEST_UNKNOWN" or . == "NAME_UNKNOWN")' lookup.json > /dev/null; then
-            # As for the images: only from a commit without pending
-            # changesets, so the chart and its images are of one version.
-            if [ -n "$(find .changeset -name '*.md' ! -name README.md)" ]; then
-              echo "::notice::oci://$REGISTRY/$REPOSITORY:$version is not published, and changesets are pending: the version PR publishes the next version."
-              exit 0
-            fi
             {
               echo "version=$version"
               echo "published=false"
@@ -299,17 +249,13 @@ jobs:
             echo "Could not look up oci://$REGISTRY/$REPOSITORY:$version (HTTP $status): $(cat lookup.json)" >&2
             exit 1
           fi
-      # GITHUB_TOKEN reads the dependency fundus-platform (a package of
-      # fundusstack the repository has read access to), which must be the
-      # chart of the digest Chart.yaml names, and pushes the chart. The
-      # chart fundus-gateway carries service-gateway and
-      # module-gateway of this commit.
       - name: Package and push the version
         if: steps.version.outputs.published == 'false'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$TOKEN" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
+          # The umbrella chart carries the charts of the deployables, and fundus-platform of the digest Chart.yaml names.
           helm dependency build "$CHART" 2>&1 | tee "$RUNNER_TEMP/dependency.log"
           pinned=$(sed -n 's/^ *# digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' "$CHART/Chart.yaml")
           if [ -n "$pinned" ] && ! grep -qx "Digest: $pinned" "$RUNNER_TEMP/dependency.log"; then
@@ -364,3 +310,118 @@ jobs:
       - name: Sign the version with its provenance
         if: steps.digest.outputs.sign == 'true'
         run: scripts/signArtifact.sh "$REGISTRY/$REPOSITORY" "${{ steps.digest.outputs.digest }}"
+
+  # The tag v<version> and the GitHub release with the changes (04 Continuous integration § 4.8 (5)).
+  github-release:
+    needs: [version, packages, image, chart]
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      # The GitHub App that makes the releases. A push with GITHUB_TOKEN would start no workflow.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          # GitHub asks for this to move a branch to a commit that changes a workflow.
+          permission-workflows: write
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --json tagName > /dev/null 2>&1; then
+            echo "::notice::$TAG is released already: this commit did not raise the version."
+            exit 0
+          fi
+          node scripts/releaseNotes.ts > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+  # next gets the new version and the hotfixes (scripts/mergeBack.sh).
+  merge-back:
+    needs: github-release
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      issues: write
+    env:
+      TITLE: main conflicts with next
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The GitHub App that makes the releases. A push with GITHUB_TOKEN would start no workflow.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          # GitHub asks for this to move a branch to a commit that changes a workflow.
+          permission-workflows: write
+      - name: Commit as the app
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "$id+${SLUG}[bot]@users.noreply.github.com"
+      - name: Bring main back into next
+        id: merge
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+        run: scripts/mergeBack.sh
+      - if: steps.merge.outputs.conflict == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/issue.md" <<'TEXT'
+          `main` could not be brought back into `next`, because files conflict. No release can start until this is solved.
+
+          1. `git fetch && git switch --create chore/merge-main origin/next && git merge origin/main`
+          2. Resolve the conflicts, commit the merge and push the branch.
+          3. Open a pull request to `next`, so CI runs. Do not merge it: a rebase would give the commits of `main` new IDs.
+          4. When CI is green, start the workflow **Merge back** on `next` with the name of the branch.
+          TEXT
+          scripts/reportIssue.sh open "$TITLE" "$RUNNER_TEMP/issue.md"
+      - if: steps.merge.outputs.conflict != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/reportIssue.sh close "$TITLE"
+
+  report:
+    needs: [version, test, packages, image, chart, github-release, merge-back]
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: Publishing main failed
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - if: (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          {
+            echo "The commit $GITHUB_SHA of main was not published completely. Run the failed jobs again, or ship a hotfix."
+            echo
+            jq -r 'to_entries[] | "- `\(.key)`: \(.value.result)"' <<< "$NEEDS"
+          } > "$RUNNER_TEMP/issue.md"
+          scripts/reportIssue.sh open "$TITLE" "$RUNNER_TEMP/issue.md"
+      - if: needs.merge-back.result == 'success'
+        run: scripts/reportIssue.sh close "$TITLE"

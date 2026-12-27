@@ -98,8 +98,7 @@ their methods answer `-32601` (method not found). Retention of audit records com
   events of changes of state through the platform's webhooks, the compose
   bundle and the Helm chart.
 - Pending: erasing a deleted user's pseudonym; the retention of audit
-  records; the console's audit page. The images and charts are not
-  published yet.
+  records; the console's audit page.
 
 **Out of scope:** chat client, agent framework, general integration platform, hosting stdio servers, model
 access (LLM gateway).
@@ -159,8 +158,7 @@ included. It forwards each request with a short-lived product JWT, the only cred
 - Performance target: under 20 ms p95 and 50 ms p99 added latency at 500 calls/s per instance, checked by a
   benchmark in CI ([bench/README.md](./apps/service-gateway/bench/README.md)).
 
-The service and the console ship as two images, each with its own version, so either can be updated without the
-other: `ghcr.io/funduslabs/service-gateway` (`apps/service-gateway/Dockerfile`, a Nitro server without any
+The service and the console ship as two images with the same version: `ghcr.io/funduslabs/service-gateway` (`apps/service-gateway/Dockerfile`, a Nitro server without any
 file of the console) and `ghcr.io/funduslabs/module-gateway` (`apps/module-gateway/Dockerfile`, the
 console's build served as static files). Both serve only mutual TLS with the installation's internal authority.
 [`deploy/`](./deploy/README.md) runs them with the platform, its SMTP mail service, PostgreSQL, SpiceDB, Valkey and Mailpit.
@@ -168,10 +166,6 @@ console's build served as static files). Both serve only mutual TLS with the ins
 ## Development
 
 Requires Node.js 24 (see `.nvmrc`), pnpm 10, [mise](https://mise.jdx.dev) and Docker.
-
-The `@fundusstack/*` packages are restricted on npm: export a read-only npm
-token of the organisation `fundusstack` as `NPM_READ_TOKEN`, which `.npmrc`
-reads.
 
 ```bash
 mise install      # the command-line tools of mise.toml
@@ -182,43 +176,27 @@ pnpm check:commits <base> <head>   # checks every commit after the base
 pnpm scan:dependencies   # Trivy: fixable HIGH/CRITICAL findings and licences of the dependencies (CI runs it)
 ```
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and, through
-`release.yml`, on every push to `main`, always on Blacksmith runners: it
-scans the dependencies, runs `pnpm check:commits` over the pull request's or
-push's commits and `pnpm check:smoke` (`pnpm check` on `release/*` branches),
-builds and scans every image with Trivy, starts every Compose file of
-`deploy/` from empty volumes, and installs the chart on kind.
+CI (`.github/workflows/ci.yml`) runs on every pull request. It scans the dependencies, checks every commit, runs
+`pnpm check:push`, the module tests and the smoke tests, builds and scans every image with Trivy, starts every Compose file
+of `deploy/` from empty volumes, and lints the charts. A pull request to `main` runs every service test.
 
 For a change across repositories, `pnpm link ../fundusstack/packages/<name>`
 uses a local build of a stack package; commit only published versions.
 
 ### Releases
 
-The repository publishes images and charts, and no npm package:
-`@fundusstack/gateway-sdk` is private until something outside the repository
-needs it. Every change adds a changeset (`pnpm changeset`).
-On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
-publishes every package whose version is not in the registry yet
-(`pnpm release`) and opens or updates the "Version packages" pull request.
-Merging it publishes the new versions. A new version of
-`@fundusstack/service-gateway` (private, versioned by Changesets too)
-publishes the image `ghcr.io/funduslabs/service-gateway` and the charts
-`oci://ghcr.io/funduslabs/charts/service-gateway` and
-`oci://ghcr.io/funduslabs/charts/fundus-gateway`, the umbrella. A new version of
-`@fundusstack/module-gateway` publishes the image
-`ghcr.io/funduslabs/module-gateway` and the chart
-`oci://ghcr.io/funduslabs/charts/module-gateway`. Each image is scanned with
-Trivy before it is pushed. Every image and chart is signed keyless with cosign
-and gets a SLSA build provenance (`scripts/signArtifact.sh`);
-operators verify them as
-[the chart describes](./deploy/charts/fundus-gateway/README.md#verify-the-signatures). A change to
-the service adds a changeset for `@fundusstack/service-gateway`, and a
-change to the console one for `@fundusstack/module-gateway`. CI reads the `@fundusstack/*` packages with the repository secret
-`NPM_READ_TOKEN`, and the private platform images and charts on ghcr.io
-with the workflow's `GITHUB_TOKEN` (`packages: read`; the repository needs
-read access to each package under _Manage Actions access_); the gateway's own packages
-are published to npm (`https://registry.npmjs.org/`) with the repository
-secret `NPM_TOKEN`, a granular npm token for `@fundusstack`.
+Work goes to the branch `next`. An owner starts a release with `pnpm release:start`, which opens the pull request that raises
+the version. Merging it into `main` runs every test again and publishes everything under one version:
+
+- `@fundusstack/gateway-sdk` on npm, with provenance;
+- the images `ghcr.io/funduslabs/service-gateway` and `ghcr.io/funduslabs/module-gateway`;
+- the charts `service-gateway`, `module-gateway` and `fundus-gateway`, the umbrella, under
+  `oci://ghcr.io/funduslabs/charts`;
+- the tag `v<version>` and a GitHub release with the changes.
+
+Images and charts are signed keyless with cosign and carry a SLSA build provenance; operators verify them as
+[the chart describes](./deploy/charts/fundus-gateway/README.md#verify-the-signatures). How to contribute, and what a hotfix
+is: [CONTRIBUTING.md](./CONTRIBUTING.md). Report a vulnerability as [SECURITY.md](./SECURITY.md) says.
 
 ## License
 

@@ -42,15 +42,7 @@ Release names have at most 49 characters (the ConfigMap
 
 ## Install
 
-The charts and images are private until the move to public registries:
-log in with a classic personal access token with `read:packages`, and give
-the cluster the same token as an image pull secret.
-
-```bash
-helm registry login ghcr.io -u <github-user>            # password: the token
-kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
-  --docker-username=<github-user> --docker-password=<token>
-```
+The charts and images are public on ghcr.io: installing them needs no login and no image pull secret.
 
 ### Verify the signatures
 
@@ -62,8 +54,7 @@ there is no key to distribute, and the signature is recorded in Sigstore's
 public transparency log. Each also carries a SLSA build provenance
 (`https://slsa.dev/provenance/v1`), signed the same way, that names the
 commit it was built from. Verify both before you install a version, with
-cosign 3 logged in to ghcr.io (`cosign login ghcr.io -u <github-user>`, or
-`docker login`):
+cosign 3:
 
 ```bash
 verify() { # verify <artifact> <version>
@@ -112,13 +103,7 @@ Mutual TLS needs [cert-manager](https://cert-manager.io):
 helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.21.3 \
   --namespace cert-manager --create-namespace --set crds.enabled=true --wait
 helm install fundus oci://ghcr.io/funduslabs/charts/fundus-gateway --version <version> \
-  -f evaluation-values.yaml \
-  --set 'service-gateway.imagePullSecrets[0].name=ghcr' \
-  --set 'module-gateway.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --wait
+  -f evaluation-values.yaml --wait
 kubectl port-forward service/fundus-service-proxy 3000:3000 &
 kubectl port-forward deployment/fundus-fundus-platform-mailpit 8025 &   # its UI listens on loopback only
 curl -s http://fundus.localhost:3000/health/ready
@@ -169,7 +154,6 @@ global:
     mtls:
       issuerRef: { kind: ClusterIssuer, name: fundus-internal }
 service-gateway:
-  imagePullSecrets: [{ name: ghcr }]
   replicaCount: 3
   secrets:
     existingSecret: fundus-gateway
@@ -183,7 +167,6 @@ service-gateway:
     platform:
       baseUrl: https://fundus.example.com
 module-gateway:
-  imagePullSecrets: [{ name: ghcr }]
 fundus-platform:
   mtls:
     createAuthority: false
@@ -192,15 +175,11 @@ fundus-platform:
     className: nginx
     tls: { enabled: true, secretName: fundus-tls }
   service-proxy:
-    imagePullSecrets: [{ name: ghcr }]
   app-platform:
-    imagePullSecrets: [{ name: ghcr }]
   service-smtp-mail: # the mail service (Mail)
-    imagePullSecrets: [{ name: ghcr }]
     config:
       smtp: { host: smtp.example.com, user: fundus } # its password: smtp-password of the platform's Secret
   service-platform:
-    imagePullSecrets: [{ name: ghcr }]
     products:
       gateway:
         secretRef: { name: fundus-gateway, key: platform-client-secret }
@@ -440,11 +419,10 @@ its own.
 helm dependency build deploy/charts/fundus-gateway
 helm lint --strict deploy/charts/fundus-gateway -f deploy/charts/fundus-gateway/ci/evaluation-values.yaml
 kind create cluster --name fundus
-docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-gateway/Dockerfile -t fundus-gateway:ci .
-docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/module-gateway/Dockerfile -t module-gateway:ci .
+docker build -f apps/service-gateway/Dockerfile -t fundus-gateway:ci .
+docker build -f apps/module-gateway/Dockerfile -t module-gateway:ci .
 docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
 kind load docker-image fundus-gateway:ci module-gateway:ci fundus-first-run-fixtures:ci --name fundus
-kubectl create secret docker-registry ghcr --docker-server=ghcr.io --docker-username=<github-user> --docker-password=<token>
 kubectl apply -f scripts/smoke-test/fixtures.yaml
 helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.21.3 \
   --namespace cert-manager --create-namespace --set crds.enabled=true --wait
@@ -452,10 +430,7 @@ helm install fundus deploy/charts/fundus-gateway -f deploy/charts/fundus-gateway
   --set service-gateway.image.repository=fundus-gateway --set service-gateway.image.tag=ci \
   --set service-gateway.image.pullPolicy=Never \
   --set module-gateway.image.repository=module-gateway --set module-gateway.image.tag=ci \
-  --set module-gateway.image.pullPolicy=Never \
-  --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
-  --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' --wait
+  --set module-gateway.image.pullPolicy=Never --wait
 kubectl port-forward service/first-run-webhook-receiver 4100:4100 &
 FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh" MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp \
   WEBHOOK_URL=http://first-run-webhook-receiver:4100/webhook WEBHOOK_INBOX_URL=http://127.0.0.1:4100/deliveries \
@@ -471,27 +446,20 @@ through the platform's proxy, mutual TLS, the NetworkPolicy, the
 registration and the MCP endpoint's `401` through the platform's proxy.
 With `FIRST_RUN_SCRIPT` it also runs the scripted first run up to a
 protected tool call (the script's header lists what it gets), which needs a
-fresh install. CI runs the same (`.github/workflows/ci.yml`, job `chart`)
-with `deploy/first-run.sh`, a stub MCP server and a webhook receiver
+fresh install. The fixtures are a stub MCP server and a webhook receiver
 (`scripts/smoke-test/fixtures.yaml`, image
 `scripts/smoke-test/fixtures.Dockerfile`, allowed plain HTTP by
-`ci/evaluation-values.yaml`), and again without it after an upgrade to
-three replicas, which must keep the tenant. Its lint step renders the
+`ci/evaluation-values.yaml`). CI installs no chart: run this after a change to one. The job `chart` of
+`.github/workflows/ci.yml` lints them and renders the
 gateway's `fundus.config.yaml` for every values file in `ci/`
 (`--show-only charts/service-gateway/templates/configmap.yaml`) and
 checks it with `pnpm --filter @fundusstack/service-gateway config:check`.
 
-The `version` and `appVersion` of this chart and of `service-gateway`,
-and this chart's dependency on it, follow
-`apps/service-gateway/package.json`; those of `module-gateway`, and
-the dependency on it, follow `apps/module-gateway/package.json`.
-`pnpm changeset:version` sets them (`scripts/syncChartVersion.ts`), and the
-release workflow pushes each chart to `oci://ghcr.io/funduslabs/charts`
-after the image of its version. A change to this chart or to
-`service-gateway` is released with the next version of
-service-gateway, a change to `module-gateway` with the next version
-of the module: add a changeset for `@fundusstack/service-gateway` or
-`@fundusstack/module-gateway`. The platform chart's version is pinned
+Everything in the repository has one version, so the `version` and `appVersion` of the three charts and this chart's
+dependencies on the other two are that of `apps/service-gateway/package.json`. `pnpm changeset:version` sets them
+(`scripts/syncChartVersion.ts`), and the release workflow pushes each chart to `oci://ghcr.io/funduslabs/charts` after the
+images. For a change to a chart, add a changeset for `@fundusstack/service-gateway` or `@fundusstack/module-gateway`. The
+platform chart's version is pinned
 exactly (0.88.0) in `Chart.yaml`, and `Chart.lock` is not committed, so that
 the versions of the local charts can change without a new lock. Helm takes
 no digest for a dependency, so `Chart.yaml` names the chart's digest in a

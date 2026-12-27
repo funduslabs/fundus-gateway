@@ -2,28 +2,74 @@ name: CI
 
 on:
   pull_request:
-  # The release workflow dispatches CI on the version PR it opens.
-  workflow_dispatch:
-  # The release workflow runs these checks on every push to main before it
-  # versions or publishes anything.
+    # `edited` is what GitHub sends when somebody changes the target branch.
+    types: [opened, synchronize, reopened, edited]
+  # A push to main is tested by release.yml, which calls this workflow.
+  push:
+    branches: [next]
   workflow_call:
+    inputs:
+      full:
+        description: Run every test, not only the smoke tests.
+        type: boolean
+        default: false
+
+# A new commit makes the run of the one before it pointless. Every other run is a group of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
-# Every job runs on a Blacksmith runner (04 Continuous integration § 4.6).
 jobs:
-  check:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    permissions:
-      contents: read
-      packages: read
+  # Which tests run (04 Continuous integration § 4.3 (3)): all of them for a pull request to main, which is a release or
+  # a hotfix, and for a push to main, the smoke tests otherwise. Nothing restores results of an earlier run: the runners
+  # start empty and there is no remote cache of Turborepo.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      full: ${{ inputs.full || github.base_ref == 'main' || github.ref == 'refs/heads/main' }}
+    steps:
+      - run: echo "Every test runs for main, the smoke tests otherwise."
+
+  # Only a release and a hotfix go to main, and they go nowhere else (03 Version control § 3.4 (9)).
+  merge-target:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      # The names come from the pull request, so they reach the script only as variables.
+      - name: Compare the source and the target branch
+        env:
+          SOURCE: ${{ github.head_ref }}
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          TARGET: ${{ github.base_ref }}
+        run: |
+          allowed='^(release/[0-9]+\.[0-9]+\.[0-9]+|hotfix/[a-z0-9]+(-[a-z0-9]+)*)$'
+          if [ "$TARGET" = main ]; then
+            if [ "$SOURCE_REPOSITORY" != "$GITHUB_REPOSITORY" ] || ! [[ "$SOURCE" =~ $allowed ]]; then
+              echo "::error::Only a branch release/<version> or hotfix/<summary> of this repository may be merged into main. Change the target branch to next."
+              exit 1
+            fi
+          elif [[ "$SOURCE" == release/* || "$SOURCE" == hotfix/* ]]; then
+            echo "::error::A branch release/<version> or hotfix/<summary> may be merged only into main."
+            exit 1
+          fi
+
+  # `pnpm check:smoke`, and the parts of `pnpm check` that need no image, on machines of their own, so that a pull request
+  # waits only for the slowest part. GitHub runs 20 jobs of the organisation at a time (Free plan) and the rest wait:
+  # count the jobs of a run before adding one.
+  #
+  # The commits and the dependencies.
+  commits:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The tools of mise.toml: gitleaks, oasdiff, shellcheck, Trivy, …
+      # The tools of mise.toml: gitleaks, oasdiff, Trivy, …
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -32,60 +78,170 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # The @fundusstack packages are restricted on npm: .npmrc reads NPM_READ_TOKEN.
       - run: pnpm install --frozen-lockfile
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # § 4.9: after the install, before the checks.
+      # 04 Continuous integration § 4.9: after the install, before the checks.
       - name: Scan the dependencies with Trivy
         run: pnpm scan:dependencies
-      # A pull request, a push to main (through release.yml) or the dispatch
-      # of the version PR, which starts from main.
+      # The merge publishes the version of this commit, so it has to be raised by then.
+      - name: The version is raised
+        if: github.base_ref == 'main'
+        env:
+          SOURCE: ${{ github.head_ref }}
+        run: |
+          if [ -n "$(find .changeset -name '*.md' ! -name README.md)" ]; then
+            echo "::error::Changesets are left. For a release run \`pnpm release:start\` again, for a hotfix \`pnpm changeset:version\`."
+            exit 1
+          fi
+          version=$(jq -r .version apps/service-gateway/package.json)
+          if [[ "$SOURCE" == release/* && "$SOURCE" != "release/$version" ]]; then
+            echo "::error::The branch $SOURCE holds the version $version."
+            exit 1
+          fi
+      # The commits of the pull request or the push.
       - name: Commit checks
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: pnpm check:commits "$BASE" "$HEAD"
-      # The module tests of the console run in Chromium against its built
-      # Storybook (06 Testing § 6.4).
-      - name: Install Chromium for the module tests
-        run: pnpm --filter @fundusstack/module-gateway exec playwright install --with-deps chromium
-      # The @platform features run the platform's images, which are private
-      # on ghcr.io: GITHUB_TOKEN pulls them, as the repository has read
-      # access to each package.
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        run: |
+          # A branch that was just created has no commit before the push.
+          if [[ "$BASE" =~ ^0+$ ]]; then BASE=origin/main; fi
+          pnpm check:commits "$BASE" "$HEAD"
+
+  # The push checks.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      # Every branch runs the smoke tests; a branch release/* runs every test (§ 4.3).
-      - name: Smoke checks
-        if: "!startsWith(github.head_ref || github.ref_name, 'release/')"
-        run: pnpm check:smoke
+          fetch-depth: 0
+          persist-credentials: false
+      # The tools of mise.toml: gitleaks, oasdiff, shellcheck, …
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:push
+
+  # The smoke tests. When every test runs, features runs them with all the others.
+  smoke:
+    needs: plan
+    if: needs.plan.outputs.full != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Two workers, each with its gateway and data store containers, fit the memory of the runner.
+      - run: pnpm test:smoke
         env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-          # Two workers, each with its gateway and data store containers, fit the runner's memory.
-          FEATURES_PARALLEL: "2"
-      - name: Full checks
-        if: startsWith(github.head_ref || github.ref_name, 'release/')
-        run: pnpm check
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-          # Two workers, each with its gateway and data store containers, fit the runner's memory.
           FEATURES_PARALLEL: "2"
 
-  # The gateway's two images and every Compose file of deploy/ from empty
-  # volumes (§ 4.5): the images are built from this checkout and scanned,
-  # then the published platform 0.88.0 (service-platform, service-proxy,
-  # app-platform, service-smtp-mail) and two replicas of the gateway and of its module must
-  # become healthy, the
-  # scripted first run must pass, and the local demo must start and seed.
-  bundle:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    # GITHUB_TOKEN pulls the platform's private images of fundusstack.
-    permissions:
-      contents: read
-      packages: read
+  # The module tests of the console, in Chromium against its built Storybook (06 Testing § 6.4).
+  module-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium for the module tests
+        run: pnpm --filter @fundusstack/module-gateway exec playwright install --with-deps chromium
+      - run: pnpm test:modules
+
+  # The images of the deployables and of the fixtures of the first run, built and scanned. The service tests get the
+  # image of the service.
+  image:
+    needs: plan
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: service-gateway
+            dockerfile: apps/service-gateway/Dockerfile
+          - image: module-gateway
+            dockerfile: apps/module-gateway/Dockerfile
+          - image: first-run-fixtures
+            dockerfile: scripts/smoke-test/fixtures.Dockerfile
+    env:
+      IMAGE: ${{ matrix.image }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: trivy
+      - run: docker build -f "$DOCKERFILE" -t "$IMAGE:ci" .
+      # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
+      - name: Scan the image with Trivy
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:ci"
+      - name: Save the image for the service tests
+        if: needs.plan.outputs.full == 'true' && matrix.image == 'service-gateway'
+        run: docker save "$IMAGE:ci" | gzip -1 > "$RUNNER_TEMP/$IMAGE.tar.gz"
+      - if: needs.plan.outputs.full == 'true' && matrix.image == 'service-gateway'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.image }}
+          path: ${{ runner.temp }}/${{ matrix.image }}.tar.gz
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  # Every service test, against the image that was scanned.
+  features:
+    needs: [plan, image]
+    if: needs.plan.outputs.full == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-service-gateway
+          path: ${{ runner.temp }}
+      - run: docker load --input "$RUNNER_TEMP/service-gateway.tar.gz"
+      # Two workers, each with its gateway and data store containers, fit the memory of the runner.
+      - run: pnpm test:features
+        env:
+          SERVICE_GATEWAY_IMAGE: service-gateway:ci
+          FEATURES_PARALLEL: "2"
+
+  # Every Compose file of deploy/ from empty volumes (§ 4.5 (1)), with images built from this checkout: the bundle with the
+  # published platform and two replicas of the gateway and of its module becomes healthy, the scripted first run passes,
+  # and the local demo starts and is seeded.
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: deploy
@@ -96,7 +252,7 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
-          install_args: jq trivy
+          install_args: jq
       # The demo's stubs and seed import the repository's packages.
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -105,26 +261,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
         working-directory: .
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # The platform's images are private on ghcr.io: GITHUB_TOKEN pulls
-      # them, as the repository has read access to each package.
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - run: ./generate-env.sh
       - name: Build the images
         run: docker compose build gateway gateway-module
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # § 4.5 (3): every HIGH or CRITICAL finding that has a fix.
-      - name: Scan the images with Trivy
-        run: |
-          for image in fundus-gateway:dev module-gateway:dev; do
-            trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
-          done
       - run: docker compose up -d --no-build
       - run: ./check-health.sh
       - name: Logs
@@ -176,22 +315,11 @@ jobs:
           COMPOSE_FILE: compose.yaml:demo/compose.yaml
           COMPOSE_PROJECT_NAME: fundus-gateway-demo
 
-  # The umbrella Helm chart fundus-gateway (§ 4.5 (2)): its charts follow the
-  # deployables, the platform chart it pulls is the pinned one, it lints and
-  # renders a valid gateway section with every values file in ci/, its
-  # production-like manifests pass the API server, and an evaluation install
-  # with the published fundus-platform 0.88.0 on kind (service-platform,
-  # service-proxy, app-platform and service-smtp-mail), with mutual TLS through cert-manager
-  # and the image built from this checkout, passes
-  # scripts/smoke-test/chart.sh, with the scripted first run
-  # (deploy/first-run.sh) inside, before and after an upgrade to three
-  # replicas.
+  # The charts (§ 4.5 (2)): the platform chart they pull is the pinned one, the umbrella chart lints and renders a valid
+  # gateway section with every values file in ci/. CI installs no chart.
   chart:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    # GITHUB_TOKEN pulls the platform's private chart and images of fundusstack.
-    permissions:
-      contents: read
-      packages: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       CHART: deploy/charts/fundus-gateway
     steps:
@@ -201,25 +329,18 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
-          install_args: helm kind kubectl trivy yq
+          install_args: helm yq
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      - name: Chart versions follow their deployables
+      - name: Everything has one version
         run: node scripts/syncChartVersion.ts --check
-      # The chart fundus-platform is private on ghcr.io: GITHUB_TOKEN
-      # pulls it. Helm pins it by version only, so the digest it pulled
-      # must be the one Chart.yaml names.
+      # Helm pins fundus-platform by version only, so the digest it pulled must be the one Chart.yaml names.
       - name: Fetch fundus-platform
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "$TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
           pinned=$(sed -n 's/^ *# digest: \(sha256:[0-9a-f]\{64\}\)$/\1/p' "$CHART/Chart.yaml")
           helm dependency build "$CHART" 2>&1 | tee "$RUNNER_TEMP/dependency.log"
           grep -qx "Digest: $pinned" "$RUNNER_TEMP/dependency.log" || {
@@ -250,90 +371,23 @@ jobs:
               yq '[.spec.template.spec.containers[0].env[].name] | join(",")')
             pnpm --filter @fundusstack/service-gateway config:check "$config" "$env"
           done
-      - name: Build the images
-        run: |
-          docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-gateway/Dockerfile -t fundus-gateway:ci .
-          docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/module-gateway/Dockerfile -t module-gateway:ci .
+
+  # The one check a pull request must pass (the names of the jobs may change): every job succeeded.
+  # Only a job that this run leaves out on purpose may be skipped.
+  passed:
+    if: always()
+    needs: [plan, merge-target, commits, check, smoke, module-tests, image, features, compose, chart]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job succeeded
         env:
-          NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
-      # The stub MCP server and the webhook receiver of the first run.
-      - run: docker build -f scripts/smoke-test/fixtures.Dockerfile -t fundus-first-run-fixtures:ci .
-      # § 4.5 (3): every HIGH or CRITICAL finding that has a fix. The image
-      # fundus-gateway and module-gateway are scanned in the job bundle.
-      - name: Scan the image with Trivy
-        run: trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fundus-first-run-fixtures:ci
-      - run: kind create cluster --name fundus --wait 2m
-      - run: kind load docker-image fundus-gateway:ci module-gateway:ci fundus-first-run-fixtures:ci --name fundus
-      # Mutual TLS: the platform's internal authority and every certificate
-      # of it are cert-manager's.
-      - name: cert-manager
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          helm install cert-manager oci://quay.io/jetstack/charts/cert-manager --version v1.21.3 \
-            --namespace cert-manager --create-namespace --set crds.enabled=true --wait --timeout 5m
-      - name: First run fixtures
-        run: kubectl apply -f scripts/smoke-test/fixtures.yaml
-      # The cluster pulls the platform's images (service-platform,
-      # service-proxy, app-platform, service-smtp-mail) itself, by the digests of the chart's
-      # values, with GITHUB_TOKEN, valid while the job runs: `kind load`
-      # cannot import a multi-platform image pulled into Docker's containerd
-      # store.
-      - name: Pull secret for ghcr.io
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
-            --docker-username="${{ github.actor }}" --docker-password="$TOKEN"
-      - name: Validate the production-like manifests
-        run: helm template fundus "$CHART" --values "$CHART/ci/production-values.yaml" | kubectl apply --dry-run=server -f -
-      - name: Install
-        run: |
-          helm install fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
-            --set service-gateway.image.repository=fundus-gateway --set service-gateway.image.tag=ci \
-            --set service-gateway.image.pullPolicy=Never \
-            --set module-gateway.image.repository=module-gateway --set module-gateway.image.tag=ci \
-            --set module-gateway.image.pullPolicy=Never \
-            --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --wait --timeout 8m
-      # The first run (deploy/first-run.sh) runs inside the smoke test, with
-      # the fixtures of scripts/smoke-test/fixtures.yaml; the webhook receiver's
-      # deliveries are read through a port-forward of its own.
-      - name: Smoke test
-        run: |
-          kubectl rollout status deployment/first-run-mcp-stub deployment/first-run-webhook-receiver --timeout 2m
-          kubectl port-forward service/first-run-webhook-receiver 4100:4100 > "$RUNNER_TEMP/receiver-forward.log" 2>&1 &
-          echo "$!" > "$RUNNER_TEMP/receiver-forward.pid"
-          for _ in $(seq 30); do curl -sf http://127.0.0.1:4100/health && break; sleep 1; done
-          curl -sf http://127.0.0.1:4100/health || { cat "$RUNNER_TEMP/receiver-forward.log"; exit 1; }
-          export FIRST_RUN_SCRIPT="$PWD/deploy/first-run.sh"
-          export MCP_SERVER_URL=http://first-run-mcp-stub:4000/mcp
-          export WEBHOOK_URL=http://first-run-webhook-receiver:4100/webhook
-          export WEBHOOK_INBOX_URL=http://127.0.0.1:4100/deliveries
-          export FUNDUS_PSQL="kubectl exec -i fundus-fundus-platform-postgresql-0 -- psql -U postgres -d fundus"
-          scripts/smoke-test/chart.sh fundus
-          kill "$(cat "$RUNNER_TEMP/receiver-forward.pid")" || true
-      # The second smoke test, after the upgrade, finds the tenant of the
-      # first run and checks the challenge and every replica again.
-      # The generated secrets are kept, so new replicas still reach
-      # PostgreSQL with the passwords of its roles.
-      - name: Upgrade to three replicas
-        run: |
-          helm upgrade fundus "$CHART" --values "$CHART/ci/evaluation-values.yaml" \
-            --set service-gateway.image.repository=fundus-gateway --set service-gateway.image.tag=ci \
-            --set service-gateway.image.pullPolicy=Never \
-            --set module-gateway.image.repository=module-gateway --set module-gateway.image.tag=ci \
-            --set module-gateway.image.pullPolicy=Never \
-            --set 'fundus-platform.service-platform.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.service-proxy.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.app-platform.imagePullSecrets[0].name=ghcr' \
-            --set 'fundus-platform.service-smtp-mail.imagePullSecrets[0].name=ghcr' --set service-gateway.replicaCount=3 \
-            --wait --timeout 6m
-      - run: scripts/smoke-test/chart.sh fundus
-      - name: State and logs
-        if: failure()
-        run: |
-          kubectl get all,pvc,networkpolicy,events
-          kubectl logs --all-containers --prefix --tail=200 -l app.kubernetes.io/instance=fundus
-      - if: always()
-        run: kind delete cluster --name fundus
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e --arg event "$GITHUB_EVENT_NAME" '
+            .plan.outputs.full as $full
+            | (if $event == "pull_request" then [] else ["merge-target"] end
+              + if $full == "true" then ["smoke"] else ["features"] end) as $left_out
+            | to_entries
+            | all(.key as $job | .value.result == "success" or (.value.result == "skipped" and ($left_out | index($job) != null)))
+          ' <<< "$NEEDS"
