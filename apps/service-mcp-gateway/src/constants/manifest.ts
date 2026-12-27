@@ -20,7 +20,7 @@ export const manifest: IFundusManifestSource = {
     en: "Approve, govern and audit every access of AI agents to internal systems via MCP.",
     de: "Jeden Zugriff von KI-Agenten auf interne Systeme über MCP freigeben, steuern und nachweisen.",
   },
-  requiredPlatformVersion: "^0.85",
+  requiredPlatformVersion: "^0.86",
   permissions: [
     {
       name: "manage_servers",

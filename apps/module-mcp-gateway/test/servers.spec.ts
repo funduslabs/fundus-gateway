@@ -41,7 +41,7 @@ async function registerFromTemplate(page: Page, site: string): Promise<void> {
  * @param name The name of the secret.
  */
 async function chooseSecret(page: Page, folder: string, name: string): Promise<void> {
-  await page.getByRole("button", { name: /Choose secret$/u }).click();
+  await page.getByRole("button", { name: /Choose Secret$/u }).click();
   await page.getByRole("option", { name: folder }).click();
   await page.getByRole("option", { name }).click();
 }
@@ -310,12 +310,12 @@ test.describe("server credentials in the console", () => {
     await openStory(page, "routes-server--waiting-for-credential");
     await page.getByRole("button", { name: "Configure the credential" }).click();
 
-    await page.getByRole("button", { name: /Choose secret$/u }).click();
+    await page.getByRole("button", { name: /Choose Secret$/u }).click();
     await page.getByRole("option", { name: "mcp" }).click();
     await page.getByRole("option", { name: "Create new secret here" }).click();
     await expect(page.getByLabel(/^Name/u)).toHaveValue("WIKI_TOKEN");
     await page.getByLabel(/^Value/u).fill("not-a-real-token");
-    await page.getByRole("button", { name: "Create secret" }).click();
+    await page.getByRole("button", { name: "Create Secret" }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect(page.getByText("The discovery found 1 tool; it waits for approval")).toBeVisible();

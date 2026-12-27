@@ -36,12 +36,12 @@ test.describe("the pre-registered OAuth client of a server", () => {
     );
     await expect(page.getByRole("button", { name: "Remove the client" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: /Choose secret$/u }).click();
+    await page.getByRole("button", { name: /Choose Secret$/u }).click();
     await page.getByRole("option", { name: "mcp" }).click();
     await page.getByRole("option", { name: "Create new secret here" }).click();
     await expect(page.getByLabel(/^Name/u)).toHaveValue("WIKI_CLIENT_SECRET");
     await page.getByLabel(/^Value/u).fill("not-a-real-secret");
-    await page.getByRole("button", { name: "Create secret" }).click();
+    await page.getByRole("button", { name: "Create Secret" }).click();
     await page.getByLabel(/^Client ID/u).fill(" fundus-gateway ");
     await page.getByLabel(/^Issuer/u).fill("https://login.example.com");
     await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -126,7 +126,7 @@ test.describe("the pre-registered OAuth client of a server", () => {
     await openCredentials(page, "routes-server--waiting-for-account");
     await page.getByLabel(/^Client ID/u).fill("fundus-gateway");
     await page.getByLabel(/^Issuer/u).fill("https://login.example.com");
-    await page.getByRole("button", { name: /Choose secret$/u }).click();
+    await page.getByRole("button", { name: /Choose Secret$/u }).click();
     await page.getByRole("option", { name: "finance" }).click();
     await page.getByRole("option", { name: "LEDGER_TOKEN" }).click();
 
