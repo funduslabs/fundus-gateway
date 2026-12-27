@@ -2,10 +2,10 @@ import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IExchangeWithServerArgs } from "../interfaces/IExchangeWithServerArgs.ts";
 import type { ILegacyHeaders } from "../interfaces/ILegacyHeaders.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
-import { discard } from "./discard.ts";
+import { discardBody } from "./discardBody.ts";
 import { sendFollowingRedirects } from "./sendFollowingRedirects.ts";
 import { serverRequestOf } from "./serverRequestOf.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /**
  * Sends one JSON-RPC notification of the upstream client to a legacy
@@ -37,7 +37,7 @@ export async function notifyServer(
     });
   const response = await sendFollowingRedirects({ input: request.value, body, signal, fail });
   if (!response.isOk) return response;
-  discard(response.value);
+  discardBody(response.value);
   const { status } = response.value;
   if (status >= 200 && status <= 299) return ok(undefined);
   return err(

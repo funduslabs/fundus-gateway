@@ -470,8 +470,11 @@ the legacy versions 2025-03-26 to 2025-11-25. The service creates it at start (`
 Nothing of the client throws: every request returns an `IResult`. The error, an `IUpstreamError`, has a code of
 `UPSTREAM_ERROR_CODES` with its status (`502` for answers, `504` for silence, `499` for a cancelled request) and
 `details` (`maxResponseBytes`, `timeoutMs`, the HTTP `status`) that the MCP endpoint reports; limits or headers the
-client must not send are `internal`. `resourceMetadataOf` gives the Protected Resource Metadata URL of an
-`upstream_unauthorized` error, which is kept out of the details because the upstream server controls it.
+client must not send are `internal`.
+
+No incoming request reaches the client, so a client's token cannot reach an upstream server. Lint keeps it so
+(`.oxlintrc.json`): the files of the client import neither the request context nor the application context, a module or
+Nitro. Add a new file of the client to that list.
 
 - **Requests are built, never copied**:
   `Content-Type`, `Accept`, `MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`

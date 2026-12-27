@@ -1,8 +1,8 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { ISendFollowingRedirectsArgs } from "../interfaces/ISendFollowingRedirectsArgs.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
-import { discard } from "./discard.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { discardBody } from "./discardBody.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /** Most redirects followed for one request. */
 const MAX_REDIRECTS = 3;
@@ -78,7 +78,7 @@ export async function sendFollowingRedirects(
     const status = response.status;
     if (status < 300 || status > 399) return ok(response);
     // Not read: a redirect's body counts for no limit, so it is not received at all.
-    discard(response);
+    discardBody(response);
     const target = redirectTargetOf(response, url, args.input.url);
     if (target === null || hop >= MAX_REDIRECTS) {
       return err(

@@ -1,6 +1,6 @@
 import type { IBodyReading } from "../interfaces/IBodyReading.ts";
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /**
  * The body, decoded by `send` as `fetch` decodes it. It ends early, with the
@@ -11,7 +11,7 @@ import { upstreamError } from "./upstreamError.ts";
  * @param record - Keeps why the body ended early.
  * @returns The chunks of the body up to the limit.
  */
-export async function* limitedBody(
+export async function* limitedUpstreamBody(
   input: IExchangeJsonRpcArgs,
   response: Response,
   record: IBodyReading["record"],

@@ -16,7 +16,7 @@ const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
  * `undefined`, which matches no body value. A leading U+FEFF is part of
  * the value. The stub MCP server decodes with a copy of its own
  * (`apps/service-gateway/test/support/stubs/servers/`), so it runs on
- * plain Node without this package.
+ * plain Node without the service.
  *
  * @param value - The header's value as received.
  * @returns The value the sender meant, or `undefined` when it is malformed.

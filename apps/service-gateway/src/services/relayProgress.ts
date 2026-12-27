@@ -1,5 +1,5 @@
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
-import { isObject } from "./isObject.ts";
+import { isJsonObject } from "./isJsonObject.ts";
 
 /**
  * Hands a `notifications/progress` to `onProgress` when it is well-formed
@@ -12,7 +12,7 @@ import { isObject } from "./isObject.ts";
 export function relayProgress(input: IExchangeJsonRpcArgs, message: Readonly<Record<string, unknown>>): void {
   if (message["method"] !== "notifications/progress" || "id" in message) return;
   const params = message["params"];
-  if (input.progressToken === undefined || !isObject(params)) return;
+  if (input.progressToken === undefined || !isJsonObject(params)) return;
   if (params["progressToken"] !== input.progressToken || typeof params["progress"] !== "number") return;
   input.onProgress?.(params);
 }

@@ -6,7 +6,7 @@ import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IBuildUpstreamHeadersArgs } from "../interfaces/IBuildUpstreamHeadersArgs.ts";
 import type { ILegacyHeaders } from "../interfaces/ILegacyHeaders.ts";
 import { PROTOCOL_VERSION } from "../constants/PROTOCOL_VERSION.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /** Headers the gateway sets itself; a credential header may not replace them. */
 const RESERVED = new Set([

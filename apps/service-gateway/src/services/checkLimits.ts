@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IUpstreamLimits } from "../interfaces/IUpstreamLimits.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /** The longest delay a Node.js timer holds. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
