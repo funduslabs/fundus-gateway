@@ -2,11 +2,9 @@
 #
 # The image module-gateway: the build of the console module, served as
 # static files, as fundusstack's app-platform image serves the host. Built
-# from the repository root with a read-only token for the restricted
-# @fundusstack packages of npm:
+# from the repository root:
 #
-#   docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
-#     -f apps/module-gateway/Dockerfile -t module-gateway .
+#   docker build -f apps/module-gateway/Dockerfile -t module-gateway .
 #
 # It serves port 8080 with @fundusstack/server-sdk/static (server/serve.ts):
 # plain HTTP with the image's own fundus.config.yaml, mutual TLS with the
@@ -25,10 +23,7 @@ WORKDIR /repo
 # pnpm in the version of `packageManager` in package.json.
 RUN corepack enable
 COPY . .
-# The token is mounted for this step only and never written to a layer;
-# the repository's .npmrc reads it from NPM_READ_TOKEN.
-RUN --mount=type=secret,id=npm_read_token,env=NPM_READ_TOKEN,required=true \
-    --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter "@fundusstack/module-gateway..."
 # In dependency order: the workspace packages, then both builds of the module,
 # dist/ and with the guided tour dist-tour/, and its server in bundle/serve.js.

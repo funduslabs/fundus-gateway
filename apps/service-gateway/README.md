@@ -594,7 +594,7 @@ pnpm start             # node .output/server/index.mjs; PORT (default 3000), FUN
 pnpm openapi:export    # after pnpm build: writes openapi/v1.json
 pnpm openapi:check     # export, then fail on a diff
 pnpm test:smoke        # build the image, then only the scenarios tagged @smoke, a quick check while developing
-pnpm test:features     # build the image, then Cucumber against it (needs Docker and NPM_READ_TOKEN)
+pnpm test:features     # build the image, then Cucumber against it (needs Docker)
 pnpm test:files features/mcp/callTool.feature   # only the feature files named, against the image built last
 pnpm db:generate       # the next migration from the tables/ folders
 ```
@@ -609,8 +609,7 @@ included, and is part of `pnpm check`, which CI runs on `release/*` branches.
 The features are black-box: PostgreSQL and Valkey run in
 containers, and the service runs as the image built from its `Dockerfile`
 (`test/buildImage.sh`, with a tag of its own per checkout,
-`test/support/service/gatewayImage.ts`, needs the read-only
-npm token of the organisation fundusstack in `NPM_READ_TOKEN`), started with Testcontainers
+`test/support/service/gatewayImage.ts`; `SERVICE_GATEWAY_IMAGE` names one that is built already), started with Testcontainers
 with a test configuration and reached only through its ports. Each gateway
 container shares the network namespace of a small Node container, which
 publishes its ports and forwards every port the run exposes
@@ -661,8 +660,7 @@ container). The platform's deliveries to it leave through
 `service-proxy`'s way out, whose cluster network is therefore a
 documentation range, and the platform allows plain `http` endpoints. A second gateway container, with databases of its own, joins that
 network as `gateway`, the product's origin, and calls the platform at
-its internal address. The images are private on ghcr.io, so pull them once
-after `docker login ghcr.io` (CI logs in with `GITHUB_TOKEN`).
+its internal address.
 
 The platform's steps (`test/steps/platformSteps.ts`) keep the texts of
 `defineFakePlatformSteps` and pick the platform by the tag. On the real

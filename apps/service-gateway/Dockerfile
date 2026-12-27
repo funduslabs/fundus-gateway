@@ -2,11 +2,9 @@
 #
 # The image service-gateway: the service's Nitro build, without any file
 # of the console module, which ships as the image module-gateway
-# (apps/module-gateway/Dockerfile). Built from the repository root with a read-only token
-# of the npm organisation fundusstack for the @fundusstack packages:
+# (apps/module-gateway/Dockerfile). Built from the repository root:
 #
-#   docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
-#     -f apps/service-gateway/Dockerfile -t fundus-gateway .
+#   docker build -f apps/service-gateway/Dockerfile -t fundus-gateway .
 #
 # The image holds no installation configuration: mount
 # fundus.config.yaml at /etc/fundus/fundus.config.yaml (or set
@@ -23,10 +21,7 @@ WORKDIR /repo
 # pnpm in the version of `packageManager` in package.json.
 RUN corepack enable
 COPY . .
-# The token is mounted for this step only and never written to a layer; the
-# repository's .npmrc reads NPM_READ_TOKEN.
-RUN --mount=type=secret,id=npm_read_token,env=NPM_READ_TOKEN,required=true \
-    --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter "@fundusstack/service-gateway..."
 # In dependency order: the workspace packages, then the Nitro build of the
 # service, which bundles every dependency of the service into `.output/`.

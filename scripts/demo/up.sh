@@ -13,8 +13,7 @@
 #
 # Needs Docker Engine 28 and Compose 2.20 or later, curl, jq, openssl and Node.js 22.18 or later
 # (the seed), and `pnpm install` done: the seed and the stubs import the
-# repository's packages. Building the images needs a read-only npm token of the organisation
-# fundusstack: NPM_READ_TOKEN, or the registry.npmjs.org token of ~/.npmrc.
+# repository's packages.
 set -eu
 
 demo=$(cd "$(dirname "$0")" && pwd)
@@ -146,14 +145,6 @@ else
   export FUNDUS_GATEWAY_MODULE_IMAGE="module-gateway:demo-$commit"
   if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_GATEWAY_IMAGE" > /dev/null 2>&1 ||
     ! docker image inspect "$FUNDUS_GATEWAY_MODULE_IMAGE" > /dev/null 2>&1; then
-    if [ -z "${NPM_READ_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
-      NPM_READ_TOKEN=$(sed -n 's|^//registry.npmjs.org/:_authToken=||p' "$HOME/.npmrc" | head -1)
-      export NPM_READ_TOKEN
-    fi
-    [ -n "${NPM_READ_TOKEN:-}" ] || {
-      echo "Building the gateway's images needs NPM_READ_TOKEN (a read-only npm token of the organisation fundusstack)." >&2
-      exit 1
-    }
     # Compose builds with Buildx, which it needs in 0.17 or later.
     buildx_version=$(docker buildx version 2> /dev/null | awk '{ print $2 }' | sed 's/^v//')
     printf '%s\n' "${buildx_version:-0}" | awk -F. '{ exit !($1 > 0 || $2 >= 17) }' || {

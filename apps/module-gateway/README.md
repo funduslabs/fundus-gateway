@@ -72,8 +72,7 @@ moduleGateway:
 ```
 
 ```bash
-docker build --secret id=npm_read_token,env=NPM_READ_TOKEN \
-  -f apps/module-gateway/Dockerfile -t module-gateway .
+docker build -f apps/module-gateway/Dockerfile -t module-gateway .
 ```
 
 ## Layout

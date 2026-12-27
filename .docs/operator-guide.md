@@ -70,29 +70,13 @@ modules, the versions the console is built with.
 
 ## 2. Before you start
 
-**Registry access.** Until the move to public registries,
-the platform image and the Helm charts are private on GitHub, and the
-`@fundusstack/*` npm packages are restricted on npm. You need:
+**Registry access.** The images and charts are public on ghcr.io, and the `@fundusstack/*` packages on npm: no login, token
+or image pull secret is needed.
 
-- a classic GitHub personal access token with `read:packages` for the
-  `funduslabs` organisation: `docker login ghcr.io -u <github-user>` (the
-  token as password) pulls the platform's images `service-platform`,
-  `service-proxy` and `app-platform`; `helm registry login ghcr.io`
-  and an image pull secret for Kubernetes;
-- `NPM_READ_TOKEN=<npm-token>`, a read-only token of the npm organisation
-  `fundusstack`, lets the image build install the `@fundusstack/*` packages.
-
-**The gateway's images are built from a checkout until their first release.**
-`ghcr.io/funduslabs/service-gateway` and
-`ghcr.io/funduslabs/module-gateway` are published by the release
-workflow, each with a version of its own; until then the compose bundle
-builds them from your checkout (`docker compose up --build`), and the Helm
-chart needs them pushed to a registry your cluster can pull from. Once they
-are published, set `FUNDUS_GATEWAY_IMAGE` and
-`FUNDUS_GATEWAY_MODULE_IMAGE` (compose), or `image.tag` and
-`module-gateway.image.tag` (Helm): no `NPM_READ_TOKEN` is needed then, but pulling it
-still needs the GHCR login (and, on Kubernetes, the image pull secret)
-while the images are private.
+**The gateway's images.** The release workflow publishes `ghcr.io/funduslabs/service-gateway` and
+`ghcr.io/funduslabs/module-gateway`, both with the version of the release. The Compose bundle builds them from your checkout
+(`docker compose up --build`) unless you set `FUNDUS_GATEWAY_IMAGE` and `FUNDUS_GATEWAY_MODULE_IMAGE`; the Helm chart pulls
+the published ones.
 
 **Tools.**
 
@@ -132,8 +116,6 @@ git clone https://github.com/funduslabs/fundus-gateway.git
 cd fundus-gateway/deploy
 docker compose version                   # must be 2.20 or later
 ./generate-env.sh                        # writes .env, the master key files and the certificates of mutual TLS
-docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
-export NPM_READ_TOKEN=<npm-token>        # read-only npm token of the organisation fundusstack; for the image build only, never stored in the image
 docker compose up -d --build             # builds fundus-gateway:dev and module-gateway:dev, starts everything
 ./check-health.sh                        # waits until every replica is healthy and the gateway is registered
 ```
@@ -200,13 +182,11 @@ and charts
    From a checkout, `helm dependency build deploy/charts/fundus-gateway`
    and install the directory with `ci/evaluation-values.yaml`. Two things
    that file assumes:
-   - **The gateway's images.** Until the first release, build them
-     (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-gateway/Dockerfile -t <your-registry>/service-gateway:<tag> .`,
-     and the same with `apps/module-gateway/Dockerfile` for
-     `module-gateway`), push them where the cluster can pull them (or
-     `kind load docker-image`), and set `service-gateway.image.repository`
-     and `.tag`, and `module-gateway.image.repository` and `.tag`; the charts' default
-     tags are the unreleased versions.
+   - **The gateway's images.** The charts pull the published images of their own version. To run images of your checkout,
+     build them (`docker build -f apps/service-gateway/Dockerfile -t <your-registry>/service-gateway:<tag> .`, and the same
+     with `apps/module-gateway/Dockerfile` for `module-gateway`), push them where the cluster can pull them (or
+     `kind load docker-image`), and set `service-gateway.image.repository` and `.tag`, and
+     `module-gateway.image.repository` and `.tag`.
    - **CI fixtures.** It allows plain HTTP for CI's stub servers and names
      kind's networks in `global.fundus.clusterNetworks`, leaving out the
      addresses of the fixtures in `scripts/smoke-test/fixtures.yaml`. Remove

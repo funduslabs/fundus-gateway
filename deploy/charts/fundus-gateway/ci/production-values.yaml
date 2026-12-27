@@ -17,8 +17,6 @@ global:
 service-gateway:
   replicaCount: 3
   podAntiAffinity: hard
-  imagePullSecrets:
-    - name: ghcr
   secrets:
     existingSecret: fundus-gateway
   tls:
@@ -82,8 +80,6 @@ service-gateway:
       timeout: 30s
 module-gateway:
   replicaCount: 3
-  imagePullSecrets:
-    - name: ghcr
 fundus-platform:
   mtls:
     # The installation's own authority (global.fundus.mtls.issuerRef).
@@ -100,16 +96,10 @@ fundus-platform:
       secretName: fundus-tls
   service-proxy:
     replicaCount: 3
-    imagePullSecrets:
-      - name: ghcr
   app-platform:
-    imagePullSecrets:
-      - name: ghcr
   # The SMTP mail service with the operator's mail server; its password is
   # the key smtp-password of the platform's Secret.
   service-smtp-mail:
-    imagePullSecrets:
-      - name: ghcr
     config:
       smtp:
         host: smtp.example.com
@@ -120,8 +110,6 @@ fundus-platform:
             cidr: 203.0.113.25/32
   service-platform:
     replicaCount: 3
-    imagePullSecrets:
-      - name: ghcr
     products:
       gateway:
         secretRef:

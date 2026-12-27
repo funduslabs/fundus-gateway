@@ -43,9 +43,8 @@ and provisions the gateway for it, so no API call is needed.
 ```bash
 cd deploy
 docker compose version      # 2.40 or later; with colima: brew install docker-compose docker-buildx, link both into ~/.docker/cli-plugins
-gh auth token | docker login ghcr.io -u <github-user> --password-stdin   # the platform's images are private for now
 FUNDUS_ORGANISATION="Acme" FUNDUS_OWNER_EMAIL=you@example.com ./generate-env.sh
-docker compose up -d --build   # NPM_READ_TOKEN set: builds the gateway's two images from this checkout
+docker compose up -d --build   # builds the gateway's two images from this checkout
 ./check-health.sh              # a few minutes on the first start
 ```
 
@@ -84,8 +83,7 @@ Needs Docker Engine 28 or later with Compose 2.40 or later, and `openssl`,
 `curl`, `git` and `jq`. Older Compose versions can attach a service to only one of
 its networks; older engines on Linux let other machines on your local
 network reach ports published on `127.0.0.1`, such as Mailpit's, which holds
-sign-in codes. Until the images and packages move to public registries, you also need a classic GitHub personal access token with
-`read:packages` for the `funduslabs` organisation, and a read-only npm token of the `fundusstack` organisation.
+sign-in codes.
 
 The platform's four images are pinned in `compose.yaml` by version and
 digest (`FUNDUS_PLATFORM_IMAGE`, `FUNDUS_PROXY_IMAGE`,
@@ -98,22 +96,19 @@ to the platform's proxy alone and starts before it, as fundusstack's
 cd deploy
 docker compose version                   # 2.40 or later
 ./generate-env.sh                        # writes .env, the master key files and certificates/ (or: cp .env.example .env and fill it in)
-docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
-export NPM_READ_TOKEN=<npm-token>        # installs the @fundusstack packages while building the gateway image
 docker compose up -d --build             # builds fundus-gateway:dev and module-gateway:dev from this checkout
 ./check-health.sh                        # waits until every replica is healthy
 ```
 
-`docker compose up -d --build` rebuilds the gateway's images after a change;
-the token reaches the builds as a secret and never an image.
+`docker compose up -d --build` rebuilds the gateway's images after a change.
 
 To run published gateway images instead, set `FUNDUS_GATEWAY_IMAGE` and
 `FUNDUS_GATEWAY_MODULE_IMAGE` in `.env`, e.g.
 `ghcr.io/funduslabs/service-gateway:<version>` and
-`ghcr.io/funduslabs/module-gateway:<version>`. Each has its own version,
-so either can be updated without the other. Pull them and start without
+`ghcr.io/funduslabs/module-gateway:<version>`. Both have the version of
+the release. Pull them and start without
 building, so that a failed pull is never replaced by a build
-of the checkout under the published name. No `NPM_READ_TOKEN` is needed then.
+of the checkout under the published name.
 
 ```bash
 docker compose pull
@@ -328,8 +323,7 @@ gateway's.
 
 From a fresh installation to the first protected tool call. Each step is
 what the console does, and [`first-run.sh`](./first-run.sh) does the same
-steps through the API, in this order; CI runs it on this bundle and on the
-Helm chart (FUN-107). `P` is `http://fundus.localhost:3000/api/platform/v1`,
+steps through the API, in this order; CI runs it on this bundle (FUN-107). `P` is `http://fundus.localhost:3000/api/platform/v1`,
 `G` is `http://fundus.localhost:3000/api/gateway/v1`; sign-in codes
 arrive in Mailpit (`http://localhost:8025`).
 
