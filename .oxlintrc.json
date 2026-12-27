@@ -39,6 +39,94 @@
       }
     },
     {
+      "files": [
+        "apps/service-gateway/src/constants/LEGACY_PROTOCOL_VERSIONS.ts",
+        "apps/service-gateway/src/constants/PROTOCOL_VERSION.ts",
+        "apps/service-gateway/src/errors/UPSTREAM_ERROR_CODES.ts",
+        "apps/service-gateway/src/errors/upstreamError.ts",
+        "apps/service-gateway/src/interfaces/IBodyReading.ts",
+        "apps/service-gateway/src/interfaces/IBuildUpstreamHeadersArgs.ts",
+        "apps/service-gateway/src/interfaces/IClientInfo.ts",
+        "apps/service-gateway/src/interfaces/ICreateUpstreamClientArgs.ts",
+        "apps/service-gateway/src/interfaces/IEraState.ts",
+        "apps/service-gateway/src/interfaces/IExchangeAnswer.ts",
+        "apps/service-gateway/src/interfaces/IExchangeBudget.ts",
+        "apps/service-gateway/src/interfaces/IExchangeJsonRpcArgs.ts",
+        "apps/service-gateway/src/interfaces/IExchangeWithServerArgs.ts",
+        "apps/service-gateway/src/interfaces/IFailureMapper.ts",
+        "apps/service-gateway/src/interfaces/IJsonRpcError.ts",
+        "apps/service-gateway/src/interfaces/ILegacyHeaders.ts",
+        "apps/service-gateway/src/interfaces/ILegacySession.ts",
+        "apps/service-gateway/src/interfaces/ILegacySessions.ts",
+        "apps/service-gateway/src/interfaces/IListUpstreamToolsArgs.ts",
+        "apps/service-gateway/src/interfaces/ISendFollowingRedirectsArgs.ts",
+        "apps/service-gateway/src/interfaces/IServerExchange.ts",
+        "apps/service-gateway/src/interfaces/IServerRequest.ts",
+        "apps/service-gateway/src/interfaces/ISseFeed.ts",
+        "apps/service-gateway/src/interfaces/ISseReading.ts",
+        "apps/service-gateway/src/interfaces/IToolCall.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamClient.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamError.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamErrorArgs.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamErrorCode.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamHttpRequest.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamLimits.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamOutcome.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamRequestContext.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamSend.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamServer.ts",
+        "apps/service-gateway/src/interfaces/IUpstreamTool.ts",
+        "apps/service-gateway/src/schemas/initializeResultSchema.ts",
+        "apps/service-gateway/src/schemas/jsonRpcErrorSchema.ts",
+        "apps/service-gateway/src/schemas/jsonRpcResponseSchema.ts",
+        "apps/service-gateway/src/schemas/listToolsResultSchema.ts",
+        "apps/service-gateway/src/schemas/upstreamToolSchema.ts",
+        "apps/service-gateway/src/services/buildUpstreamHeaders.ts",
+        "apps/service-gateway/src/services/checkLimits.ts",
+        "apps/service-gateway/src/services/checkUpstreamUrl.ts",
+        "apps/service-gateway/src/services/createEraRouter.ts",
+        "apps/service-gateway/src/services/createLegacySessions.ts",
+        "apps/service-gateway/src/services/createUpstreamClient.ts",
+        "apps/service-gateway/src/services/discardBody.ts",
+        "apps/service-gateway/src/services/encodeHeaderValue.ts",
+        "apps/service-gateway/src/services/exchangeJsonRpc.ts",
+        "apps/service-gateway/src/services/exchangeWithServer.ts",
+        "apps/service-gateway/src/services/isJsonObject.ts",
+        "apps/service-gateway/src/services/jsonRpcOutcomeOf.ts",
+        "apps/service-gateway/src/services/limitedUpstreamBody.ts",
+        "apps/service-gateway/src/services/listUpstreamTools.ts",
+        "apps/service-gateway/src/services/marksLegacyServer.ts",
+        "apps/service-gateway/src/services/notifyServer.ts",
+        "apps/service-gateway/src/services/readBodyText.ts",
+        "apps/service-gateway/src/services/readSseData.ts",
+        "apps/service-gateway/src/services/relayProgress.ts",
+        "apps/service-gateway/src/services/rememberBounded.ts",
+        "apps/service-gateway/src/services/sendFollowingRedirects.ts",
+        "apps/service-gateway/src/services/serverRequestOf.ts",
+        "apps/service-gateway/src/services/upstreamAnswerOf.ts",
+        "apps/service-gateway/src/services/upstreamLimitsOf.ts",
+        "apps/service-gateway/src/services/upstreamMetaOf.ts",
+        "apps/service-gateway/src/services/upstreamStreamAnswerOf.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@fundusstack/gateway-sdk(/react|/extension-points)?$",
+                "message": "The service uses only @fundusstack/gateway-sdk/contracts, never the client of its own API."
+              },
+              {
+                "regex": "/(I(Application|Audit|Database|Request|SecretEventRelay|TenantTransaction)Context|ICaller[A-Za-z]*|ICreateApplicationContextArgs|read(ApplicationContext|Caller|RequestContext))\\.ts$|/modules/|/middleware/|/routes/|^(h3|nitro)(/.*)?$",
+                "message": "The client for upstream MCP servers sees no incoming request, so a client's token cannot reach an upstream server."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/gateway-sdk/src/contracts.ts", "packages/gateway-sdk/src/modules/contracts/**"],
       "rules": {
         "no-restricted-imports": [

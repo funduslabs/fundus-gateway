@@ -3,6 +3,6 @@
  *
  * @param response - The answer whose body is dropped.
  */
-export function discard(response: Response): void {
+export function discardBody(response: Response): void {
   void response.body?.cancel().catch(() => undefined);
 }

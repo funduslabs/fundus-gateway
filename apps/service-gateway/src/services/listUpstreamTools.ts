@@ -6,7 +6,7 @@ import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
 import type { IUpstreamTool } from "../interfaces/IUpstreamTool.ts";
 import { listToolsResultSchema } from "../schemas/listToolsResultSchema.ts";
 import { upstreamToolSchema } from "../schemas/upstreamToolSchema.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 import { upstreamLimitsOf } from "./upstreamLimitsOf.ts";
 import { upstreamMetaOf } from "./upstreamMetaOf.ts";
 

@@ -7,7 +7,7 @@ import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IUpstreamSend } from "../interfaces/IUpstreamSend.ts";
 import { buildUpstreamHeaders } from "./buildUpstreamHeaders.ts";
 import { checkUpstreamUrl } from "./checkUpstreamUrl.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 import { upstreamLimitsOf } from "./upstreamLimitsOf.ts";
 
 /**

@@ -1,4 +1,4 @@
-import type { UPSTREAM_ERROR_CODES } from "../constants/UPSTREAM_ERROR_CODES.ts";
+import type { UPSTREAM_ERROR_CODES } from "../errors/UPSTREAM_ERROR_CODES.ts";
 
 /** One of `UPSTREAM_ERROR_CODES`. */
 export type IUpstreamErrorCode =

@@ -5,10 +5,10 @@ import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts
 import type { IFailureMapper } from "../interfaces/IFailureMapper.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
-import { answerOf } from "./answerOf.ts";
-import { discard } from "./discard.ts";
+import { upstreamAnswerOf } from "./upstreamAnswerOf.ts";
+import { discardBody } from "./discardBody.ts";
 import { sendFollowingRedirects } from "./sendFollowingRedirects.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /** A session id as the protocol allows it: visible ASCII only. */
 const SESSION_ID = /^[\x21-\x7e]{1,1024}$/u;
@@ -87,14 +87,16 @@ export async function exchangeJsonRpc(
   const response = await sendFollowingRedirects({ input, body, signal, fail });
   if (!response.isOk) return response;
   // Reading the body rejects when its stream breaks or the request is aborted.
-  const answered = await attempt(() => answerOf(input, response.value, { signal, failure, record, fail }));
+  const answered = await attempt(() =>
+    upstreamAnswerOf(input, response.value, { signal, failure, record, fail }),
+  );
   const outcome: IResult<IUpstreamOutcome, IUpstreamError> = !answered.isOk
     ? err(fail(answered.error))
     : answered.value.isOk && signal.aborted
       ? err(fail(signal.reason))
       : answered.value;
   if (!outcome.isOk) {
-    discard(response.value);
+    discardBody(response.value);
     return outcome;
   }
   return ok(answerWith(outcome.value, response.value));

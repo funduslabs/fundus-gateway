@@ -3,13 +3,13 @@ import type { IBodyReading } from "../interfaces/IBodyReading.ts";
 import type { IExchangeJsonRpcArgs } from "../interfaces/IExchangeJsonRpcArgs.ts";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IUpstreamOutcome } from "../interfaces/IUpstreamOutcome.ts";
-import { discard } from "./discard.ts";
-import { isObject } from "./isObject.ts";
-import { limitedBody } from "./limitedBody.ts";
-import { outcomeOf } from "./outcomeOf.ts";
+import { discardBody } from "./discardBody.ts";
+import { isJsonObject } from "./isJsonObject.ts";
+import { limitedUpstreamBody } from "./limitedUpstreamBody.ts";
+import { jsonRpcOutcomeOf } from "./jsonRpcOutcomeOf.ts";
 import { readSseData } from "./readSseData.ts";
 import { relayProgress } from "./relayProgress.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /**
  * What one event of the stream means for the request: its answer, an
@@ -33,13 +33,13 @@ function outcomeOfEvent(
     );
   }
   const parsed = message.value;
-  if (!isObject(parsed) || parsed["jsonrpc"] !== "2.0") return undefined;
+  if (!isJsonObject(parsed) || parsed["jsonrpc"] !== "2.0") return undefined;
   if ("method" in parsed) {
     relayProgress(input, parsed);
     return undefined;
   }
   if (!("result" in parsed) && !("error" in parsed)) return undefined;
-  const outcome = outcomeOf(data, input.message.id, false);
+  const outcome = jsonRpcOutcomeOf(data, input.message.id, false);
   if (outcome === undefined) {
     return err(
       upstreamError({
@@ -64,7 +64,7 @@ async function readStream(
   response: Response,
   reading: IBodyReading,
 ): Promise<IResult<IUpstreamOutcome, IUpstreamError>> {
-  for await (const data of readSseData(limitedBody(input, response, reading.record))) {
+  for await (const data of readSseData(limitedUpstreamBody(input, response, reading.record))) {
     if (reading.signal.aborted) return err(reading.fail(reading.signal.reason));
     const outcome = outcomeOfEvent(input, data);
     if (outcome !== undefined) return outcome;
@@ -83,7 +83,7 @@ async function readStream(
  * @param reading - The request's signal, the body failure and how a rejection maps.
  * @returns The answer or error of the stream.
  */
-export async function fromStream(
+export async function upstreamStreamAnswerOf(
   input: IExchangeJsonRpcArgs,
   response: Response,
   reading: IBodyReading,
@@ -91,6 +91,6 @@ export async function fromStream(
   try {
     return await readStream(input, response, reading);
   } finally {
-    discard(response);
+    discardBody(response);
   }
 }

@@ -11,7 +11,7 @@ import { initializeResultSchema } from "../schemas/initializeResultSchema.ts";
 import { exchangeWithServer } from "./exchangeWithServer.ts";
 import { notifyServer } from "./notifyServer.ts";
 import { rememberBounded } from "./rememberBounded.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /** Most sessions kept; the least recently used is forgotten first. */
 const MAX_SESSIONS = 1_000;

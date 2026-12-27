@@ -16,7 +16,7 @@ export const UPSTREAM_ERROR_CODES = {
   cancelled: "upstream_cancelled",
   /** More bytes than the response size limit, received or decoded. */
   responseTooLarge: "upstream_response_too_large",
-  /** `401`: the server wants a credential; `details.resourceMetadata` names its Protected Resource Metadata. */
+  /** `401`: the server wants a credential. */
   unauthorized: "upstream_unauthorized",
   /** A redirect other than `307`/`308` to the server's own origin, or more than 3. */
   redirectRefused: "upstream_redirect_refused",

@@ -1,6 +1,6 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
-import { upstreamError } from "./upstreamError.ts";
+import { upstreamError } from "../errors/upstreamError.ts";
 
 /**
  * The URL of an upstream server, when it may be called: `https`, or `http`

@@ -1,4 +1,4 @@
-import { UPSTREAM_ERROR_CODES } from "../../../constants/UPSTREAM_ERROR_CODES.ts";
+import { UPSTREAM_ERROR_CODES } from "../../../errors/UPSTREAM_ERROR_CODES.ts";
 import type { ICallEnding } from "../../../interfaces/ICallEnding.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 

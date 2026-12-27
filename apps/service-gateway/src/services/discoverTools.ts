@@ -1,7 +1,7 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IUpstreamTool } from "../interfaces/IUpstreamTool.ts";
-import { UPSTREAM_ERROR_CODES } from "../constants/UPSTREAM_ERROR_CODES.ts";
+import { UPSTREAM_ERROR_CODES } from "../errors/UPSTREAM_ERROR_CODES.ts";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { requestErrorOfUpstream } from "../errors/requestErrorOfUpstream.ts";
