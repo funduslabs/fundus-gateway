@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IUpstreamTool } from "@fundusstack/gateway-upstream";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { withTenantTransaction } from "../repositories/withTenantTransaction.ts";

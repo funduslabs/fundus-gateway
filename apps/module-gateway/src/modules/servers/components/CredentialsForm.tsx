@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { SecretField, usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,

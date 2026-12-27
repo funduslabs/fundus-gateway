@@ -1,5 +1,5 @@
 import { useFeature, usePlatform } from "@fundusstack/module-sdk";
-import type { IDemoFeatureName } from "@fundusstack/gateway-contracts";
+import type { IDemoFeatureName } from "@fundusstack/gateway-sdk/contracts";
 import { Button, Text } from "@fundusstack/module-sdk/components";
 import { Link as RouterLink } from "@tanstack/react-router";
 import type { ReactElement } from "react";

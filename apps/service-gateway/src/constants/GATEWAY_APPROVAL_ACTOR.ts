@@ -1,4 +1,4 @@
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 
 /**
  * The gateway itself as the actor of what its definition check and the

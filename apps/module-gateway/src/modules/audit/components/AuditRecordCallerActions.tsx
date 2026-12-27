@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Button } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";

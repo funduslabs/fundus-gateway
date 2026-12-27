@@ -16,7 +16,7 @@ for the event types `gateway.*`, signed with the
 0.2 delivers them under their earlier types
 (`gateway.server_registered` for `gateway.server.registered`). Their types,
 `data`, actors and audience are in
-[`@fundusstack/gateway-contracts`](../packages/gateway-contracts/README.md#events).
+[`@fundusstack/gateway-sdk/contracts`](../packages/gateway-sdk/README.md#events).
 They carry the user ids of the administrators who acted, so agree on them
 with your data protection officer
 ([Data and pseudonymisation](./data-protection.md#6-who-can-see-what)).

@@ -1,4 +1,4 @@
-import { eventTypes } from "@fundusstack/gateway-contracts";
+import { eventTypes } from "@fundusstack/gateway-sdk/contracts";
 import { gatewayQueryKey } from "@fundusstack/gateway-sdk/react";
 import { type IServerEvent, serverEvent, useEvent } from "@fundusstack/module-sdk";
 import { useQueryClient } from "@tanstack/react-query";

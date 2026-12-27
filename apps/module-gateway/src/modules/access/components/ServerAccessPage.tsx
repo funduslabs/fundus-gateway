@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { useServer } from "@fundusstack/gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Alert, Button, EmptyState, NavigationIcon, Spinner } from "@fundusstack/module-sdk/components";

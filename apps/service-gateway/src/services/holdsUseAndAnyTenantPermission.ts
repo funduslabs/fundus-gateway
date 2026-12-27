@@ -1,6 +1,9 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
-import { PERMISSIONS as gatewayPermissions, spiceDbPermissionNameOf } from "@fundusstack/gateway-contracts";
+import {
+  PERMISSIONS as gatewayPermissions,
+  spiceDbPermissionNameOf,
+} from "@fundusstack/gateway-sdk/contracts";
 import { requestErrorOfStack } from "../errors/requestErrorOfStack.ts";
 import type { IRequestContext } from "../interfaces/IRequestContext.ts";
 import { callerPlatformClientOf } from "./callerPlatformClientOf.ts";

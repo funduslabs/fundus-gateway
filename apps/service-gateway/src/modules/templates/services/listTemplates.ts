@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import {
   createCollectionDocument,
   type IOperationResult,

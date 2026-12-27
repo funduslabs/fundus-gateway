@@ -1,5 +1,5 @@
 import { type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { createValkeyIdempotencyStore, type IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { loadTemplateCatalog } from "./loadTemplateCatalog.ts";

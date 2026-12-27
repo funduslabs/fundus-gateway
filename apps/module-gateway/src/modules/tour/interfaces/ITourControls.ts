@@ -1,4 +1,4 @@
-import type { ITourCall, ITourFocus } from "@fundusstack/gateway-contracts";
+import type { ITourCall, ITourFocus } from "@fundusstack/gateway-sdk/contracts";
 import type { ITourPosition } from "./ITourPosition.ts";
 import type { ITourView } from "./ITourView.ts";
 

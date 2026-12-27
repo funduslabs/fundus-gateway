@@ -139,9 +139,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/module-gateway`           | Console, a module of the platform ([README](./apps/module-gateway/README.md))                                                  |
 | `apps/service-gateway`          | API and MCP proxy in one service ([README](./apps/service-gateway/README.md))                                                  |
-| `packages/gateway-contracts`    | Events, permissions, extension points ([README](./packages/gateway-contracts/README.md))                                       |
 | `packages/gateway-authz`        | Internal: SpiceDB schema fragment and its names ([README](./packages/gateway-authz/README.md))                                 |
-| `packages/gateway-sdk`          | API client ([README](./packages/gateway-sdk/README.md))                                                                        |
+| `packages/gateway-sdk`          | API client, events, permissions, extension points ([README](./packages/gateway-sdk/README.md))                                 |
 | `packages/gateway-upstream`     | Internal: client for upstream MCP servers ([README](./packages/gateway-upstream/README.md))                                    |
 | `deploy/`                       | Compose bundle: the platform 0.87.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))    |
 | `deploy/charts/fundus-gateway`  | Umbrella Helm chart: `fundus-platform` 0.87.0, the service and the module ([README](./deploy/charts/fundus-gateway/README.md)) |
@@ -197,9 +196,9 @@ uses a local build of a stack package; commit only published versions.
 
 ### Releases
 
-Published packages (`@fundusstack/gateway-contracts`,
-`@fundusstack/gateway-sdk`) are released like
-the ones of `fundusstack`: every change adds a changeset (`pnpm changeset`).
+The repository publishes images and charts, and no npm package:
+`@fundusstack/gateway-sdk` is private until something outside the repository
+needs it. Every change adds a changeset (`pnpm changeset`).
 On every push to `main`, `.github/workflows/release.yml` runs the CI checks,
 publishes every package whose version is not in the registry yet
 (`pnpm release`) and opens or updates the "Version packages" pull request.

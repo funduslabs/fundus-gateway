@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, primaryKey, text } from "drizzle-orm/pg-core";
-import type { ITourCall, ITourFocus, ITourStep } from "@fundusstack/gateway-contracts";
+import type { ITourCall, ITourFocus, ITourStep } from "@fundusstack/gateway-sdk/contracts";
 import { gatewaySchema } from "../../../tables/gatewaySchema.ts";
 import { tenantIsolationPolicy } from "../../../tables/tenantIsolationPolicy.ts";
 import type { ITourStatus } from "../interfaces/ITourStatus.ts";

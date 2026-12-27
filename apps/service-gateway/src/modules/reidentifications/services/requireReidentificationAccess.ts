@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { permissionMissingError } from "../../../errors/permissionMissingError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";

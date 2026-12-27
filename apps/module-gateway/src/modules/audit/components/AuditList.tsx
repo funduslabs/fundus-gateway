@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IAuditRecord } from "@fundusstack/gateway-sdk";
 import { useAuditRecords } from "@fundusstack/gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";

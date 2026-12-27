@@ -1,5 +1,5 @@
 import { ERROR_CODES, err, type IResult, isErrorCode, ok } from "@fundusstack/platform-sdk/core";
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IOAuthGrant } from "@fundusstack/server-sdk/secrets";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { notFoundError } from "../../../errors/notFoundError.ts";

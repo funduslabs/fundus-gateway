@@ -1,4 +1,4 @@
-import { DEMO_FEATURES } from "@fundusstack/gateway-contracts";
+import { DEMO_FEATURES } from "@fundusstack/gateway-sdk/contracts";
 import { useFeature } from "@fundusstack/module-sdk";
 import { FeatureOffInDemo } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";

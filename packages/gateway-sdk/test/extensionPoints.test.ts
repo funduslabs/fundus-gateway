@@ -4,8 +4,8 @@ import {
   serverTabs,
   type IServerTabMeta,
   type IServerTabsProps,
-} from "@fundusstack/gateway-contracts/extension-points";
-import { SLUG } from "@fundusstack/gateway-contracts";
+} from "@fundusstack/gateway-sdk/extension-points";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 
 /** Validates `meta` with the schema of the extension point, as the host does. */
 const validate = (meta: unknown) => serverTabs.meta["~standard"].validate(meta);

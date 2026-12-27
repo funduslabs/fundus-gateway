@@ -1,5 +1,5 @@
-import { PERMISSIONS, SLUG } from "@fundusstack/gateway-contracts";
-import { serverTabs } from "@fundusstack/gateway-contracts/extension-points";
+import { PERMISSIONS, SLUG } from "@fundusstack/gateway-sdk/contracts";
+import { serverTabs } from "@fundusstack/gateway-sdk/extension-points";
 import { platformNavigationItems } from "@fundusstack/module-sdk";
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import { createTestPlatform, type ITestPlatform } from "@fundusstack/module-sdk/fakes";

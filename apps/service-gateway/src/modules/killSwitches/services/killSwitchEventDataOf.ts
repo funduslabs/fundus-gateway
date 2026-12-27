@@ -1,4 +1,4 @@
-import type { IGatewayEventData } from "@fundusstack/gateway-contracts";
+import type { IGatewayEventData } from "@fundusstack/gateway-sdk/contracts";
 import type { IKillSwitchRow } from "../../../interfaces/IKillSwitchRow.ts";
 import { killSwitchScopeSchema } from "../schemas/killSwitchScopeSchema.ts";
 

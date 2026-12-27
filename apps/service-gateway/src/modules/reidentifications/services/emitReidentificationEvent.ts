@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
-import type { IGatewayActor } from "@fundusstack/gateway-contracts";
+import type { IGatewayActor } from "@fundusstack/gateway-sdk/contracts";
 import type { ITenantTransaction } from "../../../interfaces/ITenantTransaction.ts";
 import { gatewayOutbox } from "../../../services/gatewayOutbox.ts";
 import { outboxTransactionOf } from "../../../repositories/outboxTransactionOf.ts";

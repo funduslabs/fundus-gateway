@@ -1,9 +1,9 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IConsoleArea } from "../interfaces/IConsoleArea.ts";
 
 /**
  * The areas of the console, in sidebar order. The manifest's navigation
- * (`@fundusstack/gateway-contracts`) lists the same ids, paths and
+ * (`@fundusstack/gateway-sdk/contracts`) lists the same ids, paths and
  * permissions, which a test checks. Permissions only hide: the service
  * enforces every one.
  */

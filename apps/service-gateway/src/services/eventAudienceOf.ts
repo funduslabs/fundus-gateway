@@ -2,7 +2,7 @@ import {
   eventCatalogue,
   type IGatewayEventAudience,
   type IGatewayEventType,
-} from "@fundusstack/gateway-contracts";
+} from "@fundusstack/gateway-sdk/contracts";
 
 /**
  * The `audience` of an event of `type` in `tenantId`, which the contracts'

@@ -8,7 +8,7 @@ import {
   type IGatewayEvent,
   type IGatewayEventData,
   type IGatewayEventType,
-} from "@fundusstack/gateway-contracts";
+} from "@fundusstack/gateway-sdk/contracts";
 import { eventAudienceOf } from "./eventAudienceOf.ts";
 import type { IRelationshipFilter, IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import { PLATFORM_TARGET_NAME } from "../constants/PLATFORM_TARGET_NAME.ts";

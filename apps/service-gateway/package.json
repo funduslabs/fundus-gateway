@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@fundusstack/gateway-authz": "workspace:*",
-    "@fundusstack/gateway-contracts": "workspace:*",
+    "@fundusstack/gateway-sdk": "workspace:*",
     "@fundusstack/gateway-upstream": "workspace:*",
     "@fundusstack/platform-sdk": "catalog:",
     "@fundusstack/server-sdk": "catalog:",

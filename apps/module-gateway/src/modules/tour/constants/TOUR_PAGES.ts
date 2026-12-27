@@ -1,4 +1,4 @@
-import { PERMISSIONS, type ITourStep } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS, type ITourStep } from "@fundusstack/gateway-sdk/contracts";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import type { ITourPage } from "../interfaces/ITourPage.ts";
 

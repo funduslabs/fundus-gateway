@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IAuditExplanation } from "../interfaces/IAuditExplanation.ts";
 import type { IAuditRule } from "../interfaces/IAuditRule.ts";
 import type { IAuditRecordRow } from "../../../interfaces/IAuditRecordRow.ts";

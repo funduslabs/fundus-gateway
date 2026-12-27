@@ -1,4 +1,4 @@
-import type { ITourStep } from "@fundusstack/gateway-contracts";
+import type { ITourStep } from "@fundusstack/gateway-sdk/contracts";
 
 /** The pages of the tour's steps. */
 export interface ITourPages {

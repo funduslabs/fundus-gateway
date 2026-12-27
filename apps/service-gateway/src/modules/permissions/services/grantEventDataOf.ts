@@ -1,4 +1,4 @@
-import type { IGatewayEventData } from "@fundusstack/gateway-contracts";
+import type { IGatewayEventData } from "@fundusstack/gateway-sdk/contracts";
 import type { IGrantRow } from "../../../interfaces/IGrantRow.ts";
 import { grantAccessSchema } from "../schemas/grantAccessSchema.ts";
 import { permissionSubjectOf } from "./permissionSubjectOf.ts";

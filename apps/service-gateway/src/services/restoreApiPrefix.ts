@@ -1,4 +1,4 @@
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import type { H3Event } from "nitro";
 
 /** The prefix of every operation of the API (§ 8.2 (1)). */

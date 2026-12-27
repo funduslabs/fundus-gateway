@@ -1,5 +1,5 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { SCHEMA_TYPES } from "@fundusstack/gateway-authz";
 import { createSecretBinder, createSecretClient } from "@fundusstack/platform-sdk";
 import type { IRequestError } from "@fundusstack/server-sdk/http";

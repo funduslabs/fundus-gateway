@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import type { IAuditRecord } from "@fundusstack/gateway-sdk";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import type { INextStepLink } from "../interfaces/INextStepLink.ts";

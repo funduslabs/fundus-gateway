@@ -1,4 +1,4 @@
-import { DEMO_FEATURES, PERMISSIONS, SLUG } from "@fundusstack/gateway-contracts";
+import { DEMO_FEATURES, PERMISSIONS, SLUG } from "@fundusstack/gateway-sdk/contracts";
 import type { Language } from "@fundusstack/module-sdk";
 import {
   createModulePagesRouter,

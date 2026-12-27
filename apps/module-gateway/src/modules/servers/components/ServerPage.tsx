@@ -1,4 +1,4 @@
-import { PERMISSIONS } from "@fundusstack/gateway-contracts";
+import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { useServer } from "@fundusstack/gateway-sdk/react";
 import { Button } from "@fundusstack/module-sdk/components";
 import { Link } from "@tanstack/react-router";

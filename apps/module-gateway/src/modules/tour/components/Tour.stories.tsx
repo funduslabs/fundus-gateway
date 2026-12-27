@@ -1,5 +1,5 @@
 import type { ITour } from "@fundusstack/gateway-sdk";
-import type { ITourStep } from "@fundusstack/gateway-contracts";
+import type { ITourStep } from "@fundusstack/gateway-sdk/contracts";
 import type { Meta } from "@storybook/react-vite";
 import {
   businessUser,

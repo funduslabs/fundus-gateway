@@ -23,6 +23,38 @@
       }
     },
     {
+      "files": ["apps/service-gateway/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@fundusstack/gateway-sdk(/react|/extension-points)?$",
+                "message": "The service uses only @fundusstack/gateway-sdk/contracts, never the client of its own API."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/gateway-sdk/src/contracts.ts", "packages/gateway-sdk/src/modules/contracts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([^.z]|z[^o]|zo[^d]|zod.)|^\\.\\./\\.\\./|^\\./(extension-points|generated|hooks|index|interfaces|modules/extensionPoints|providers|react|schemas|services)\\b.*",
+                "message": "The contracts import only zod and each other, so the service loads neither React nor the API client."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/*/src/**", "packages/*/src/**", "tooling/*/src/**"],
       "rules": {
         "fundus/names": "error",

@@ -1,4 +1,4 @@
-import { SLUG } from "@fundusstack/gateway-contracts";
+import { SLUG } from "@fundusstack/gateway-sdk/contracts";
 import { defineModuleConfig } from "@fundusstack/module-sdk/build";
 import { defineConfig } from "@rsbuild/core";
 

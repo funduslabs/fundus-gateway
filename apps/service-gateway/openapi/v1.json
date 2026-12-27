@@ -10383,7 +10383,7 @@
                       "call",
                       "proof"
                     ],
-                    "description": "A step of the focus (`TOUR_STEPS` of `@fundusstack/gateway-contracts`)."
+                    "description": "A step of the focus (`TOUR_STEPS` of `@fundusstack/gateway-sdk/contracts`)."
                   },
                   "call": {
                     "type": "string",

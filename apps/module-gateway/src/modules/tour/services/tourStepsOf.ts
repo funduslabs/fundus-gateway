@@ -1,4 +1,4 @@
-import { TOUR_STEPS, type ITourFocus, type ITourStep } from "@fundusstack/gateway-contracts";
+import { TOUR_STEPS, type ITourFocus, type ITourStep } from "@fundusstack/gateway-sdk/contracts";
 import type { PlatformPermissions } from "@fundusstack/module-sdk";
 import { TOUR_PAGES } from "../constants/TOUR_PAGES.ts";
 

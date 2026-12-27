@@ -14,7 +14,6 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
-    "@fundusstack/gateway-contracts": "workspace:*",
     "@fundusstack/gateway-sdk": "workspace:*",
     "@fundusstack/module-sdk": "catalog:",
     "@fundusstack/platform-sdk": "catalog:",

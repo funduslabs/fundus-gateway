@@ -1,4 +1,4 @@
-import type { ITourCall, ITourFocus, ITourStep } from "@fundusstack/gateway-contracts";
+import type { ITourCall, ITourFocus, ITourStep } from "@fundusstack/gateway-sdk/contracts";
 
 /** Where a person is in a tour they started. */
 export interface ITourPosition {

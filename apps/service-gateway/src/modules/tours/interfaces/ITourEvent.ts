@@ -1,4 +1,4 @@
-import type { IGatewayEventData } from "@fundusstack/gateway-contracts";
+import type { IGatewayEventData } from "@fundusstack/gateway-sdk/contracts";
 
 /** An event of the guided tour as `gatewayOutbox.emitEvent` takes it, without its actor. */
 export type ITourEvent =

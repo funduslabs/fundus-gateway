@@ -1,4 +1,4 @@
-import { isStepOfFocus } from "@fundusstack/gateway-contracts";
+import { isStepOfFocus } from "@fundusstack/gateway-sdk/contracts";
 import { z } from "zod";
 import { tourPlaceSchema } from "./tourPlaceSchema.ts";
 

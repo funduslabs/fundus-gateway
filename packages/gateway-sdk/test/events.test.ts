@@ -13,7 +13,7 @@ import {
   PERMISSIONS,
   TOUR_CALLS,
   TOUR_STEPS,
-} from "@fundusstack/gateway-contracts";
+} from "@fundusstack/gateway-sdk/contracts";
 
 let lastId = 0;
 

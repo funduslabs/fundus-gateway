@@ -1,4 +1,4 @@
-import type { ITourStep } from "@fundusstack/gateway-contracts";
+import type { ITourStep } from "@fundusstack/gateway-sdk/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { TOUR_PAGES } from "../constants/TOUR_PAGES.ts";
