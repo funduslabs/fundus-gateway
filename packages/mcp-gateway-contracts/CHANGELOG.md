@@ -1,5 +1,11 @@
 # @fundusstack/mcp-gateway-contracts
 
+## 0.15.1
+
+### Patch Changes
+
+- d005e04: Built with `@fundusstack/module-sdk` 0.85.0. Nothing it exports changed.
+
 ## 0.15.0
 
 ### Minor Changes
