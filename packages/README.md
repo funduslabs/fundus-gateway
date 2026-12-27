@@ -1,14 +1,11 @@
 # Packages
 
-Libraries of the Gateway: `packages/gateway-<part>` →
-`@fundusstack/gateway-<part>`:
+The library of the Gateway, `packages/gateway-sdk` → `@fundusstack/gateway-sdk`:
 
 - `gateway-sdk` (private until something outside the repository needs it): the
   API client and its React hooks; in `/contracts`, the events, tenant-wide
   permissions and slug; in `/extension-points`, the extension points of the
   console. Extensions depend on this, never on the apps.
-- `gateway-upstream` (internal, not published): the client for upstream
-  MCP servers.
 
 Same package layout as in `fundusstack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends

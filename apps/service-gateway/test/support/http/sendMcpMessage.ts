@@ -1,11 +1,12 @@
-import { encodeHeaderValue, PROTOCOL_VERSION } from "@fundusstack/gateway-upstream";
 import { interpolate, sendHttpRequest } from "@fundusstack/testing-sdk/steps";
+import { encodeHeaderValue } from "./encodeHeaderValue.ts";
 import { forwardedHeadersOf } from "./forwardedHeadersOf.ts";
 import { proxyRouteOf } from "./proxyRouteOf.ts";
 import { recordApiCall } from "./recordApiCall.ts";
 import { sendTimedHttpRequest } from "./sendTimedHttpRequest.ts";
 import type { GatewayWorld } from "../GatewayWorld.ts";
 import type { McpSendInput } from "../interfaces/McpSendInput.ts";
+import { protocolVersion } from "../protocolVersion.ts";
 import { requirePrincipal } from "../requirePrincipal.ts";
 
 /** The methods whose item `Mcp-Name` repeats, and the parameter it mirrors. */
@@ -40,7 +41,7 @@ export async function sendMcpMessage(world: GatewayWorld, input: McpSendInput): 
     ...route.headers,
     accept: "application/json, text/event-stream",
     "content-type": "application/json",
-    "mcp-protocol-version": PROTOCOL_VERSION,
+    "mcp-protocol-version": protocolVersion,
     ...derivedHeadersOf(body),
   };
   for (const [name, value] of Object.entries(input.headers ?? {})) {

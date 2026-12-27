@@ -1,4 +1,4 @@
-import type { IUpstreamTool } from "@fundusstack/gateway-upstream";
+import type { IUpstreamTool } from "../../../interfaces/IUpstreamTool.ts";
 import type { IToolRow } from "../../../interfaces/IToolRow.ts";
 import type { IToolSnapshotChanges } from "../interfaces/IToolSnapshotChanges.ts";
 import { definitionHashOf } from "../../../services/definitionHashOf.ts";

@@ -1,4 +1,4 @@
-import type { IUpstreamClient } from "@fundusstack/gateway-upstream";
+import type { IUpstreamClient } from "./IUpstreamClient.ts";
 import type { ISecretBinder, ISecretClient, IServiceCredentials } from "@fundusstack/platform-sdk";
 import type { IPseudonymizer } from "@fundusstack/server-sdk/pseudonymization";
 import type {

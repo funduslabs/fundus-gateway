@@ -14,9 +14,9 @@ const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$
  * plain value of that shape, so one whose payload is not Base64 of UTF-8 is
  * malformed, and so is a plain value that is not printable ASCII:
  * `undefined`, which matches no body value. A leading U+FEFF is part of
- * the value. A copy of `decodeHeaderValue` of
- * `@fundusstack/gateway-upstream`: it imports nothing, so the stub
- * servers run on plain Node without the package.
+ * the value. A copy of the service's `decodeHeaderValue`: it imports
+ * nothing, so the stub servers run on plain Node, and the features never
+ * import the service's code.
  */
 export function decodeHeaderValue(value: string): string | undefined {
   const payload = SENTINEL.exec(value)?.[1];

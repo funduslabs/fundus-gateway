@@ -15,7 +15,6 @@ self-hosted, Apache-2.0. Scope and architecture: [README.md](./README.md).
 | `apps/module-gateway`                | Console: Module Federation remote that the platform host loads              |
 | `apps/service-gateway`               | Backend: API and MCP proxy, features, migrations, OpenAPI, benchmarks       |
 | `packages/gateway-sdk`               | Internal: API client, events, permissions, slug, extension points           |
-| `packages/gateway-upstream`          | Internal: client for upstream MCP servers                                   |
 | `tooling/gateway-installation`       | Internal: client of a running installation (benchmark, demo seed)           |
 | `deploy/`                            | Compose bundle, Helm chart and the local demo's Compose file and templates  |
 | `scripts/`                           | Scripts of the root `package.json` and the CI workflows: smoke tests, demo  |

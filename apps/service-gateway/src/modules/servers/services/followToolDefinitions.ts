@@ -1,6 +1,6 @@
 import { type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IOutboxTransaction } from "@fundusstack/server-sdk/events";
-import type { IUpstreamTool } from "@fundusstack/gateway-upstream";
+import type { IUpstreamTool } from "../../../interfaces/IUpstreamTool.ts";
 import type { IRelationshipUpdate } from "@fundusstack/platform-sdk";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { APPROVAL_REASONS } from "../../../constants/APPROVAL_REASONS.ts";

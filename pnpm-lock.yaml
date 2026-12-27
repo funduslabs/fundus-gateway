@@ -294,9 +294,6 @@ importers:
       '@fundusstack/gateway-sdk':
         specifier: workspace:*
         version: link:../../packages/gateway-sdk
-      '@fundusstack/gateway-upstream':
-        specifier: workspace:*
-        version: link:../../packages/gateway-upstream
       '@fundusstack/platform-sdk':
         specifier: 'catalog:'
         version: 0.87.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -404,34 +401,6 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.7(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.0.1)(msw@3.0.9(@types/node@26.6.12)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/gateway-upstream:
-    dependencies:
-      '@fundusstack/platform-sdk':
-        specifier: 'catalog:'
-        version: 0.87.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
-      '@fundusstack/server-sdk':
-        specifier: 'catalog:'
-        version: 0.87.0(@peculiar/asn1-schema@3.1.0(asn1js@4.1.0))(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(asn1js@4.1.0)(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)(react@19.3.1)
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
-      msw:
-        specifier: 'catalog:'
-        version: 3.0.9(@types/node@26.6.12)(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)

@@ -1,8 +1,9 @@
 import { attempt, err, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import type { IUpstreamError, IUpstreamOutcome } from "@fundusstack/gateway-upstream";
+import type { IUpstreamError } from "../../../interfaces/IUpstreamError.ts";
+import type { IUpstreamOutcome } from "../../../interfaces/IUpstreamOutcome.ts";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
-import { UPSTREAM_ERROR_CODES } from "@fundusstack/gateway-upstream";
+import { UPSTREAM_ERROR_CODES } from "../../../constants/UPSTREAM_ERROR_CODES.ts";
 import { requestErrorOfUpstream } from "../../../errors/requestErrorOfUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";

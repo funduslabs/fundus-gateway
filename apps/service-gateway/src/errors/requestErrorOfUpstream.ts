@@ -1,4 +1,4 @@
-import type { IUpstreamError } from "@fundusstack/gateway-upstream";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 
 /**

@@ -1,4 +1,4 @@
-import type { IUpstreamTool } from "@fundusstack/gateway-upstream";
+import type { IUpstreamTool } from "./IUpstreamTool.ts";
 import type { DISCOVERY_NEXT_STEPS } from "../constants/DISCOVERY_NEXT_STEPS.ts";
 
 /**
