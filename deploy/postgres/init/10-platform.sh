@@ -10,7 +10,7 @@
 #
 # No role but the superuser may connect to a database it was not granted.
 #
-# Copied from fundusstack deploy/compose; 20-mcp-gateway.sh adds the
+# Copied from fundusstack deploy/compose; 20-gateway.sh adds the
 # gateway's roles the same way.
 set -eu
 

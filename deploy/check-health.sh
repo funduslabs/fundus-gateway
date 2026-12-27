@@ -38,7 +38,7 @@ all_healthy() {
     [ "$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")" = healthy ] || return 1
   done
 }
-for service in platform mcp-gateway mcp-gateway-module; do
+for service in platform gateway gateway-module; do
   replicas=$(printf '%s\n' "$config" | jq -r --arg service "$service" '.services[$service].deploy.replicas // 1')
   echo "Waiting for $replicas $service replicas to be healthy"
   retry 180 all_healthy "$service" "$replicas" || {
@@ -60,7 +60,7 @@ fi
 # Every replica joined every network of its service: Compose before 2.20
 # attaches the further replicas of a scaled service to only one, and the
 # platform then cannot reach the gateway.
-for service in platform mcp-gateway; do
+for service in platform gateway; do
   expected=$(printf '%s\n' "$config" | jq -r --arg service "$service" \
     '. as $config | .services[$service].networks | keys[] | $config.networks[.].name' | sort | tr '\n' ' ')
   ids=$(docker compose ps --quiet "$service") || exit 1
@@ -79,7 +79,7 @@ done
 # SpiceDB; the gateway must not be in the platform's network, in those of
 # the mail service and Mailpit (`mail`, `smtp`), nor in the one of the
 # platform's proxy and Valkey (the cached JWTs). It shares Valkey, but its
-# ACL user reaches only keys `mcp-gateway:*`, and Valkey has no user without
+# ACL user reaches only keys `gateway:*`, and Valkey has no user without
 # a password.
 for network in fundus database gateway; do
   members=" $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")"
@@ -99,16 +99,16 @@ case "$(valkey_answer 'GET platform-key')" in
     ;;
 esac
 # shellcheck disable=SC2016 # expanded in the container
-case "$(valkey_answer '--user mcp-gateway --pass "$MCP_GATEWAY_VALKEY_PASSWORD" GET platform-key')" in
+case "$(valkey_answer '--user gateway --pass "$GATEWAY_VALKEY_PASSWORD" GET platform-key')" in
   *NOPERM*) ;;
   *)
-    echo "The gateway's Valkey user reaches keys outside mcp-gateway:*." >&2
+    echo "The gateway's Valkey user reaches keys outside gateway:*." >&2
     exit 1
     ;;
 esac
 for network in platform mail smtp exchange; do
   case " $(docker network inspect --format '{{range .Containers}}{{.Name}} {{end}}' "${project}_$network")" in
-    *" ${project}-mcp-gateway-"[0-9]*)
+    *" ${project}-gateway-"[0-9]*)
       echo "The gateway is in ${project}_$network." >&2
       exit 1
       ;;
@@ -123,11 +123,11 @@ const port = Number(url.port || (url.protocol === "https:" ? 443 : 80));
 require("node:net").connect({ host: url.hostname, port, timeout: 3000 })
   .on("connect", () => process.exit(0)).on("error", () => process.exit(1)).on("timeout", () => process.exit(1));'
 mail_service=$(printf '%s\n' "$config" | jq -r '.services.platform.environment.MAIL_SERVICE_URL')
-gateway_replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
+gateway_replicas=$(docker compose ps --quiet gateway | wc -l)
 index=1
 while [ "$index" -le "$gateway_replicas" ]; do
   for target in "$mail_service" http://mailpit:1025 http://mailpit:8025; do
-    if docker compose exec -T --index "$index" mcp-gateway node -e "$reaches" "$target"; then
+    if docker compose exec -T --index "$index" gateway node -e "$reaches" "$target"; then
       echo "Gateway replica $index reaches $target, which holds sign-in codes." >&2
       exit 1
     fi
@@ -158,7 +158,7 @@ echo "The sign-in page is served through the platform's proxy."
 # manifest it cannot use keeps the gateway unavailable to tenants.
 registered() {
   [ "$(docker compose exec -T postgres psql -U postgres -d fundus -tAc \
-    "select status from platform.registry_product where slug = 'mcp-gateway'")" = available ]
+    "select status from platform.registry_product where slug = 'gateway'")" = available ]
 }
 echo "Waiting for the platform to register the gateway"
 retry 150 registered || {
@@ -182,28 +182,28 @@ https.get(url, { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt")
 # the proxy's certificate, from every module replica at its address in the
 # network `host`; and refused to a client without a certificate of the
 # internal authority.
-for id in $(docker compose ps --quiet mcp-gateway-module); do
+for id in $(docker compose ps --quiet gateway-module); do
   address=$(docker inspect --format "{{(index .NetworkSettings.Networks \"${project}_host\").IPAddress}}" "$id")
-  docker compose exec -T proxy node -e "$get" "https://$address:8080/mf-manifest.json" mcp-gateway-module > /dev/null || {
+  docker compose exec -T proxy node -e "$get" "https://$address:8080/mf-manifest.json" gateway-module > /dev/null || {
     echo "The platform's proxy does not get the console module from $address over mutual TLS." >&2
     exit 1
   }
 done
 refused='require("node:https").get("https://127.0.0.1:8080/mf-manifest.json", { rejectUnauthorized: false }, (response) => process.exit(response.statusCode === 403 ? 0 : 1)).on("error", () => process.exit(0));'
-docker compose exec -T mcp-gateway-module node -e "$refused" || {
+docker compose exec -T gateway-module node -e "$refused" || {
   echo "The console module answers a client without a certificate of the internal authority." >&2
   exit 1
 }
 echo "The console module is served over mutual TLS to the platform's proxy only."
 
-replicas=$(docker compose ps --quiet mcp-gateway | wc -l)
+replicas=$(docker compose ps --quiet gateway | wc -l)
 index=1
 while [ "$index" -le "$replicas" ]; do
-  run() { docker compose exec -T --index "$index" mcp-gateway "$@"; }
+  run() { docker compose exec -T --index "$index" gateway "$@"; }
   run node -e "$get" https://platform:3000/api/platform/v1/auth/oauth/jwks > /dev/null || {
     echo "Replica $index does not reach the platform's JWKS at its internal address." >&2
     exit 1
   }
-  echo "Replica $index serves $(run node -e "$get" https://127.0.0.1:3000/api/mcp-gateway/v1/version mcp-gateway)"
+  echo "Replica $index serves $(run node -e "$get" https://127.0.0.1:3000/api/gateway/v1/version gateway)"
   index=$((index + 1))
 done

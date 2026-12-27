@@ -1,7 +1,7 @@
 # Local demo
 
 The open-source bundle on your machine with demo data, so you can click
-through every screen of the MCP Gateway. `pnpm demo:up` starts the
+through every screen of the Gateway. `pnpm demo:up` starts the
 [bundle](../deploy/README.md) with stub MCP servers, a stub OAuth target and a
 webhook receiver. On a fresh installation it then runs a seed that fills it
 through the platform's and the gateway's APIs, as the people of the demo
@@ -51,17 +51,17 @@ pnpm demo:reset    # delete everything (volumes, secrets, state) and start and s
 After a restart of the computer, start Docker again (Docker Desktop, or
 `colima start`) and run `pnpm demo:up`: the demo comes back as you left it.
 
-The gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, are
+The gateway's two images, `service-gateway` and `module-gateway`, are
 tagged with the checkout's commit, so a new commit builds its own;
 `pnpm demo:up --build` rebuilds them after an uncommitted change. To run
 published images instead, set
-`DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-mcp-gateway:<version>` and
-`DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-mcp-gateway:<version>`
+`DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-gateway:<version>` and
+`DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-gateway:<version>`
 (`docker login ghcr.io` first). The platform's images are pulled from
 ghcr.io either way, pinned by version and digest in
 `deploy/compose.yaml`.
 
-The demo runs as the Compose project `fundus-mcp-gateway-demo`, with one
+The demo runs as the Compose project `fundus-gateway-demo`, with one
 platform, one gateway and one module replica. Its secrets are random and go to
 `deploy/demo/.generated/` (not committed), next to the generated configuration
 and the seed's state. It uses ports 3000, 8025, 4100, 4101 and 4202, and
@@ -75,10 +75,10 @@ starts empty.
 
 | What             | Where                                                                   |
 | ---------------- | ----------------------------------------------------------------------- |
-| Console          | http://fundus.localhost:3000/mcp-gateway                                |
+| Console          | http://fundus.localhost:3000/gateway                                    |
 | Mailpit          | http://localhost:8025, with every sign-in code and invitation           |
-| MCP URLs         | http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/sales-assistant     |
-|                  | http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk        |
+| MCP URLs         | http://fundus.localhost:3000/api/gateway/v1/mcp/sales-assistant         |
+|                  | http://fundus.localhost:3000/api/gateway/v1/mcp/service-desk            |
 | Webhook receiver | http://127.0.0.1:4100/deliveries, every delivery since its last start   |
 | OAuth target     | http://127.0.0.1:4202, the consent page of the stub Jira and Confluence |
 
@@ -111,9 +111,9 @@ Use a private window per person to be signed in as several at once.
 ## What the seed creates
 
 - **Tenant** "Example", created by the platform's first start (`setup` of
-  the bundle), with the MCP Gateway enabled, the roles "Gateway
+  the bundle), with the Gateway enabled, the roles "Gateway
   administrator" and "Gateway user", the team Customer Support, and a
-  webhook subscription to `mcp-gateway.*` at the demo receiver.
+  webhook subscription to `gateway.*` at the demo receiver.
 - **Servers in every state:**
   - CRM, registered by Sam and approved by Olivia. Its tool
     `update_contact` later changed upstream and **waits for re-approval**,
@@ -143,10 +143,10 @@ Use a private window per person to be signed in as several at once.
 
 This tour is for you to follow by hand. The console's own guided tour is made
 for the demos of the platform, and is off by default
-([README of the module](../apps/module-mcp-gateway/README.md#guided-tour)).
+([README of the module](../apps/module-gateway/README.md#guided-tour)).
 
 Sign in as **Olivia** first (`owner@example.com`), then open
-http://fundus.localhost:3000/mcp-gateway.
+http://fundus.localhost:3000/gateway.
 
 1. **Overview.** What needs a decision (the finance ledger, the changed
    `update_contact`, the re-identification), what is stopped (the kill
@@ -194,10 +194,10 @@ buttons.
 
 ```bash
 # Claude Code
-claude mcp add --transport http sales-assistant http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/sales-assistant
+claude mcp add --transport http sales-assistant http://fundus.localhost:3000/api/gateway/v1/mcp/sales-assistant
 
 # VS Code
-code --add-mcp '{"name":"service-desk","type":"http","url":"http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk"}'
+code --add-mcp '{"name":"service-desk","type":"http","url":"http://fundus.localhost:3000/api/gateway/v1/mcp/service-desk"}'
 ```
 
 Cursor, in `~/.cursor/mcp.json`:
@@ -205,7 +205,7 @@ Cursor, in `~/.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "service-desk": { "url": "http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk" }
+    "service-desk": { "url": "http://fundus.localhost:3000/api/gateway/v1/mcp/service-desk" }
   }
 }
 ```
@@ -235,15 +235,15 @@ and claude.ai connect from Anthropic's side and cannot reach
   the platform's proxy trusts. Your browser reaches only its
   authorization endpoint, over plain HTTP at http://127.0.0.1:4202. It keeps
   its clients and tokens on a volume, so connections outlive a restart.
-- The stubs and the OAuth target are a tenant's systems: the MCP gateway
+- The stubs and the OAuth target are a tenant's systems: the gateway
   reaches them only through the way out of the platform's proxy, in the
   network `tenant`, as it reaches every MCP server.
 - [`deploy/demo/templates/`](../deploy/demo/templates) hold the demo variants of the Atlassian,
   ServiceNow and Microsoft 365 templates.
 - [`scripts/demo/seed.ts`](../scripts/demo/seed.ts) is the seed. It uses the
   installation client of the benchmark, with its MCP sign-in
-  ([`tooling/mcp-gateway-installation`](../tooling/mcp-gateway-installation/README.md)).
+  ([`tooling/gateway-installation`](../tooling/gateway-installation/README.md)).
   The stubs run from the checkout, mounted into their containers: the stub
   servers of the service's features
-  ([`apps/service-mcp-gateway/test/support/stubs/servers/`](../apps/service-mcp-gateway/test/support/stubs/servers)),
+  ([`apps/service-gateway/test/support/stubs/servers/`](../apps/service-gateway/test/support/stubs/servers)),
   which need nothing but Node.

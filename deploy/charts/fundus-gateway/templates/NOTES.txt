@@ -1,0 +1,20 @@
+The Fundus Gateway runs with the platform: {{ include "fundus-gateway.subchartName" (dict "root" . "name" "service-gateway") }} (the gateway) and
+{{ include "fundus-gateway.subchartName" (dict "root" . "name" "module-gateway") }} (its console module), reached only through the platform's proxy,
+the Service {{ include "fundus-gateway.deployableName" (dict "root" . "name" "service-proxy") }}:
+  console   <tenant origin>/gateway
+  API       <tenant origin>/api/gateway/v1/…
+  MCP       <tenant origin>/api/gateway/v1/mcp/<virtual server>
+{{- with dig "service-platform" "config" "platform" "setup" dict (include "fundus-gateway.platformValues" . | fromJson) }}
+
+The first start creates the tenant at {{ .address }} and invites {{ .ownerEmail }} as its owner.
+The gateway provisions itself for the tenant once the platform enables it.
+{{- end }}
+
+The platform registers the gateway once it has read its manifest; `helm test {{ .Release.Name }}`
+checks that the platform's proxy is ready, and that the gateway is ready and refuses a
+caller without a credential.
+{{- if .Values.secrets.generate }}
+
+Evaluation: the Secret {{ include "fundus-gateway.secretName" . }} outlives `helm uninstall`, like
+PostgreSQL's volume, which holds the gateway's roles (README: Evaluation).
+{{- end }}

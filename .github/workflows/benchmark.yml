@@ -1,6 +1,6 @@
 name: Benchmark
 
-# The benchmark of the call path (apps/service-mcp-gateway/bench/README.md):
+# The benchmark of the call path (apps/service-gateway/bench/README.md):
 # the bundle with the gateway image of main, tools/call at 500 calls/s
 # against one instance and 1,000 against two, every call's event to a
 # tenant webhook. Fails when the added latency or the event delivery misses
@@ -45,8 +45,8 @@ jobs:
         working-directory: deploy
     env:
       RESULTS: ${{ github.workspace }}/benchmark-results
-      COMPOSE_FILE: compose.yaml:../apps/service-mcp-gateway/bench/call-path/compose.yaml
-      COMPOSE_PROJECT_NAME: fundus-mcp-gateway-benchmark
+      COMPOSE_FILE: compose.yaml:../apps/service-gateway/bench/call-path/compose.yaml
+      COMPOSE_PROJECT_NAME: fundus-gateway-benchmark
     steps:
       # A scheduled run that finished every scenario for this commit, whatever
       # its verdict, left the artifact benchmark-complete.
@@ -89,7 +89,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - if: steps.changed.outputs.run == 'true'
-        run: pnpm install --frozen-lockfile --filter @fundusstack/service-mcp-gateway --filter @fundusstack/mcp-gateway-installation
+        run: pnpm install --frozen-lockfile --filter @fundusstack/service-gateway --filter @fundusstack/gateway-installation
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       # The platform's images are private on ghcr.io: GITHUB_TOKEN pulls them.
@@ -105,13 +105,13 @@ jobs:
       - name: Build the images
         if: steps.changed.outputs.run == 'true'
         run: |
-          FUNDUS_MCP_GATEWAY_IMAGE=fundus-mcp-gateway:benchmark FUNDUS_MCP_GATEWAY_MODULE_IMAGE=module-mcp-gateway:benchmark \
-            docker compose build mcp-gateway mcp-gateway-module
+          FUNDUS_GATEWAY_IMAGE=fundus-gateway:benchmark FUNDUS_GATEWAY_MODULE_IMAGE=module-gateway:benchmark \
+            docker compose build gateway gateway-module
         env:
           NPM_READ_TOKEN: ${{ secrets.NPM_READ_TOKEN }}
       - name: Benchmark
         if: steps.changed.outputs.run == 'true'
-        run: ../apps/service-mcp-gateway/bench/call-path/run.sh --no-build
+        run: ../apps/service-gateway/bench/call-path/run.sh --no-build
         env:
           BENCH_RATE: ${{ inputs.rate || '500' }}
           BENCH_DURATION: ${{ inputs.duration || '30' }}
@@ -128,7 +128,7 @@ jobs:
             --limit 30 --json databaseId --jq '.[].databaseId' | while read -r run; do
             gh run download "$run" --repo "$GITHUB_REPOSITORY" --name benchmark-results --dir "$RUNNER_TEMP/earlier/$run" 2> /dev/null || true
           done
-          node ../apps/service-mcp-gateway/bench/call-path/trend.ts "$RUNNER_TEMP/earlier" "$RESULTS/results.json" >> "$GITHUB_STEP_SUMMARY"
+          node ../apps/service-gateway/bench/call-path/trend.ts "$RUNNER_TEMP/earlier" "$RESULTS/results.json" >> "$GITHUB_STEP_SUMMARY"
       - if: always() && steps.changed.outputs.run == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

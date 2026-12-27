@@ -1,19 +1,19 @@
 # The open-source bundle: the Fundus platform 0.87.0 of fundusstack (the
 # published images service-platform, service-proxy and app-platform, and
 # its SMTP mail service service-smtp-mail) and
-# the MCP gateway's two deployables, service-mcp-gateway and
-# module-mcp-gateway, each with two replicas, with PostgreSQL, SpiceDB,
+# the gateway's two deployables, service-gateway and
+# module-gateway, each with two replicas, with PostgreSQL, SpiceDB,
 # Valkey (one ACL user per service) and Mailpit. Built on the platform's compose setup (fundusstack
 # deploy/compose). See
 # README.md; secrets come from `.env` and the certificates of mutual TLS
 # from `certificates/` (`./generate-env.sh`).
-name: fundus-mcp-gateway
+name: fundus-gateway
 
 services:
   # One database `fundus` for the bundle: the platform and the gateway each
   # get their own schema and two roles in it. SpiceDB has
   # its own database `spicedb`, the gateway's erasure journal the database
-  # `mcp_gateway_journal`. postgres/init/ creates the databases and
+  # `gateway_journal`. postgres/init/ creates the databases and
   # roles on the first start (an empty volume).
   postgres:
     image: postgres:18.7-alpine
@@ -24,10 +24,10 @@ services:
       PLATFORM_DATABASE_OWNER_PASSWORD: ${PLATFORM_DATABASE_OWNER_PASSWORD:?run ./generate-env.sh first}
       PLATFORM_DATABASE_APP_PASSWORD: ${PLATFORM_DATABASE_APP_PASSWORD:?run ./generate-env.sh first}
       SPICEDB_DATABASE_PASSWORD: ${SPICEDB_DATABASE_PASSWORD:?run ./generate-env.sh first}
-      MCP_GATEWAY_DATABASE_OWNER_PASSWORD: ${MCP_GATEWAY_DATABASE_OWNER_PASSWORD:?run ./generate-env.sh first}
-      MCP_GATEWAY_DATABASE_APP_PASSWORD: ${MCP_GATEWAY_DATABASE_APP_PASSWORD:?run ./generate-env.sh first}
-      MCP_GATEWAY_JOURNAL_OWNER_PASSWORD: ${MCP_GATEWAY_JOURNAL_OWNER_PASSWORD:?run ./generate-env.sh first}
-      MCP_GATEWAY_JOURNAL_APP_PASSWORD: ${MCP_GATEWAY_JOURNAL_APP_PASSWORD:?run ./generate-env.sh first}
+      GATEWAY_DATABASE_OWNER_PASSWORD: ${GATEWAY_DATABASE_OWNER_PASSWORD:?run ./generate-env.sh first}
+      GATEWAY_DATABASE_APP_PASSWORD: ${GATEWAY_DATABASE_APP_PASSWORD:?run ./generate-env.sh first}
+      GATEWAY_JOURNAL_OWNER_PASSWORD: ${GATEWAY_JOURNAL_OWNER_PASSWORD:?run ./generate-env.sh first}
+      GATEWAY_JOURNAL_APP_PASSWORD: ${GATEWAY_JOURNAL_APP_PASSWORD:?run ./generate-env.sh first}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
@@ -70,15 +70,15 @@ services:
 
   # The one Valkey of the installation, with an ACL user per service and no
   # default user: `platform` (the platform's realtime fan-out between its
-  # replicas and the JWTs its proxy caches) and `mcp-gateway`, which may
-  # only touch keys `mcp-gateway:*` and no pub/sub channel, for the MCP
+  # replicas and the JWTs its proxy caches) and `gateway`, which may
+  # only touch keys `gateway:*` and no pub/sub channel, for the
   # gateway's `Idempotency-Key` records. Appended to disk, so the records
   # survive a restart.
   valkey:
     image: valkey/valkey:9.2.1-alpine
     environment:
       PLATFORM_VALKEY_PASSWORD: ${PLATFORM_VALKEY_PASSWORD:?run ./generate-env.sh first}
-      MCP_GATEWAY_VALKEY_PASSWORD: ${MCP_GATEWAY_VALKEY_PASSWORD:?run ./generate-env.sh first}
+      GATEWAY_VALKEY_PASSWORD: ${GATEWAY_VALKEY_PASSWORD:?run ./generate-env.sh first}
     command:
       - sh
       - -c
@@ -86,7 +86,7 @@ services:
         exec valkey-server --save "" --appendonly yes --appendfsync everysec
         --user default off
         --user platform on ">$$PLATFORM_VALKEY_PASSWORD" "~*" "&*" +@all
-        --user mcp-gateway on ">$$MCP_GATEWAY_VALKEY_PASSWORD" resetchannels "~mcp-gateway:*"
+        --user gateway on ">$$GATEWAY_VALKEY_PASSWORD" resetchannels "~gateway:*"
         -@all +@read +@write +@connection +@transaction -@dangerous +info
     volumes:
       - valkey-data:/data
@@ -169,9 +169,9 @@ services:
       PLATFORM_DATABASE_OWNER_URL: postgres://platform_owner:${PLATFORM_DATABASE_OWNER_PASSWORD}@postgres:5432/fundus
       SPICEDB_PRESHARED_KEY: ${SPICEDB_PRESHARED_KEY}
       # The gateway's service account (platform.products in fundus.config.yaml).
-      MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET:?run ./generate-env.sh first}
+      GATEWAY_PLATFORM_SECRET: ${GATEWAY_PLATFORM_SECRET:?run ./generate-env.sh first}
       # Signs the platform events delivered to the gateway (platform.internalSubscribers).
-      MCP_GATEWAY_WEBHOOK_SECRET: ${MCP_GATEWAY_WEBHOOK_SECRET:?run ./generate-env.sh first}
+      GATEWAY_WEBHOOK_SECRET: ${GATEWAY_WEBHOOK_SECRET:?run ./generate-env.sh first}
       # The mail service (platform.mail in fundus.config.yaml, README: Mail):
       # the SMTP mail service unless .env names another, and the secret the
       # platform signs every mail with.
@@ -200,8 +200,8 @@ services:
 
   # The single entry point of the platform, the published image
   # service-proxy of fundusstack: every request from outside passes it,
-  # and it forwards /api/mcp-gateway/… to the MCP gateway's replicas and
-  # serves the console module from module-mcp-gateway's, over mutual TLS.
+  # and it forwards /api/gateway/… to the gateway's replicas and
+  # serves the console module from module-gateway's, over mutual TLS.
   proxy:
     image: ${FUNDUS_PROXY_IMAGE:-ghcr.io/funduslabs/service-proxy:0.87.0@sha256:883ec32ae077c340e0b6792c1275571640ac851d53e4e14f1e3f014388ef8c1c}
     environment:
@@ -212,7 +212,7 @@ services:
     depends_on:
       app-platform:
         condition: service_healthy
-      mcp-gateway-module:
+      gateway-module:
         condition: service_healthy
       platform:
         condition: service_started
@@ -244,68 +244,68 @@ services:
       fundus:
         ipv4_address: 10.89.250.10
 
-  # The console module of the MCP gateway, the image module-mcp-gateway: its
+  # The console module of the gateway, the image module-gateway: its
   # build as static files over mutual TLS, to the platform's proxy alone,
-  # whose module proxy serves it to browsers below /_modules/mcp-gateway/
+  # whose module proxy serves it to browsers below /_modules/gateway/
   # (platform.products in fundus.config.yaml). Like app-platform, it is in the
   # network `host` only. `docker compose up --build` builds it from this
   # checkout (needs NPM_READ_TOKEN, README: Start); to run a published one,
-  # set FUNDUS_MCP_GATEWAY_MODULE_IMAGE.
-  mcp-gateway-module:
-    image: ${FUNDUS_MCP_GATEWAY_MODULE_IMAGE:-module-mcp-gateway:dev}
+  # set FUNDUS_GATEWAY_MODULE_IMAGE.
+  gateway-module:
+    image: ${FUNDUS_GATEWAY_MODULE_IMAGE:-module-gateway:dev}
     build:
       context: ..
-      dockerfile: apps/module-mcp-gateway/Dockerfile
+      dockerfile: apps/module-gateway/Dockerfile
       secrets: [npm_read_token]
     deploy:
-      replicas: ${MCP_GATEWAY_MODULE_REPLICAS:-2}
+      replicas: ${GATEWAY_MODULE_REPLICAS:-2}
     volumes:
-      - ./mcp-gateway-module.config.yaml:/etc/fundus/fundus.config.yaml:ro
+      - ./gateway-module.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority (./generate-certificates.sh);
       # a folder, so that renewed files reach the running container.
-      - ./certificates/modules/mcp-gateway:/run/fundus/tls:ro
+      - ./certificates/modules/gateway:/run/fundus/tls:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     networks: [host]
 
-  # The MCP gateway's service, the image service-mcp-gateway: its API and
+  # The gateway's service, the image service-gateway: its API and
   # the MCP proxy, served over mutual TLS with its certificate of the
   # internal authority. Stateless: the replicas share PostgreSQL and Valkey, and
   # migrate once under an advisory lock when they start together.
   # `docker compose up --build` builds the image from this checkout (needs
   # NPM_READ_TOKEN, README: Start). To run a published one, set
-  # FUNDUS_MCP_GATEWAY_IMAGE, then `docker compose pull mcp-gateway` and
+  # FUNDUS_GATEWAY_IMAGE, then `docker compose pull gateway` and
   # `docker compose up -d --no-build`.
-  mcp-gateway:
-    image: ${FUNDUS_MCP_GATEWAY_IMAGE:-fundus-mcp-gateway:dev}
+  gateway:
+    image: ${FUNDUS_GATEWAY_IMAGE:-fundus-gateway:dev}
     build:
       context: ..
-      dockerfile: apps/service-mcp-gateway/Dockerfile
+      dockerfile: apps/service-gateway/Dockerfile
       secrets: [npm_read_token]
     deploy:
-      replicas: ${MCP_GATEWAY_REPLICAS:-2}
+      replicas: ${GATEWAY_REPLICAS:-2}
     environment:
       FUNDUS_BASE_URL: ${FUNDUS_SCHEME:-http}://${FUNDUS_ADDRESS:-fundus.localhost:${FUNDUS_PORT:-3000}}
-      MCP_GATEWAY_PLATFORM_SECRET: ${MCP_GATEWAY_PLATFORM_SECRET}
-      MCP_GATEWAY_WEBHOOK_SECRET: ${MCP_GATEWAY_WEBHOOK_SECRET}
-      MCP_GATEWAY_DATABASE_URL: postgres://mcp_gateway_app:${MCP_GATEWAY_DATABASE_APP_PASSWORD}@postgres:5432/fundus
-      MCP_GATEWAY_DATABASE_OWNER_URL: postgres://mcp_gateway_owner:${MCP_GATEWAY_DATABASE_OWNER_PASSWORD}@postgres:5432/fundus
-      # Its ACL user of the installation's Valkey, limited to keys `mcp-gateway:*`.
-      MCP_GATEWAY_VALKEY_URL: redis://mcp-gateway:${MCP_GATEWAY_VALKEY_PASSWORD}@valkey:6379
-      MCP_GATEWAY_JOURNAL_URL: postgres://mcp_gateway_journal_app:${MCP_GATEWAY_JOURNAL_APP_PASSWORD}@postgres:5432/mcp_gateway_journal
-      MCP_GATEWAY_JOURNAL_OWNER_URL: postgres://mcp_gateway_journal_owner:${MCP_GATEWAY_JOURNAL_OWNER_PASSWORD}@postgres:5432/mcp_gateway_journal
-      MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY: ${MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY:?add it to .env (openssl rand -base64 32)}
-    # The master key of the data keys, as a file at /run/secrets/mcp_gateway_master_key
+      GATEWAY_PLATFORM_SECRET: ${GATEWAY_PLATFORM_SECRET}
+      GATEWAY_WEBHOOK_SECRET: ${GATEWAY_WEBHOOK_SECRET}
+      GATEWAY_DATABASE_URL: postgres://gateway_app:${GATEWAY_DATABASE_APP_PASSWORD}@postgres:5432/fundus
+      GATEWAY_DATABASE_OWNER_URL: postgres://gateway_owner:${GATEWAY_DATABASE_OWNER_PASSWORD}@postgres:5432/fundus
+      # Its ACL user of the installation's Valkey, limited to keys `gateway:*`.
+      GATEWAY_VALKEY_URL: redis://gateway:${GATEWAY_VALKEY_PASSWORD}@valkey:6379
+      GATEWAY_JOURNAL_URL: postgres://gateway_journal_app:${GATEWAY_JOURNAL_APP_PASSWORD}@postgres:5432/gateway_journal
+      GATEWAY_JOURNAL_OWNER_URL: postgres://gateway_journal_owner:${GATEWAY_JOURNAL_OWNER_PASSWORD}@postgres:5432/gateway_journal
+      GATEWAY_CONNECTION_ENCRYPTION_KEY: ${GATEWAY_CONNECTION_ENCRYPTION_KEY:?add it to .env (openssl rand -base64 32)}
+    # The master key of the data keys, as a file at /run/secrets/gateway_master_key
     # (keyManagement in fundus.config.yaml).
-    secrets: [mcp_gateway_master_key]
+    secrets: [gateway_master_key]
     volumes:
       - ./fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
       # Its certificate of the internal authority, for server and client
-      # (./generate-certificates.sh mcp-gateway); a folder, so that renewed
+      # (./generate-certificates.sh gateway); a folder, so that renewed
       # files reach the running container.
-      - ./certificates/products/mcp-gateway:/run/fundus/tls:ro
+      - ./certificates/products/gateway:/run/fundus/tls:ro
     # Nothing in the container writes to disk.
     read_only: true
     cap_drop: [ALL]
@@ -324,17 +324,17 @@ services:
     networks: [fundus, database, gateway]
 
 # Nine networks, so that each container sees only what it needs: `fundus`
-# (Caddy, the platform's proxy, the platform and the MCP gateway),
-# `database` (PostgreSQL and the MCP gateway), `gateway` (the MCP gateway
+# (Caddy, the platform's proxy, the platform and the gateway),
+# `database` (PostgreSQL and the gateway), `gateway` (the gateway
 # and Valkey, where its ACL user reaches its own keys only), `platform`
-# (everything the platform uses; the MCP gateway never joins it), `mail`
+# (everything the platform uses; the gateway never joins it), `mail`
 # (the platform and the SMTP mail service, which takes the mails with
 # sign-in codes), `smtp` (the SMTP mail service and Mailpit, which holds
 # them; not internal, as a real mail server is outside), `exchange` (the
 # platform's proxy and Valkey, for the cached JWTs), `host` (the
-# platform's proxy, app-platform and the MCP gateway's module, whose files
-# only the platform's proxy serves) and `edge` (Caddy's published port). The MCP
-# gateway joins neither `mail` nor `smtp` (check-health.sh checks it). The networks of the MCP
+# platform's proxy, app-platform and the gateway's module, whose files
+# only the platform's proxy serves) and `edge` (Caddy's published port). The
+# gateway joins neither `mail` nor `smtp` (check-health.sh checks it). The networks of the
 # gateway are `internal`: no route leads outside from them, so it reaches
 # a tenant's URLs only through the way out of the platform's proxy, which
 # reaches them over `exchange` and `host`.
@@ -385,7 +385,7 @@ networks:
 # The token that installs the @fundusstack packages while building the
 # gateway image, never part of the image, and the master key files that
 # generate-env.sh writes: the platform's of envelope encryption, mounted as
-# /run/secrets/platform-master-key, and the MCP gateway's of its stored
+# /run/secrets/platform-master-key, and the gateway's of its stored
 # secrets (a read-only service takes file secrets only; a secret from the
 # environment is readable for root alone in some engines).
 secrets:
@@ -393,8 +393,8 @@ secrets:
     environment: NPM_READ_TOKEN
   platform-master-key:
     file: ${PLATFORM_MASTER_KEY_FILE:-./secrets/platform-master-key}
-  mcp_gateway_master_key:
-    file: ${MCP_GATEWAY_MASTER_KEY_FILE:-./secrets/mcp-gateway-master-key}
+  gateway_master_key:
+    file: ${GATEWAY_MASTER_KEY_FILE:-./secrets/gateway-master-key}
 
 volumes:
   postgres-data:

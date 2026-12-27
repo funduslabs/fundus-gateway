@@ -1,6 +1,6 @@
 # Data and pseudonymisation
 
-What the Fundus MCP Gateway records about the people who use it, who can
+What the Fundus Gateway records about the people who use it, who can
 see it, how a person is re-identified, and when data is deleted. It is
 written for works councils and data protection officers who review the
 gateway before it is introduced, and for the administrators who answer
@@ -47,7 +47,7 @@ of their own ([SIEM export](./siem-export.md)).
 ### 2.1 Audit record: one per call
 
 One record per tool call that reaches the gateway's checks, in the table
-`mcp_gateway.audit_record` of the operator's database. Requests that never
+`gateway.audit_record` of the operator's database. Requests that never
 name a callable tool (malformed parameters, an unknown tool name, protocol
 errors) get no record; they appear only in the request traces and metrics.
 
@@ -79,7 +79,7 @@ administrator gave for stopping someone.
 
 Where a target system (e.g. Jira) is used with each person's own account,
 the person connects it once ("My connections"). The gateway stores, per
-person and server, in `mcp_gateway.connections_connection`: the person's
+person and server, in `gateway.connections_connection`: the person's
 platform **user id**, the OAuth access and refresh token (**encrypted**
 with the operator's key), the target system's issuer and client, the
 scopes granted, when it was connected and when last used. Only the gateway uses the tokens, only for that person's calls
@@ -112,7 +112,7 @@ its name is chosen by whoever registers it ("Jane's agent"), so it can
 identify a person. Audit readers still need to tell clients apart, so the
 gateway gives every client of an organisation a **label**, "Client 1",
 "Client 2", …, numbered in the order the client first appeared in the
-audit log (`mcp_gateway.audit_client`). The label never derives from the
+audit log (`gateway.audit_client`). The label never derives from the
 client's id or name, stays the same for the client, and is not reused.
 A call a person makes in the console itself, with their browser session,
 has the label "Console", the same for everybody and without a number.
@@ -180,10 +180,10 @@ email, teams) is held by the platform, not the gateway.
 
 Re-identification answers "who is behind this pseudonym?" for a concrete
 occasion, such as a security incident. It is done through the API today
-(`/api/mcp-gateway/v1/reidentifications`, the console follows).
+(`/api/gateway/v1/reidentifications`, the console follows).
 
-1. **Request.** A person with both `mcp-gateway.read_audit` and
-   `mcp-gateway.reidentify_audit` cites 1 to 100 audit records of one
+1. **Request.** A person with both `gateway.read_audit` and
+   `gateway.reidentify_audit` cites 1 to 100 audit records of one
    pseudonym and states a reason (20 to 2,000 characters).
 2. **Approve or reject.** A **different** person with both permissions
    approves or rejects it, with a comment. They see the reason and the
@@ -224,7 +224,7 @@ Pseudonymisation does not make re-identification impossible for everyone
 in every situation. These links remain and are accepted by design:
 
 - **Kill switches and grants.** Whoever stops a person
-  (`mcp-gateway.use_kill_switch`) knows whom they stopped, and that
+  (`gateway.use_kill_switch`) knows whom they stopped, and that
   pseudonym's `stopped` refusals from then on point to the person. A grant
   to a single person, followed by the first calls of one pseudonym, does
   the same for whoever reads the grants.
@@ -245,13 +245,13 @@ audit log.
 
 | Role (permission)                                   | Sees                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every user (`mcp-gateway.use`)                      | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
-| `mcp-gateway.read_audit`                            | the audit log and its export, with pseudonyms and client labels, and the would-be-denial counts of observe mode; no client id or name, no identity                                                                                                              |
-| `mcp-gateway.read_audit` + `reidentify_audit`       | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
-| `mcp-gateway.manage_servers`                        | configuration and grants, with the grantee                                                                                                                                                                                                                      |
-| `mcp-gateway.approve_servers`                       | approvals and observe mode                                                                                                                                                                                                                                      |
-| `mcp-gateway.manage_settings`                       | the gateway settings and who changed them, by user id; `read_audit` reads both too                                                                                                                                                                              |
-| `mcp-gateway.use_kill_switch`                       | kill switches, with the person stopped                                                                                                                                                                                                                          |
+| Every user (`gateway.use`)                          | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
+| `gateway.read_audit`                                | the audit log and its export, with pseudonyms and client labels, and the would-be-denial counts of observe mode; no client id or name, no identity                                                                                                              |
+| `gateway.read_audit` + `reidentify_audit`           | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
+| `gateway.manage_servers`                            | configuration and grants, with the grantee                                                                                                                                                                                                                      |
+| `gateway.approve_servers`                           | approvals and observe mode                                                                                                                                                                                                                                      |
+| `gateway.manage_settings`                           | the gateway settings and who changed them, by user id; `read_audit` reads both too                                                                                                                                                                              |
+| `gateway.use_kill_switch`                           | kill switches, with the person stopped                                                                                                                                                                                                                          |
 | Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
 | Operators of the installation                       | the database, backups, the master key that protects every tenant's pseudonym key, and the logs of every service                                                                                                                                                 |
 
@@ -291,7 +291,7 @@ platform's events (`platform.internalSubscribers`,
   (`platform.tenant.purge_due`, `platform.product.purge_due`), the gateway
   deletes all the organisation's data, its pseudonym keys included, and
   confirms it to the platform. When only the gateway's data goes, it also
-  sends `mcp-gateway.tenant_data.purged`. For a deleted organisation it
+  sends `gateway.tenant_data.purged`. For a deleted organisation it
   sends nothing, since the platform takes no event of it any more, and
   deletes its outbox too. For 30 days one row keeps the ID of the
   organisation and of the event, so that an event that arrives again has
@@ -303,7 +303,7 @@ reach the gateway: their mapping stays and a four-eyes re-identification
 of their pseudonym still reveals their (former) user id. The mapping
 cannot be erased safely by hand: it is found only through a keyed lookup
 of the user id, which the gateway computes, so do not edit the
-pseudonymisation tables (`mcp_gateway.audit_pseudonym_*`) directly.
+pseudonymisation tables (`gateway.audit_pseudonym_*`) directly.
 
 **Copies outside the gateway** follow their own retention and are not
 deleted by the gateway: events in a SIEM or other webhook receiver, audit

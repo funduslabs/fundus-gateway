@@ -1,0 +1,20 @@
+import { type AnyRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { RoutePending } from "../components/RoutePending.tsx";
+import { consoleAreas } from "../constants/consoleAreas.ts";
+
+/**
+ * `/gateway/catalog`: the page `CatalogPage`, loaded when it is first opened.
+ * @param parentRoute The console's layout route (`consoleRoute`).
+ * @returns The route of the page.
+ */
+export function catalogRoute(parentRoute: AnyRoute): AnyRoute {
+  return createRoute({
+    getParentRoute: () => parentRoute,
+    path: consoleAreas.catalog.path,
+    component: lazyRouteComponent(
+      () => import("../modules/catalog/components/CatalogPage.tsx"),
+      "CatalogPage",
+    ),
+    pendingComponent: RoutePending,
+  });
+}

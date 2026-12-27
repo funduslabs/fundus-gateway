@@ -1,10 +1,10 @@
 /**
  * @file Runs after `changeset version`. Every chart is released with the
  * image of the same version, so the `version` and `appVersion` of the chart
- * of a deployable follow the version of the deployable: service-mcp-gateway
- * and module-mcp-gateway follow their apps, the umbrella chart
- * fundus-mcp-gateway, which installs them with the platform, follows
- * service-mcp-gateway, and its dependencies on the two charts follow them.
+ * of a deployable follow the version of the deployable: service-gateway
+ * and module-gateway follow their apps, the umbrella chart
+ * fundus-gateway, which installs them with the platform, follows
+ * service-gateway, and its dependencies on the two charts follow them.
  * `--check` only reports a mismatch (CI).
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,8 +17,8 @@ function versionOf(name: string): string {
   return version;
 }
 
-const service = versionOf("service-mcp-gateway");
-const module = versionOf("module-mcp-gateway");
+const service = versionOf("service-gateway");
+const module = versionOf("module-gateway");
 
 /** Sets `version` and `appVersion` of a Chart.yaml. */
 function chartAt(chart: string, version: string): string {
@@ -33,14 +33,14 @@ function dependencyAt(chart: string, name: string, version: string): string {
 }
 
 const files: ReadonlyArray<readonly [string, (content: string) => string]> = [
-  ["deploy/charts/module-mcp-gateway/Chart.yaml", (chart) => chartAt(chart, module)],
-  ["deploy/charts/service-mcp-gateway/Chart.yaml", (chart) => chartAt(chart, service)],
+  ["deploy/charts/module-gateway/Chart.yaml", (chart) => chartAt(chart, module)],
+  ["deploy/charts/service-gateway/Chart.yaml", (chart) => chartAt(chart, service)],
   [
-    "deploy/charts/fundus-mcp-gateway/Chart.yaml",
+    "deploy/charts/fundus-gateway/Chart.yaml",
     (chart) =>
       dependencyAt(
-        dependencyAt(chartAt(chart, service), "service-mcp-gateway", service),
-        "module-mcp-gateway",
+        dependencyAt(chartAt(chart, service), "service-gateway", service),
+        "module-gateway",
         module,
       ),
   ],

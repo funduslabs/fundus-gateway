@@ -3,14 +3,14 @@
 # certificates of mutual TLS inside it, in ./certificates next to this
 # script (README: Mutual TLS), as fundusstack deploy/compose does. The
 # authority is created once and kept; every run issues new certificates,
-# which the platform, its proxy, app-platform and the MCP gateway's service
-# and module pick up within a minute without a restart. The MCP gateway's
-# service gets a server and client certificate for `mcp-gateway`, its module
-# a server certificate for `mcp-gateway-module`; further arguments issue one
+# which the platform, its proxy, app-platform and the gateway's service
+# and module pick up within a minute without a restart. The gateway's
+# service gets a server and client certificate for `gateway`, its module
+# a server certificate for `gateway-module`; further arguments issue one
 # for each named product (DNS names: the name, host.docker.internal and
 # localhost).
 #
-#   ./generate-certificates.sh            # the platform, its proxy, app-platform and the MCP gateway
+#   ./generate-certificates.sh            # the platform, its proxy, app-platform and the gateway
 #   ./generate-certificates.sh example    # also certificates/products/example
 set -eu
 
@@ -23,7 +23,7 @@ mkdir -p "$dir/authority"
 if [ ! -e "$dir/authority/ca.key" ]; then
   openssl req -x509 -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
     -keyout "$dir/authority/ca.key" -out "$dir/authority/ca.crt" -days 3650 \
-    -subj "/CN=Fundus MCP Gateway bundle internal authority" \
+    -subj "/CN=Fundus Gateway bundle internal authority" \
     -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
     -addext "keyUsage=critical,keyCertSign,cRLSign" 2> /dev/null
   echo "Created the internal authority $dir/authority/ca.crt"
@@ -61,7 +61,7 @@ issue() {
 issue platform service-platform serverAuth,clientAuth platform
 issue proxy service-proxy serverAuth,clientAuth proxy
 issue app-platform app-platform serverAuth app-platform
-issue modules/mcp-gateway module-mcp-gateway serverAuth mcp-gateway-module
-for product in mcp-gateway "$@"; do
+issue modules/gateway module-gateway serverAuth gateway-module
+for product in gateway "$@"; do
   issue "products/$product" "$product" serverAuth,clientAuth "$product,host.docker.internal,localhost"
 done

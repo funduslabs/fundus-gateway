@@ -1,6 +1,6 @@
 # Gateway API
 
-The resource model and API conventions of `service-mcp-gateway`. It applies
+The resource model and API conventions of `service-gateway`. It applies
 the stack-wide rules to the gateway, so that the feature work that adds
 operations in parallel names and protects them the same way.
 
@@ -23,7 +23,7 @@ The stack-wide rules, in short (the sources are linked):
   checked in CI, one Cucumber feature per operation and, for every
   documented status, a scenario tagged `@operation:<operationId>:<status>`
   (`pnpm tests:missing`).
-- The SpiceDB fragment: `packages/mcp-gateway-authz`.
+- The SpiceDB fragment: `packages/gateway-authz`.
 
 The OpenAPI document of the running service is the contract. This page is
 the plan it is built to; a feature that adds operations updates the
@@ -32,40 +32,40 @@ resource table below in the same pull request.
 ## 1. Paths, hosts and the platform proxy
 
 Clients call the tenant origin with a platform credential. The platform
-proxy authenticates it, checks `mcp-gateway.use` and forwards the request
+proxy authenticates it, checks `gateway.use` and forwards the request
 with a short-lived product JWT. Every operation lies below
-`/api/mcp-gateway/v1/` or `/.well-known/` (§ 8.2), at the same path in the
+`/api/gateway/v1/` or `/.well-known/` (§ 8.2), at the same path in the
 service as at the tenant origin:
 
-| Service path                                                  | What                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------- |
-| `/api/mcp-gateway/v1/<resources>`                             | the JSON:API resources of section 3                           |
-| `/api/mcp-gateway/v1/mcp/{id}`                                | the MCP endpoint of a virtual server, by its slug (section 5) |
-| `/api/mcp-gateway/v1/webhooks/platform`                       | the receiver of the platform's event deliveries               |
-| `/.well-known/fundus-openapi/v1`                              | the committed OpenAPI document, read by the API gateway       |
-| `/api/mcp-gateway/v1/health/*`, `/api/mcp-gateway/v1/version` | health and version, tag `system`, called by probes            |
-| `/.well-known/fundus-manifest`                                | the manifest the platform reads                               |
+| Service path                                          | What                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------- |
+| `/api/gateway/v1/<resources>`                         | the JSON:API resources of section 3                           |
+| `/api/gateway/v1/mcp/{id}`                            | the MCP endpoint of a virtual server, by its slug (section 5) |
+| `/api/gateway/v1/webhooks/platform`                   | the receiver of the platform's event deliveries               |
+| `/.well-known/fundus-openapi/v1`                      | the committed OpenAPI document, read by the API gateway       |
+| `/api/gateway/v1/health/*`, `/api/gateway/v1/version` | health and version, tag `system`, called by probes            |
+| `/.well-known/fundus-manifest`                        | the manifest the platform reads                               |
 
-- Route files mirror the path: `src/routes/api/mcp-gateway/v1/servers/index.get.ts`,
-  `src/routes/api/mcp-gateway/v1/servers/[id].patch.ts`,
-  `src/routes/api/mcp-gateway/v1/mcp/[id].post.ts`.
-- The proxy of `fundus-platform` 0.2 still strips `/api/mcp-gateway` before
+- Route files mirror the path: `src/routes/api/gateway/v1/servers/index.get.ts`,
+  `src/routes/api/gateway/v1/servers/[id].patch.ts`,
+  `src/routes/api/gateway/v1/mcp/[id].post.ts`.
+- The proxy of `fundus-platform` 0.2 still strips `/api/gateway` before
   it forwards. The service gives a path that starts with `/v1/` the prefix
   back before routing (`restoreApiPrefix`), so it works with that platform
   and with `service-proxy` (FUN-127), which forwards the path as sent.
 - Health and version stay where the stack's shared contract tests and the
   platform expect them, until FUN-250 moves them below
-  `/api/mcp-gateway/v1/`. The manifest is served at
+  `/api/gateway/v1/`. The manifest is served at
   `/.well-known/fundus-manifest` (`getManifest`). `openapi:check` allows
   only these three paths outside the prefix and `/.well-known/`.
 - **Operation `servers`.** Every operation states its hosts, host only:
   `https://{tenantHost}` (example `acme.example.com`) for the operations
-  below `/api/mcp-gateway/v1/`, the internal service address
-  `http://{serviceHost}` (example `mcp-gateway:3000`) for health, version
+  below `/api/gateway/v1/`, the internal service address
+  `http://{serviceHost}` (example `gateway:3000`) for health, version
   and the OpenAPI document.
 - **Two boundaries.** The platform proxy answers some requests itself,
   before the gateway sees them: `401` (with the OAuth challenge on the MCP
-  path, as the platform's error document), `403` without `mcp-gateway.use`,
+  path, as the platform's error document), `403` without `gateway.use`,
   `404` for an unknown or inactive tenant host and while the gateway is
   disabled for the tenant, `429` for rate limits, and `502`, `503` or `504` when the gateway cannot be
   reached or does not answer in time. Those responses are the platform's
@@ -76,7 +76,7 @@ service as at the tenant origin:
   `tenantId` of the verified product JWT, not the host, so the
   service has no "host does not serve the operation" `404`.
 - Nitro also serves the generated document at `/_openapi.json`; the
-  committed snapshot is `apps/service-mcp-gateway/openapi/v1.json`, which
+  committed snapshot is `apps/service-gateway/openapi/v1.json`, which
   `/.well-known/fundus-openapi/v1` serves.
 
 ## 2. Document-wide parts
@@ -84,13 +84,13 @@ service as at the tenant origin:
 These go into `nitro.config.ts` and `$global` once, with the service
 skeleton (FUN-60).
 
-**`openAPI.meta`.** Title `Fundus MCP Gateway API`, version `1.0.0`, and
+**`openAPI.meta`.** Title `Fundus Gateway API`, version `1.0.0`, and
 this description:
 
-> The API of the Fundus MCP Gateway: servers, their tools and prompts,
+> The API of the Fundus Gateway: servers, their tools and prompts,
 > virtual servers, approvals, permissions, kill switches, connections and
 > the audit log. JSON:API 1.1 except the MCP endpoint
-> `/api/mcp-gateway/v1/mcp/{id}`, which speaks MCP 2026-07-28 over Streamable HTTP;
+> `/api/gateway/v1/mcp/{id}`, which speaks MCP 2026-07-28 over Streamable HTTP;
 > its errors after the request reached the gateway are JSON-RPC errors.
 > Every request reaches the gateway through the platform proxy, which
 > authenticates the caller's platform credential, may answer `401`, `403`,
@@ -136,7 +136,7 @@ MCP endpoint `[{ bearerToken: [] }, { oauth: [] }, { sessionCookie: [] }]`, and 
 `401`. Health and version state `security: []`.
 
 Behind the proxy, the service accepts only the platform's product JWT
-(`aud: mcp-gateway`), verified against the platform's JWKS by the
+(`aud: gateway`), verified against the platform's JWKS by the
 authentication route middleware. A platform credential sent to the service
 directly, or a product JWT replayed at the tenant origin, is a `401`. The
 service's `401` is what the features prove, since they call the service
@@ -146,7 +146,7 @@ directly with the fake platform.
 paging, `ETag`, `Idempotency-Key`, errors and the `errorHandler`) comes from
 the stack's server package; the OpenAPI literals for them (`Error`,
 `ErrorDocument`, paging parameters, `ETag`, `IfMatch`, `IdempotencyKey`) are
-declared once in `apps/service-mcp-gateway/openapi/components.json`, which a
+declared once in `apps/service-gateway/openapi/components.json`, which a
 middleware adds to `/_openapi.json`, as `service-platform` does. Gateway
 schemas follow the platform's names per resource type: `<Type>Attributes`,
 `<Type>`, `<Type>Document`, `<Type>ListDocument`, `<Type>CreateDocument`,
@@ -158,9 +158,9 @@ package is `@fundusstack/server-sdk/http`.
 
 - `x-fundus-permission`: exactly one value of § 8.5 (3) of the HTTP API
   policy, which the service checks first: a tenant-wide permission
-  (`mcp-gateway.manage_servers`, checked as `tenant#mcp_gateway_manage_servers`)
+  (`gateway.manage_servers`, checked as `tenant#gateway_manage_servers`)
   or a per-object permission named by the path parameter `{id}`
-  (`mcp_gateway/server#manage`). A further rule the operation applies
+  (`gateway/server#manage`). A further rule the operation applies
   after it (another permission it requires too, only the caller's own
   connections, not the requester) is stated in its `description`.
 - `x-fundus-protocol`: only on an operation that implements a protocol of
@@ -168,7 +168,7 @@ package is `@fundusstack/server-sdk/http`.
   events, the export of the audit log as NDJSON and the browser callback
   of a connection.
 - `x-fundus-events`: the full event types the operation can emit
-  (`mcp-gateway.server.registered`).
+  (`gateway.server.registered`).
 
 ## 3. Resources
 
@@ -177,10 +177,10 @@ features (`features/<tag>/<operationId>.feature`). Every resource of the
 gateway has a UUIDv7 as its ID (component `Id`); a reference to a tenant,
 user, team or service account carries the platform's ID (`PlatformId`).
 Permissions are those of
-`mcp-gateway-contracts`, without the `mcp_gateway.` prefix in the table; older ticket
+`gateway-contracts`, without the `gateway.` prefix in the table; older ticket
 names such as `server_manage` mean the names below.
 
-| Tag                 | Resource type(s)                                                                 | Base path                                                                                                                                            | Read                                                                                                                                                                                                                                                                                             | Write                                                                                                                                                                                 | Events (prefix `mcp_gateway.`)                                                                                                                                                                                              | Work                   |
+| Tag                 | Resource type(s)                                                                 | Base path                                                                                                                                            | Read                                                                                                                                                                                                                                                                                             | Write                                                                                                                                                                                 | Events (prefix `gateway.`)                                                                                                                                                                                                  | Work                   |
 | ------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | `gateway`           | `gateways`                                                                       | `/v1/gateway`                                                                                                                                        | none                                                                                                                                                                                                                                                                                             | `manage_servers`                                                                                                                                                                      | `gateway_provisioned`                                                                                                                                                                                                       | FUN-65                 |
 | `servers`           | `servers`, `server-credentials`                                                  | `/v1/servers`, `/v1/servers/{id}/credentials`                                                                                                        | `manage_servers`, `approve_servers`, `use_kill_switch`; credentials: `server#manage`                                                                                                                                                                                                             | register: `manage_servers`; change, remove, credentials: `server#manage`; block, unblock (with a `reason` kept as `statusReason`), observe mode: `approve_servers` (`server#approve`) | `server_registered`, `server_updated`, `server_credentials_changed`, `server_removed`, `server_blocked`, `server_unblocked`, `server_observe_mode_changed`, …                                                               | FUN-68, FUN-77, FUN-79 |
@@ -201,7 +201,7 @@ names such as `server_manage` mean the names below.
 | `system`            | none                                                                             | `/v1/health/live`, `/v1/health/ready`, `/v1/version`, `/.well-known/fundus-manifest`, `/.well-known/fundus-openapi/v1`, `POST /v1/webhooks/platform` | public; the webhook: Standard Webhooks signature                                                                                                                                                                                                                                                 | none                                                                                                                                                                                  | `receivePlatformEvent`: `platform.user.deleted`, `platform.user.deactivated`, `platform.tenant.updated`, `platform.tenant.purge_due`, `platform.product.enabled`, `platform.product.disabled`, `platform.product.purge_due` | FUN-60, FUN-89         |
 
 A list of several permissions in "Read" means any one of them. `use` is
-`mcp-gateway.use`, which every request needs; the console permissions do
+`gateway.use`, which every request needs; the console permissions do
 not include it.
 
 Rules that hold across the table:
@@ -213,17 +213,17 @@ Rules that hold across the table:
    `POST /<resources>/{id}/<verb>` and return the resource (conventions).
    Each state change emits exactly one event in the plain envelope
    (`id`, `type`, `tenantId`, `occurredAt`, `actor`, `data`, `audience`;
-   the type `mcp-gateway.<resource>.<event>`) in the transaction that
+   the type `gateway.<resource>.<event>`) in the transaction that
    makes it, together with its SpiceDB writes in the outbox.
    fundus-platform 0.2 receives it under its earlier type,
-   `mcp_gateway.<resource>_<event>`, until the move to platform 0.7.
+   `gateway.<resource>_<event>`, until the move to platform 0.7.
 3. **Access is not decided in the API layer.** Route middleware
    authenticates; services check the permission through the platform's
    authorisation API (`@fundusstack/platform-sdk`): the per-object permission where the
    fragment has one, the tenant-wide permission where it has none (reads,
    virtual servers, which are no SpiceDB object). Lists are filtered the
    same way, never returned unfiltered.
-4. **Administrative reads by duty.** `mcp-gateway.use` alone reveals no
+4. **Administrative reads by duty.** `gateway.use` alone reveals no
    administrative configuration. Servers, tools and prompts are readable
    with any console permission, because approving and stopping need the
    target; approvals with `manage_servers` or `approve_servers`; virtual
@@ -248,7 +248,7 @@ Rules that hold across the table:
 6. **Catalog visibility.** The catalog is where a
    refused MCP call links to, so it shows the approved, not stopped tools
    and prompts of the tenant's virtual servers to every holder of
-   `mcp-gateway.use`, with names and descriptions, and per item whether the
+   `gateway.use`, with names and descriptions, and per item whether the
    caller can use it now and, if not, why (missing permission, awaiting
    approval, server unavailable). "Usable" applies the same checks as the
    proxy: the server's PostgreSQL approval state and serving
@@ -292,7 +292,7 @@ Rules that hold across the table:
    definitions are harmless.
 10. **Deferred decisions.** Operation-level details (filters, attributes,
     commands, the exact events of updates and removals) belong to the
-    feature that builds them; the event catalogue is in `mcp-gateway-contracts`. A person does not
+    feature that builds them; the event catalogue is in `gateway-contracts`. A person does not
     read their own audit records: `read_audit` is required for every audit read.
 11. **Second person for server approvals.** With
     `isSecondApproverRequired` of `/v1/settings` (per tenant, off by
@@ -306,7 +306,7 @@ Rules that hold across the table:
     `manage_settings` changes the rule; no other permission of the gateway
     includes it. Every change is kept with who, when, the old and the new
     value (`/v1/setting-changes`) and emitted as
-    `mcp-gateway.settings.changed`.
+    `gateway.settings.changed`.
 12. **Off in demos.** An operation that connects a system of one's own asks
     for the declared feature by name (`requireFeature`, `DEMO_FEATURES` of
     the contracts): `createServer`, `updateServer` with a new URL and
@@ -354,12 +354,12 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
    covering every documented status, and the two-tenant feature.
 5. Update the table in section 3 when the resource or its permission
    differs from the plan, and add the resource, its hooks and their tests
-   to [`mcp-gateway-sdk`](../packages/mcp-gateway-sdk/README.md); its
+   to [`gateway-sdk`](../packages/gateway-sdk/README.md); its
    types follow the snapshot (`pnpm openapi:export` regenerates both).
 
 ## 5. The MCP endpoint
 
-`POST /api/mcp-gateway/v1/mcp/{id}` is the one protocol exception,
+`POST /api/gateway/v1/mcp/{id}` is the one protocol exception,
 `operationId: callMcp`, tag `mcp`. Following Streamable HTTP:
 
 - the request body is exactly one JSON-RPC message, `application/json`;
@@ -376,9 +376,9 @@ Where a ticket says "spec first in `openapi/v1.yaml`", do this instead:
 
 Statuses `200`, `202`, `400`, `401`, `403`, `404`, `406`, `413`, `415`; errors as
 JSON-RPC error objects with the codes of `MCP_ERROR_CODES`
-(`apps/service-mcp-gateway/src/constants/MCP_ERROR_CODES.ts`)
+(`apps/service-gateway/src/constants/MCP_ERROR_CODES.ts`)
 and `data.reason`;
-`x-fundus-permission: mcp-gateway.use` with the per-item checks inside the request, `x-fundus-protocol` the MCP specification; `x-fundus-events` empty: a call changes nothing and
+`x-fundus-permission: gateway.use` with the per-item checks inside the request, `x-fundus-protocol` the MCP specification; `x-fundus-events` empty: a call changes nothing and
 is no event, it goes only to the audit log. `GET` and `DELETE` on
 the path answer Nitro's `405`. Built: the protocol checks, the virtual
 server, `gateway#admitted` and `server/discover` (FUN-73); `tools/list`

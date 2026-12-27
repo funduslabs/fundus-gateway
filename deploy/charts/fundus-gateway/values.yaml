@@ -1,0 +1,152 @@
+# Values of the fundus-gateway chart, the umbrella of the installation:
+# the platform (fundus-platform), the gateway (service-gateway) and its
+# console module (module-gateway). README.md describes every key. The
+# defaults are for production with the release name `fundus`: the operator
+# brings PostgreSQL, Valkey, cert-manager and a Secret with the gateway's
+# secrets, and those of the platform (fundus-platform's README), and sets
+# `global.fundus.clusterNetworks` and the platform's `setup`.
+# ci/evaluation-values.yaml runs everything in the cluster instead.
+
+# Settings every chart of the platform reads (fundus-platform's README,
+# "Global values"): `secretName` (the platform's Secret), `clusterNetworks`
+# (the pod, service and node networks of the cluster, required) and `mtls`,
+# which the charts of the gateway and its module read too.
+# global:
+#   fundus:
+#     clusterNetworks: [10.0.0.0/16, 10.96.0.0/12, 192.168.0.0/24]
+
+secrets:
+  # Evaluation only: the chart creates the gateway's Secret
+  # `<release>-fundus-gateway-secrets` with random values, keeps them on
+  # upgrades, creates the gateway's roles in the platform's bundled
+  # PostgreSQL and gives its ACL user in the bundled Valkey a password.
+  # Needs fundus-platform's bundled PostgreSQL and Valkey and its generated
+  # secrets. Otherwise service-gateway.secrets.existingSecret names the
+  # operator's Secret (README: Secrets).
+  generate: false
+
+# Evaluation only: the image of the Job that creates the gateway's roles in
+# the platform's bundled PostgreSQL, and of the gateway's wait for them.
+databaseInit:
+  image:
+    repository: postgres
+    tag: 18.7-alpine
+
+# The fundus-platform chart 0.87.0 (its README describes every key): the
+# charts of service-platform, service-proxy, app-platform and
+# service-smtp-mail, each under its own name, and for evaluation the bundled
+# services. Values are not
+# templated: names below are those of the release `fundus`; set them for
+# yours (the chart fails to render when they do not match).
+fundus-platform:
+  # The images of the platform, by version and digest: the chart's
+  # defaults, pinned to what the gateway is tested with.
+  service-platform:
+    image:
+      repository: ghcr.io/funduslabs/service-platform
+      tag: "0.87.0"
+      digest: sha256:ce5557626cab8864c49eb01206e525497290dddd015c2384c71b1ab267c2288f
+    # The platform posts its events to the gateway without a client
+    # certificate and checks the gateway's server certificate against Node's
+    # trusted authorities, to which this adds the internal one.
+    extraEnv:
+      - name: NODE_EXTRA_CA_CERTS
+        value: /etc/fundus-tls/ca.crt
+    # The gateway's registration with the platform: every product listed is
+    # enabled for the tenant of a platform without operators.
+    products:
+      gateway:
+        # The Service of service-gateway; `http://` without tls.enabled.
+        origin: https://fundus-service-gateway:3000
+        # The console module: the Service of the chart module-gateway
+        # below, over mutual TLS; `http://` without global.fundus.mtls.enabled.
+        module:
+          url: https://fundus-module-gateway:8080
+        # The secret of the gateway's service account; the same value as
+        # `platform-client-secret` of the gateway's Secret.
+        secretRef:
+          name: fundus-fundus-gateway-secrets
+          key: platform-client-secret
+    # The platform events the gateway handles, posted straight to its origin
+    # and signed with `webhook-secret` of the gateway's Secret.
+    internalSubscribers:
+      gateway:
+        url: https://fundus-service-gateway:3000/api/gateway/v1/webhooks/platform
+        eventTypes:
+          - platform.user.*
+          - platform.tenant.updated
+          - platform.tenant.purge_due
+          - platform.product.*
+          - platform.secret.updated
+          - platform.secret.deleted
+          - platform.secret_binding.deleted
+          - platform.secret_source.updated
+        secretRef:
+          name: fundus-fundus-gateway-secrets
+          key: webhook-secret
+  service-proxy:
+    image:
+      repository: ghcr.io/funduslabs/service-proxy
+      tag: "0.87.0"
+      digest: sha256:883ec32ae077c340e0b6792c1275571640ac851d53e4e14f1e3f014388ef8c1c
+  app-platform:
+    image:
+      repository: ghcr.io/funduslabs/app-platform
+      tag: "0.87.0"
+      digest: sha256:66b59f16d50815c20bce4b552ba4ad968a775b61e9b578f4634bf11fa12d01fe
+  # The mail service of the installation (README: Mail): the SMTP mail
+  # service, on by default, which the platform finds without further
+  # settings and which only the platform's pods reach (NetworkPolicy). The
+  # operator sets `config.smtp` (its host is required); for a mail service
+  # of your own, set `enabled: false` and `service-platform.mailService`.
+  service-smtp-mail:
+    image:
+      repository: ghcr.io/funduslabs/service-smtp-mail
+      tag: "0.87.0"
+      digest: sha256:e2a66513264b2e9ba40b2c9663748d76af27f0115e25c202e490c1b6c8b0e79c
+  # The installation's one Valkey (evaluation: the bundled one; README:
+  # Valkey). The gateway signs in as the ACL user `gateway`, which
+  # touches only keys `gateway:*` and no pub/sub channel; its password
+  # is `valkey-password` of the gateway's Secret.
+  valkey:
+    users:
+      - name: gateway
+        passwordSecret:
+          name: fundus-fundus-gateway-secrets
+          key: valkey-password
+        keyPattern: "gateway:*"
+        commands: ["+@read", "+@write", "+@connection", "+@transaction", "-@dangerous", "+info"]
+    # The gateway's replicas and its database Job.
+    clientPodLabels:
+      app.kubernetes.io/name: service-gateway
+      app.kubernetes.io/instance: fundus
+  # With the bundled PostgreSQL, the gateway's replicas and its database Job.
+  postgresql:
+    clientPodLabels:
+      app.kubernetes.io/name: service-gateway
+      app.kubernetes.io/instance: fundus
+
+# The chart service-gateway (its README describes every key): the
+# gateway, two replicas by default, and its section of fundus.config.yaml.
+service-gateway:
+  replicaCount: 2
+  # The operator's Secret; the generated one with secrets.generate.
+  secrets:
+    existingSecret: "{{ .Release.Name }}-fundus-gateway-secrets"
+  # The gateway's section `products.gateway` (apps/service-gateway/README.md,
+  # "Configuration"); the chart derives the connections, secrets and
+  # addresses inside the release.
+  config:
+    platform:
+      # The public address of the tenant, `<publicScheme>://<setup.address>`
+      # of fundus-platform.service-platform.config.platform (README:
+      # Platform address), whose issuer signs the JWTs the gateway sends.
+      baseUrl: ""
+
+# The chart module-gateway (README.md: Console module): the console
+# module, its build served as static files over mutual TLS with the
+# platform's internal authority (`global.fundus.mtls`) to the platform's
+# proxy alone. Its image has a version of its own and can be updated
+# without the gateway's: `image.tag` defaults to that chart's appVersion.
+module-gateway:
+  replicaCount: 2

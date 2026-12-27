@@ -2,7 +2,7 @@
 // Each scenario in features/ of a service names what it covers by a tag:
 // - `@operation:<operationId>:<status>` for every operation and response status in its openapi/ documents;
 // - `@event:<type>` for every event it publishes (the `eventTypes` of
-//   packages/mcp-gateway-contracts) and every platform event it consumes (each type its src/ compares
+//   packages/gateway-contracts) and every platform event it consumes (each type its src/ compares
 //   with `event.type === "<type>"`, and at least one type of each prefix it accepts with
 //   `event.type.startsWith("<prefix>")`);
 // - `@webhook:<name>` for every webhook of a third party it receives, and `@mcp:<tool>` for every MCP
@@ -14,7 +14,7 @@
 // (`routes-<title>--<story>`, § 6.4 (3)); `test/stories.spec.ts`, which opens every story, does not count.
 // The console has no plugin that renders a component: its plugins are the routes and navigation items.
 // System E2E tests (§ 6.5 (4)) are not checked here yet.
-import { eventTypes } from "@fundusstack/mcp-gateway-contracts";
+import { eventTypes } from "@fundusstack/gateway-contracts";
 import { readFileSync, statSync } from "node:fs";
 import { git, gitList } from "./git.ts";
 
@@ -75,15 +75,15 @@ function consumedEvents(service: string): { types: string[]; prefixes: string[] 
 
 /** Events the contracts declare for later features (prompts, retention of audit records; FUN-186). */
 const later = [
-  "mcp-gateway.prompt.definition_changed",
-  "mcp-gateway.prompt.approved",
-  "mcp-gateway.prompt.rejected",
-  "mcp-gateway.audit_records.expired",
+  "gateway.prompt.definition_changed",
+  "gateway.prompt.approved",
+  "gateway.prompt.rejected",
+  "gateway.audit_records.expired",
 ];
 
 const declared: readonly string[] = eventTypes;
 const missing: string[] = [];
-const service = "apps/service-mcp-gateway";
+const service = "apps/service-gateway";
 const tags = tagsIn(`${service}/features`);
 const consumed = consumedEvents(service);
 const required = [
@@ -110,7 +110,7 @@ function storyIdOf(title: string): string {
     .replace(/^-|-$/g, "");
 }
 
-const frontend = "apps/module-mcp-gateway";
+const frontend = "apps/module-gateway";
 const moduleTests = files
   .filter((path) => path.startsWith(`${frontend}/test/`) && path.endsWith(".spec.ts"))
   .filter((path) => path !== `${frontend}/test/stories.spec.ts`)

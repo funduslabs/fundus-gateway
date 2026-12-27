@@ -8,7 +8,7 @@
 # (scripts/demo/serveOAuthTarget.ts) and the webhook receiver of the smoke
 # test, as a tenant's systems in the network `tenant` with the platform's
 # proxy, outside its way out's `clusterNetworks` (proxy.config.yaml):
-# the MCP gateway reaches them only through the way out. The platform's
+# the gateway reaches them only through the way out. The platform's
 # proxy trusts the demo's authority of the OAuth target's certificate,
 # which `up.sh` writes. It mounts the configuration `up.sh` writes (plain
 # HTTP upstreams, the demo templates, fast definition checks, higher rate
@@ -102,7 +102,7 @@ services:
     networks:
       tenant: {}
 
-  mcp-gateway:
+  gateway:
     volumes:
       - ./demo/.generated/fundus.config.yaml:/etc/fundus/fundus.config.yaml:ro
       - ./demo/templates:/etc/fundus/templates:ro

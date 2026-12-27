@@ -1,0 +1,24 @@
+apiVersion: v2
+name: service-gateway
+description: >-
+  The backend of the Fundus Gateway on Kubernetes: the image
+  service-gateway with several replicas, its section of
+  fundus.config.yaml and its certificate of the internal authority for
+  mutual TLS, reached only by the platform and its proxy. Installed
+  through the chart fundus-gateway.
+type: application
+# Both follow apps/service-gateway/package.json (scripts/syncChartVersion.ts).
+version: 0.86.1
+appVersion: "0.86.1"
+kubeVersion: ">=1.29.0-0"
+home: https://github.com/funduslabs/fundus-gateway/tree/main/deploy/charts/service-gateway
+# The first source becomes the package's link to this repository in the
+# GitHub Container Registry.
+sources:
+  - https://github.com/funduslabs/fundus-gateway
+keywords:
+  - fundus
+  - mcp
+  - gateway
+annotations:
+  org.opencontainers.image.licenses: Apache-2.0

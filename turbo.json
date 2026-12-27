@@ -15,12 +15,12 @@
       "dependsOn": ["build"],
       "cache": false
     },
-    "@fundusstack/mcp-gateway-sdk#openapi:export": {
-      "dependsOn": ["@fundusstack/service-mcp-gateway#openapi:export"],
+    "@fundusstack/gateway-sdk#openapi:export": {
+      "dependsOn": ["@fundusstack/service-gateway#openapi:export"],
       "cache": false
     },
-    "@fundusstack/mcp-gateway-sdk#openapi:check": {
-      "dependsOn": ["@fundusstack/service-mcp-gateway#openapi:check"],
+    "@fundusstack/gateway-sdk#openapi:check": {
+      "dependsOn": ["@fundusstack/service-gateway#openapi:check"],
       "cache": false
     },
     "typecheck": {

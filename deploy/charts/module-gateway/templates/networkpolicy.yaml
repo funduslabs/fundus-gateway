@@ -1,0 +1,22 @@
+{{- if .Values.networkPolicy.enabled }}
+# Closes the module: only service-proxy, the platform's module proxy,
+# reaches it. The kubelet's probes pass.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "module-gateway.fullname" . }}
+  labels:
+    {{- include "module-gateway.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "module-gateway.selectorLabels" . | nindent 6 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - port: http
+      from:
+        - podSelector:
+            matchLabels:
+              {{- include "module-gateway.proxyPodLabels" . | nindent 14 }}
+{{- end }}

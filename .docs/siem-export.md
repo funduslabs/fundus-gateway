@@ -11,12 +11,12 @@ they happen, in batches, is not part of this release.
 Changes of state are events: approvals, grants, kill switches,
 re-identifications, exports. The platform delivers them to any HTTP
 collector through a tenant webhook (**Organization settings → Webhooks**)
-for the event types `mcp-gateway.*`, signed with the
+for the event types `gateway.*`, signed with the
 [Standard Webhooks](https://www.standardwebhooks.com/) scheme; fundus-platform
-0.2 delivers them under their earlier types, `mcp_gateway.*`
-(`mcp_gateway.server_registered` for `mcp-gateway.server.registered`). Their types,
+0.2 delivers them under their earlier types
+(`gateway.server_registered` for `gateway.server.registered`). Their types,
 `data`, actors and audience are in
-[`@fundusstack/mcp-gateway-contracts`](../packages/mcp-gateway-contracts/README.md#events).
+[`@fundusstack/gateway-contracts`](../packages/gateway-contracts/README.md#events).
 They carry the user ids of the administrators who acted, so agree on them
 with your data protection officer
 ([Data and pseudonymisation](./data-protection.md#6-who-can-see-what)).
@@ -25,10 +25,10 @@ with your data protection officer
 
 Export the audit log over a time range through the API, e.g. with an API
 token of a service account (**Organization settings → Service accounts**)
-that holds `mcp-gateway.read_audit`, or on the console's **Audit** page:
+that holds `gateway.read_audit`, or on the console's **Audit** page:
 
 ```bash
-curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
+curl --fail -G "$BASE/api/gateway/v1/audit-records/export" \
   -H "authorization: Bearer $TOKEN" \
   --data-urlencode "format=ocsf" \
   --data-urlencode "filter[from]=2026-12-01T00:00:00Z" \
@@ -36,7 +36,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   -o audit-2026-12-01.ndjson
 ```
 
-- Needs `mcp-gateway.read_audit`; without it the answer is an empty file
+- Needs `gateway.read_audit`; without it the answer is an empty file
   (`200`) and no event. `filter[from]` is required; `filter[to]` defaults
   to now, and a later one counts as now. Both bound the calls' start time. The list's filters apply (`filter[decision]`,
   `filter[reason]`, `filter[outcome]`, `filter[virtualServer]`,
@@ -54,7 +54,7 @@ curl --fail -G "$BASE/api/mcp-gateway/v1/audit-records/export" \
   (`Client 2`, `Console` for a call from the console, `none` without a client). The full mapping is
   in the service (`ocsfApiActivityOf.ts`).
 - Every export is itself recorded as the event
-  `mcp-gateway.audit_records.exported` (who, format, range, count).
+  `gateway.audit_records.exported` (who, format, range, count).
 - An exported file is outside the gateway's retention and deletion:
   handle it under your own retention rules.
 

@@ -1,0 +1,77 @@
+# Evaluation install of the platform and the gateway, used by CI on kind
+# (scripts/smoke-test/chart.sh) for the release `fundus`: everything in the
+# cluster, generated secrets, the SMTP mail service handing every mail to
+# the bundled Mailpit, mutual TLS with the platform's internal
+# authority (cert-manager), and one tenant on http://fundus.localhost:3000,
+# which the platform's proxy, `fundus-service-proxy`, serves to the host
+# through a port-forward.
+global:
+  fundus:
+    # kind's pod network, its service network but the /24 of the first
+    # run's webhook receiver and stub MCP server (10.96.200.10 and .11,
+    # scripts/smoke-test/fixtures.yaml), which the way out must reach as it
+    # would a tenant's systems, and the Docker network of its nodes.
+    clusterNetworks:
+      - 10.244.0.0/16
+      - 10.96.0.0/17
+      - 10.96.128.0/18
+      - 10.96.192.0/21
+      - 10.96.201.0/24
+      - 10.96.202.0/23
+      - 10.96.204.0/22
+      - 10.96.208.0/20
+      - 10.96.224.0/19
+      - 172.16.0.0/12
+secrets:
+  generate: true
+service-gateway:
+  # Waits for the database Job's roles, and reaches the bundled PostgreSQL
+  # and Valkey of the platform.
+  waitForDatabase:
+    enabled: true
+  networkPolicy:
+    bundledServices: [postgresql, valkey]
+  config:
+    platform:
+      baseUrl: http://fundus.localhost:3000
+    upstream:
+      # The stub MCP server of the first run speaks plain HTTP.
+      isHttpAllowed: true
+fundus-platform:
+  service-platform:
+    config:
+      platform:
+        setup:
+          address: fundus.localhost:3000
+          organisation: Example
+          ownerEmail: owner@example.com
+        # The tenant is served over plain HTTP, so its issuer is http://.
+        publicScheme: http
+        spiceDb:
+          url: "http://{{ .Release.Name }}-fundus-platform-spicedb:8443"
+        mail:
+          from: Fundus <no-reply@example.com>
+        # The webhook receiver of the first run (scripts/smoke-test/fixtures.yaml)
+        # speaks plain HTTP; the way out reaches its address, which
+        # global.fundus.clusterNetworks leaves out.
+        webhooks:
+          isHttpAllowed: true
+  # The SMTP mail service hands every mail to the bundled Mailpit, which
+  # takes mails from it alone.
+  service-smtp-mail:
+    config:
+      smtp:
+        host: "{{ .Release.Name }}-fundus-platform-mailpit"
+        port: 1025
+        # Mailpit offers no TLS.
+        isTlsRequired: false
+  secrets:
+    generate: true
+  postgresql:
+    enabled: true
+  spicedb:
+    enabled: true
+  valkey:
+    enabled: true
+  mailpit:
+    enabled: true

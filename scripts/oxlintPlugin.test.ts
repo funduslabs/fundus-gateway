@@ -124,7 +124,7 @@ void describe("fundus/no-foreign-table", () => {
     mkdirSync(join(directory, service, "migrations"), { recursive: true });
     writeFileSync(
       join(directory, service, "migrations", "0000_initial.sql"),
-      'CREATE TABLE "mcp_gateway"."kill_switches_switch" (id uuid);\n',
+      'CREATE TABLE "gateway"."kill_switches_switch" (id uuid);\n',
     );
     const names = 'const table = "kill_switches_switch";\n';
     deepStrictEqual(

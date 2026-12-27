@@ -1,0 +1,3 @@
+The Gateway runs as {{ .Values.replicaCount }} replicas of {{ include "service-gateway.image" . }}
+behind the Service {{ include "service-gateway.fullname" . }}, which only the platform and its proxy reach
+{{- if .Values.tls.enabled }}, over mutual TLS{{ end }}.

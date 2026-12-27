@@ -4,11 +4,11 @@
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
-The MCP Gateway self-hosted with Docker Compose: the Fundus platform 0.87.0
+The Gateway self-hosted with Docker Compose: the Fundus platform 0.87.0
 (the published images `service-platform` 0.87.0, its proxy
 `service-proxy` 0.87.0, its host page `app-platform` 0.87.0 and its SMTP
 mail service `service-smtp-mail` 0.87.0) and the
-gateway's two images, `service-mcp-gateway` and `module-mcp-gateway`, two
+gateway's two images, `service-gateway` and `module-gateway`, two
 replicas each, with PostgreSQL,
 SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `http://fundus.localhost:3000`,
 which the platform's first start creates, and Mailpit, which catches every
@@ -18,27 +18,27 @@ compose setup (`deploy/compose` of `fundusstack`).
 
 PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services
-and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-mcp-gateway/README.md).
+and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-gateway/README.md).
 
-| Service              | What it is                                                                                                                                                                   | Reached at                                 |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `caddy`              | Caddy: the one published port, in front of the platform's proxy                                                                                                              | `http://fundus.localhost:3000`             |
-| `proxy`              | `ghcr.io/funduslabs/service-proxy:0.87.0`: every request passes it                                                                                                           | through `caddy`                            |
-| `platform`           | `ghcr.io/funduslabs/service-platform:0.87.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                               | through `proxy`                            |
-| `app-platform`       | `ghcr.io/funduslabs/app-platform:0.87.0`: the host page as static files, over mutual TLS to `proxy` alone                                                                    | through `proxy`                            |
-| `mcp-gateway`        | The image `service-mcp-gateway` (`apps/service-mcp-gateway`), 2 replicas (`MCP_GATEWAY_REPLICAS`)                                                                            | through `proxy`: `/api/mcp-gateway/…`      |
-| `mcp-gateway-module` | The image `module-mcp-gateway` (`apps/module-mcp-gateway`): the console module as static files, over mutual TLS to `proxy` alone, 2 replicas (`MCP_GATEWAY_MODULE_REPLICAS`) | through `proxy`: `/_modules/mcp-gateway/…` |
-| `postgres`           | PostgreSQL 18: database `fundus` (schemas `platform` and `mcp_gateway`), databases `spicedb` and `mcp_gateway_journal`                                                       | `docker compose exec postgres …`           |
-| `spicedb`            | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                                                                       | inside only                                |
-| `valkey`             | Valkey of the installation, one ACL user per service: `platform` (realtime fan-out, the JWTs its proxy caches), `mcp-gateway` (keys `mcp-gateway:*` only)                    | inside only                                |
-| `smtp-mail`          | `ghcr.io/funduslabs/service-smtp-mail:0.87.0`: the mail service, which the platform hands every mail to and which sends it over SMTP ([Mail](#mail))                         | the platform only                          |
-| `mailpit`            | Mailpit: catches the sign-in codes and invitations the SMTP mail service sends                                                                                               | `http://localhost:8025`                    |
+| Service          | What it is                                                                                                                                                       | Reached at                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `caddy`          | Caddy: the one published port, in front of the platform's proxy                                                                                                  | `http://fundus.localhost:3000`         |
+| `proxy`          | `ghcr.io/funduslabs/service-proxy:0.87.0`: every request passes it                                                                                               | through `caddy`                        |
+| `platform`       | `ghcr.io/funduslabs/service-platform:0.87.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                   | through `proxy`                        |
+| `app-platform`   | `ghcr.io/funduslabs/app-platform:0.87.0`: the host page as static files, over mutual TLS to `proxy` alone                                                        | through `proxy`                        |
+| `gateway`        | The image `service-gateway` (`apps/service-gateway`), 2 replicas (`GATEWAY_REPLICAS`)                                                                            | through `proxy`: `/api/gateway/…`      |
+| `gateway-module` | The image `module-gateway` (`apps/module-gateway`): the console module as static files, over mutual TLS to `proxy` alone, 2 replicas (`GATEWAY_MODULE_REPLICAS`) | through `proxy`: `/_modules/gateway/…` |
+| `postgres`       | PostgreSQL 18: database `fundus` (schemas `platform` and `gateway`), databases `spicedb` and `gateway_journal`                                                   | `docker compose exec postgres …`       |
+| `spicedb`        | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                                                           | inside only                            |
+| `valkey`         | Valkey of the installation, one ACL user per service: `platform` (realtime fan-out, the JWTs its proxy caches), `gateway` (keys `gateway:*` only)                | inside only                            |
+| `smtp-mail`      | `ghcr.io/funduslabs/service-smtp-mail:0.87.0`: the mail service, which the platform hands every mail to and which sends it over SMTP ([Mail](#mail))             | the platform only                      |
+| `mailpit`        | Mailpit: catches the sign-in codes and invitations the SMTP mail service sends                                                                                   | `http://localhost:8025`                |
 
 ## Run it
 
 From empty volumes to a registered MCP server, on a Mac with Docker Desktop
 or colima. The first start creates the tenant of `setup`, invites its owner
-and provisions the MCP gateway for it, so no API call is needed.
+and provisions the gateway for it, so no API call is needed.
 
 ```bash
 cd deploy
@@ -52,7 +52,7 @@ docker compose up -d --build   # NPM_READ_TOKEN set: builds the gateway's two im
 1. Open Mailpit at <http://localhost:8025>: the mail "You are invited to
    Acme" went to `FUNDUS_OWNER_EMAIL`. Open its link, sign in with the
    code that Mailpit catches next, and set up the authenticator app if asked.
-2. Open the console at <http://fundus.localhost:3000/mcp-gateway> and
+2. Open the console at <http://fundus.localhost:3000/gateway> and
    register an MCP server under "Servers". It is approved on registration,
    since the owner holds every permission.
 
@@ -100,17 +100,17 @@ docker compose version                   # 2.40 or later
 ./generate-env.sh                        # writes .env, the master key files and certificates/ (or: cp .env.example .env and fill it in)
 docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
 export NPM_READ_TOKEN=<npm-token>        # installs the @fundusstack packages while building the gateway image
-docker compose up -d --build             # builds fundus-mcp-gateway:dev and module-mcp-gateway:dev from this checkout
+docker compose up -d --build             # builds fundus-gateway:dev and module-gateway:dev from this checkout
 ./check-health.sh                        # waits until every replica is healthy
 ```
 
 `docker compose up -d --build` rebuilds the gateway's images after a change;
 the token reaches the builds as a secret and never an image.
 
-To run published gateway images instead, set `FUNDUS_MCP_GATEWAY_IMAGE` and
-`FUNDUS_MCP_GATEWAY_MODULE_IMAGE` in `.env`, e.g.
-`ghcr.io/funduslabs/service-mcp-gateway:<version>` and
-`ghcr.io/funduslabs/module-mcp-gateway:<version>`. Each has its own version,
+To run published gateway images instead, set `FUNDUS_GATEWAY_IMAGE` and
+`FUNDUS_GATEWAY_MODULE_IMAGE` in `.env`, e.g.
+`ghcr.io/funduslabs/service-gateway:<version>` and
+`ghcr.io/funduslabs/module-gateway:<version>`. Each has its own version,
 so either can be updated without the other. Pull them and start without
 building, so that a failed pull is never replaced by a build
 of the checkout under the published name. No `NPM_READ_TOKEN` is needed then.
@@ -142,33 +142,33 @@ in the audit log), run the [local demo](../.docs/demo.md): `pnpm demo:up` from t
 configuration file, mounted read-only into every platform
 and gateway replica (`/etc/fundus/fundus.config.yaml`). Each reads its own
 section: `platform` (with the gateway under `platform.products` and
-`platform.internalSubscribers`) and `products.mcp-gateway`, which the
-[service README](../apps/service-mcp-gateway/README.md#configuration)
+`platform.internalSubscribers`) and `products.gateway`, which the
+[service README](../apps/service-gateway/README.md#configuration)
 describes in full. It holds no secrets: every `${env:NAME}` comes from the
 container's environment, which `compose.yaml` fills from `.env`. After a
-change, `docker compose up -d --force-recreate platform mcp-gateway`. The
+change, `docker compose up -d --force-recreate platform gateway`. The
 platform's proxy reads [`proxy.config.yaml`](./proxy.config.yaml).
 Every gateway replica serves its Prometheus metrics on port 9464 of the
 bundle's networks (`telemetry.prometheus`); no port is published, so a
 Prometheus that scrapes them joins those networks.
 
-| Variable in `.env`                      | Used by                                                                         |
-| --------------------------------------- | ------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`                     | the PostgreSQL superuser, only for `postgres/init/`                             |
-| `PLATFORM_*`, `SPICEDB_*`               | the platform: its roles, its Valkey user, SpiceDB, its master key file          |
-| `MCP_GATEWAY_PLATFORM_SECRET`           | both: the secret of the gateway's service account at the platform               |
-| `MCP_GATEWAY_DATABASE_OWNER_PASSWORD`   | the gateway's migration role `mcp_gateway_owner` (owns schema and tables)       |
-| `MCP_GATEWAY_DATABASE_APP_PASSWORD`     | the gateway's application role `mcp_gateway_app` (no `BYPASSRLS`)               |
-| `MCP_GATEWAY_VALKEY_PASSWORD`           | the gateway's Valkey user `mcp-gateway`, limited to keys `mcp-gateway:*`        |
-| `MCP_GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `mcp_gateway_journal`)     |
-| `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections                      |
-| `MCP_GATEWAY_MASTER_KEY_FILE`           | the gateway: the file of its master key, `secrets/mcp-gateway-master-key`       |
-| `MCP_GATEWAY_WEBHOOK_SECRET`            | both: signs the platform events delivered to the gateway                        |
-| `MAIL_SIGNING_SECRET`                   | the platform and the mail service: signs every mail ([Mail](#mail))             |
-| `MAIL_SERVICE_URL`, `SMTP_PASSWORD`     | optional: another mail service, the login of a real mail server ([Mail](#mail)) |
+| Variable in `.env`                  | Used by                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`                 | the PostgreSQL superuser, only for `postgres/init/`                             |
+| `PLATFORM_*`, `SPICEDB_*`           | the platform: its roles, its Valkey user, SpiceDB, its master key file          |
+| `GATEWAY_PLATFORM_SECRET`           | both: the secret of the gateway's service account at the platform               |
+| `GATEWAY_DATABASE_OWNER_PASSWORD`   | the gateway's migration role `gateway_owner` (owns schema and tables)           |
+| `GATEWAY_DATABASE_APP_PASSWORD`     | the gateway's application role `gateway_app` (no `BYPASSRLS`)                   |
+| `GATEWAY_VALKEY_PASSWORD`           | the gateway's Valkey user `gateway`, limited to keys `gateway:*`                |
+| `GATEWAY_JOURNAL_*_PASSWORD`        | the roles of the gateway's erasure journal (database `gateway_journal`)         |
+| `GATEWAY_CONNECTION_ENCRYPTION_KEY` | the gateway: encrypts people's tokens of their connections                      |
+| `GATEWAY_MASTER_KEY_FILE`           | the gateway: the file of its master key, `secrets/gateway-master-key`           |
+| `GATEWAY_WEBHOOK_SECRET`            | both: signs the platform events delivered to the gateway                        |
+| `MAIL_SIGNING_SECRET`               | the platform and the mail service: signs every mail ([Mail](#mail))             |
+| `MAIL_SERVICE_URL`, `SMTP_PASSWORD` | optional: another mail service, the login of a real mail server ([Mail](#mail)) |
 
 **Audit log and backups.** The gateway records every tool call under a
-pseudonym. The database `mcp_gateway_journal` holds the erasure
+pseudonym. The database `gateway_journal` holds the erasure
 journal: back up `fundus` without it, and keep the journal at least as long
 as your longest backup of `fundus`. Each tenant's pseudonym key is generated
 by the gateway and stored under the tenant's data key, so the master key
@@ -179,18 +179,18 @@ is a secret of the platform (**Secrets** in the console); the gateway stores
 only its reference. People's tokens and the pseudonym keys it encrypts
 itself, with a data key per tenant; the master key encrypts the data keys:
 `generate-env.sh` writes it to
-`secrets/mcp-gateway-master-key`, which Compose mounts as the secret
-`mcp_gateway_master_key` (`keyManagement` in `fundus.config.yaml`). Back it
+`secrets/gateway-master-key`, which Compose mounts as the secret
+`gateway_master_key` (`keyManagement` in `fundus.config.yaml`). Back it
 up like the database: without it no token and no pseudonym can be
 read. The platform's own master key, which protects its secrets, is
 `secrets/platform-master-key` (`platform.keyManagement`). To rotate the
-gateway's, see "Data keys" in `apps/service-mcp-gateway/README.md`.
+gateway's, see "Data keys" in `apps/service-gateway/README.md`.
 
 **Deleted people, suspended and deleted tenants.** The platform delivers
 `platform.user.*`, `platform.tenant.updated`, `platform.tenant.purge_due`,
 `platform.product.*` and the events about secrets to
 the gateway (`platform.internalSubscribers`), signed with
-`MCP_GATEWAY_WEBHOOK_SECRET`, straight to its origin. A deleted person's
+`GATEWAY_WEBHOOK_SECRET`, straight to its origin. A deleted person's
 grants, kill switches, connections and pseudonym are erased, a deactivated
 person's connections revoked; a suspended tenant's definition checks pause,
 as do those of a tenant the gateway is disabled for, until it is active
@@ -202,11 +202,11 @@ counts at once in every replica.
 **Several replicas.** Both services are stateless. The replicas of each
 apply their migrations at start under a PostgreSQL advisory lock, so
 replicas that start together apply each migration once, and become ready
-once migrated (`/api/mcp-gateway/v1/health/ready`, the images' health check). The gateway's
-`Idempotency-Key` records are in Valkey under `mcp-gateway:`, and its outbox is claimed with
+once migrated (`/api/gateway/v1/health/ready`, the images' health check). The gateway's
+`Idempotency-Key` records are in Valkey under `gateway:`, and its outbox is claimed with
 leases, so any replica can answer any request. Scale with
-`docker compose up -d --scale mcp-gateway=3`; the platform and its proxy
-reach every replica at `https://mcp-gateway:3000`, which Docker's DNS answers
+`docker compose up -d --scale gateway=3`; the platform and its proxy
+reach every replica at `https://gateway:3000`, which Docker's DNS answers
 with all of them.
 
 **Tenant and platform address.** The tenant's address is
@@ -215,60 +215,60 @@ issuer `<FUNDUS_SCHEME>://<FUNDUS_ADDRESS>/` is the gateway's
 `platform.baseUrl`, which `compose.yaml` derives from the same two variables.
 The gateway calls the platform at its internal address
 `https://platform:3000` (`platform.internalAddress`,
-`products.mcp-gateway.platform.internalUrl`), where the platform takes the
+`products.gateway.platform.internalUrl`), where the platform takes the
 tenant from the JWT.
 
 ## Mutual TLS
 
 Inside the bundle every service reaches the others over mutual TLS only, as
-in every installation of the current platform: the platform and the MCP
+in every installation of the current platform: the platform and the
 gateway serve only HTTPS and answer no request without a client certificate
-of the bundle's internal authority but their health checks (and, at the MCP
+of the bundle's internal authority but their health checks (and, at the
 gateway, the platform's signed deliveries of its events, which it posts
 without one). `./generate-env.sh` runs
 [`./generate-certificates.sh`](./generate-certificates.sh), fundusstack's
 script, which writes to `certificates/` (ignored by git):
 
-| Folder                  | What                                                                                           |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| `authority/`            | The internal authority: `ca.crt` and its key `ca.key`, which no container mounts               |
-| `platform/`             | The platform's certificate for `platform` (server and client)                                  |
-| `proxy/`                | The certificate of the platform's proxy for `proxy` (server of the way out and client)         |
-| `app-platform/`         | The certificate of the host page for `app-platform` (server)                                   |
-| `products/mcp-gateway/` | The MCP gateway's certificate for `mcp-gateway` (server and client), `http.tls` of its section |
-| `modules/mcp-gateway/`  | The module's certificate for `mcp-gateway-module` (server), `tls` of `moduleMcpGateway`        |
+| Folder              | What                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `authority/`        | The internal authority: `ca.crt` and its key `ca.key`, which no container mounts       |
+| `platform/`         | The platform's certificate for `platform` (server and client)                          |
+| `proxy/`            | The certificate of the platform's proxy for `proxy` (server of the way out and client) |
+| `app-platform/`     | The certificate of the host page for `app-platform` (server)                           |
+| `products/gateway/` | The gateway's certificate for `gateway` (server and client), `http.tls` of its section |
+| `modules/gateway/`  | The module's certificate for `gateway-module` (server), `tls` of `moduleGateway`       |
 
 The certificates are valid for 90 days. Run `./generate-certificates.sh`
 again to renew them: it keeps the authority, and every service reads the new
 files within a minute, without a restart. The platform trusts the internal
-authority for its deliveries to the MCP gateway through
+authority for its deliveries to the gateway through
 `NODE_EXTRA_CA_CERTS`.
 
-**Networks** (`fundus-mcp-gateway_…`). The gateway runs with a read-only root
+**Networks** (`fundus-gateway_…`). The gateway runs with a read-only root
 file system, no capabilities and only the networks it needs. Its networks
 are `internal`, without a route outside: it reaches MCP servers and their
 sign-in servers only through the way out of the platform's proxy
 (`wayOut.url` in `fundus.config.yaml`), which never reaches the bundle's own
 networks.
 
-| Network    | Who is in it                                  | Why                                                                                           |
-| ---------- | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `fundus`   | `caddy`, `proxy`, `platform`, `mcp-gateway`   | the platform's proxy forwards; the MCP gateway calls the platform and the way out; internal   |
-| `database` | `postgres`, `mcp-gateway`                     | the gateway's schema; internal                                                                |
-| `gateway`  | `mcp-gateway`, Valkey                         | the gateway's ACL user, which reaches keys `mcp-gateway:*` only; internal                     |
-| `platform` | `platform`, `postgres`, SpiceDB, Valkey       | never the gateway                                                                             |
-| `mail`     | `platform`, `smtp-mail`                       | only the platform hands mails to the mail service, which takes sign-in codes; internal        |
-| `smtp`     | `smtp-mail`, Mailpit                          | only the mail service reaches Mailpit, which holds them; not internal, for a real mail server |
-| `exchange` | `proxy`, Valkey                               | the platform's proxy caches its JWTs in Valkey                                                |
-| `host`     | `proxy`, `app-platform`, `mcp-gateway-module` | only the platform's proxy fetches the host page and the module                                |
-| `edge`     | `caddy`                                       | the published port                                                                            |
+| Network    | Who is in it                              | Why                                                                                           |
+| ---------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `fundus`   | `caddy`, `proxy`, `platform`, `gateway`   | the platform's proxy forwards; the gateway calls the platform and the way out; internal       |
+| `database` | `postgres`, `gateway`                     | the gateway's schema; internal                                                                |
+| `gateway`  | `gateway`, Valkey                         | the gateway's ACL user, which reaches keys `gateway:*` only; internal                         |
+| `platform` | `platform`, `postgres`, SpiceDB, Valkey   | never the gateway                                                                             |
+| `mail`     | `platform`, `smtp-mail`                   | only the platform hands mails to the mail service, which takes sign-in codes; internal        |
+| `smtp`     | `smtp-mail`, Mailpit                      | only the mail service reaches Mailpit, which holds them; not internal, for a real mail server |
+| `exchange` | `proxy`, Valkey                           | the platform's proxy caches its JWTs in Valkey                                                |
+| `host`     | `proxy`, `app-platform`, `gateway-module` | only the platform's proxy fetches the host page and the module                                |
+| `edge`     | `caddy`                                   | the published port                                                                            |
 
 The networks have fixed subnets, `10.89.250.0/24` (`fundus`) to
 `10.89.255.0/24`, `10.89.247.0/24` (`mail`) and `10.89.248.0/24` (`smtp`),
 which the way out of the platform's proxy never reaches
 (`wayOut.clusterNetworks` in `proxy.config.yaml`). Caddy
 (`10.89.250.10`) and the platform's proxy (`10.89.250.11`) have fixed
-addresses, which `trustedProxies` of the proxy, the platform and the MCP
+addresses, which `trustedProxies` of the proxy, the platform and the
 gateway trust. If a subnet clashes with a network of yours
 (`docker compose up` fails with `Pool overlaps with other one on this
 address space`), change it in `compose.yaml` together with those addresses
@@ -286,7 +286,7 @@ mail with `MAIL_SIGNING_SECRET` of `.env`, which the mail service checks
 mail server can read sign-in codes and invitation links: trust them like the
 platform. That is why only the platform reaches the mail service (network
 `mail`) and only the mail service reaches Mailpit (network `smtp`), and why
-the MCP gateway reaches neither; `check-health.sh` fails when it does.
+the gateway reaches neither; `check-health.sh` fails when it does.
 
 **SMTP (the default).** The bundle runs the SMTP mail service `smtp-mail`,
 which hands every mail to Mailpit. For a real mail server, set it in
@@ -321,16 +321,8 @@ docker compose up -d --scale smtp-mail=0
 ```
 
 The platform reaches it over its network `platform`. A mail service in a
-container of its own joins the network `mail` instead, never one of the MCP
+container of its own joins the network `mail` instead, never one of the
 gateway's.
-
-**Upgrading from a bundle before the platform 0.77.0.** `platform.mail.smtp`
-is gone. Add a signing secret to `.env` before `docker compose up`, and move
-the SMTP settings of `fundus.config.yaml` to `smtp-mail.config.yaml`:
-
-```bash
-echo "MAIL_SIGNING_SECRET=whsec_$(openssl rand -base64 32)" >> .env
-```
 
 ## First run
 
@@ -338,7 +330,7 @@ From a fresh installation to the first protected tool call. Each step is
 what the console does, and [`first-run.sh`](./first-run.sh) does the same
 steps through the API, in this order; CI runs it on this bundle and on the
 Helm chart (FUN-107). `P` is `http://fundus.localhost:3000/api/platform/v1`,
-`G` is `http://fundus.localhost:3000/api/mcp-gateway/v1`; sign-in codes
+`G` is `http://fundus.localhost:3000/api/gateway/v1`; sign-in codes
 arrive in Mailpit (`http://localhost:8025`).
 
 1. **The owner accepts the invitation.** The platform's first start created
@@ -347,34 +339,34 @@ arrive in Mailpit (`http://localhost:8025`).
    opens the invitation link (`POST P/auth/invitation-acceptances`), which signs
    them in. If the invitation did not arrive or has expired, send it again:
    `docker compose exec platform node .output/commands/index.mjs send-owner-invitation`.
-   Every product of `platform.products`, the MCP Gateway among them, is
+   Every product of `platform.products`, the Gateway among them, is
    enabled for the tenant at each start (`GET P/organization/products`).
-   Enabling the MCP Gateway provisions its
+   Enabling the Gateway provisions its
    gateway for the tenant (`platform.product.enabled`), so the console is
    ready at the first sign-in. The built-in `owner` role holds every
-   permission, `mcp-gateway.use` and the console permissions
-   (`mcp-gateway.manage_servers`, `mcp-gateway.approve_servers`, …)
+   permission, `gateway.use` and the console permissions
+   (`gateway.manage_servers`, `gateway.approve_servers`, …)
    included; give other people a role with them. To forward the gateway's
    events of changes of state (approvals, grants, kill switches, …),
-   subscribe a tenant webhook to `mcp-gateway.*` in the organisation
+   subscribe a tenant webhook to `gateway.*` in the organisation
    settings (`POST P/webhook-subscriptions`); the platform signs each
    delivery with the subscription's secret (Standard Webhooks) and posts it
    through the way out of its proxy, which never reaches the bundle's own
    networks. Its URL must be `https` unless `platform.webhooks.isHttpAllowed` is
    on.
 2. **The owner sets the gateway up** in the console at
-   `http://fundus.localhost:3000/mcp-gateway`: registers the MCP server (`POST G/servers`; approved
+   `http://fundus.localhost:3000/gateway`: registers the MCP server (`POST G/servers`; approved
    on registration, since the owner holds `approve_servers`), bundles one of
    its tools (`GET G/servers/{id}/tools`) in a virtual server
    (`POST G/virtual-servers`) and grants that tool to themself
-   (`POST G/permissions`). The MCP gateway reaches the server, and the
+   (`POST G/permissions`). The gateway reaches the server, and the
    sign-in server of one people connect their accounts to, only through
    the way out of the platform's proxy: an address in the bundle's
    networks, on loopback or of a cloud's metadata service is refused, and
    a server that asks for a client certificate gets the tenant's. The
    client setup of the virtual server
    (`GET G/catalog/virtual-servers/{id}/client-setup`) shows its MCP URL,
-   `http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/<slug>`.
+   `http://fundus.localhost:3000/api/gateway/v1/mcp/<slug>`.
 3. **An MCP client signs in and calls the tool.** The client gets `401`
    at the MCP URL, finds the platform as the authorization server through
    the Protected Resource Metadata, registers itself (RFC 7591) and sends
@@ -384,7 +376,7 @@ arrive in Mailpit (`http://localhost:8025`).
 4. **The call is recorded.** The gateway writes the call's audit record, which the owner reads through the audit API
    (`GET G/audit-records`). A call changes nothing, so it is no event; the
    tenant's webhook gets only changes of state, such as
-   `mcp-gateway.virtual_server.created`. A SIEM imports the calls as an
+   `gateway.virtual_server.created`. A SIEM imports the calls as an
    export of the audit log ([SIEM export](../.docs/siem-export.md)).
 
 ```bash
@@ -400,11 +392,11 @@ header of the script lists its variables (`MCP_SERVER_URL`,
 server that demands a client certificate and checks that it got the
 tenant's, and an MCP server with its own OAuth authorization server, both
 over HTTPS with the smoke test's authority, outside the bundle's networks;
-the MCP gateway reaches them only through the way out.
+the gateway reaches them only through the way out.
 
 ## Tests and benchmark
 
 The bundle's smoke test, [`scripts/smoke-test/compose.sh`](../scripts/smoke-test/compose.sh),
 runs the first run above in CI; the chart's is
 [`scripts/smoke-test/chart.sh`](../scripts/smoke-test/chart.sh). The benchmark of the call
-path runs against this bundle too: [its README](../apps/service-mcp-gateway/bench/README.md).
+path runs against this bundle too: [its README](../apps/service-gateway/bench/README.md).

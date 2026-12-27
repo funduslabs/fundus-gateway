@@ -1,5 +1,5 @@
 /**
- * @file The client of `@fundusstack/mcp-gateway-installation` as the seed
+ * @file The client of `@fundusstack/gateway-installation` as the seed
  * uses it: each function gives its value and throws its error, so a failed
  * step ends the seed with what went wrong. The installation client returns
  * results (07 Code style § 7.10); the seed still throws (FUN-261).
@@ -12,10 +12,10 @@ import {
   type IInstallationError,
   sendRequest as sendRequestResult,
   totpOf as totpOfResult,
-} from "@fundusstack/mcp-gateway-installation";
+} from "@fundusstack/gateway-installation";
 
-export { CookieJar, environment } from "@fundusstack/mcp-gateway-installation";
-export type { IHttpResponse } from "@fundusstack/mcp-gateway-installation";
+export { CookieJar, environment } from "@fundusstack/gateway-installation";
+export type { IHttpResponse } from "@fundusstack/gateway-installation";
 
 /** The value of a result of the installation client, or its error thrown. */
 function valueOf<TValue>(

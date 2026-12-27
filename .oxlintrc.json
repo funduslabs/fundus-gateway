@@ -14,7 +14,7 @@
   "ignorePatterns": ["**/dist/**", "**/dist-tour/**", "**/node_modules/**", "**/.turbo/**"],
   "overrides": [
     {
-      "files": ["apps/service-mcp-gateway/src/**/*.ts"],
+      "files": ["apps/service-gateway/src/**/*.ts"],
       "rules": {
         "fundus/file-layout": "error",
         "fundus/one-export": "error",
@@ -112,7 +112,7 @@
       }
     },
     {
-      "files": ["packages/mcp-gateway-sdk/src/generated/**"],
+      "files": ["packages/gateway-sdk/src/generated/**"],
       "rules": {
         "fundus/names": "off",
         "fundus/types": "off",
@@ -121,12 +121,12 @@
     },
     {
       "files": [
-        "apps/module-mcp-gateway/src/module.ts",
+        "apps/module-gateway/src/module.ts",
         "**/*.stories.tsx",
-        "apps/service-mcp-gateway/src/errorHandler.ts",
-        "apps/service-mcp-gateway/src/routes/**",
-        "apps/service-mcp-gateway/src/middleware/*.ts",
-        "apps/service-mcp-gateway/src/plugins/*.ts"
+        "apps/service-gateway/src/errorHandler.ts",
+        "apps/service-gateway/src/routes/**",
+        "apps/service-gateway/src/middleware/*.ts",
+        "apps/service-gateway/src/plugins/*.ts"
       ],
       "rules": {
         "import/no-default-export": "off"
