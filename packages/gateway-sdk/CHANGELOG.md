@@ -1,5 +1,11 @@
 # @fundusstack/gateway-sdk
 
+## 0.89.0
+
+### Minor Changes
+
+- 5a032f7: The package is public on npm: installing it needs no token.
+
 ## 0.88.1
 
 ### Patch Changes

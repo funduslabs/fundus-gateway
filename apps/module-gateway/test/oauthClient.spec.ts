@@ -110,6 +110,8 @@ test.describe("the pre-registered OAuth client of a server", () => {
     const dialog = page.getByRole("alertdialog", { name: "Remove the OAuth client?" });
     await expect(dialog).toContainText("everyone has to connect again");
     await dialog.getByRole("button", { name: "Keep the client" }).click();
+    // Until it is gone, the only reachable button "Remove the client" is its own.
+    await expect(dialog).toHaveCount(0);
     expect(await sentChanges(page)).toEqual([]);
 
     await page.getByRole("button", { name: "Remove the client" }).click();
