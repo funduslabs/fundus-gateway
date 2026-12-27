@@ -1,5 +1,14 @@
 # @fundusstack/service-gateway
 
+## 0.87.1
+
+### Patch Changes
+
+- 1700efa: The SpiceDB schema fragment and its names are part of the service instead of the internal package `@fundusstack/gateway-authz`. Nothing changes for an installation.
+- 3976b31: The client for upstream MCP servers is part of the service instead of the internal package `@fundusstack/gateway-upstream`. Nothing changes for an installation.
+- Updated dependencies [60961df]
+  - @fundusstack/gateway-sdk@0.88.0
+
 ## 0.87.0
 
 ### Minor Changes

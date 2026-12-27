@@ -1,5 +1,11 @@
 # @fundusstack/gateway-sdk
 
+## 0.88.0
+
+### Minor Changes
+
+- 60961df: The package now holds the contracts of the gateway and replaces `@fundusstack/gateway-contracts`: import the events, permissions, slug, demo features and tour from `@fundusstack/gateway-sdk/contracts`, and `serverTabs` from `@fundusstack/gateway-sdk/extension-points`. Nothing they export changed. The optional peer dependency `@fundusstack/module-sdk` accepts every version from 0.87 below 1.0. The package is no longer published to npm.
+
 ## 0.87.0
 
 ### Minor Changes
