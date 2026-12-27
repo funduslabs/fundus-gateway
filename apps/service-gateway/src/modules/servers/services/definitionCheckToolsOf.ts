@@ -1,5 +1,5 @@
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import type { IUpstreamTool } from "@fundusstack/gateway-upstream";
+import type { IUpstreamTool } from "../../../interfaces/IUpstreamTool.ts";
 import type { IRequestError } from "@fundusstack/server-sdk/http";
 import type { IApplicationContext } from "../../../interfaces/IApplicationContext.ts";
 import { measureUpstream } from "../../../services/measureUpstream.ts";

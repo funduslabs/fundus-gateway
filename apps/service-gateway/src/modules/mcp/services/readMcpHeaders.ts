@@ -1,4 +1,4 @@
-import { decodeHeaderValue } from "@fundusstack/gateway-upstream";
+import { decodeHeaderValue } from "../../../services/decodeHeaderValue.ts";
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
 import type { IMcpError } from "../../../interfaces/IMcpError.ts";

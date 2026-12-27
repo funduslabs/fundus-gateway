@@ -1,9 +1,7 @@
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
-import {
-  type IUpstreamError,
-  type IUpstreamErrorCode,
-  UPSTREAM_ERROR_CODES,
-} from "@fundusstack/gateway-upstream";
+import type { IUpstreamError } from "../../../interfaces/IUpstreamError.ts";
+import type { IUpstreamErrorCode } from "../../../interfaces/IUpstreamErrorCode.ts";
+import { UPSTREAM_ERROR_CODES } from "../../../constants/UPSTREAM_ERROR_CODES.ts";
 import type { IJsonRpcErrorObject } from "../../../interfaces/IJsonRpcErrorObject.ts";
 
 /**

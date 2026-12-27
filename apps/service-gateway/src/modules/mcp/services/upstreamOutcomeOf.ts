@@ -1,5 +1,5 @@
 import { MCP_ERROR_CODES } from "../../../constants/MCP_ERROR_CODES.ts";
-import type { IUpstreamOutcome } from "@fundusstack/gateway-upstream";
+import type { IUpstreamOutcome } from "../../../interfaces/IUpstreamOutcome.ts";
 import type { IMcpOutcome } from "../interfaces/IMcpOutcome.ts";
 import { toolResultSchema } from "../schemas/toolResultSchema.ts";
 import { inputRefused } from "./inputRefused.ts";

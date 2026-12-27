@@ -1,5 +1,7 @@
 import { err, type IError, ok } from "@fundusstack/platform-sdk/core";
-import { type IUpstreamError, type IUpstreamSend, upstreamError } from "@fundusstack/gateway-upstream";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
+import type { IUpstreamSend } from "../interfaces/IUpstreamSend.ts";
+import { upstreamError } from "./upstreamError.ts";
 import type { IWayOut } from "../interfaces/IWayOut.ts";
 
 /**

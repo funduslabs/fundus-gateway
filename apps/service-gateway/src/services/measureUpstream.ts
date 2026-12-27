@@ -1,5 +1,5 @@
 import type { IResult } from "@fundusstack/platform-sdk/core";
-import type { IUpstreamError } from "@fundusstack/gateway-upstream";
+import type { IUpstreamError } from "../interfaces/IUpstreamError.ts";
 import type { ITelemetry } from "@fundusstack/server-sdk/http";
 import type { IHistogram } from "../interfaces/IHistogram.ts";
 

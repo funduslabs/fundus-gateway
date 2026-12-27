@@ -1,5 +1,5 @@
 import { attempt, err, ok } from "@fundusstack/platform-sdk/core";
-import type { IToolCall } from "@fundusstack/gateway-upstream";
+import type { IToolCall } from "../../../interfaces/IToolCall.ts";
 import { measureUpstream } from "../../../services/measureUpstream.ts";
 import { requestErrorOf } from "../../../errors/requestErrorOf.ts";
 import { repeatsCredential } from "../../../services/repeatsCredential.ts";

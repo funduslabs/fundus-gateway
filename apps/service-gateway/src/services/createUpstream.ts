@@ -1,5 +1,5 @@
 import { err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
-import { createUpstreamClient } from "@fundusstack/gateway-upstream";
+import { createUpstreamClient } from "./createUpstreamClient.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { upstreamSendOf } from "./upstreamSendOf.ts";
 

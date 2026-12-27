@@ -21,7 +21,6 @@
   },
   "dependencies": {
     "@fundusstack/gateway-sdk": "workspace:*",
-    "@fundusstack/gateway-upstream": "workspace:*",
     "@fundusstack/platform-sdk": "catalog:",
     "@fundusstack/server-sdk": "catalog:",
     "@opentelemetry/api": "catalog:",
