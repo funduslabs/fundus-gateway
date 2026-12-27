@@ -75,6 +75,9 @@ export async function startStubContainer(): Promise<StubContainer> {
         requests: () => call("GET", `${path}/requests`),
         closedEarly: () => call("GET", `${path}/closed-early`),
         setTools: (tools) => call("PUT", `${path}/tools`, tools),
+        redirect: (redirect) => call("PUT", `${path}/redirect`, redirect),
+        endSessions: () => call("POST", `${path}/end-sessions`),
+        setLegacy: (legacy) => call("PUT", `${path}/legacy`, { legacy }),
         // A step may stop it before the scenario's end closes it; what it recorded stays readable.
         close: () => (closed ??= call("DELETE", path)),
       };

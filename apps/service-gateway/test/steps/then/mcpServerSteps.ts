@@ -26,6 +26,37 @@ Then(
   },
 );
 
+Then(
+  "the MCP server {string} received {int} {string} request(s)",
+  async function (this: GatewayWorld, name: string, count: number, method: string) {
+    const requests = await requireMcpServer(this, name).requests();
+    const matching = requests.filter((request) => request.body["method"] === method);
+    strictEqual(matching.length, count, `The MCP server ${name} received ${matching.length} ${method}.`);
+  },
+);
+
+Then(
+  "request {int} to the MCP server {string} has the header {string} {string}",
+  async function (this: GatewayWorld, index: number, name: string, header: string, expected: string) {
+    strictEqual((await requestOf(this, name, index)).headers[header.toLowerCase()], expected);
+  },
+);
+
+Then(
+  "request {int} to the MCP server {string} has no header {string}",
+  async function (this: GatewayWorld, index: number, name: string, header: string) {
+    strictEqual((await requestOf(this, name, index)).headers[header.toLowerCase()], undefined);
+  },
+);
+
+Then(
+  "request {int} to the MCP server {string} has the value {string} at {string}",
+  async function (this: GatewayWorld, index: number, name: string, expected: string, pointer: string) {
+    const value = readJsonPointer((await requestOf(this, name, index)).body, pointer);
+    strictEqual(typeof value === "string" ? value : JSON.stringify(value), expected);
+  },
+);
+
 When("the MCP server {string} has received a request", async function (this: GatewayWorld, name: string) {
   const server = requireMcpServer(this, name);
   await waitUntil(async () => ((await server.requests()).length > 0 ? true : undefined), {
@@ -92,6 +123,13 @@ Then(
     });
   },
 );
+
+/** The request a stub MCP server received as number `index`, counted from 1. */
+async function requestOf(world: GatewayWorld, name: string, index: number): Promise<StubRequest> {
+  const request = (await requireMcpServer(world, name).requests())[index - 1];
+  if (request === undefined) throw new Error(`The MCP server ${name} received no request ${index}.`);
+  return request;
+}
 
 /** The `tools/call` requests a stub MCP server received, in order. */
 async function callsOf(world: GatewayWorld, name: string): Promise<StubRequest[]> {

@@ -24,7 +24,7 @@ const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
  * Streamable HTTP with `tools/list` (paged with `pageSize`) and
  * `tools/call`. Each tool's answer is configurable: a result or a JSON-RPC
  * error, as JSON or on an event stream with progress, slow, padded,
- * compressed or as an HTTP error. Tools can change while it runs, every
+ * compressed or as an HTTP error. Tools and version can change while it runs, every
  * request is recorded, and with `requiredToken` or `authorizationServer` it
  * answers `401` with Protected Resource Metadata naming that server. It checks the protocol headers like a strict
  * server: `MCP-Protocol-Version` and `Mcp-Method` must match the body. With `legacy` it speaks a legacy version
@@ -36,7 +36,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
   let closedEarly = 0;
   const requests: StubRequest[] = [];
   let origin = "";
-  const legacy = input.legacy === undefined ? undefined : createLegacyGate(input.legacy);
+  let legacy = input.legacy === undefined ? undefined : createLegacyGate(input.legacy);
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const path = new URL(request.url ?? "/", origin).pathname;
@@ -70,7 +70,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     const method = body["method"];
     const params = (body["params"] ?? {}) as Record<string, unknown>;
     if (legacy !== undefined) {
-      if (legacy.gate(request, body, response)) return;
+      if (await legacy.gate(request, body, response)) return;
     } else if (refuseModern(request, response, body)) {
       return;
     }
@@ -124,6 +124,10 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     });
     if (how.status !== undefined) {
       if (how.delayMs !== undefined) await delay(how.delayMs);
+      if (how.error !== undefined) {
+        const { code, message, data } = how.error;
+        return json(response, how.status, rpcError(id, code, message, data));
+      }
       response.writeHead(how.status, { "content-type": "text/plain" }).end("upstream failure");
       return;
     }
@@ -154,7 +158,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     response.flushHeaders();
     if (how.frames !== undefined) {
       for (const frame of how.frames) {
-        response.write(typeof frame === "string" ? frame.replaceAll("{id}", JSON.stringify(id)) : frame);
+        response.write(typeof frame === "string" ? filled(frame, id, message) : Buffer.from(frame));
         await delay(5);
       }
       response.end();
@@ -195,6 +199,9 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
     },
     endSessions() {
       legacy?.end();
+    },
+    setLegacy(next) {
+      legacy = next === undefined ? undefined : createLegacyGate(next);
     },
     setRedirect(next) {
       redirect = next === undefined ? undefined : { ...next, count: next.count ?? Number.POSITIVE_INFINITY };
@@ -239,6 +246,18 @@ function refuseModern(
     return true;
   }
   return false;
+}
+
+/** A frame with its placeholders filled in (`StubAnswer.frames`). */
+function filled(frame: string, id: unknown, message: Record<string, unknown>): string {
+  const answer = JSON.stringify(message);
+  const middle = answer.indexOf(",") + 1;
+  // Replaced by functions: a string would read `$` in the answer as a pattern.
+  return frame
+    .replaceAll("{id}", () => JSON.stringify(id))
+    .replaceAll("{answer}", () => answer)
+    .replaceAll("{answerStart}", () => answer.slice(0, middle))
+    .replaceAll("{answerEnd}", () => answer.slice(middle));
 }
 
 /** The parsed JSON body of a request; `{}` when it is not a JSON object. */

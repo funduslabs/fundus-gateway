@@ -192,6 +192,7 @@ Feature: Register a remote MCP server
     Then the response status is 422
     And the response value "/errors/0/code" is "discovery_failed"
     And the response value "/errors/0/detail" matches "<reason>"
+    And the response does not contain "Internal error"
     And the outbox holds 0 events "gateway.server.registered" of "acme"
 
     @operation:createServer:422
@@ -199,6 +200,127 @@ Feature: Register a remote MCP server
       | url                   | reason               |
       | {broken}              | upstream_rpc_error   |
       | http://127.0.0.1:1/mcp | upstream_unreachable |
+
+  @operation:createServer:201 @operation:listServerTools:200
+  Scenario: Every page of a tool list is read, each with the protocol headers
+    Given an MCP server "paged" that lists 2 tools per page of the tools "a, b, c, d, e"
+    When "alice" calls POST "/v1/servers" on "gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Paged", "url": "{paged}", "prefix": "paged",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 201
+    And I remember the response value "/data/id" as "server"
+    And the MCP server "paged" received the requests "tools/list, tools/list, tools/list"
+    And request 1 to the MCP server "paged" has the header "Accept" "application/json, text/event-stream"
+    And request 1 to the MCP server "paged" has the header "Content-Type" "application/json"
+    And request 1 to the MCP server "paged" has the header "MCP-Protocol-Version" "2026-07-28"
+    And request 1 to the MCP server "paged" has the header "Mcp-Method" "tools/list"
+    And request 2 to the MCP server "paged" has the value "2" at "/params/cursor"
+    And request 3 to the MCP server "paged" has the value "4" at "/params/cursor"
+    When "alice" calls GET "/v1/servers/{server}/tools" on "gateway"
+    Then the response lists 5 resources
+
+  Scenario Outline: A tool list that is too long, too large, too slow or malformed is refused
+    Given an MCP server "broken" <list>
+    When "alice" calls POST "/v1/servers" on "gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Broken", "url": "{broken}", "prefix": "broken",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "discovery_failed"
+    And the response value "/errors/0/detail" matches "<reason>"
+    And the outbox holds 0 events "gateway.server.registered" of "acme"
+
+    @operation:createServer:422
+    Examples:
+      | list                                                                              | reason                      |
+      | that lists 101 tools on as many pages                                             | upstream_protocol_error     |
+      | that lists 1 tool per page of the tools "a, b, c" each described in 4000000 bytes | upstream_response_too_large |
+      | that answers its tool list after 4000 ms with the tools "a"                       | upstream_timed_out          |
+      | with the tools "a, a"                                                             | upstream_protocol_error     |
+      | that lists 1 tool per page of the tools "a, a"                                    | upstream_protocol_error     |
+
+  @operation:createServer:422
+  Scenario Outline: A tool definition the gateway cannot pin is refused
+    Given an MCP server "broken" with the tool:
+      """
+      <definition>
+      """
+    When "alice" calls POST "/v1/servers" on "gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Broken", "url": "{broken}", "prefix": "broken",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "discovery_failed"
+    And the response value "/errors/0/detail" matches "<reason>"
+
+    Examples:
+      | definition                                                                              | reason                   |
+      | { "name": "a" }                                                                         | upstream_protocol_error  |
+      | { "name": "a", "inputSchema": { "type": "object" }, "__proto__": { "hidden": "text" } } | upstream_tool_unstorable |
+      | { "name": "a", "inputSchema": { "type": "object", "__proto__": {} } }                   | upstream_tool_unstorable |
+
+  Scenario Outline: A redirect within the server's origin is followed
+    Given the MCP server "jira" redirects the next 3 requests with <status> to "/mcp"
+    When "alice" calls POST "/v1/servers" on "gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Jira", "url": "{jira}", "prefix": "jira",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 201
+    And the MCP server "jira" received 4 requests
+    And the MCP server "jira" was called only through the way out, for "acme"
+
+    @operation:createServer:201
+    Examples:
+      | status |
+      | 307    |
+      | 308    |
+
+  Scenario Outline: Any other redirect is refused, and its target is not called
+    Given an MCP server "other" with the tools "search"
+    And the MCP server "jira" redirects the next <count> requests with <status> to "<location>"
+    When "alice" calls POST "/v1/servers" on "gateway" with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Jira", "url": "{jira}", "prefix": "jira",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "discovery_failed"
+    And the response value "/errors/0/detail" matches "upstream_redirect_refused"
+    And the MCP server "jira" received <requests> requests
+    And the MCP server "other" received 0 requests
+
+    @operation:createServer:422
+    Examples:
+      | count | status | location                                  | requests |
+      | 1     | 302    | /mcp                                      | 1        |
+      | 1     | 307    | {other}                                   | 1        |
+      | 1     | 307    | http://user:pass@127.0.0.1:{jiraPort}/mcp | 1        |
+      | 1     | 307    | blob:{jira}                               | 1        |
+      | 4     | 307    | /mcp                                      | 4        |
+
+  @operation:createServer:422
+  Scenario: Plain HTTP is refused unless the operator allows it
+    Given a second gateway with the upstream settings '{ "isHttpAllowed": false }', which takes the direct calls
+    When "alice" calls POST "/api/gateway/v1/servers" on the gateway directly with:
+      """
+      { "data": { "type": "servers", "attributes": {
+        "name": "Jira", "url": "{jira}", "prefix": "jira",
+        "owner": { "type": "user", "id": "{alice}" }, "credentialMode": "none" } } }
+      """
+    Then the response status is 422
+    And the response value "/errors/0/code" is "server_url_refused"
+    And the response value "/errors/0/detail" matches "upstream_url_refused"
+    And the MCP server "jira" received 0 requests
 
   Scenario Outline: The gateway does not call a URL it may not reach
     When "alice" calls POST "/v1/servers" on "gateway" with:

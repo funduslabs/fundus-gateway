@@ -625,9 +625,11 @@ plain Node image with only that folder copied or mounted in.
   serves `tools/list` (paged) and `tools/call` at `/mcp`. Each tool's answer
   is configurable (`StubAnswer`): a result or JSON-RPC error, JSON or an
   event stream with progress, raw stream `frames`, a delay, padding, gzip, or
-  an HTTP error status. It records every request (`requests`), counts
+  an HTTP error status, with or without a JSON-RPC error. It records every request (`requests`), counts
   connections closed before the answer (`closedEarly`), changes its tools at
-  runtime (`setTools`), redirects (`setRedirect`), and with `requiredToken`
+  runtime (`setTools`), redirects (`setRedirect`), speaks a legacy version
+  (`legacy`, changed at runtime with `setLegacy`) whose sessions it can forget
+  (`endSessions`), and with `requiredToken`
   or `authorizationServer` answers `401` with
   `WWW-Authenticate: Bearer resource_metadata="…"` and serves that Protected
   Resource Metadata. Like a strict server it answers `400` when
@@ -647,7 +649,7 @@ plain Node image with only that folder copied or mounted in.
   `WAY_OUT_PORT` and the stub servers on request on a range of ports, names
   `http://127.0.0.1:<port>` in their URLs and lets the steps read and change
   them over an HTTP control port. A closed server's port goes to a later
-  one, except that of an MCP server of a legacy version: the gateway
+  one, except that of an MCP server that ever spoke a legacy version: the gateway
   remembers the version per URL, so the next server at that URL would get one
   request more, in the old session.
 

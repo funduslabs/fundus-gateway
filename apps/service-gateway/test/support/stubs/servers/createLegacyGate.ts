@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
 import type { StubLegacy } from "./interfaces/StubLegacy.ts";
 
 /**
@@ -16,20 +17,21 @@ export function createLegacyGate(legacy: StubLegacy): {
     request: IncomingMessage,
     body: Record<string, unknown>,
     response: ServerResponse,
-  ) => boolean;
+  ) => Promise<boolean>;
   readonly end: () => void;
 } {
   const version = legacy.protocolVersion ?? "2025-06-18";
   const keepsSessions = legacy.sessions !== false;
   const sessions = new Set<string>();
 
-  const gate = (
+  const gate = async (
     request: IncomingMessage,
     body: Record<string, unknown>,
     response: ServerResponse,
-  ): boolean => {
+  ): Promise<boolean> => {
     const id = body["id"] ?? null;
     if (body["method"] === "initialize") {
+      if (legacy.initializeDelayMs !== undefined) await delay(legacy.initializeDelayMs);
       const sessionId = randomUUID().replaceAll("-", "");
       if (keepsSessions) sessions.add(sessionId);
       response.writeHead(200, {

@@ -16,11 +16,13 @@ export interface StubAnswer {
   readonly gzip?: boolean;
   /**
    * Raw chunks of the event stream, written as they are with a short pause
-   * between them, instead of the generated stream; `{id}` in a string
-   * stands for the request's JSON-RPC id. Bytes allow splitting a character.
+   * between them, instead of the generated stream. In a string `{id}`
+   * stands for the request's JSON-RPC id, `{answer}` for the whole answer,
+   * and `{answerStart}` and `{answerEnd}` for its two parts, between which a
+   * line may break. A list of bytes allows splitting a character.
    * For tests of the stream's framing.
    */
-  readonly frames?: readonly (string | Uint8Array)[];
-  /** Answer with this HTTP status and a plain-text body instead. */
+  readonly frames?: readonly (string | readonly number[])[];
+  /** Answer with this HTTP status instead: with the `error` as JSON when there is one, else with plain text. */
   readonly status?: number;
 }
