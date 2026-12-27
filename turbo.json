@@ -41,13 +41,13 @@
       "dependsOn": ["^build"],
       "outputs": [],
       "cache": false,
-      "passThroughEnv": ["NPM_READ_TOKEN", "FEATURES_PARALLEL"]
+      "passThroughEnv": ["SERVICE_GATEWAY_IMAGE", "FEATURES_PARALLEL"]
     },
     "test:smoke": {
       "dependsOn": ["^build"],
       "outputs": [],
       "cache": false,
-      "passThroughEnv": ["NPM_READ_TOKEN", "FEATURES_PARALLEL"]
+      "passThroughEnv": ["SERVICE_GATEWAY_IMAGE", "FEATURES_PARALLEL"]
     },
     "dev": {
       "cache": false,

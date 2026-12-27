@@ -147,8 +147,7 @@ services:
     restart: unless-stopped
     networks: [host]
 
-  # The published platform image of fundusstack; private on ghcr.io until
-  # the move to public registries: `docker login ghcr.io` first. The
+  # The published platform image of fundusstack. The
   # replicas share PostgreSQL, SpiceDB and Valkey and migrate once under an
   # advisory lock. Reachable from the proxy and the products only, over
   # mutual TLS.
@@ -249,14 +248,13 @@ services:
   # whose module proxy serves it to browsers below /_modules/gateway/
   # (platform.products in fundus.config.yaml). Like app-platform, it is in the
   # network `host` only. `docker compose up --build` builds it from this
-  # checkout (needs NPM_READ_TOKEN, README: Start); to run a published one,
+  # checkout; to run a published one,
   # set FUNDUS_GATEWAY_MODULE_IMAGE.
   gateway-module:
     image: ${FUNDUS_GATEWAY_MODULE_IMAGE:-module-gateway:dev}
     build:
       context: ..
       dockerfile: apps/module-gateway/Dockerfile
-      secrets: [npm_read_token]
     deploy:
       replicas: ${GATEWAY_MODULE_REPLICAS:-2}
     volumes:
@@ -274,8 +272,8 @@ services:
   # the MCP proxy, served over mutual TLS with its certificate of the
   # internal authority. Stateless: the replicas share PostgreSQL and Valkey, and
   # migrate once under an advisory lock when they start together.
-  # `docker compose up --build` builds the image from this checkout (needs
-  # NPM_READ_TOKEN, README: Start). To run a published one, set
+  # `docker compose up --build` builds the image from this
+  # checkout. To run a published one, set
   # FUNDUS_GATEWAY_IMAGE, then `docker compose pull gateway` and
   # `docker compose up -d --no-build`.
   gateway:
@@ -283,7 +281,6 @@ services:
     build:
       context: ..
       dockerfile: apps/service-gateway/Dockerfile
-      secrets: [npm_read_token]
     deploy:
       replicas: ${GATEWAY_REPLICAS:-2}
     environment:
@@ -389,8 +386,6 @@ networks:
 # secrets (a read-only service takes file secrets only; a secret from the
 # environment is readable for root alone in some engines).
 secrets:
-  npm_read_token:
-    environment: NPM_READ_TOKEN
   platform-master-key:
     file: ${PLATFORM_MASTER_KEY_FILE:-./secrets/platform-master-key}
   gateway_master_key:

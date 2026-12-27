@@ -14,8 +14,7 @@ image:
   # `sha256:…`; when set, the image is pulled by digest.
   digest: ""
   pullPolicy: IfNotPresent
-# The image is private until the move to public registries:
-# a docker-registry Secret for ghcr.io with a token that has `read:packages`.
+# Pull secrets for a private registry that mirrors the image; ghcr.io needs none.
 imagePullSecrets: []
 
 # Several replicas by default; the gateway is stateless.

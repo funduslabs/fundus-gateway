@@ -22,14 +22,6 @@ You need:
 - `curl`, `jq`, `openssl` and Node.js 22.18 or later (the seed is
   TypeScript run by Node), plus `pnpm install` done in this repository:
   the seed and the stub servers import its packages.
-- A read-only npm token of the organisation `fundusstack` in
-  `NPM_READ_TOKEN`, or else the `registry.npmjs.org` token of `~/.npmrc`,
-  to build the gateway's images: the `@fundusstack` packages are restricted
-  on npm.
-- `docker login ghcr.io` with a GitHub token that may read the
-  `funduslabs` packages: the platform's images (`service-platform`,
-  `service-proxy`, `app-platform`) are private on ghcr.io until the move
-  to public registries ([bundle](../deploy/README.md#start)).
 
 Docker Desktop ships a current Compose and Buildx. With colima or another
 engine on macOS, install both with Homebrew (`brew install docker-compose
@@ -56,8 +48,7 @@ tagged with the checkout's commit, so a new commit builds its own;
 `pnpm demo:up --build` rebuilds them after an uncommitted change. To run
 published images instead, set
 `DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-gateway:<version>` and
-`DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-gateway:<version>`
-(`docker login ghcr.io` first). The platform's images are pulled from
+`DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-gateway:<version>`. The platform's images are pulled from
 ghcr.io either way, pinned by version and digest in
 `deploy/compose.yaml`.
 

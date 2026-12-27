@@ -33,7 +33,7 @@ answered too few of the calls, when the queues grew during the window,
 or when a call has no succeeded audit record. `report.ts` holds every check.
 
 ```bash
-pnpm --filter @fundusstack/service-gateway bench:call-path --build   # oha, Docker, `docker login ghcr.io` and `pnpm install` needed; BENCH_RATE=100 for a smaller machine
+pnpm --filter @fundusstack/service-gateway bench:call-path --build   # oha, Docker and `pnpm install` needed; BENCH_RATE=100 for a smaller machine
 ```
 
 `call-path/run.sh` writes the bundle's configuration with plain HTTP to
@@ -68,8 +68,8 @@ when a scheduled run already finished every scenario for the commit) and on dema
 inputs `rate` and `duration`), never on pull requests. The job summary
 shows the results and the trend of the last ten runs; `results.json` and
 `summary.md` are kept as the artifact `benchmark-results` for 90 days. It runs
-on the self-hosted runner `fundus-hetzner`, whose CPUs other jobs share, so it
-cannot reach the target there.
+on GitHub's `ubuntu-24.04` with 4 vCPUs, so its results are comparable only with runs there, and whether the target
+holds on that machine still has to be measured.
 
 ## Overview queries
 

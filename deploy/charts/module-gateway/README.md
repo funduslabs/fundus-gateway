@@ -34,7 +34,7 @@ console has nothing that shows the tour: no question, no menu entry and no reque
 | ---------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
 | `image.repository`                                   | `ghcr.io/funduslabs/module-gateway`            | Image of module-gateway                                                     |
 | `image.tag`, `image.digest`, `image.pullPolicy`      | the chart's `appVersion`, `""`, `IfNotPresent` | `digest` (`sha256:…`) pulls by digest when set                              |
-| `imagePullSecrets`                                   | `[]`                                           | Pull secret for ghcr.io while the image is private                          |
+| `imagePullSecrets`                                   | `[]`                                           | Pull secrets for a private mirror of the image                              |
 | `replicaCount`                                       | `2`                                            | Replicas                                                                    |
 | `logLevel`                                           | `info`                                         | Minimum level of its JSON log lines                                         |
 | `tour.enabled`                                       | `false`                                        | The guided tour, which the platform offers in demos (above)                 |
