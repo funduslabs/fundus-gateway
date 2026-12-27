@@ -1,0 +1,213 @@
+{{- $secret := include "service-gateway.secretName" . }}
+{{- $referenced := include "service-gateway.referencedEnv" . | fromJsonArray }}
+{{- $masterKeys := include "service-gateway.masterKeyItems" . | fromJsonArray }}
+{{- $secretEnv := list
+  (list "GATEWAY_PLATFORM_SECRET" "platform-client-secret")
+  (list "GATEWAY_WEBHOOK_SECRET" "webhook-secret")
+  (list "GATEWAY_DATABASE_URL" "database-url")
+  (list "GATEWAY_DATABASE_OWNER_URL" "database-owner-url")
+  (list "GATEWAY_VALKEY_URL" "valkey-url")
+  (list "GATEWAY_JOURNAL_URL" "journal-url")
+  (list "GATEWAY_JOURNAL_OWNER_URL" "journal-owner-url")
+}}
+# service-gateway: stateless replicas that share PostgreSQL
+# and Valkey and apply the migrations once under an advisory lock.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "service-gateway.fullname" . }}
+  labels:
+    {{- include "service-gateway.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  {{- if eq .Values.podAntiAffinity "hard" }}
+  # One replica per node: a surge replica would find no node while every
+  # eligible node holds one, so an old replica goes first.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "service-gateway.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # A changed section rolls the replicas.
+        checksum/config: {{ include "service-gateway.section" . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "service-gateway.selectorLabels" . | nindent 8 }}
+        # A pod of the installation, which the NetworkPolicies of the
+        # platform and of its proxy's way out let in.
+        app.kubernetes.io/part-of: fundus
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "service-gateway.serviceAccountName" . }}
+      # The gateway never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.waitForDatabase.enabled }}
+      # Evaluation: waits until the umbrella chart's database Job has created
+      # the gateway's roles, instead of restarting until then.
+      initContainers:
+        - name: wait-for-database
+          image: {{ printf "%s:%s" .Values.waitForDatabase.image.repository .Values.waitForDatabase.image.tag }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until psql "$GATEWAY_DATABASE_OWNER_URL" --no-psqlrc --quiet --command 'select 1' > /dev/null; do sleep 2; done
+          env:
+            - name: GATEWAY_DATABASE_OWNER_URL
+              valueFrom:
+                secretKeyRef: { name: {{ $secret | quote }}, key: database-owner-url }
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: gateway
+          image: {{ include "service-gateway.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
+          env:
+            - name: PORT
+              value: "3000"
+            - name: FUNDUS_CONFIG
+              value: /etc/fundus/fundus.config.yaml
+            # Referenced by the section `config` (README: Secrets); a key the
+            # section takes elsewhere (e.g. as a file from Vault) is not read
+            # from the Secret.
+            {{- range $secretEnv }}
+            {{- if has (index . 0) $referenced }}
+            - name: {{ index . 0 }}
+              valueFrom:
+                secretKeyRef: { name: {{ $secret | quote }}, key: {{ index . 1 }} }
+            {{- end }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.extraEnvFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/fundus
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.tls.enabled }}
+            # The gateway's certificate of the internal authority (http.tls of
+            # the section): a folder, so that a renewal reaches the running gateway.
+            - name: tls
+              mountPath: /etc/fundus-tls
+              readOnly: true
+            {{- end }}
+            {{- if $masterKeys }}
+            # The master keys of the data keys (keyManagement of the section, README: Secrets).
+            - name: master-keys
+              mountPath: /var/run/secrets/fundus-gateway/master-keys
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- /* Over HTTPS with tls.enabled; the health checks need no client certificate. */}}
+          {{- range $name := list "startupProbe" "livenessProbe" "readinessProbe" }}
+          {{- with get $.Values $name }}
+          {{- $probe := deepCopy . }}
+          {{- if and $.Values.tls.enabled (hasKey $probe "httpGet") }}
+          {{- $_ := set $probe.httpGet "scheme" "HTTPS" }}
+          {{- end }}
+          {{ $name }}:
+            {{- toYaml $probe | nindent 12 }}
+          {{- end }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        # The gateway's fundus.config.yaml (configmap.yaml).
+        - name: config
+          configMap:
+            name: {{ include "service-gateway.suffixed" (dict "root" . "suffix" "config") }}
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ include "service-gateway.tlsSecretName" . | quote }}
+            defaultMode: 0440
+        {{- end }}
+        {{- if $masterKeys }}
+        - name: master-keys
+          secret:
+            secretName: {{ $secret | quote }}
+            defaultMode: 0440
+            items:
+              {{- range $masterKeys }}
+              - key: {{ . }}
+                path: {{ . }}
+              {{- end }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- if .Values.affinity }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+      {{- else if eq .Values.podAntiAffinity "soft" }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "service-gateway.selectorLabels" . | nindent 20 }}
+      {{- else if eq .Values.podAntiAffinity "hard" }}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  {{- include "service-gateway.selectorLabels" . | nindent 18 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

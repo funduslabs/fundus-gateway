@@ -1,0 +1,23 @@
+apiVersion: v2
+name: module-gateway
+description: >-
+  The console module of the Fundus Gateway on Kubernetes: the image
+  module-gateway, its build served as static files over mutual TLS,
+  reached only by the platform's module proxy in service-proxy. Installed
+  through the chart fundus-gateway.
+type: application
+# Both follow apps/module-gateway/package.json (scripts/syncChartVersion.ts).
+version: 0.86.1
+appVersion: "0.86.1"
+kubeVersion: ">=1.29.0-0"
+home: https://github.com/funduslabs/fundus-gateway/tree/main/deploy/charts/module-gateway
+# The first source becomes the package's link to this repository in the
+# GitHub Container Registry.
+sources:
+  - https://github.com/funduslabs/fundus-gateway
+keywords:
+  - fundus
+  - mcp
+  - module
+annotations:
+  org.opencontainers.image.licenses: Apache-2.0

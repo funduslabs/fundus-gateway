@@ -6,7 +6,7 @@
 # from empty volumes unless `SMOKE_KEEP_RUNNING` names a running one, waits
 # until it is healthy and runs the scripted first run (deploy/first-run.sh):
 # from the owner's invitation of the first start to tools called through the
-# platform's proxy and the events at the tenant's webhook. The MCP gateway
+# platform's proxy and the events at the tenant's webhook. The gateway
 # has no route outside its networks: it reaches the targets only through the
 # way out, which presents the tenant's client certificate to the server that
 # demands one and calls the server people connect to with OAuth. `--no-build`
@@ -18,7 +18,7 @@ cd "$smoke/../../deploy"
 export COMPOSE_FILE=compose.yaml:../scripts/smoke-test/compose.yaml
 # Always a project of its own, whatever the shell sets: it deletes its
 # volumes, which must never be those of the bundle you run.
-export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-smoke-test
+export COMPOSE_PROJECT_NAME=fundus-gateway-smoke-test
 
 # The bundle's configuration, with plain HTTP allowed for the webhook
 # receiver, only here.
@@ -66,7 +66,7 @@ MCP_SERVER_URL=https://targets:4445/mcp \
   ./first-run.sh
 
 # The server that demands a client certificate got the tenant's, through the
-# way out: the MCP gateway holds none of its own for tenants.
+# way out: the gateway holds none of its own for tenants.
 certificates=$(curl -q -sf --max-time 10 "http://127.0.0.1:${TARGETS_CONTROL_PORT:-4101}/client-certificates")
 printf '%s' "$certificates" | jq -e 'length > 0 and all(.subject | startswith("tenant "))' > /dev/null || {
   echo "The server that demands a client certificate got no tenant's certificate: $certificates" >&2

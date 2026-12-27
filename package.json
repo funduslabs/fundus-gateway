@@ -1,7 +1,7 @@
 {
-  "name": "fundus-mcp-gateway",
+  "name": "fundus-gateway",
   "private": true,
-  "description": "Fundus MCP Gateway: approve, govern and prove every access of AI agents to internal systems via MCP.",
+  "description": "Fundus Gateway: approve, govern and prove every access of AI agents to internal systems via MCP.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -48,8 +48,8 @@
     "@changesets/cli": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
-    "@fundusstack/mcp-gateway-contracts": "workspace:*",
-    "@fundusstack/mcp-gateway-installation": "workspace:*",
+    "@fundusstack/gateway-contracts": "workspace:*",
+    "@fundusstack/gateway-installation": "workspace:*",
     "@fundusstack/platform-sdk": "catalog:",
     "@types/node": "catalog:",
     "husky": "catalog:",

@@ -23,8 +23,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, request as httpRequest, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { startStubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/startStubMcpServer.ts";
-import type { StubAuthorizationServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubAuthorizationServer.ts";
+import { startStubMcpServer } from "../../apps/service-gateway/test/support/stubs/servers/startStubMcpServer.ts";
+import type { StubAuthorizationServer } from "../../apps/service-gateway/test/support/stubs/servers/interfaces/StubAuthorizationServer.ts";
 import { atlassianTools } from "./demoServers.ts";
 
 /** The issuer, as the gateway reaches it through the way out. */
@@ -137,7 +137,7 @@ function consentPage(parameters: URLSearchParams, client: Client): string {
 input[type=text]{width:100%;padding:.5rem;font-size:1rem;margin:.5rem 0 1rem}button{padding:.5rem 1rem;font-size:1rem;margin-right:.5rem}
 .note{color:#5e6c84;font-size:.9rem}</style></head><body>
 <h1>Allow access to Jira and Confluence?</h1>
-<p>The Fundus MCP Gateway at <strong>${escape(back)}</strong> asks to act with your account in this demo
+<p>The Fundus Gateway at <strong>${escape(back)}</strong> asks to act with your account in this demo
 Jira and Confluence. It is a stub: no real Atlassian account is involved.</p>
 <form method="post" action="/authorize">${hidden}
 <label for="account">Your demo account</label>

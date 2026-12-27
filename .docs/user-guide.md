@@ -1,7 +1,7 @@
 # User guide
 
 For people who use AI assistants such as Claude, Cursor or VS Code with
-their organisation's internal tools through the Fundus MCP Gateway. Your
+their organisation's internal tools through the Fundus Gateway. Your
 administrators decide which tools are offered and who may use them; this
 guide shows how to find them, connect your assistant, and what to do when a
 call is blocked.
@@ -21,7 +21,7 @@ call is blocked.
   `https://fundus.example.com`. You sign in there with your organisation
   account, as for every Fundus product.
 - Administrators bundle approved tools in **virtual servers**. Each has
-  one MCP URL, such as `https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools`.
+  one MCP URL, such as `https://fundus.example.com/api/gateway/v1/mcp/jira-tools`.
   You add that URL to your AI assistant once.
 - When the assistant connects, it opens your browser, you sign in and
   allow the access. You never copy a password or token into the assistant,
@@ -29,12 +29,12 @@ call is blocked.
 - Every call goes through the gateway, which checks that you may use the
   tool and records the call under a pseudonym.
 
-To use the gateway at all you need the permission `mcp-gateway.use`; ask
-your administrator if **MCP Gateway** is missing from the navigation.
+To use the gateway at all you need the permission `gateway.use`; ask
+your administrator if **Gateway** is missing from the navigation.
 
 ## 2. Find your tools: the catalog
 
-Open **MCP Gateway → Catalog**. It lists the virtual servers that offer
+Open **Gateway → Catalog**. It lists the virtual servers that offer
 you at least one tool, with:
 
 - **Tools:** how many it has, and how many of them are not available to
@@ -92,7 +92,7 @@ access for the client. There is no key or password to copy.
 ### Claude Code
 
 ```bash
-claude mcp add --transport http jira-tools 'https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools'
+claude mcp add --transport http jira-tools 'https://fundus.example.com/api/gateway/v1/mcp/jira-tools'
 ```
 
 or in the project's `.mcp.json`:
@@ -100,7 +100,7 @@ or in the project's `.mcp.json`:
 ```json
 {
   "mcpServers": {
-    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools" }
+    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/gateway/v1/mcp/jira-tools" }
   }
 }
 ```
@@ -122,7 +122,7 @@ Use **Add to Cursor** on the Cursor tab, or add to
 `~/.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "jira-tools": { "url": "https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools" } } }
+{ "mcpServers": { "jira-tools": { "url": "https://fundus.example.com/api/gateway/v1/mcp/jira-tools" } } }
 ```
 
 Cursor shows the server in **Settings → MCP** with a button to sign in.
@@ -132,7 +132,7 @@ Cursor shows the server in **Settings → MCP** with a button to sign in.
 Use **Add to VS Code** on the VS Code tab, or run:
 
 ```bash
-code --add-mcp '{"name":"jira-tools","type":"http","url":"https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools"}'
+code --add-mcp '{"name":"jira-tools","type":"http","url":"https://fundus.example.com/api/gateway/v1/mcp/jira-tools"}'
 ```
 
 or add to the workspace's `.vscode/mcp.json`:
@@ -140,7 +140,7 @@ or add to the workspace's `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/mcp-gateway/v1/mcp/jira-tools" }
+    "jira-tools": { "type": "http", "url": "https://fundus.example.com/api/gateway/v1/mcp/jira-tools" }
   }
 }
 ```
@@ -169,7 +169,7 @@ it once, in either of two ways:
   choose **Connect your … account**.
 - **When a call asks for it:** the gateway refuses the call with a message
   that your account is not connected and a link. Open the link (it leads to
-  **MCP Gateway → My connections** for that server) and choose **Connect
+  **Gateway → My connections** for that server) and choose **Connect
   account**. Opening My connections without such a link shows your
   existing connections only; new ones start from the catalog or the link.
 
@@ -200,19 +200,19 @@ works.
 The gateway refuses a call with a message that says why and what to do.
 Your assistant usually shows it; the code helps your administrator.
 
-| Code              | What the message says                                                       | What to do                                                                                         |
-| ----------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `-31001`          | Calling the tool needs a permission you do not have                         | Ask an administrator of the MCP Gateway to grant it; the catalog shows which tools you can use     |
-| `-31002`          | The tool (or its server) is not approved, e.g. after its definition changed | Wait until an administrator approves it                                                            |
-| `-31003`          | An administrator has stopped the tool, its server or your access            | Ask your administrator; stops are deliberate, often during an incident                             |
-| `-31004`          | Your account at the target system is not connected, or no longer accepted   | Open the link in the message, connect your account ([My connections](#4-my-connections)) and retry |
-| `-31004`          | The gateway could not get the target system's credential                    | Ask an administrator: the server's credential needs fixing                                         |
-| `-31005`          | The target system did not answer, or has not been reachable recently        | Try again later; tell your administrator if it persists                                            |
-| `-31006`          | The answer was larger than the gateway allows                               | Ask for less at once (a narrower search, fewer results)                                            |
-| `-31007`          | The tool asked for input the gateway does not pass on                       | Tell the tool's owner; the tool needs to change                                                    |
-| `-32602`          | The request did not fit the tool's input                                    | Rephrase the request; if it keeps failing, report the tool                                         |
-| sign-in           | The client is asked to sign in again (`401`)                                | Sign in again in the browser window; your access may have been revoked or expired                  |
-| `mcp-gateway.use` | Using the MCP gateway needs a permission                                    | Ask an administrator of your organisation for access to the MCP Gateway                            |
+| Code          | What the message says                                                       | What to do                                                                                         |
+| ------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `-31001`      | Calling the tool needs a permission you do not have                         | Ask an administrator of the Gateway to grant it; the catalog shows which tools you can use         |
+| `-31002`      | The tool (or its server) is not approved, e.g. after its definition changed | Wait until an administrator approves it                                                            |
+| `-31003`      | An administrator has stopped the tool, its server or your access            | Ask your administrator; stops are deliberate, often during an incident                             |
+| `-31004`      | Your account at the target system is not connected, or no longer accepted   | Open the link in the message, connect your account ([My connections](#4-my-connections)) and retry |
+| `-31004`      | The gateway could not get the target system's credential                    | Ask an administrator: the server's credential needs fixing                                         |
+| `-31005`      | The target system did not answer, or has not been reachable recently        | Try again later; tell your administrator if it persists                                            |
+| `-31006`      | The answer was larger than the gateway allows                               | Ask for less at once (a narrower search, fewer results)                                            |
+| `-31007`      | The tool asked for input the gateway does not pass on                       | Tell the tool's owner; the tool needs to change                                                    |
+| `-32602`      | The request did not fit the tool's input                                    | Rephrase the request; if it keeps failing, report the tool                                         |
+| sign-in       | The client is asked to sign in again (`401`)                                | Sign in again in the browser window; your access may have been revoked or expired                  |
+| `gateway.use` | Using the gateway needs a permission                                        | Ask an administrator of your organisation for access to the Gateway                                |
 
 Administrators can look the call up in the audit log, where it shows the
 same reason and the next step.

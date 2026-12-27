@@ -2,13 +2,13 @@
 # Starts the local demo (.docs/demo.md): the open-source bundle of deploy/ with one
 # platform and one gateway replica, the demo's stub MCP servers, an OAuth
 # target and a webhook receiver, as the Compose project
-# `fundus-mcp-gateway-demo`, then fills a fresh installation once through
+# `fundus-gateway-demo`, then fills a fresh installation once through
 # the APIs (seed.ts) and prints where everything is. Run it as `pnpm demo:up`
 # from the repository's root.
 #
 #   pnpm demo:up          build the gateway's images of this checkout's commit (once; --build rebuilds them)
-#   DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-mcp-gateway:<version> \
-#   DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-mcp-gateway:<version> pnpm demo:up
+#   DEMO_GATEWAY_IMAGE=ghcr.io/funduslabs/service-gateway:<version> \
+#   DEMO_MODULE_IMAGE=ghcr.io/funduslabs/module-gateway:<version> pnpm demo:up
 #                         run published images of the gateway and its module instead
 #
 # Needs Docker Engine 28 and Compose 2.20 or later, curl, jq, openssl and Node.js 22.18 or later
@@ -20,8 +20,8 @@ set -eu
 demo=$(cd "$(dirname "$0")" && pwd)
 cd "$demo/../../deploy"
 export COMPOSE_FILE=compose.yaml:demo/compose.yaml
-export COMPOSE_PROJECT_NAME=fundus-mcp-gateway-demo
-export PLATFORM_REPLICAS=1 MCP_GATEWAY_REPLICAS=1 MCP_GATEWAY_MODULE_REPLICAS=1
+export COMPOSE_PROJECT_NAME=fundus-gateway-demo
+export PLATFORM_REPLICAS=1 GATEWAY_REPLICAS=1 GATEWAY_MODULE_REPLICAS=1
 generated=demo/.generated
 
 for tool in docker curl jq openssl node; do
@@ -35,7 +35,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
   exit 1
 }
 # The seed imports the repository's packages by name.
-[ -e ../node_modules/@fundusstack/mcp-gateway-installation ] || {
+[ -e ../node_modules/@fundusstack/gateway-installation ] || {
   echo "The demo needs the repository's packages: run pnpm install first." >&2
   exit 1
 }
@@ -77,7 +77,7 @@ set +a
 # endpoint on loopback), plain HTTP for the webhook receiver, the demo
 # templates and the opt-in ones of .docs/templates, and definition checks
 # every 10 seconds.
-for line in '^platform:$' '^    wayOut:$' '^  mcp-gateway:$'; do
+for line in '^platform:$' '^    wayOut:$' '^  gateway:$'; do
   grep -q "$line" fundus.config.yaml || {
     echo "fundus.config.yaml has no line matching $line." >&2
     exit 1
@@ -89,7 +89,7 @@ sed -e 's/^platform:$/platform:\
   -e 's/^    wayOut:$/    upstream:\
       isHttpAllowed: true\
     wayOut:/' \
-  -e 's|^  mcp-gateway:$|  mcp-gateway:\
+  -e 's|^  gateway:$|  gateway:\
     templates:\
       files:\
         - /etc/fundus/templates/atlassian-rovo-demo.json\
@@ -135,17 +135,17 @@ if [ -n "${DEMO_GATEWAY_IMAGE:-}" ]; then
     echo "DEMO_GATEWAY_IMAGE needs DEMO_MODULE_IMAGE, the image of the gateway's console module." >&2
     exit 1
   }
-  export FUNDUS_MCP_GATEWAY_IMAGE="$DEMO_GATEWAY_IMAGE" FUNDUS_MCP_GATEWAY_MODULE_IMAGE="$DEMO_MODULE_IMAGE"
-  docker image inspect "$DEMO_GATEWAY_IMAGE" > /dev/null 2>&1 || docker compose pull mcp-gateway
-  docker image inspect "$DEMO_MODULE_IMAGE" > /dev/null 2>&1 || docker compose pull mcp-gateway-module
+  export FUNDUS_GATEWAY_IMAGE="$DEMO_GATEWAY_IMAGE" FUNDUS_GATEWAY_MODULE_IMAGE="$DEMO_MODULE_IMAGE"
+  docker image inspect "$DEMO_GATEWAY_IMAGE" > /dev/null 2>&1 || docker compose pull gateway
+  docker image inspect "$DEMO_MODULE_IMAGE" > /dev/null 2>&1 || docker compose pull gateway-module
   docker compose up -d --no-build
 else
   # One image per commit, so a newer checkout builds its own.
   commit=$(git rev-parse --short HEAD 2> /dev/null || echo local)
-  export FUNDUS_MCP_GATEWAY_IMAGE="fundus-mcp-gateway:demo-$commit"
-  export FUNDUS_MCP_GATEWAY_MODULE_IMAGE="module-mcp-gateway:demo-$commit"
-  if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_MCP_GATEWAY_IMAGE" > /dev/null 2>&1 ||
-    ! docker image inspect "$FUNDUS_MCP_GATEWAY_MODULE_IMAGE" > /dev/null 2>&1; then
+  export FUNDUS_GATEWAY_IMAGE="fundus-gateway:demo-$commit"
+  export FUNDUS_GATEWAY_MODULE_IMAGE="module-gateway:demo-$commit"
+  if [ "${1:-}" = --build ] || ! docker image inspect "$FUNDUS_GATEWAY_IMAGE" > /dev/null 2>&1 ||
+    ! docker image inspect "$FUNDUS_GATEWAY_MODULE_IMAGE" > /dev/null 2>&1; then
     if [ -z "${NPM_READ_TOKEN:-}" ] && [ -r "$HOME/.npmrc" ]; then
       NPM_READ_TOKEN=$(sed -n 's|^//registry.npmjs.org/:_authToken=||p' "$HOME/.npmrc" | head -1)
       export NPM_READ_TOKEN
@@ -160,7 +160,7 @@ else
       echo "Building the gateway's images needs Docker Buildx 0.17 or later; this is ${buildx_version:-none}." >&2
       exit 1
     }
-    docker compose build mcp-gateway mcp-gateway-module
+    docker compose build gateway gateway-module
   fi
   docker compose up -d --no-build
 fi
@@ -190,10 +190,10 @@ cat << EOF
 
 The demo is running.
 
-  Console           http://fundus.localhost:3000/mcp-gateway
+  Console           http://fundus.localhost:3000/gateway
   Mailpit           $mailpit_url   (every sign-in code)
-  MCP URLs          http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/sales-assistant
-                    http://fundus.localhost:3000/api/mcp-gateway/v1/mcp/service-desk
+  MCP URLs          http://fundus.localhost:3000/api/gateway/v1/mcp/sales-assistant
+                    http://fundus.localhost:3000/api/gateway/v1/mcp/service-desk
   Webhook receiver  $receiver_url (since its last start)
   OAuth target      http://127.0.0.1:4202 (stub Jira and Confluence sign-in)
 

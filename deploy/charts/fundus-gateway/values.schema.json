@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values of the fundus-gateway chart",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "list": {
+      "type": "array"
+    },
+    "map": {
+      "type": "object"
+    }
+  },
+  "properties": {
+    "global": {
+      "type": "object"
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generate": {
+          "type": "boolean"
+        }
+      }
+    },
+    "databaseInit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/definitions/image"
+        }
+      }
+    },
+    "fundus-platform": {
+      "type": "object",
+      "description": "Values of the fundus-platform chart, which checks them itself."
+    },
+    "service-gateway": {
+      "type": "object",
+      "description": "Values of the service-gateway chart, which checks them itself."
+    },
+    "module-gateway": {
+      "type": "object",
+      "description": "Values of the module-gateway chart, which checks them itself."
+    }
+  }
+}

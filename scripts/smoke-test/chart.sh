@@ -1,22 +1,22 @@
 #!/bin/sh
-# Checks an evaluation install of the umbrella chart fundus-mcp-gateway (CI
+# Checks an evaluation install of the umbrella chart fundus-gateway (CI
 # runs it on kind after `helm install -f
-# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml`): every replica
-# of the platform, its proxy, its host app, its SMTP mail service, the MCP
-# gateway and its module is ready; no MCP gateway replica reaches the SMTP
+# deploy/charts/fundus-gateway/ci/evaluation-values.yaml`): every replica
+# of the platform, its proxy, its host app, its SMTP mail service, the
+# gateway and its module is ready; no gateway replica reaches the SMTP
 # mail service or Mailpit, which hold sign-in codes (NetworkPolicy); the gateway's ACL user in the platform's bundled Valkey reaches
-# only keys `mcp-gateway:*`, and Valkey refuses a client without a user; the
+# only keys `gateway:*`, and Valkey refuses a client without a user; the
 # tenant's sign-in page (the host page of app-platform) is
 # served through the platform's proxy; every module replica serves the
 # console module over mutual TLS to the platform's proxy and refuses a
-# client without a certificate; every MCP gateway replica reaches the
+# client without a certificate; every gateway replica reaches the
 # platform's JWKS at its internal address with its client certificate and
 # serves /metrics; only
-# the platform and its proxy reach the MCP gateway (NetworkPolicy, where
+# the platform and its proxy reach the gateway (NetworkPolicy, where
 # enforced); and the platform has registered the gateway. The gateway's MCP
 # endpoint must answer 401 with its sign-in challenge through the platform's
 # proxy, again and again, as each platform replica reads the manifests on
-# its own; `helm test` checks the platform's proxy and the MCP gateway's
+# its own; `helm test` checks the platform's proxy and the gateway's
 # Service.
 #
 # The tenant is the one of the platform's `setup`, created at its first
@@ -40,8 +40,8 @@ shared="$release-fundus-platform"
 platform="$release-service-platform"
 platform_proxy="$release-service-proxy"
 host_app="$release-app-platform"
-gateway="$release-service-mcp-gateway"
-module="$release-module-mcp-gateway"
+gateway="$release-service-gateway"
+module="$release-module-gateway"
 mail_service="$release-service-smtp-mail"
 base="http://fundus.localhost:3000"
 platform_port=${PLATFORM_PORT:-3000}
@@ -83,7 +83,7 @@ done
 echo "Waiting for the platform to register the gateway"
 registered() {
   [ "$(k exec "$shared-postgresql-0" -- psql -U postgres -d fundus -tAc \
-    "select status from platform.registry_product where slug = 'mcp-gateway'")" = available ]
+    "select status from platform.registry_product where slug = 'gateway'")" = available ]
 }
 retry 150 registered || { echo "The platform did not register the gateway as available." >&2; exit 1; }
 
@@ -105,13 +105,13 @@ https.get(url, { cert: file("tls.crt"), key: file("tls.key"), ca: file("ca.crt")
 # proxy) with its certificate, from every module replica at its pod address;
 # and refused to a client without a certificate of the internal authority.
 proxy_pod=$(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-proxy" --field-selector=status.phase=Running -o name | head -1)
-for address in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=module-mcp-gateway" --field-selector=status.phase=Running -o jsonpath='{.items[*].status.podIP}'); do
+for address in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=module-gateway" --field-selector=status.phase=Running -o jsonpath='{.items[*].status.podIP}'); do
   k exec "$proxy_pod" -c proxy -- node -e "$get" "https://$address:8080/mf-manifest.json" "$module" > /dev/null || {
     echo "The platform's proxy does not get the console module from $address over mutual TLS." >&2
     exit 1
   }
 done
-module_pod=$(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=module-mcp-gateway" --field-selector=status.phase=Running -o name | head -1)
+module_pod=$(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=module-gateway" --field-selector=status.phase=Running -o name | head -1)
 refused='require("node:https").get("https://127.0.0.1:8080/mf-manifest.json", { rejectUnauthorized: false }, (response) => process.exit(response.statusCode === 403 ? 0 : 1)).on("error", () => process.exit(0));'
 k exec "$module_pod" -c module -- node -e "$refused" || {
   echo "The console module answers a client without a certificate of the internal authority." >&2
@@ -119,24 +119,24 @@ k exec "$module_pod" -c module -- node -e "$refused" || {
 }
 echo "The console module is served over mutual TLS to the platform's proxy only."
 # Running pods only: those of a replaced ReplicaSet may still be listed.
-for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
   jwks() { run node -e "$get" "https://$platform:3000/api/platform/v1/auth/oauth/jwks" > /dev/null; }
   retry 60 jwks || {
     echo "$pod does not reach the platform's JWKS at its internal address." >&2
     exit 1
   }
   run wget -q -O /dev/null http://127.0.0.1:9464/metrics || { echo "$pod serves no /metrics." >&2; exit 1; }
-  echo "$pod serves $(run node -e "$get" https://127.0.0.1:3000/api/mcp-gateway/v1/version "$gateway")"
+  echo "$pod serves $(run node -e "$get" https://127.0.0.1:3000/api/gateway/v1/version "$gateway")"
 done
 
-# No MCP gateway replica reaches the SMTP mail service or Mailpit: only the
+# No gateway replica reaches the SMTP mail service or Mailpit: only the
 # platform's pods reach the one, only the mail service the other
 # (NetworkPolicy, enforced by kind's network plugin). `reaches URL` exits 0
 # when a TCP connection succeeds within 3 seconds.
 reaches='const url = new URL(process.argv[1]);
 require("node:net").connect({ host: url.hostname, port: Number(url.port), timeout: 3000 })
   .on("connect", () => process.exit(0)).on("error", () => process.exit(1)).on("timeout", () => process.exit(1));'
-for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-mcp-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
+for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.io/name=service-gateway,app.kubernetes.io/component=gateway" --field-selector=status.phase=Running -o name); do
   for target in "http://$mail_service:3000" "http://$shared-mailpit:1025" "http://$shared-mailpit:8025"; do
     if run node -e "$reaches" "$target"; then
       echo "$pod reaches $target, which holds sign-in codes." >&2
@@ -144,24 +144,24 @@ for pod in $(k get pods -l "app.kubernetes.io/instance=$release,app.kubernetes.i
     fi
   done
 done
-echo "No MCP gateway replica reaches the SMTP mail service or Mailpit."
+echo "No gateway replica reaches the SMTP mail service or Mailpit."
 
 # The gateway shares the platform's bundled Valkey as the ACL user
-# `mcp-gateway`, which reaches only keys `mcp-gateway:*`; Valkey has no user
+# `gateway`, which reaches only keys `gateway:*`; Valkey has no user
 # without a password.
 valkey_answer() {
   k exec "deployment/$shared-valkey" -- sh -c "valkey-cli --no-auth-warning $1" 2>&1
 }
-valkey_password=$(k get secret "$release-fundus-mcp-gateway-secrets" -o jsonpath='{.data.valkey-password}' | base64 -d)
+valkey_password=$(k get secret "$release-fundus-gateway-secrets" -o jsonpath='{.data.valkey-password}' | base64 -d)
 case "$(valkey_answer 'GET platform-key')" in
   *NOAUTH*) ;;
   *) echo "Valkey answers without a password." >&2 && exit 1 ;;
 esac
-case "$(valkey_answer "--user mcp-gateway --pass '$valkey_password' GET platform-key")" in
+case "$(valkey_answer "--user gateway --pass '$valkey_password' GET platform-key")" in
   *NOPERM*) ;;
-  *) echo "The gateway's Valkey user reaches keys outside mcp-gateway:*." >&2 && exit 1 ;;
+  *) echo "The gateway's Valkey user reaches keys outside gateway:*." >&2 && exit 1 ;;
 esac
-case "$(valkey_answer "--user mcp-gateway --pass '$valkey_password' GET mcp-gateway:smoke")" in
+case "$(valkey_answer "--user gateway --pass '$valkey_password' GET gateway:smoke")" in
   *NOPERM* | *NOAUTH* | *WRONGPASS*) echo "The gateway's Valkey user cannot read its own keys." >&2 && exit 1 ;;
   *) ;;
 esac
@@ -197,17 +197,17 @@ retry 30 curl -sf --max-time 10 "$mailpit/livez" || {
   exit 1
 }
 
-# Only the pods of the platform and its proxy reach the MCP gateway: a
+# Only the pods of the platform and its proxy reach the gateway: a
 # probe pod of the installation (`app.kubernetes.io/part-of: fundus`, which
 # the platform's NetworkPolicy lets in) that reaches the platform's health
-# check (so its network and DNS work) times out on the MCP gateway where the
+# check (so its network and DNS work) times out on the gateway where the
 # network plugin enforces NetworkPolicy (kind's does). Exit 3: the platform
 # was not reached; 4: the gateway was.
 probe="$release-smoke-probe"
 k delete pod "$probe" --ignore-not-found > /dev/null
 k run "$probe" --restart=Never --image=busybox:1.37.0 --labels=app.kubernetes.io/part-of=fundus --command -- sh -c "
   wget -q -T 10 --no-check-certificate -O /dev/null https://$platform:3000/api/platform/v1/health/live || exit 3
-  if wget -q -T 5 --no-check-certificate -O /dev/null https://$gateway:3000/api/mcp-gateway/v1/health/live; then exit 4; fi" > /dev/null
+  if wget -q -T 5 --no-check-certificate -O /dev/null https://$gateway:3000/api/gateway/v1/health/live; then exit 4; fi" > /dev/null
 probe_done() { k get pod "$probe" -o jsonpath='{.status.phase}' | grep -qE '^(Succeeded|Failed)$'; }
 retry 120 probe_done || { echo "The probe pod did not finish." >&2; k describe pod "$probe" >&2; exit 1; }
 outcome=$(k get pod "$probe" -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
@@ -218,11 +218,11 @@ case "$outcome" in
   4) echo "A pod that is not the platform reached the gateway." >&2 && exit 1 ;;
   *) echo "The probe pod failed ($outcome)." >&2 && exit 1 ;;
 esac
-echo "Only the platform and its proxy reach the MCP gateway."
+echo "Only the platform and its proxy reach the gateway."
 
 # Without a token, through the platform's proxy: 401 with the challenge
 # that leads MCP clients to the protected resource metadata (RFC 9728).
-resource="$base/api/mcp-gateway/v1/mcp/smoke"
+resource="$base/api/gateway/v1/mcp/smoke"
 # The status of an MCP request without a token, through the port-forward;
 # its headers in $tmp/mcp.
 mcp_status() {
@@ -232,7 +232,7 @@ mcp_status() {
 }
 challenged() {
   [ "$(mcp_status)" = 401 ] &&
-    grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/smoke\"" "$tmp/mcp"
+    grep -qi "^www-authenticate: Bearer .*resource_metadata=\"$base/.well-known/oauth-protected-resource/api/gateway/v1/mcp/smoke\"" "$tmp/mcp"
 }
 
 # Every platform replica reads the manifests on its own, at start and every

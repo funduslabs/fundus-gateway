@@ -1,0 +1,113 @@
+# module-gateway: the build of the console module, served as static
+# files by @fundusstack/server-sdk/static on port 8080, with mutual TLS only to
+# clients of the internal authority but its health checks.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "module-gateway.fullname" . }}
+  labels:
+    {{- include "module-gateway.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "module-gateway.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # A changed configuration rolls the replicas.
+        checksum/config: {{ include "module-gateway.config" . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "module-gateway.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/part-of: fundus
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "module-gateway.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: module
+          image: {{ include "module-gateway.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - name: config
+              mountPath: /etc/fundus
+              readOnly: true
+            {{- if .Values.global.fundus.mtls.enabled }}
+            # Not a subPath: renewed files reach the running container.
+            - name: internal-tls
+              mountPath: /etc/fundus-tls
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- range $name := list "startupProbe" "livenessProbe" "readinessProbe" }}
+          {{- with get $.Values $name }}
+          {{- $probe := deepCopy . }}
+          {{- if and $.Values.global.fundus.mtls.enabled $probe.httpGet }}
+          {{- $_ := set $probe.httpGet "scheme" "HTTPS" }}
+          {{- end }}
+          {{ $name }}:
+            {{- toYaml $probe | nindent 12 }}
+          {{- end }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "module-gateway.fullname" . }}-config
+        {{- if .Values.global.fundus.mtls.enabled }}
+        - name: internal-tls
+          secret:
+            secretName: {{ include "module-gateway.fullname" . }}-internal-tls
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- range . }}
+        - {{ toYaml . | nindent 10 | trim }}
+          {{- if not .labelSelector }}
+          labelSelector:
+            matchLabels:
+              {{- include "module-gateway.selectorLabels" $ | nindent 14 }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

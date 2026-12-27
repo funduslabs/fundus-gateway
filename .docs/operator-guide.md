@@ -1,7 +1,7 @@
 # Operator guide
 
 How to install, configure, run, upgrade and back up the open-source edition
-of the Fundus MCP Gateway. It is written for the platform team that runs
+of the Fundus Gateway. It is written for the platform team that runs
 it. Related guides:
 
 - [SIEM export](./siem-export.md): the audit log in a SIEM.
@@ -30,20 +30,20 @@ it. Related guides:
 The gateway is a product of the Fundus platform. An installation always
 runs both:
 
-| Part                   | Image                                    | What it does                                                                                                                                      |
-| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platform               | `ghcr.io/funduslabs/service-platform`    | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks                                                    |
-| Platform's proxy       | `ghcr.io/funduslabs/service-proxy`       | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                        |
-| Host page              | `ghcr.io/funduslabs/app-platform`        | The console shell (sign-in, administration), which the platform serves from a copy of this image's build                                          |
-| Gateway                | `ghcr.io/funduslabs/service-mcp-gateway` | The gateway's API and the MCP proxy (`/api/mcp-gateway/v1/mcp/<virtual server>`); reached only through the platform                               |
-| Gateway console        | `ghcr.io/funduslabs/module-mcp-gateway`  | The console module as static files, which the platform's proxy fetches over mutual TLS and serves below `/_modules/mcp-gateway/`                  |
-| PostgreSQL 18          |                                          | Database `fundus` (schemas `platform` and `mcp_gateway`), database `spicedb`, and the gateway's erasure journal in database `mcp_gateway_journal` |
-| SpiceDB                | `authzed/spicedb`                        | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                              |
-| Valkey (two instances) | `valkey/valkey`                          | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                        |
-| SMTP mail service      | `ghcr.io/funduslabs/service-smtp-mail`   | The platform's mail service: takes every mail from the platform and sends it to your mail server; the compose bundle hands them to Mailpit        |
+| Part                   | Image                                  | What it does                                                                                                                               |
+| ---------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Platform               | `ghcr.io/funduslabs/service-platform`  | Sign-in, users, teams, roles, tokens, OAuth for MCP clients, authorisation (SpiceDB), webhooks                                             |
+| Platform's proxy       | `ghcr.io/funduslabs/service-proxy`     | The one entry point: every request of a client passes it; the way out of the platform's webhook deliveries                                 |
+| Host page              | `ghcr.io/funduslabs/app-platform`      | The console shell (sign-in, administration), which the platform serves from a copy of this image's build                                   |
+| Gateway                | `ghcr.io/funduslabs/service-gateway`   | The gateway's API and the MCP proxy (`/api/gateway/v1/mcp/<virtual server>`); reached only through the platform                            |
+| Gateway console        | `ghcr.io/funduslabs/module-gateway`    | The console module as static files, which the platform's proxy fetches over mutual TLS and serves below `/_modules/gateway/`               |
+| PostgreSQL 18          |                                        | Database `fundus` (schemas `platform` and `gateway`), database `spicedb`, and the gateway's erasure journal in database `gateway_journal`  |
+| SpiceDB                | `authzed/spicedb`                      | Relationships and permission checks; the platform writes its schema, the gateway's fragment included                                       |
+| Valkey (two instances) | `valkey/valkey`                        | The platform's realtime fan-out; the gateway's `Idempotency-Key` records (with a password)                                                 |
+| SMTP mail service      | `ghcr.io/funduslabs/service-smtp-mail` | The platform's mail service: takes every mail from the platform and sends it to your mail server; the compose bundle hands them to Mailpit |
 
 Every request, MCP clients included, goes to the platform's proxy. It
-has the platform authenticate it and forwards `/api/mcp-gateway/…` to a gateway replica
+has the platform authenticate it and forwards `/api/gateway/…` to a gateway replica
 with a short-lived JWT; the gateway's API and MCP endpoint accept nothing
 else (only its health, version and manifest endpoints are open). The
 gateway asks for permission checks and writes relationships through the
@@ -83,14 +83,14 @@ the platform image and the Helm charts are private on GitHub, and the
   `fundusstack`, lets the image build install the `@fundusstack/*` packages.
 
 **The gateway's images are built from a checkout until their first release.**
-`ghcr.io/funduslabs/service-mcp-gateway` and
-`ghcr.io/funduslabs/module-mcp-gateway` are published by the release
+`ghcr.io/funduslabs/service-gateway` and
+`ghcr.io/funduslabs/module-gateway` are published by the release
 workflow, each with a version of its own; until then the compose bundle
 builds them from your checkout (`docker compose up --build`), and the Helm
 chart needs them pushed to a registry your cluster can pull from. Once they
-are published, set `FUNDUS_MCP_GATEWAY_IMAGE` and
-`FUNDUS_MCP_GATEWAY_MODULE_IMAGE` (compose), or `image.tag` and
-`module-mcp-gateway.image.tag` (Helm): no `NPM_READ_TOKEN` is needed then, but pulling it
+are published, set `FUNDUS_GATEWAY_IMAGE` and
+`FUNDUS_GATEWAY_MODULE_IMAGE` (compose), or `image.tag` and
+`module-gateway.image.tag` (Helm): no `NPM_READ_TOKEN` is needed then, but pulling it
 still needs the GHCR login (and, on Kubernetes, the image pull secret)
 while the images are private.
 
@@ -128,18 +128,18 @@ evaluation and small installations; PostgreSQL, SpiceDB and Valkey run as
 single instances without high availability.
 
 ```bash
-git clone https://github.com/funduslabs/fundus-mcp-gateway.git
-cd fundus-mcp-gateway/deploy
+git clone https://github.com/funduslabs/fundus-gateway.git
+cd fundus-gateway/deploy
 docker compose version                   # must be 2.20 or later
 ./generate-env.sh                        # writes .env, the master key files and the certificates of mutual TLS
 docker login ghcr.io -u <github-user>    # password: the token; pulls the platform's images
 export NPM_READ_TOKEN=<npm-token>        # read-only npm token of the organisation fundusstack; for the image build only, never stored in the image
-docker compose up -d --build             # builds fundus-mcp-gateway:dev and module-mcp-gateway:dev, starts everything
+docker compose up -d --build             # builds fundus-gateway:dev and module-gateway:dev, starts everything
 ./check-health.sh                        # waits until every replica is healthy and the gateway is registered
 ```
 
 The first build takes a few minutes. `check-health.sh` ends with one line
-per gateway replica (`Replica 1 serves {"name":"service-mcp-gateway",…}`);
+per gateway replica (`Replica 1 serves {"name":"service-gateway",…}`);
 anything else names the step that failed.
 
 **Before you go further, change these in [`fundus.config.yaml`](../deploy/fundus.config.yaml):**
@@ -148,7 +148,7 @@ anything else names the step that failed.
   tenant the first start creates (default `Example`, `owner@example.com`);
   used only at the first start.
 - `platform.mail.from`: the sender. Then
-  `docker compose up -d --force-recreate platform mcp-gateway`.
+  `docker compose up -d --force-recreate platform gateway`.
 - Your mail server, if mail should leave the machine: in
   [`smtp-mail.config.yaml`](../deploy/smtp-mail.config.yaml), or a mail
   service of your own ([Mail](../deploy/README.md#mail)). With Mailpit,
@@ -166,65 +166,65 @@ single server and set `FUNDUS_ADDRESS` and `FUNDUS_SCHEME=https` in `.env`
 **Keep `.env` and `secrets/` safe.** They hold every password and key of
 the installation, among them the master keys of the platform and the
 gateway in `secrets/` (without the gateway's no token of a connection and no
-pseudonym key can be read) and `MCP_GATEWAY_CONNECTION_ENCRYPTION_KEY`. `.env`
+pseudonym key can be read) and `GATEWAY_CONNECTION_ENCRYPTION_KEY`. `.env`
 and the PostgreSQL volume belong together: the database roles get their
 passwords from `.env` only when the volume is created. `certificates/`
 holds the bundle's internal authority; `./generate-certificates.sh` renews
 the certificates.
 
-| Command                                                         | Effect                                                           |
-| --------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `docker compose down`                                           | stops everything, keeps the data                                 |
-| `docker compose down -v` and deleting `.env`                    | deletes everything; `./generate-env.sh` starts over              |
-| `MCP_GATEWAY_REPLICAS=3` in `.env`, then `docker compose up -d` | three gateway replicas ([Several replicas](#7-several-replicas)) |
-| `docker compose logs -f mcp-gateway`                            | the gateway's JSON logs                                          |
+| Command                                                     | Effect                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| `docker compose down`                                       | stops everything, keeps the data                                 |
+| `docker compose down -v` and deleting `.env`                | deletes everything; `./generate-env.sh` starts over              |
+| `GATEWAY_REPLICAS=3` in `.env`, then `docker compose up -d` | three gateway replicas ([Several replicas](#7-several-replicas)) |
+| `docker compose logs -f gateway`                            | the gateway's JSON logs                                          |
 
 [`deploy/README.md`](../deploy/README.md) describes every service, network
 and variable of the bundle.
 
 ## 4. Install on Kubernetes with Helm
 
-The umbrella chart [`fundus-mcp-gateway`](../deploy/charts/fundus-mcp-gateway/README.md)
+The umbrella chart [`fundus-gateway`](../deploy/charts/fundus-gateway/README.md)
 installs the whole installation in one release: the platform chart
 `fundus-platform` 0.87.0 (with `service-platform`, `service-proxy`,
 `app-platform` and the SMTP mail service `service-smtp-mail`), the gateway with the chart
-[`service-mcp-gateway`](../deploy/charts/service-mcp-gateway/README.md) and
-its console module with the chart `module-mcp-gateway`, two replicas of each
+[`service-gateway`](../deploy/charts/service-gateway/README.md) and
+its console module with the chart `module-gateway`, two replicas of each
 by default. Their READMEs are the reference for every value; the short path.
 Before you install a released version, verify the signatures of its images
 and charts
-([Verify the signatures](../deploy/charts/fundus-mcp-gateway/README.md#verify-the-signatures)).
+([Verify the signatures](../deploy/charts/fundus-gateway/README.md#verify-the-signatures)).
 
 1. **Evaluation** (everything in the cluster, random secrets): follow
-   [Evaluation](../deploy/charts/fundus-mcp-gateway/README.md#evaluation).
-   From a checkout, `helm dependency build deploy/charts/fundus-mcp-gateway`
+   [Evaluation](../deploy/charts/fundus-gateway/README.md#evaluation).
+   From a checkout, `helm dependency build deploy/charts/fundus-gateway`
    and install the directory with `ci/evaluation-values.yaml`. Two things
    that file assumes:
    - **The gateway's images.** Until the first release, build them
-     (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-mcp-gateway/Dockerfile -t <your-registry>/service-mcp-gateway:<tag> .`,
-     and the same with `apps/module-mcp-gateway/Dockerfile` for
-     `module-mcp-gateway`), push them where the cluster can pull them (or
-     `kind load docker-image`), and set `service-mcp-gateway.image.repository`
-     and `.tag`, and `module-mcp-gateway.image.repository` and `.tag`; the charts' default
+     (`docker build --secret id=npm_read_token,env=NPM_READ_TOKEN -f apps/service-gateway/Dockerfile -t <your-registry>/service-gateway:<tag> .`,
+     and the same with `apps/module-gateway/Dockerfile` for
+     `module-gateway`), push them where the cluster can pull them (or
+     `kind load docker-image`), and set `service-gateway.image.repository`
+     and `.tag`, and `module-gateway.image.repository` and `.tag`; the charts' default
      tags are the unreleased versions.
    - **CI fixtures.** It allows plain HTTP for CI's stub servers and names
      kind's networks in `global.fundus.clusterNetworks`, leaving out the
      addresses of the fixtures in `scripts/smoke-test/fixtures.yaml`. Remove
      both `isHttpAllowed` in a copy of the file and set your cluster's networks.
    - **Valkey.** The gateway shares the platform's bundled Valkey as the ACL
-     user `mcp-gateway`, limited to keys `mcp-gateway:*`
-     ([Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)).
+     user `gateway`, limited to keys `gateway:*`
+     ([Valkey](../deploy/charts/fundus-gateway/README.md#valkey)).
    - **cert-manager.** Mutual TLS, on by default, needs cert-manager.
      Clients reach the installation at the platform's proxy, the Service
      `<release>-service-proxy`.
 2. **Production:** bring PostgreSQL (with the roles of
    [`deploy/postgres/init/`](../deploy/postgres/init)), Valkey (with the
-   gateway's ACL user, [Valkey](../deploy/charts/fundus-mcp-gateway/README.md#valkey)),
-   SpiceDB and a mail server ([Mail](../deploy/charts/fundus-mcp-gateway/README.md#mail)), create the platform's and the gateway's Secrets
-   ([Secrets](../deploy/charts/fundus-mcp-gateway/README.md#secrets)), and
+   gateway's ACL user, [Valkey](../deploy/charts/fundus-gateway/README.md#valkey)),
+   SpiceDB and a mail server ([Mail](../deploy/charts/fundus-gateway/README.md#mail)), create the platform's and the gateway's Secrets
+   ([Secrets](../deploy/charts/fundus-gateway/README.md#secrets)), and
    install with your values
-   ([Production](../deploy/charts/fundus-mcp-gateway/README.md#production),
-   [`ci/production-values.yaml`](../deploy/charts/fundus-mcp-gateway/ci/production-values.yaml)).
+   ([Production](../deploy/charts/fundus-gateway/README.md#production),
+   [`ci/production-values.yaml`](../deploy/charts/fundus-gateway/ci/production-values.yaml)).
 3. Check: every pod ready, then the first run (below). `helm test <release>`
    checks that the platform's proxy is ready, and that the gateway's
    Service is ready and refuses a caller without a credential.
@@ -236,17 +236,17 @@ Three things trip up most installations:
   internal subscriber and the `clientPodLabels` for yours (the chart
   refuses to render otherwise). The gateway's own addresses follow the
   release name.
-- **Mutual TLS.** On by default (`service-mcp-gateway.tls.enabled`, which must match the
+- **Mutual TLS.** On by default (`service-gateway.tls.enabled`, which must match the
   platform's `global.fundus.mtls.enabled`): the gateway calls the platform
   at its internal address (`platform.internalUrl`,
   `https://<release>-service-platform:3000`) with its certificate, and the
   platform trusts the internal authority for its deliveries to the
   gateway (`NODE_EXTRA_CA_CERTS` in the defaults,
-  [Mutual TLS](../deploy/charts/service-mcp-gateway/README.md#mutual-tls)).
+  [Mutual TLS](../deploy/charts/service-gateway/README.md#mutual-tls)).
 - **Cluster networks.** `global.fundus.clusterNetworks` is required: the
   pod, service and node networks, which the way out of the platform's
   proxy never reaches with a tenant's webhook, MCP server or sign-in
-  server. The MCP gateway calls those only through the way out
+  server. The gateway calls those only through the way out
   (`wayOut.url`), and its NetworkPolicy lets it reach nothing else outside
   the cluster.
 
@@ -261,7 +261,7 @@ the same through the API and is what CI runs.
 
 1. **The tenant exists.** The platform's first start created the tenant of
    `platform.setup` and invited its owner by mail; every product of
-   `platform.products`, the MCP Gateway among them, is enabled for it.
+   `platform.products`, the Gateway among them, is enabled for it.
    The gateway provisions itself for the tenant when the platform enables
    it, so the owner needs no manual step before registering servers.
 2. **Accept the invitation (owner).** The owner opens the invitation link,
@@ -270,18 +270,18 @@ the same through the API and is what CI runs.
 3. **Give permissions (owner).** The built-in `owner` role holds every
    permission. For everyone else create roles on the platform's **Roles**
    page with the gateway's permissions and assign them to people or teams
-   (in SpiceDB they are `mcp_gateway_<name>`):
+   (in SpiceDB they are `gateway_<name>`):
 
-   | Permission                     | Allows                                                                                                                                                            |
-   | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `mcp-gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                                                                         |
-   | `mcp-gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions                                                             |
-   | `mcp-gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode                                                             |
-   | `mcp-gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                                                                                    |
-   | `mcp-gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode                                                                     |
-   | `mcp-gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case                                                          |
-   | `mcp-gateway.connect_accounts` | with `use`: connecting one's own account at a server that each person signs in to (My connections)                                                                |
-   | `mcp-gateway.manage_settings`  | reading and changing the gateway settings, such as the [second person for server approvals](#second-person-for-server-approvals); no other permission includes it |
+   | Permission                 | Allows                                                                                                                                                            |
+   | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `gateway.use`              | connecting an MCP client and opening the gateway in the console (catalog, My connections)                                                                         |
+   | `gateway.manage_servers`   | registering and changing servers and virtual servers; reading, granting and revoking tool permissions                                                             |
+   | `gateway.approve_servers`  | approving or rejecting servers and changed tool definitions; blocking servers; switching observe mode                                                             |
+   | `gateway.use_kill_switch`  | reading the kill switches; stopping and releasing a server, a tool or a person                                                                                    |
+   | `gateway.read_audit`       | reading and exporting the pseudonymised audit log; the would-be-denial counts of observe mode                                                                     |
+   | `gateway.reidentify_audit` | with `read_audit`: requesting or approving a re-identification; two different people are needed per case                                                          |
+   | `gateway.connect_accounts` | with `use`: connecting one's own account at a server that each person signs in to (My connections)                                                                |
+   | `gateway.manage_settings`  | reading and changing the gateway settings, such as the [second person for server approvals](#second-person-for-server-approvals); no other permission includes it |
 
    Give `manage_settings` to people who do **not** hold `approve_servers`:
    whoever holds both can switch the second person off, approve their own
@@ -292,12 +292,12 @@ the same through the API and is what CI runs.
    [data protection guide](./data-protection.md#6-who-can-see-what)
    explains why.
 
-4. **Set the gateway up** at `<base URL>/mcp-gateway`:
+4. **Set the gateway up** at `<base URL>/gateway`:
    1. **Overview:** nothing to set up: the gateway provisioned itself for
       the tenant when the platform enabled it.
    2. **Servers → Register:** from a catalog template (Jira and
       Confluence; Microsoft 365 and ServiceNow are opt-in,
-      [templates](../apps/service-mcp-gateway/README.md#configuration)) or
+      [templates](../apps/service-gateway/README.md#configuration)) or
       with the MCP URL (or an address that another module of the platform
       offers), a tool prefix, an owner and the credential mode:
       none, a shared secret of the platform, chosen or created on the
@@ -320,7 +320,7 @@ the same through the API and is what CI runs.
       everyone connects again.
    3. **Virtual servers → New:** pick tools from approved servers. The
       virtual server's MCP URL is
-      `<base URL>/api/mcp-gateway/v1/mcp/<slug>`. The virtual server's
+      `<base URL>/api/gateway/v1/mcp/<slug>`. The virtual server's
       page estimates how many tokens its tool list takes in the AI
       model's context, names the tools with the longest descriptions and
       hints at an unusually large list, from 10,000 tokens.
@@ -330,7 +330,7 @@ the same through the API and is what CI runs.
       [Known limitations](#12-known-limitations) for the grant in this
       release.
 5. **Connect the first client.** Give the MCP URL to a person with
-   `mcp-gateway.use`; the [user guide](./user-guide.md) shows Claude,
+   `gateway.use`; the [user guide](./user-guide.md) shows Claude,
    Cursor and VS Code. The client signs the person in through the
    browser; no token is copied by hand.
 6. **Check the audit log.** Every tool call the gateway accepted for
@@ -338,11 +338,11 @@ the same through the API and is what CI runs.
    to a SIEM ([SIEM export](./siem-export.md)). A call is no event.
    The console's **Audit** page is still being built; read the records
    through the API, e.g. with an API token of a service account that holds
-   `mcp-gateway.read_audit`:
+   `gateway.read_audit`:
 
    ```bash
    curl --fail -H "authorization: Bearer $TOKEN" \
-     "http://fundus.localhost:3000/api/mcp-gateway/v1/audit-records" | jq '.data[].attributes | {startedAt, decision, reason, outcome}'
+     "http://fundus.localhost:3000/api/gateway/v1/audit-records" | jq '.data[].attributes | {startedAt, decision, reason, outcome}'
    ```
 
 To script this, run `first-run.sh` once against a fresh installation; its
@@ -397,7 +397,7 @@ gateway had this check are checked when they change.
 
 By default, people who may approve servers can approve their own. An
 organisation that wants two people involved switches on **Settings → Nobody
-approves their own server** (`mcp-gateway.manage_settings`). The rule is
+approves their own server** (`gateway.manage_settings`). The rule is
 the organisation's own and off by default.
 
 - A server registered by someone who may approve servers is saved and waits
@@ -413,7 +413,7 @@ single approver wait for good. The settings page warns about it; for the
 check, whoever opens the page needs `platform.view_directory`. The page also
 lists every change of the rule with who, when, the value before and after,
 which holders of `read_audit` can read too. Each change is the event
-`mcp-gateway.settings.changed` for your webhooks.
+`gateway.settings.changed` for your webhooks.
 
 What the rule does not stop: a person who holds both `approve_servers` and
 `manage_settings` can switch it off for a moment, and two accounts of the
@@ -427,7 +427,7 @@ author.
 `fundus.config.yaml` is the installation's one configuration file. Every platform and gateway replica mounts it read-only at
 `/etc/fundus/fundus.config.yaml` (`FUNDUS_CONFIG` names another path) and
 reads its own section: the platform `platform`, the gateway
-`products.mcp-gateway`. The gateway refuses to start with an invalid
+`products.gateway`. The gateway refuses to start with an invalid
 section and names the key.
 
 **Secrets by reference.** A secret is never written into the file. Write
@@ -446,14 +446,14 @@ platform's proxy forwards to it, and subscribed to the platform's events:
 ```yaml
 platform:
   products:
-    - slug: mcp-gateway
-      origin: https://mcp-gateway:3000 # every gateway replica (a Service or DNS name); https with mutual TLS
+    - slug: gateway
+      origin: https://gateway:3000 # every gateway replica (a Service or DNS name); https with mutual TLS
       module:
-        url: https://mcp-gateway-module:8080 # the console module: every replica of module-mcp-gateway, over mutual TLS
-      secret: ${env:MCP_GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
+        url: https://gateway-module:8080 # the console module: every replica of module-gateway, over mutual TLS
+      secret: ${env:GATEWAY_PLATFORM_SECRET} # the same value as the gateway's platform.clientSecret
   internalSubscribers:
-    - name: mcp-gateway # deleted and deactivated people, suspended and deleted tenants, the gateway disabled or its data deleted
-      url: https://mcp-gateway:3000/api/mcp-gateway/v1/webhooks/platform
+    - name: gateway # deleted and deactivated people, suspended and deleted tenants, the gateway disabled or its data deleted
+      url: https://gateway:3000/api/gateway/v1/webhooks/platform
       eventTypes:
         - platform.user.*
         - platform.tenant.updated
@@ -463,13 +463,13 @@ platform:
         - platform.secret.deleted
         - platform.secret_binding.deleted
         - platform.secret_source.updated
-      secret: ${env:MCP_GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
+      secret: ${env:GATEWAY_WEBHOOK_SECRET} # whsec_…; the same value as the gateway's platform.webhookSecret
 ```
 
-### `products.mcp-gateway`
+### `products.gateway`
 
 Required keys are in **bold**. The
-[service README](../apps/service-mcp-gateway/README.md#configuration) shows
+[service README](../apps/service-gateway/README.md#configuration) shows
 the whole section as one YAML example.
 
 | Key                                                   | Default             | Meaning                                                                                                                                                                                                                                                                                                                                           |
@@ -481,9 +481,9 @@ the whole section as one YAML example.
 | `platform.demos.baseUrl`                              | unset               | The domain of the demos, `https://<platform.demos.baseDomain>` with its port, exactly when the platform has one: demos are tenants directly below it. Without it the gateway sends nothing to the platform for a demo, not even the confirmation of its deletion                                                                                  |
 | **`platform.clientSecret`**                           |                     | The gateway's client credentials at the platform (reference); the same value as the registration's `secret`                                                                                                                                                                                                                                       |
 | `platform.callerTokenCacheSize`                       | `10000`             | How many callers' exchanged JWTs the gateway keeps at once (one per tenant, principal, client, scope and receiver); beyond it the oldest caller exchanges again on its next request                                                                                                                                                               |
-| `platform.webhookSecret`                              | unset               | Verifies the platform's event deliveries to `/api/mcp-gateway/v1/webhooks/platform` (`whsec_…`, reference); the same value as the internal subscriber's `secret`. Without it deleted people and deleted tenants are not handled                                                                                                                   |
-| **`database.url`**                                    |                     | PostgreSQL URL of the application role (`mcp_gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                                                                         |
-| **`database.ownerUrl`**                               |                     | PostgreSQL URL of the migration role (`mcp_gateway_owner`: creates the schema `mcp_gateway`, owns its tables)                                                                                                                                                                                                                                     |
+| `platform.webhookSecret`                              | unset               | Verifies the platform's event deliveries to `/api/gateway/v1/webhooks/platform` (`whsec_…`, reference); the same value as the internal subscriber's `secret`. Without it deleted people and deleted tenants are not handled                                                                                                                       |
+| **`database.url`**                                    |                     | PostgreSQL URL of the application role (`gateway_app`: owns no table, no `BYPASSRLS`)                                                                                                                                                                                                                                                             |
+| **`database.ownerUrl`**                               |                     | PostgreSQL URL of the migration role (`gateway_owner`: creates the schema `gateway`, owns its tables)                                                                                                                                                                                                                                             |
 | `database.poolSize`                                   | `10`                | Connections of the application role per replica, besides those of `exportPoolSize` and two for the data keys                                                                                                                                                                                                                                      |
 | `database.exportPoolSize`                             | `2`                 | Extra connections per replica for audit exports; each running export holds one                                                                                                                                                                                                                                                                    |
 | `database.connectionTimeout`                          | `10s`               | _timer_. How long a request or a background round waits for a free connection; then it fails with `503` `database_unavailable`. Audit exports wait for as long as it takes                                                                                                                                                                        |
@@ -561,7 +561,7 @@ master key of `keyManagement` encrypts. The Compose bundle and the chart
 create a master key file at installation. To rotate the master key, add the
 new key, restart, make it `active` and restart again; the replicas wrap
 every data key with it when they start, and nothing is encrypted again
-([service README](../apps/service-mcp-gateway/README.md#data-keys)).
+([service README](../apps/service-gateway/README.md#data-keys)).
 Purging a tenant deletes its data keys, so nothing of it can be read from
 any backup afterwards.
 
@@ -577,23 +577,23 @@ of each.
   and pick up any background work.
 - **Starting together.** Each replica migrates at start under a PostgreSQL
   advisory lock: the first applies the migrations, the others wait, and
-  each becomes ready (`/api/mcp-gateway/v1/health/ready`) once migrated.
-- **Compose:** `MCP_GATEWAY_REPLICAS` and `PLATFORM_REPLICAS` in `.env`, or
-  `MCP_GATEWAY_REPLICAS=3` in `.env` and `docker compose up -d`
+  each becomes ready (`/api/gateway/v1/health/ready`) once migrated.
+- **Compose:** `GATEWAY_REPLICAS` and `PLATFORM_REPLICAS` in `.env`, or
+  `GATEWAY_REPLICAS=3` in `.env` and `docker compose up -d`
   (`check-health.sh` expects the counts of `.env`, so prefer it to
   `--scale`). The platform reaches every
-  replica at `http://mcp-gateway:3000`, which Docker's DNS answers with all
+  replica at `http://gateway:3000`, which Docker's DNS answers with all
   of them; the proxy finds new platform replicas within 5 seconds.
-- **Helm:** `service-mcp-gateway.replicaCount` (default 2, on different
+- **Helm:** `service-gateway.replicaCount` (default 2, on different
   nodes, with a PodDisruptionBudget of one).
 - **Sizing.** The target of 1.0 is under 20 ms p95 and 50 ms p99 added
   latency at 500 calls/s per gateway instance. The platform needs about
   5 ms CPU per checked call, and SpiceDB should have its own PostgreSQL at
-  that load ([benchmark](../apps/service-mcp-gateway/bench/README.md)).
+  that load ([benchmark](../apps/service-gateway/bench/README.md)).
 
 ## 8. Upgrades and migrations
 
-1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-mcp-gateway`)
+1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-gateway`)
    for configuration changes and the required platform version (the
    manifest's `requiredPlatformVersion`, `^0.87`: the platform 0.87.x).
    Since 0.81 it limits sign-in codes per client network, so check
@@ -602,66 +602,20 @@ of each.
 2. **Back up** ([Backups](#9-backups-and-restore)).
 3. Upgrade the platform first when the release needs a newer one, then the
    gateway:
-   - Compose: set `FUNDUS_MCP_GATEWAY_IMAGE` and, for a new console,
-     `FUNDUS_MCP_GATEWAY_MODULE_IMAGE` (or `git pull` for a build from the
+   - Compose: set `FUNDUS_GATEWAY_IMAGE` and, for a new console,
+     `FUNDUS_GATEWAY_MODULE_IMAGE` (or `git pull` for a build from the
      checkout); the module has no data and can be updated alone, then `docker compose pull` and
      `docker compose up -d --no-build` (`up -d --build` for a checkout);
    - Helm: `helm upgrade <release> … --version <new>`.
 4. Migrations run by themselves when the first new replica starts, under
    the advisory lock. They are **forward only**: a rollback to an older
    image after a migration means restoring the backup.
-   **Upgrading from a release before migration 0018** (relationships
-   without wildcard subjects): the
-   platform refused the relationships of every approval, server or tool
-   kill switch and observe mode of the older releases, and migration 0018
-   queues them again from the database. Stop the old replicas before the
-   first new one starts (Compose: `docker compose up -d` replaces them;
-   Helm: scale to 0, upgrade, scale back), so that no old replica writes a
-   refused relationship after the migration. Afterwards the outbox drains
-   by itself; a server or tool that still answers `404` to a grant is
-   fixed by approving it again.
-   **Upgrading from a release before migration 0019** (UUIDv7 ids): the
-   gateway's resources now have UUIDv7 ids, and the prefixed ids of the
-   older releases (`srv_…`) are not converted. Migration 0019 fails on a
-   database that still holds them: install the new release on a new
-   database (and a new SpiceDB), as the platform's move to UUIDv7 requires
-   too.
-   **Permissions named `mcp_gateway.<name>`** (releases before
-   `mcp-gateway.<name>`): nobody loses a permission. The platform's
-   migration 0016 rewrites the roles and the direct assignments stored
-   under the earlier ids to `mcp-gateway.<name>`, and the SpiceDB names
-   (`mcp_gateway_<name>`) do not change, so there is nothing to do.
-   **Upgrading from a release before migration 0029** (no dynamic secrets):
-   the credential mode for dynamic secrets of Vault is gone. Its servers
-   keep their approval, tools and permissions, but have no credential: every
-   call is refused with `-31004` `credential_unavailable`
-   (`not_configured`) until somebody chooses a secret of the platform for
-   them. Find these servers before the upgrade with `GET /v1/servers` and
-   their `credentialMode`.
-   **Upgrading from a release before migration 0030** (credentials as
-   secrets of the platform): **credentials of servers have to be entered
-   again.** The migration deletes the secrets the gateway stored (mode
-   `stored_secret`), the references to a vault (`vault://…`) and the
-   pre-registered OAuth clients whose secret was one of either. These
-   servers keep their approval, tools and permissions, but every call that
-   needs the credential is refused with `-31004` `credential_unavailable`
-   until somebody opens the server in the console and chooses or creates a
-   secret of the platform. An OAuth client is entered again on the
-   server's page as well (**Credentials → OAuth client**).
-   People's connections stay; one that has to be renewed before the client
-   is entered again can end, and the person then connects again.
-   Before the upgrade:
-   - Upgrade the platform (step 3), and store the credentials as secrets of
-     the platform, so that somebody only has to choose them afterwards. `GET
-     /v1/servers` and `GET /v1/servers/{id}/credentials` show which servers
-     are affected, never the values: have them at hand.
-   - Remove `secretProvider` (and the older `secrets`) from
-     `products.mcp-gateway`: the gateway does not start with it. Templates of
-     your own with the credential mode `stored_secret` need
-     `secret_reference`.
-   - Add the four event types about secrets to the gateway's
-     `internalSubscribers` ([Configuration](#6-configuration-reference)); the
-     bundle and the chart have them.
+   **There is no upgrade from the Fundus MCP Gateway** (the images
+   `service-mcp-gateway` and `module-mcp-gateway`, up to 0.41): the slug,
+   the database schema and roles, the events, the permissions and the
+   addresses have new names, and the migrations start anew. Install the
+   Fundus Gateway on a new database and a new SpiceDB, and register the
+   servers again. MCP clients need the new address (`/api/gateway/v1/mcp/…`).
 5. `./check-health.sh` (compose) or the readiness of every pod.
 
 The platform re-reads the gateway's manifest at start and every minute; a
@@ -673,7 +627,7 @@ new console version is served once every platform replica has read it.
 | ----------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Database `fundus`                                     | platform and gateway data, audit records, pseudonym map | `pg_dump --format=custom`, or your PostgreSQL backups                    |
 | Database `spicedb`                                    | relationships: grants, approvals, kill switches, roles  | back it up **at the same time** as `fundus`; the two must match          |
-| Database `mcp_gateway_journal`                        | the erasure journal of people who were deleted          | backed up **separately**, never restored together with an older `fundus` |
+| Database `gateway_journal`                            | the erasure journal of people who were deleted          | backed up **separately**, never restored together with an older `fundus` |
 | `.env` and `secrets/` (compose) or the Secrets (Helm) | passwords and keys                                      | a secret store; the master keys and the connection key are irreplaceable |
 | `fundus.config.yaml`                                  | configuration                                           | version control                                                          |
 
@@ -696,11 +650,11 @@ apart:
 
 ```bash
 cd deploy
-docker compose stop mcp-gateway platform
+docker compose stop gateway platform
 docker compose exec -T postgres pg_dump -U postgres --format=custom fundus > fundus.dump
 docker compose exec -T postgres pg_dump -U postgres --format=custom spicedb > spicedb.dump
 docker compose up -d
-docker compose exec -T postgres pg_dump -U postgres --format=custom mcp_gateway_journal > journal.dump   # often, kept apart
+docker compose exec -T postgres pg_dump -U postgres --format=custom gateway_journal > journal.dump   # often, kept apart
 ```
 
 **Restore (compose).** In place, on the same cluster: the journal database
@@ -708,7 +662,7 @@ stays as it is, the newest state. (The `fundus` part below was tested on
 the bundle.)
 
 ```bash
-docker compose stop mcp-gateway platform spicedb
+docker compose stop gateway platform spicedb
 docker compose exec -T postgres psql -U postgres -c "drop database fundus with (force)" -c "drop database spicedb with (force)"
 docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgres --exit-on-error < fundus.dump
 docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgres --exit-on-error < spicedb.dump
@@ -723,7 +677,7 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
   `postgres` on an empty volume with the same `.env`, which runs
   `postgres/init/` and creates empty databases), then restore `fundus` and
   `spicedb` as above and the **newest** journal dump into
-  `mcp_gateway_journal` (drop it and `pg_restore --create` it like the
+  `gateway_journal` (drop it and `pg_restore --create` it like the
   others). A cluster snapshot also rolls the journal back: restore the
   newest journal dump over it the same way.
 - **Before the gateway serves again**, set the time of the restore in
@@ -731,7 +685,7 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
 
   ```yaml
   products:
-    mcp-gateway:
+    gateway:
       audit:
         reidentification:
           restoredAt: 2026-12-03T05:00:00Z # when you restored; leave it set
@@ -758,7 +712,7 @@ docker compose exec -T postgres pg_restore -U postgres --create --dbname=postgre
 
 Then `docker compose up -d` and `./check-health.sh`. With Helm the same
 applies to your PostgreSQL service; the setting is
-`service-mcp-gateway.config.audit.reidentification.restoredAt`
+`service-gateway.config.audit.reidentification.restoredAt`
 in the chart's values.
 
 **Retention of backups** bounds how long deleted data survives: a deleted
@@ -768,13 +722,13 @@ expires. State your backup retention in your records of processing
 
 ## 10. Health, logs and metrics
 
-| Endpoint                               | On                      | Answers                                                                                                                                                                                                                                                                                       |
-| -------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/mcp-gateway/v1/health/live`  | each replica, port 3000 | the JSON:API resource `health-checks` `live` with the status `pass` while the process runs                                                                                                                                                                                                    |
-| `GET /api/mcp-gateway/v1/health/ready` | each replica, port 3000 | the resource `health-checks` `ready`, status `pass`, once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `key-management:connection` with a transit server in `keyManagement`; `503` with one error `unavailable` per failing check otherwise |
-| `GET /api/mcp-gateway/v1/version`      | each replica            | the resource `versions`: name, version and API versions                                                                                                                                                                                                                                       |
-| `GET /.well-known/fundus-manifest`     | each replica            | the manifest the platform reads                                                                                                                                                                                                                                                               |
-| `GET /metrics`                         | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`); a taken port stops the start                                                                                                                                                                |
+| Endpoint                           | On                      | Answers                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/gateway/v1/health/live`  | each replica, port 3000 | the JSON:API resource `health-checks` `live` with the status `pass` while the process runs                                                                                                                                                                                                    |
+| `GET /api/gateway/v1/health/ready` | each replica, port 3000 | the resource `health-checks` `ready`, status `pass`, once migrated and connected: `postgres:connection`, `postgres:migrations`, `valkey:connection`, and `key-management:connection` with a transit server in `keyManagement`; `503` with one error `unavailable` per failing check otherwise |
+| `GET /api/gateway/v1/version`      | each replica            | the resource `versions`: name, version and API versions                                                                                                                                                                                                                                       |
+| `GET /.well-known/fundus-manifest` | each replica            | the manifest the platform reads                                                                                                                                                                                                                                                               |
+| `GET /metrics`                     | each replica, port 9464 | Prometheus metrics, no authentication; keep the port inside the network (`telemetry.prometheus`); a taken port stops the start                                                                                                                                                                |
 
 These endpoints are reached at the replica directly (the images' health
 check and Kubernetes probes use them), not through the platform. At the
@@ -784,15 +738,15 @@ is ready; `service-platform` itself answers at `/api/platform/v1/health/ready`.
 **Metrics** (OpenTelemetry names; Prometheus replaces dots with
 underscores):
 
-| Metric                                 | What                                                                                                           |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `http.server.request.duration`         | every request of the gateway, by operation, method and status                                                  |
-| `fundus.mcp-gateway.authz.duration`    | the permission check of `tools/list` and `tools/call` in SpiceDB, by method                                    |
-| `fundus.mcp-gateway.upstream.duration` | requests to upstream MCP servers, by method and error                                                          |
-| `db.client.connection.timeouts`        | transactions that got no database connection within `database.connectionTimeout`, by pool; alert when it grows |
+| Metric                             | What                                                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `http.server.request.duration`     | every request of the gateway, by operation, method and status                                                  |
+| `fundus.gateway.authz.duration`    | the permission check of `tools/list` and `tools/call` in SpiceDB, by method                                    |
+| `fundus.gateway.upstream.duration` | requests to upstream MCP servers, by method and error                                                          |
+| `db.client.connection.timeouts`    | transactions that got no database connection within `database.connectionTimeout`, by pool; alert when it grows |
 
 No metric attribute holds an ID: which server was slow is in the trace of
-the call. The two `fundus.mcp-gateway.*` histograms appear after the first
+the call. The two `fundus.gateway.*` histograms appear after the first
 MCP request. With `telemetry.otlp` the same metrics and the traces go to
 your collector: one span per request, per round of the definition checker
 and the two sweepers, and per platform event the gateway handles.
@@ -822,13 +776,13 @@ audit access ([data protection guide](./data-protection.md#5-what-remains-linkab
 | `check-health.sh`: `… is in the networks … instead of …` or `The platform did not register the gateway as available`; platform log `a product manifest could not be used`, `fetch failed` | Compose older than 2.20 attached the second replica to only one network. Upgrade Compose (`docker compose version`), then `docker compose down` and `up -d`                                                                                                                         |
 | Every console page of the gateway or every MCP request answers `503`                                                                                                                      | The gateway cannot reach the platform's JWKS at its internal address (`platform.internalUrl`, the certificates of `http.tls`); or the platform has not registered the gateway yet (wait a minute after start)                                                                       |
 | The gateway answers `403` `forbidden` to every request                                                                                                                                    | It serves mutual TLS (`http.tls`) and the caller presented no client certificate of the internal authority: requests must come through the platform's proxy                                                                                                                         |
-| The platform answers `404` for `/mcp-gateway` or `/api/mcp-gateway/…`                                                                                                                     | No tenant yet, or the MCP Gateway is not enabled for it (it is not in `platform.products`)                                                                                                                                                                                          |
+| The platform answers `404` for `/gateway` or `/api/gateway/…`                                                                                                                             | No tenant yet, or the Gateway is not enabled for it (it is not in `platform.products`)                                                                                                                                                                                              |
 | The tenant's address shows no sign-in page, but the API answers                                                                                                                           | The platform's proxy cannot reach `app-platform`, which serves the host page over mutual TLS (Compose: the service `app-platform` must be healthy and `certificates/app-platform` exist, run `./generate-certificates.sh`; Helm: the Deployment `app-platform` and its certificate) |
 | A server registration fails with `server_url_refused`                                                                                                                                     | The URL is `http` (set `upstream.isHttpAllowed` only for tests), or the way out refused its address (`upstream_address_forbidden`): loopback, metadata, `clusterNetworks` or a blocked network of the platform's proxy                                                              |
 | Requests fail with `503` `database_unavailable`, and `db.client.connection.timeouts` grows                                                                                                | Every database connection of the replica was busy for `database.connectionTimeout`: PostgreSQL is slow or a transaction holds a lock (look at `pg_stat_activity`), or `database.poolSize` is too small for the load                                                                 |
 | Registrations, calls and connections fail with `503` `upstream_guard_unavailable` or `oauth_target_unavailable`, the gateway logs `way out unavailable`                                   | The gateway cannot reach the way out (`wayOut.url`, the certificates of `http.tls`), or the platform does not issue it a JWT for `proxy`                                                                                                                                            |
 | A tool whose answer takes long fails with `upstream_timed_out` or ends early                                                                                                              | The way out's `durations.forwardTimeout` (until the headers, `30s`) or `forwardIdleTimeout` (a silent stream, `1m`) of the platform's proxy is shorter than `upstream.timeout`; raise them there                                                                                    |
-| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway got no value for the server's secret; the message names the reason: `secret_not_bound` (deleted, or the binding ended: choose it again), `secret_source_unavailable`, or `not_configured` (no secret chosen, as after the upgrade to migration 0030)                    |
+| A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway got no value for the server's secret; the message names the reason: `secret_not_bound` (deleted, or the binding ended: choose it again), `secret_source_unavailable`, or `not_configured` (no secret chosen)                                                            |
 | A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `keyManagement` is not configured                                                                                                                                                                                                                                                   |
 | The platform logs `database migrations failed; retrying` after a restore                                                                                                                  | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                                                |
 | The gateway does not start: a configuration error                                                                                                                                         | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                                         |

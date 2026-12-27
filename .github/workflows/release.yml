@@ -59,8 +59,8 @@ jobs:
           pr-title: "chore(release): version packages"
 
   # One image per deployable, named after it (Components and deployment,
-  # Packaging), as in fundusstack: service-mcp-gateway and
-  # module-mcp-gateway, each published once per version of its deployable,
+  # Packaging), as in fundusstack: service-gateway and
+  # module-gateway, each published once per version of its deployable,
   # like the packages after their version PR is merged, so either can be
   # released without the other.
   image:
@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        deployable: [service-mcp-gateway, module-mcp-gateway]
+        deployable: [service-gateway, module-gateway]
     env:
       REGISTRY: ghcr.io
       REPOSITORY: funduslabs/${{ matrix.deployable }}
@@ -217,8 +217,8 @@ jobs:
         if: steps.digest.outputs.sign == 'true'
         run: scripts/signArtifact.sh "$IMAGE" "${{ steps.digest.outputs.digest }}"
 
-  # The chart of each deployable: module-mcp-gateway, and fundus-mcp-gateway,
-  # the chart of service-mcp-gateway that installs the module's chart and the
+  # The chart of each deployable: module-gateway, and fundus-gateway,
+  # the chart of service-gateway that installs the module's chart and the
   # platform's with it. Published with the images of the same versions, as
   # OCI artifacts next to fundus-platform's chart, private like the images.
   chart:
@@ -233,13 +233,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - chart: module-mcp-gateway
-            deployable: module-mcp-gateway
-          - chart: service-mcp-gateway
-            deployable: service-mcp-gateway
-          # The umbrella chart, versioned with service-mcp-gateway.
-          - chart: fundus-mcp-gateway
-            deployable: service-mcp-gateway
+          - chart: module-gateway
+            deployable: module-gateway
+          - chart: service-gateway
+            deployable: service-gateway
+          # The umbrella chart, versioned with service-gateway.
+          - chart: fundus-gateway
+            deployable: service-gateway
     env:
       REGISTRY: ghcr.io
       REPOSITORY: funduslabs/charts/${{ matrix.chart }}
@@ -302,8 +302,8 @@ jobs:
       # GITHUB_TOKEN reads the dependency fundus-platform (a package of
       # fundusstack the repository has read access to), which must be the
       # chart of the digest Chart.yaml names, and pushes the chart. The
-      # chart fundus-mcp-gateway carries service-mcp-gateway and
-      # module-mcp-gateway of this commit.
+      # chart fundus-gateway carries service-gateway and
+      # module-gateway of this commit.
       - name: Package and push the version
         if: steps.version.outputs.published == 'false'
         env:

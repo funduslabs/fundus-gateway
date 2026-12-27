@@ -1,0 +1,19 @@
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { IVersionedVirtualServer } from "../interfaces/IVersionedVirtualServer.ts";
+import { gatewayQueryKey } from "../services/gatewayQueryKey.ts";
+import { useGatewayClient } from "./useGatewayClient.ts";
+import { valueOrThrow } from "../services/valueOrThrow.ts";
+
+/**
+ * One virtual server with its tools and `ETag` (`GET /v1/virtual-servers/{id}`), for a change with `ifMatch`.
+ *
+ * @param id - The id of the virtual server.
+ * @returns The query of the virtual server with its `ETag`; `apiErrorOf(query.error)` tells why it failed.
+ */
+export function useVirtualServer(id: string): UseQueryResult<IVersionedVirtualServer> {
+  const { client, ...scope } = useGatewayClient();
+  return useQuery({
+    queryKey: gatewayQueryKey(scope, "virtual-servers", "get", id),
+    queryFn: async ({ signal }) => valueOrThrow(await client.virtualServers.get(id, { signal })),
+  });
+}

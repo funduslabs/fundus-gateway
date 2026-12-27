@@ -3,7 +3,7 @@
 # kind, from the image fundus-first-run-fixtures:ci (fixtures.Dockerfile),
 # which CI loads into the cluster. Both Services have fixed addresses in a
 # /24 that `global.fundus.clusterNetworks` of
-# deploy/charts/fundus-mcp-gateway/ci/evaluation-values.yaml leave out, so
+# deploy/charts/fundus-gateway/ci/evaluation-values.yaml leave out, so
 # that the way out of the platform's proxy reaches them as it would a
 # tenant's systems, the platform's webhook deliveries among them.
 apiVersion: apps/v1
@@ -45,7 +45,7 @@ metadata:
 spec:
   selector:
     app.kubernetes.io/name: first-run-mcp-stub
-  # In kind's Service range, next to the receiver: the MCP gateway reaches
+  # In kind's Service range, next to the receiver: the gateway reaches
   # it only through the way out, which reaches no `clusterNetworks`.
   clusterIP: 10.96.200.11
   ports:

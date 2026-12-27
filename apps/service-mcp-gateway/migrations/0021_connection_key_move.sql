@@ -1,2 +1,0 @@
-CREATE POLICY "connection_key_move" ON "mcp_gateway"."connections_connection" AS PERMISSIVE FOR SELECT TO public USING (current_setting('app.connection_key_move', true) = 'on');--> statement-breakpoint
-CREATE POLICY "connection_key_move" ON "mcp_gateway"."connections_target" AS PERMISSIVE FOR SELECT TO public USING (current_setting('app.connection_key_move', true) = 'on');

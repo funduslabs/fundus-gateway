@@ -5,14 +5,14 @@
 #
 #  1. The platform's first start created the one tenant of `setup` and
 #     invited its owner by mail; the owner accepts the invitation. Every
-#     installed product, the MCP Gateway among them, is enabled for the
+#     installed product, the Gateway among them, is enabled for the
 #     tenant. If WEBHOOK_URL is set, the owner subscribes the tenant's
-#     webhook to `mcp-gateway.*`. The owner role holds every permission:
-#     `mcp-gateway.use` and the console permissions.
+#     webhook to `gateway.*`. The owner role holds every permission:
+#     `gateway.use` and the console permissions.
 #  2. The gateway provisioned itself when the platform enabled it for the
 #     tenant. The owner registers the MCP server at
 #     MCP_SERVER_URL (approved on registration: the owner holds
-#     `mcp-gateway.approve_servers`), bundles its tool in a virtual server
+#     `gateway.approve_servers`), bundles its tool in a virtual server
 #     and grants that tool to themself. If OAUTH_SERVER_URL is set, the
 #     owner also registers that server with `oauth_per_person`, connects
 #     their account at its authorization server, approves the server and
@@ -23,7 +23,7 @@
 #  4. The call has its audit record, read through the audit API and, with
 #     FUNDUS_PSQL, in the database. A call is no event: only changes of
 #     state reach the webhook receiver, signed, among them the virtual
-#     server's `mcp-gateway.virtual_server.created`.
+#     server's `gateway.virtual_server.created`.
 #
 # Run it once, on a fresh installation: it accepts the owner's invitation of
 # the first start.
@@ -71,7 +71,7 @@ if [ -n "$webhook_url" ] && [ -z "$webhook_inbox" ]; then
 fi
 
 platform="$base/api/platform/v1"
-gateway="$base/api/mcp-gateway/v1"
+gateway="$base/api/gateway/v1"
 jsonapi="application/vnd.api+json"
 protocol="2026-07-28"
 redirect_uri="http://127.0.0.1:33418/callback"
@@ -268,15 +268,15 @@ call GET "$platform/auth/me" console
 expect 200 "The owner's identity"
 owner_id=$(jq -er .data.id "$tmp/body")
 
-step "The MCP Gateway is enabled for the tenant"
+step "The Gateway is enabled for the tenant"
 call GET "$platform/organization/products" console
 expect 200 "The products of the tenant"
-jq -e '.data | any(.id == "mcp-gateway")' "$tmp/body" > /dev/null || fail "The tenant does not have mcp-gateway."
+jq -e '.data | any(.id == "gateway")' "$tmp/body" > /dev/null || fail "The tenant does not have gateway."
 
 if [ -n "$webhook_url" ]; then
-  step "The owner subscribes the tenant's webhook $webhook_url to mcp-gateway.*"
+  step "The owner subscribes the tenant's webhook $webhook_url to gateway.*"
   call POST "$platform/webhook-subscriptions" console \
-    "$(jq -cn --arg url "$webhook_url" '{data: {type: "webhook-subscriptions", attributes: {url: $url, description: "First run", eventTypes: ["mcp-gateway.*"]}}}')"
+    "$(jq -cn --arg url "$webhook_url" '{data: {type: "webhook-subscriptions", attributes: {url: $url, description: "First run", eventTypes: ["gateway.*"]}}}')"
   expect 201 "Subscribing the webhook"
   webhook_secret=$(jq -er .meta.credential "$tmp/body")
 fi
@@ -291,7 +291,7 @@ fi
 # replicas are both asked but for a chance of one in millions. curl drops
 # the fragment, which only makes it repeat the URL.
 step "Waiting until every platform replica serves the gateway"
-metadata="$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/first-run"
+metadata="$base/.well-known/oauth-protected-resource/api/gateway/v1/mcp/first-run"
 rounds=30
 while :; do
   metadata_statuses=$(fcurl -s -Z --parallel-immediate --parallel-max 24 -o /dev/null -w '%{http_code}\n' \
@@ -404,7 +404,7 @@ step "The owner reads the client setup"
 call_gateway GET "$gateway/catalog/virtual-servers/$virtual_server_id/client-setup" console
 expect 200 "The client setup"
 mcp_url=$(jq -er .data.attributes.mcpUrl "$tmp/body")
-[ "$mcp_url" = "$base/api/mcp-gateway/v1/mcp/first-run" ] || fail "The client setup names $mcp_url."
+[ "$mcp_url" = "$base/api/gateway/v1/mcp/first-run" ] || fail "The client setup names $mcp_url."
 echo "    MCP URL $mcp_url"
 
 # 3. An MCP client signs the owner in (OAuth 2.1 with PKCE) and calls the tool.
@@ -412,7 +412,7 @@ step "The MCP client finds the authorization server through the 401"
 mcp tools/list '{}'
 expect 401 "The MCP URL without a token"
 metadata_url=$(header www-authenticate | sed -n 's/^Bearer resource_metadata="\([^"]*\)"$/\1/p')
-[ "$metadata_url" = "$base/.well-known/oauth-protected-resource/api/mcp-gateway/v1/mcp/first-run" ] ||
+[ "$metadata_url" = "$base/.well-known/oauth-protected-resource/api/gateway/v1/mcp/first-run" ] ||
   fail "The 401 names the resource metadata $(without_query "$metadata_url"), not that of $mcp_url."
 call GET "$metadata_url" none
 expect 200 "The resource metadata"
@@ -454,7 +454,7 @@ case "$location" in "$base/consent?"* | /consent\?*) ;; *) fail "The browser was
 authorization=$(query_param "$location" authorization)
 call GET "$platform/auth/authorizations/$authorization" client
 expect 200 "The consent"
-[ "$(jq -r .data.attributes.product "$tmp/body")" = mcp-gateway ] || fail "The consent is not for the MCP Gateway."
+[ "$(jq -r .data.attributes.product "$tmp/body")" = gateway ] || fail "The consent is not for the Gateway."
 step "The owner approves the access"
 call POST "$platform/auth/authorizations/$authorization/decide" client \
   '{"data":{"type":"authorization-decisions","attributes":{"isApproved":true}}}'
@@ -479,7 +479,7 @@ expect 200 "tools/list"
 jq -e '.result.tools | type == "array"' "$tmp/rpc" > /dev/null || fail "tools/list failed: $(jq -c .error "$tmp/rpc")"
 jq -e --arg name "$exposed_name" '.result.tools | any(.name == $name)' "$tmp/rpc" > /dev/null ||
   fail "tools/list does not list $exposed_name."
-decision=allowed reason=granted permission=mcp_gateway/tool#call
+decision=allowed reason=granted permission=gateway/tool#call
 
 step "The MCP client calls $exposed_name through the platform's proxy"
 mcp tools/call "$(jq -cn --arg name "$exposed_name" '{name: $name, arguments: {}}')" "$access_token" "$exposed_name"
@@ -515,7 +515,7 @@ if [ -n "${FUNDUS_PSQL:-}" ]; then
   step "The call has its audit record in the database, $decision"
   # shellcheck disable=SC2086
   record=$($FUNDUS_PSQL -tA -v ON_ERROR_STOP=1 -c "select id || ' ' || state || ' ' || decision || ' ' || reason || ' ' || permission || ' ' || outcome
-    from mcp_gateway.audit_record where tenant_id = '$tenant_id' and item_id = '$tool_id' and method = 'tools/call'")
+    from gateway.audit_record where tenant_id = '$tenant_id' and item_id = '$tool_id' and method = 'tools/call'")
   [ "$(printf '%s\n' "$record" | grep -c .)" = 1 ] || fail "Not one audit record of the call: '$record'"
   [ "${record#* }" = "final allowed granted $permission succeeded" ] || fail "The audit record is '$record'."
 fi
@@ -547,10 +547,10 @@ expected = "v1," + base64.b64encode(hmac.new(key, signed.encode(), hashlib.sha25
 sys.exit(0 if expected in (delivery["signature"] or "").split(" ") else 1)
 ' "$tmp/delivery" "$webhook_secret"
   }
-  step "The webhook receiver got mcp-gateway.virtual_server.created"
-  retry 120 delivered mcp-gateway.virtual_server.created \
+  step "The webhook receiver got gateway.virtual_server.created"
+  retry 120 delivered gateway.virtual_server.created \
     "$(jq -cn --arg id "$virtual_server_id" '{virtualServerId: $id}')" ||
-    fail "No mcp-gateway.virtual_server.created of $virtual_server_id reached the webhook receiver."
+    fail "No gateway.virtual_server.created of $virtual_server_id reached the webhook receiver."
   signed || fail "The delivery's signature does not match the subscription's secret."
 fi
 

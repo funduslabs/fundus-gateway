@@ -1,5 +1,5 @@
 # The entry point of the bundle: http://fundus.localhost:3000 to the
-# platform's proxy, which forwards to the platform and the MCP gateway.
+# platform's proxy, which forwards to the platform and the gateway.
 {
 	admin off
 	auto_https off

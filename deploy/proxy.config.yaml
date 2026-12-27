@@ -6,7 +6,7 @@ proxy:
   # The image of app-platform, reached by the proxy alone on the network
   # `host`, over mutual TLS like the platform.
   appPlatformUrl: https://app-platform:8080
-  # Mutual TLS to the platform and the MCP gateway (README: Mutual TLS): the
+  # Mutual TLS to the platform and the gateway (README: Mutual TLS): the
   # proxy's certificate of the internal authority, which is the only one
   # it trusts for them. No plain http: address is reached.
   tls:

@@ -27,7 +27,7 @@ import {
 } from "./demoApi.ts";
 
 const PLATFORM = "/api/platform/v1";
-const GATEWAY = "/api/mcp-gateway/v1";
+const GATEWAY = "/api/gateway/v1";
 const OWNER = environment.ownerEmail;
 const SAM = "sam.schneider@example.com";
 const MARIA = "maria.keller@example.com";
@@ -65,14 +65,14 @@ const tenantId = String(
   (await expectApi(owner, "GET", `${GATEWAY}/me`, 200, "The owner at the gateway")).attributes["tenantId"],
 );
 
-step("The owner subscribes the tenant's webhook to mcp-gateway.*");
+step("The owner subscribes the tenant's webhook to gateway.*");
 await expectApi(owner, "POST", `${PLATFORM}/webhook-subscriptions`, 201, "Subscribing the webhook", {
   data: {
     type: "webhook-subscriptions",
     attributes: {
       url: "http://webhook-receiver:4100/webhook",
       description: "SIEM forwarder (demo receiver)",
-      eventTypes: ["mcp-gateway.*"],
+      eventTypes: ["gateway.*"],
     },
   },
 });
@@ -104,11 +104,11 @@ const adminRole = await expectApi(
       },
       relationships: {
         permissions: permissions([
-          "mcp-gateway.use",
-          "mcp-gateway.manage_servers",
-          "mcp-gateway.use_kill_switch",
-          "mcp-gateway.read_audit",
-          "mcp-gateway.reidentify_audit",
+          "gateway.use",
+          "gateway.manage_servers",
+          "gateway.use_kill_switch",
+          "gateway.read_audit",
+          "gateway.reidentify_audit",
         ]),
       },
     },
@@ -122,7 +122,7 @@ const userRole = await expectApi(owner, "POST", `${PLATFORM}/organization/roles`
       description:
         "Uses the tools granted to them through an MCP client and connects their own accounts to target systems.",
     },
-    relationships: { permissions: permissions(["mcp-gateway.use", "mcp-gateway.connect_accounts"]) },
+    relationships: { permissions: permissions(["gateway.use", "gateway.connect_accounts"]) },
   },
 });
 const team = await expectApi(owner, "POST", `${PLATFORM}/organization/teams`, 201, "The team", {
@@ -420,7 +420,7 @@ const jonas = await signIn(JONAS);
 await connect(jonas, "Jonas", "jonas.weber");
 const maria = await signIn(MARIA);
 
-const mcpUrlOf = (slug: string) => `${environment.baseUrl}/api/mcp-gateway/v1/mcp/${slug}`;
+const mcpUrlOf = (slug: string) => `${environment.baseUrl}/api/gateway/v1/mcp/${slug}`;
 const clientFor = async (browser: CookieJar, slug: string, clientName: string) => {
   const client = await connectClient(mcpUrlOf(slug), browser, clientName);
   return mcpClient(mcpUrlOf(slug), await client.accessToken(), clientName);

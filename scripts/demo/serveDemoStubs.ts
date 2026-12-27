@@ -1,6 +1,6 @@
 /**
  * @file The upstream MCP servers of the local demo (`deploy/demo`): stubs of
- * the service's features (`apps/service-mcp-gateway/test/support/stubs/servers/`;
+ * the service's features (`apps/service-gateway/test/support/stubs/servers/`;
  * its container mounts the checkout), one port per server, each reached by the gateway
  * under its own host name (`deploy/demo/compose.yaml`). The seed changes a tool's
  * definition through `PUT /servers/{name}/tools` on port 4101, as a vendor
@@ -10,9 +10,9 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { startStubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/startStubMcpServer.ts";
-import type { StubMcpServer } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubMcpServer.ts";
-import type { StubTool } from "../../apps/service-mcp-gateway/test/support/stubs/servers/interfaces/StubTool.ts";
+import { startStubMcpServer } from "../../apps/service-gateway/test/support/stubs/servers/startStubMcpServer.ts";
+import type { StubMcpServer } from "../../apps/service-gateway/test/support/stubs/servers/interfaces/StubMcpServer.ts";
+import type { StubTool } from "../../apps/service-gateway/test/support/stubs/servers/interfaces/StubTool.ts";
 import { demoServers } from "./demoServers.ts";
 
 /** Where changed tools are kept between restarts. */

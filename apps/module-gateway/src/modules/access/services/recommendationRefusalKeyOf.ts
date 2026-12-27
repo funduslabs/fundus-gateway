@@ -1,0 +1,17 @@
+import { apiErrorOf } from "@fundusstack/gateway-sdk/react";
+
+/** Texts of `pages.access.recommended`. */
+const RECOMMENDED = "pages.access.recommended";
+
+/**
+ * The message of a refused application of a recommendation, naming the next step.
+ * @param error Why the gateway refused the application.
+ * @returns The key of the message in `pages.access.recommended`.
+ */
+export function recommendationRefusalKeyOf(error: unknown): string {
+  if (apiErrorOf(error)?.status === 412) return `${RECOMMENDED}.errorChanged`;
+  if (apiErrorOf(error)?.code === "grantee_unknown") return `${RECOMMENDED}.errorGrantee`;
+  if (apiErrorOf(error)?.code === "server_without_template") return `${RECOMMENDED}.errorNoTemplate`;
+  if (apiErrorOf(error)?.code === "server_tools_not_discovered") return `${RECOMMENDED}.errorNotDiscovered`;
+  return `${RECOMMENDED}.errorUnknown`;
+}
