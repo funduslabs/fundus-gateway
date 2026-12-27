@@ -1,5 +1,16 @@
 # @fundusstack/service-gateway
 
+## 0.88.0
+
+### Minor Changes
+
+- a2d6731: The gateway runs on the platform 0.88 and asks for it (`requiredPlatformVersion` is `^0.88`). Update the platform first, then the gateway. The Compose bundle and the umbrella chart install the platform 0.88.0.
+
+### Patch Changes
+
+- Updated dependencies [a2d6731]
+  - @fundusstack/gateway-sdk@0.88.1
+
 ## 0.87.1
 
 ### Patch Changes

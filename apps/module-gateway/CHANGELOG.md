@@ -1,5 +1,16 @@
 # @fundusstack/module-gateway
 
+## 0.88.0
+
+### Minor Changes
+
+- a2d6731: The console module is built with the module SDK 0.88 and loads in the console of the platform 0.88.
+
+### Patch Changes
+
+- Updated dependencies [a2d6731]
+  - @fundusstack/gateway-sdk@0.88.1
+
 ## 0.87.1
 
 ### Patch Changes

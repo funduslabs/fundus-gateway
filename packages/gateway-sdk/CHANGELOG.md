@@ -1,5 +1,11 @@
 # @fundusstack/gateway-sdk
 
+## 0.88.1
+
+### Patch Changes
+
+- a2d6731: The SDK is built with the platform SDK 0.88.
+
 ## 0.88.0
 
 ### Minor Changes
