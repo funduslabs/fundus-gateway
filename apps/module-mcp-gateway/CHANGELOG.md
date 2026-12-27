@@ -1,5 +1,18 @@
 # @fundusstack/module-mcp-gateway
 
+## 0.24.0
+
+### Minor Changes
+
+- d005e04: Built with `@fundusstack/module-sdk` 0.85.0, which now contains the components of `@fundusstack/ui`: needs the platform 0.85.0, whose console refuses a module built for 0.82.
+
+### Patch Changes
+
+- Updated dependencies [d005e04]
+- Updated dependencies [d005e04]
+  - @fundusstack/mcp-gateway-contracts@0.15.1
+  - @fundusstack/mcp-gateway-sdk@0.21.0
+
 ## 0.23.2
 
 ### Patch Changes

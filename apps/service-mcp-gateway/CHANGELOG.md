@@ -1,5 +1,16 @@
 # @fundusstack/service-mcp-gateway
 
+## 0.40.0
+
+### Minor Changes
+
+- d005e04: Needs the platform 0.85 (`requiredPlatformVersion` `^0.85`): upgrade the platform first. The service is built with `@fundusstack/platform-sdk` and `@fundusstack/server-sdk` 0.85.0, which replace the separate packages it used before.
+
+### Patch Changes
+
+- Updated dependencies [d005e04]
+  - @fundusstack/mcp-gateway-contracts@0.15.1
+
 ## 0.39.0
 
 ### Minor Changes
