@@ -90,7 +90,8 @@ the published ones.
 URL, in version `2026-07-28` or in one of the earlier versions `2025-11-25`,
 `2025-06-18` and `2025-03-26`. The gateway asks every server in
 `2026-07-28` first. A server that refuses with a `400` that is not an error
-of `2026-07-28` gets an `initialize` handshake, and the gateway keeps
+of `2026-07-28`, or with `-32022` (unsupported protocol version) whatever
+its HTTP status, gets an `initialize` handshake, and the gateway keeps
 talking to it in its session, as the specification's backward
 compatibility rules describe. Sessions are kept per tenant, server and
 credential, and are opened again when the server forgets one. The
