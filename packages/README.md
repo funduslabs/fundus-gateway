@@ -7,7 +7,7 @@ The library of the Gateway, `packages/gateway-sdk` → `@fundusstack/gateway-sdk
   permissions and slug; in `/extension-points`, the extension points of the
   console. Extensions depend on this, never on the apps.
 
-Same package layout as in `fundusstack` (`exports` → `src`,
+Same package layout as in `fundus-stack` (`exports` → `src`,
 `publishConfig.exports` → `dist`, tsdown, Vitest); `tsconfig.json` extends
 `@fundusstack/platform-sdk/tsconfig/library.json`. `gateway-sdk` keeps what a published package needs: `repository`
 (with `directory`) and `publishConfig` `registry: https://registry.npmjs.org/`
