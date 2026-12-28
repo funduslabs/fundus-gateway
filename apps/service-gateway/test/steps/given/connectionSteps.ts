@@ -274,6 +274,17 @@ Then(
 );
 
 Then(
+  "the authorization URL asks for the scope {string} and no resource",
+  function (this: GatewayWorld, scope: string) {
+    const { response } = requireLastExchange(this);
+    const url = new URL(String(readJsonPointer(response.json, "/data/attributes/authorizationUrl")));
+    strictEqual(url.searchParams.get("scope"), interpolate(scope, this.values));
+    strictEqual(url.searchParams.has("resource"), false);
+    strictEqual(url.searchParams.get("code_challenge_method"), "S256");
+  },
+);
+
+Then(
   "no token of {string} appears in a response, the outbox, an event or the gateway's log",
   async function (this: GatewayWorld, name: string) {
     const tokens = await requireAuthorizationServer(this, name).issuedTokens();
