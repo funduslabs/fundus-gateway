@@ -27,6 +27,18 @@ Feature: Speak with MCP servers of earlier versions
     And request 4 to the MCP server "wiki" has no header "Mcp-Method"
     And request 4 to the MCP server "wiki" has the value "{}" at "/params"
 
+  Scenario Outline: A server that refuses MCP 2026-07-28 as an unsupported version (<status>) is asked to initialize
+    Given an MCP server "wiki" speaking MCP "2025-06-18" that refuses MCP 2026-07-28 with <status> -32022, with the tools "lookup"
+    When "alice" registered the MCP server "wiki" as "server"
+    Then the MCP server "wiki" received the requests "tools/list, initialize, notifications/initialized, tools/list"
+    When "alice" calls GET "/v1/servers/{server}/tools" on "gateway"
+    Then the response lists 1 resource
+
+    Examples:
+      | status |
+      | 200    |
+      | 400    |
+
   Scenario: A server that keeps no sessions is asked without one
     Given an MCP server "wiki" speaking MCP "2025-06-18" without sessions with the tools "lookup"
     When "alice" registered the MCP server "wiki" as "server"

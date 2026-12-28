@@ -26,6 +26,16 @@ Given(
 );
 
 Given(
+  "an MCP server {string} speaking MCP {string} that refuses MCP 2026-07-28 with {int} -32022, with the tools {string}",
+  async function (this: GatewayWorld, name: string, protocolVersion: string, status: number, tools: string) {
+    await startMcpServer(this, name, {
+      tools: stubToolsOf(tools),
+      legacy: { protocolVersion, refusesModernWith: status },
+    });
+  },
+);
+
+Given(
   "an MCP server {string} speaking MCP {string} without sessions with the tools {string}",
   async function (this: GatewayWorld, name: string, protocolVersion: string, tools: string) {
     await startMcpServer(this, name, {
