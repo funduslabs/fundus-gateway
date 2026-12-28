@@ -43,6 +43,12 @@
       "cache": false,
       "passThroughEnv": ["SERVICE_GATEWAY_IMAGE", "FEATURES_PARALLEL"]
     },
+    "test:features:run": {
+      "dependsOn": ["^build"],
+      "outputs": [],
+      "cache": false,
+      "passThroughEnv": ["SERVICE_GATEWAY_IMAGE", "FEATURES_PARALLEL", "CUCUMBER_SHARD"]
+    },
     "test:smoke": {
       "dependsOn": ["^build"],
       "outputs": [],
