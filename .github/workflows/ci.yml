@@ -153,6 +153,11 @@ jobs:
   module-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # To change the number of machines, change the list.
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -165,7 +170,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium for the module tests
         run: pnpm --filter @fundusstack/module-gateway exec playwright install --with-deps chromium
-      - run: pnpm test:modules
+      - name: Module tests of this part
+        env:
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: pnpm test:modules -- --shard="$SHARD"
 
   # The images of the deployables and of the fixtures of the first run, built and scanned. The service tests get the
   # image of the service.
@@ -209,12 +217,17 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # Every service test, against the image that was scanned.
+  # Every service test, against the image that was scanned, split over the machines of the matrix: Cucumber gives each
+  # part every n-th scenario. To change the number of machines, change the list.
   features:
     needs: [plan, image]
     if: needs.plan.outputs.full == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -231,10 +244,45 @@ jobs:
           path: ${{ runner.temp }}
       - run: docker load --input "$RUNNER_TEMP/service-gateway.tar.gz"
       # Two workers, each with its gateway and data store containers, fit the memory of the runner.
-      - run: pnpm test:features
+      - name: Service tests of this part
+        run: pnpm test:features:run
         env:
           SERVICE_GATEWAY_IMAGE: service-gateway:ci
           FEATURES_PARALLEL: "2"
+          CUCUMBER_SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.part }}
+          path: apps/service-gateway/coverage
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  # The coverage gate of these tests needs the records of every part.
+  coverage:
+    needs: features
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The contract gate reads @fundusstack/testing-sdk and what the service exports.
+      - run: pnpm exec turbo run build --filter="@fundusstack/service-gateway^..."
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: ${{ runner.temp }}/coverage
+      - name: Merge the records of the parts
+        run: pnpm --filter @fundusstack/service-gateway coverage:merge "$RUNNER_TEMP/coverage"
+      - name: Coverage gate
+        run: pnpm --filter @fundusstack/service-gateway test:features:gates
 
   # Every Compose file of deploy/ from empty volumes (§ 4.5 (1)), with images built from this checkout: the bundle with the
   # published platform and two replicas of the gateway and of its module becomes healthy, the scripted first run passes,
@@ -376,7 +424,8 @@ jobs:
   # Only a job that this run leaves out on purpose may be skipped.
   passed:
     if: always()
-    needs: [plan, merge-target, commits, check, smoke, module-tests, image, features, compose, chart]
+    needs:
+      [plan, merge-target, commits, check, smoke, module-tests, image, features, coverage, compose, chart]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job succeeded
@@ -387,7 +436,7 @@ jobs:
           jq -e --arg event "$GITHUB_EVENT_NAME" '
             .plan.outputs.full as $full
             | (if $event == "pull_request" then [] else ["merge-target"] end
-              + if $full == "true" then ["smoke"] else ["features"] end) as $left_out
+              + if $full == "true" then ["smoke"] else ["features", "coverage"] end) as $left_out
             | to_entries
             | all(.key as $job | .value.result == "success" or (.value.result == "skipped" and ($left_out | index($job) != null)))
           ' <<< "$NEEDS"
