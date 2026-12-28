@@ -3,7 +3,7 @@
 The backend of the Gateway: its API and the MCP proxy in one service,
 shipped in one image with the console module. It is built
 code first on Nitro file routing,
-like `service-platform` in `fundusstack`: zod schemas in the modules validate
+like `service-platform` in `fundus-stack`: zod schemas in the modules validate
 input and give the types, each operation is one route file, and Nitro
 produces the OpenAPI document from the routes' metadata. The exported
 snapshot [`openapi/v1.json`](./openapi/v1.json) is the contract; the plan it
