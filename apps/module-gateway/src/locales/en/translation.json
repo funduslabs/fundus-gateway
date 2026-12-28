@@ -254,6 +254,8 @@
       "connectDemoModeUnknown": "The platform did not answer whether this is available here. Nothing was changed; try again in a moment.",
       "connectedTitle": "Account connected",
       "connectedDescription": "Your calls to this target system now use your account.",
+      "discoveryFailedTitle": "Account connected, but the server did not list its tools",
+      "discoveryFailedDescription": "The server refused to list its tools with your account ({{code}}), so it still waits for discovery and nobody can approve it yet. Check that your account at the target system may use its MCP server, then connect again.",
       "failedTitle": "Your account was not connected",
       "errors": {
         "oauth_authorization_denied": "The target system did not grant access. Connect again and allow the access it asks for.",

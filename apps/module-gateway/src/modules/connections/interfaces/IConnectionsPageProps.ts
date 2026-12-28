@@ -4,6 +4,8 @@ export interface IConnectionsPageProps {
   readonly serverId?: string;
   /** `connected`: the server the gateway just connected the person's account to. */
   readonly connectedServerId?: string;
+  /** `discovery`: why the server that waited for this connection did not list its tools with it. */
+  readonly discovery?: string;
   /** `error`: why the last connection did not complete. */
   readonly error?: string;
 }

@@ -254,6 +254,8 @@
       "connectDemoModeUnknown": "Die Plattform hat nicht beantwortet, ob das hier verfügbar ist. Es wurde nichts geändert; versuchen Sie es gleich noch einmal.",
       "connectedTitle": "Konto verbunden",
       "connectedDescription": "Ihre Aufrufe an dieses Zielsystem nutzen jetzt Ihr Konto.",
+      "discoveryFailedTitle": "Konto verbunden, aber der Server hat seine Tools nicht aufgelistet",
+      "discoveryFailedDescription": "Der Server hat es abgelehnt, seine Tools mit Ihrem Konto aufzulisten ({{code}}). Er wartet daher weiter auf die Erkennung und kann noch nicht freigegeben werden. Prüfen Sie, ob Ihr Konto beim Zielsystem dessen MCP-Server nutzen darf, und verbinden Sie es dann erneut.",
       "failedTitle": "Ihr Konto wurde nicht verbunden",
       "errors": {
         "oauth_authorization_denied": "Das Zielsystem hat den Zugriff nicht gewährt. Verbinden Sie erneut und erlauben Sie den angefragten Zugriff.",

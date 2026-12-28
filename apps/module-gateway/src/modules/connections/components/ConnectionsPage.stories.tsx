@@ -49,6 +49,11 @@ export const TargetRejected: Story = {
 /** Back from the target system with the account connected. */
 export const Connected: Story = { args: { connectedServerId: fixtureId("srv", 1) } };
 
+/** Connected, but the server that waited for the connection did not list its tools with it. */
+export const ConnectedWithoutDiscovery: Story = {
+  args: { connectedServerId: fixtureId("srv", 1), discovery: "upstream_rpc_error" },
+};
+
 /** Back from the target system, which declined. */
 export const Declined: Story = {
   args: { serverId: fixtureId("srv", 1), error: "oauth_authorization_denied" },
