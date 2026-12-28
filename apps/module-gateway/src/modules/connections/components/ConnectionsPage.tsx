@@ -23,19 +23,29 @@ const KNOWN_ERRORS = new Set([
 
 /**
  * The person's own connections to target systems: the outcome of the last
- * connection, connecting the account for the server a refused MCP call
+ * connection (a warning when the server that waited for it did not list its tools), connecting the account for the server a refused MCP call
  * named (the gateway's `-31004` link), and the list of connections, each
  * revocable and a broken one connectable again.
  * @param props What the query says: a server to connect to, or the outcome of a callback.
  * @returns The page.
  */
-export function ConnectionsPage({ serverId, connectedServerId, error }: IConnectionsPageProps): ReactElement {
+export function ConnectionsPage({
+  serverId,
+  connectedServerId,
+  discovery,
+  error,
+}: IConnectionsPageProps): ReactElement {
   const i18n = useI18n();
   return (
     <ConsolePage area={consoleAreas.connections} textKey="connections">
-      {connectedServerId !== undefined ? (
+      {connectedServerId !== undefined && discovery === undefined ? (
         <Alert tone="success" title={i18n.t(`${TEXTS}.connectedTitle`)}>
           {i18n.t(`${TEXTS}.connectedDescription`)}
+        </Alert>
+      ) : null}
+      {connectedServerId !== undefined && discovery !== undefined ? (
+        <Alert tone="warning" title={i18n.t(`${TEXTS}.discoveryFailedTitle`)}>
+          {i18n.t(`${TEXTS}.discoveryFailedDescription`, { code: discovery })}
         </Alert>
       ) : null}
       {error !== undefined ? (
