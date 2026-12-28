@@ -124,6 +124,46 @@ test.describe("the pre-registered OAuth client of a server", () => {
     ]);
   });
 
+  test("sets, changes and clears the scopes, keeping the other settings", async ({ page }) => {
+    await openCredentials(page, "routes-server--with-o-auth-client-without-scopes");
+    const scopes = page.getByLabel(/^Scopes/u);
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    const kept = {
+      clientId: "fundus-gateway",
+      tokenEndpointAuthMethod: "client_secret_post",
+      clientSecretReference: "secret://mcp/JIRA_TOKEN",
+      issuer: "https://login.example.com",
+    };
+    await expect(scopes).toHaveValue("");
+
+    await scopes.fill(" wiki.read ");
+    await save.click();
+    await expect(page.getByRole("definition").getByText("wiki.read", { exact: true })).toBeVisible();
+    await scopes.fill("wiki.read  wiki.write");
+    await save.click();
+    await expect(page.getByRole("definition").getByText("wiki.read wiki.write")).toBeVisible();
+    await scopes.fill("");
+    await save.click();
+    await expect(page.getByRole("term").filter({ hasText: "Scopes" })).toHaveCount(0);
+
+    expect(await sentChanges(page)).toEqual([
+      { oauth: { ...kept, scopes: ["wiki.read"] } },
+      { oauth: { ...kept, scopes: ["wiki.read", "wiki.write"] } },
+      { oauth: kept },
+    ]);
+  });
+
+  test("does not send scopes the gateway would refuse", async ({ page }) => {
+    await openCredentials(page, "routes-server--with-o-auth-client");
+    await expect(page.getByLabel(/^Scopes/u)).toHaveValue("wiki.read");
+
+    await page.getByLabel(/^Scopes/u).fill('wiki.read "wiki.write"');
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+
+    await expect(page.getByText(/^Enter at most 50 scopes/u)).toBeVisible();
+    expect(await sentChanges(page)).toEqual([]);
+  });
+
   test("says what to do when the session may not use the chosen secret", async ({ page }) => {
     await openCredentials(page, "routes-server--waiting-for-account");
     await page.getByLabel(/^Client ID/u).fill("fundus-gateway");

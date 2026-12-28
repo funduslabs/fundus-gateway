@@ -8,4 +8,6 @@ export interface IOAuthClientValues {
   readonly clientSecretReference: string | null;
   /** The issuer of the provider's authorization server; empty for the one the server names. */
   readonly issuer: string;
+  /** The scopes to ask for, separated by spaces; empty for those the target names. */
+  readonly scopes: string;
 }
