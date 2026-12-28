@@ -16,6 +16,12 @@ export const ConnectionConnected = at({
   permissions: businessUser,
 });
 
+/** Back from the target system with the account connected, but the waiting server did not list its tools with it. */
+export const ConnectionWithoutDiscovery = at({
+  path: `/connections?connected=${fixtureId("srv", 1)}&discovery=upstream_rpc_error`,
+  permissions: businessUser,
+});
+
 /** The connections in a demo, opened from a refused call: they stay, and no account is connected. */
 export const InDemo = at({
   path: `/connections?server=${fixtureId("srv", 1)}`,

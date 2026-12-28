@@ -1,5 +1,13 @@
 # @fundusstack/service-gateway
 
+## 0.89.2
+
+### Patch Changes
+
+- 1fc556d: A server that waits for its registering person's connection (`connect_account`) and then refuses to list its tools with the new token no longer fails silently: the callback returns to My connections with `connected=<serverId>&discovery=<code>`, and the gateway logs the warning `pending discovery after connecting failed` with the server, the reason and the upstream JSON-RPC error code or HTTP status. The connection stays and the server keeps waiting, as before.
+- Updated dependencies [1fc556d]
+  - @fundusstack/gateway-sdk@0.89.2
+
 ## 0.89.1
 
 ### Patch Changes

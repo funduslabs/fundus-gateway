@@ -175,7 +175,10 @@ it once, in either of two ways:
 
 You are sent to the target system to sign in and allow the access, then
 back to **My connections**, which says "Account connected" (or why it did
-not work, with a way to start again). Then call the tool again.
+not work, with a way to start again). Then call the tool again. If you
+registered the server and it waited for your connection, but it did not
+list its tools with your account, the page says so and names the reason;
+the server keeps waiting until a connection lets it list them.
 
 **My connections** lists every account the gateway holds for you, with
 its status, when you connected it and when it was last used:

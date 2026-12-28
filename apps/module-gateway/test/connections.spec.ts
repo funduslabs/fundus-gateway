@@ -31,3 +31,13 @@ test("a target system that refuses the gateway names the administrator's step", 
     "An administrator has to configure an OAuth client registered at the target system for this server.",
   );
 });
+
+test("a connection whose server does not list its tools says so instead of reporting success", async ({
+  page,
+}) => {
+  await openStory(page, "routes-connections--connection-without-discovery");
+
+  await expect(page.getByText("Account connected, but the server did not list its tools")).toBeVisible();
+  await expect(page.getByText("(upstream_rpc_error)", { exact: false })).toBeVisible();
+  await expect(page.getByText("Account connected", { exact: true })).toHaveCount(0);
+});

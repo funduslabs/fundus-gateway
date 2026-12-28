@@ -4,7 +4,7 @@
 > govern and stop every AI agent access to internal systems, with an audit
 > trail the works council can sign off.
 
-**Status:** in development, not released yet. Part of the
+**Status:** released, publicly since 0.89.0. Part of the
 [Fundus Stack](https://github.com/funduslabs/fundus-stack).
 
 ## Documentation

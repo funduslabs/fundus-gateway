@@ -77,7 +77,7 @@ the policy chapter that covers your change before you make it.
 ## Rules of this repository
 
 - Logic that is useful beyond MCP (sign-in, permissions, secrets, events, UI building blocks, …) belongs in
-  `fundusstack` as a shared package; consume its published version. Only MCP-specific logic lives here.
+  `fundus-stack` as a shared package; consume its published version. Only MCP-specific logic lives here.
 - The open-source edition runs from a container image with PostgreSQL and configuration, without Fundus
   Cloud.
 - Code, comments, documentation and commit messages are in English.
