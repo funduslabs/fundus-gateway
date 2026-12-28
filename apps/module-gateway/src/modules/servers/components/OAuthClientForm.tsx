@@ -22,6 +22,7 @@ import { credentialsRefusalKeyOf } from "../services/credentialsRefusalKeyOf.ts"
 import { oauthClientChangesOf } from "../services/oauthClientChangesOf.ts";
 import { oauthClientErrorsOf } from "../services/oauthClientErrorsOf.ts";
 import { suggestedSecretNameOf } from "../services/suggestedSecretNameOf.ts";
+import { OAuthClientScopes } from "./OAuthClientScopes.tsx";
 import { RemoveOAuthClient } from "./RemoveOAuthClient.tsx";
 
 /** Texts of `pages.servers.credentials`. */
@@ -32,7 +33,7 @@ const OAUTH = `${CREDENTIALS}.oauth`;
 
 /**
  * Sets, changes or removes the OAuth client an administrator registered at
- * the provider by hand. Its secret is a platform secret, whose value the
+ * the provider by hand, and the scopes the gateway asks for. Its secret is a platform secret, whose value the
  * console never sees. Says what a change does to people's connections: the
  * gateway uses none until somebody connects with the new configuration, and
  * then those made with the same client at the same issuer.
@@ -46,7 +47,7 @@ export function OAuthClientForm({ server, oauth, save }: IOAuthClientProps): Rea
   const submit = (event: FormEvent) => {
     event.preventDefault();
     form.setIsSubmitted(true);
-    if (Object.keys(errors).length === 0) save.mutate(oauthClientChangesOf(form.values, oauth));
+    if (Object.keys(errors).length === 0) save.mutate(oauthClientChangesOf(form.values));
   };
   const shown = form.isSubmitted ? errors : {};
   return (
@@ -54,6 +55,7 @@ export function OAuthClientForm({ server, oauth, save }: IOAuthClientProps): Rea
       {oauth.redirectUri === null ? null : <OAuthClientRedirectUri value={oauth.redirectUri} />}
       <OAuthClientIdentity form={form} errors={shown} />
       <OAuthClientAuthentication form={form} errors={shown} prefix={server.prefix} />
+      <OAuthClientScopes form={form} errors={shown} />
       <OAuthClientFormEnd oauth={oauth} save={save} />
     </form>
   );

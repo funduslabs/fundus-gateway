@@ -6,4 +6,6 @@ export interface IOAuthClientErrors {
   readonly clientSecretReference?: string;
   /** The error of the issuer. */
   readonly issuer?: string;
+  /** The error of the scopes. */
+  readonly scopes?: string;
 }
