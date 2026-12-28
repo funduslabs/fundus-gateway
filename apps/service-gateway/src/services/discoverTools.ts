@@ -56,15 +56,28 @@ function unauthorizedOf(input: IDiscoverToolsArgs): IResult<IDiscovery, IRequest
 }
 
 /**
+ * The JSON-RPC error code and HTTP status an upstream error reports, for the log of whoever drops the discovery's error.
+ *
+ * @param error - The upstream client's error.
+ * @returns `rpcErrorCode` and `httpStatus`, each where the error has one.
+ */
+function upstreamFactsOf(error: IUpstreamError): Record<string, number> {
+  const code = error.details?.["code"];
+  const status = error.details?.["status"];
+  return {
+    ...(typeof code === "number" ? { rpcErrorCode: code } : {}),
+    ...(typeof status === "number" ? { httpStatus: status } : {}),
+  };
+}
+
+/**
  * The outcome of a failed list.
  *
- * @param context - The request context, whose logger takes an unexplained failure.
  * @param input - The server's credential mode and the credential headers sent, if any.
  * @param failure - The upstream client's error and the discovery's deadline.
  * @returns The pending discovery, or the discovery's error.
  */
 function failedOf(
-  context: IRequestContext,
   input: IDiscoverToolsArgs,
   failure: { readonly error: IUpstreamError; readonly deadline: AbortSignal },
 ): IResult<IDiscovery, IRequestError> {
@@ -76,8 +89,7 @@ function failedOf(
   if (unauthorized !== undefined) return unauthorized;
   if (REFUSED_URL.includes(error.code)) return err(serverUrlRefused(error.code));
   if (failure.deadline.aborted) return err(discoveryFailed(UPSTREAM_ERROR_CODES.timedOut));
-  context.logger.debug("tool discovery failed", { reason: error.code });
-  return err(discoveryFailed(error.code));
+  return err(discoveryFailed(error.code, upstreamFactsOf(error)));
 }
 
 /**
@@ -110,5 +122,5 @@ export async function discoverTools(
     },
   );
   if (listed.isOk) return discoveredOf(listed.value, input.credentialHeaders);
-  return failedOf(context, input, { error: listed.error, deadline });
+  return failedOf(input, { error: listed.error, deadline });
 }

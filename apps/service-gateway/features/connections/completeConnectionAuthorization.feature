@@ -58,6 +58,28 @@ Feature: Complete connecting your account to a target system
     And no token of "atlas" appears in a response, the outbox, an event or the gateway's log
 
   @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
+  @operation:getServer:200 @event:gateway.connection.created
+  Scenario: A waiting server that refuses to list its tools keeps waiting, and the person learns why
+    Given an MCP server "notes" that accepts the tokens of "atlas" and refuses to list its tools with the error -32600
+    And "alice" registered the MCP server "notes" with the credential mode "oauth_per_person" as "notesServer"
+    And I note the end of the gateway's log
+    When "alice" calls POST "/v1/connection-authorizations" on "gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{notesServer}" } } }
+      """
+    And "alice" authorizes at the target system
+    Then the response status is 303
+    And the response header "location" is "/gateway/connections?connected={notesServer}&discovery=upstream_rpc_error"
+    And the outbox holds 1 event "gateway.connection.created" of "acme"
+    And the gateway logged "pending discovery after connecting failed" since, with:
+      """
+      { "level": "warn", "serverId": "{notesServer}", "reason": "upstream_rpc_error", "rpcErrorCode": -32600 }
+      """
+    When "alice" calls GET "/v1/servers/{notesServer}" on "gateway"
+    Then the response value "/data/attributes/status" is "discovery_pending"
+    And the response value "/data/attributes/discoveryNextStep" is "connect_account"
+
+  @operation:completeConnectionAuthorization:303 @operation:createConnectionAuthorization:201
   @event:gateway.connection.created
   Scenario: Connecting again replaces the connection
     Given "alice" connected their account to the server "wikiServer"

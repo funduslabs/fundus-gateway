@@ -23,10 +23,14 @@ import { requestErrorOfStack } from "../../../errors/requestErrorOfStack.ts";
 /** The console page the person returns to, with the outcome for a server. */
 function pageOf(
   serverId: string,
-  outcome: { readonly isConnected: true } | { readonly error: string },
+  outcome:
+    | { readonly isConnected: true; readonly discovery?: string | undefined }
+    | { readonly error: string },
 ): string {
   const query = new URLSearchParams(
-    "error" in outcome ? { server: serverId, error: outcome.error } : { connected: serverId },
+    "error" in outcome
+      ? { server: serverId, error: outcome.error }
+      : { connected: serverId, ...(outcome.discovery === undefined ? {} : { discovery: outcome.discovery }) },
   );
   return `${CONNECTIONS_PAGE_PATH}?${query.toString()}`;
 }
@@ -45,8 +49,8 @@ function pageOf(
  * naming the person by pseudonym. When the server waited for the caller,
  * who registered it, to connect, its tools are discovered with the new
  * token; a failure there leaves the server waiting and the
- * connection in place. Returns where the browser goes: the console's "My
- * connections" page with `connected=<serverId>`, or `error=<code>` (a code
+ * connection in place, is logged as a warning and named by `discovery=<code>`. Returns where the browser goes: the
+ * console's "My connections" page with `connected=<serverId>`, or `error=<code>` (a code
  * of `@fundusstack/server-sdk/secrets` or of the gateway, never what the target said).
  * A server that is missing, of another tenant or not `oauth_per_person` is
  * `404`: no authorization of the gateway leads there.
@@ -97,18 +101,20 @@ async function findServerAndTarget(context: IRequestContext, serverId: string) {
 /**
  * When the server waited for the caller, who registered it, to connect,
  * discovers its tools with the new token; a failure there other than
- * `internal` leaves the server waiting and the connection in place.
+ * `internal` leaves the server waiting and the connection in place, and
+ * is logged here as a warning, with the upstream facts, since nothing else reports it.
  *
  * @param context - The request's context.
  * @param input - The tenant's client, the server, the grant, its owner and its row.
- * @returns Success, or the error of the token or of an `internal` discovery failure.
+ * @returns The code of a discovery that failed, `undefined` otherwise, or the error of the token or of an `internal`
+ *   discovery failure.
  */
 async function discoverIfPending(
   context: IRequestContext,
   input: Pick<IExchangeAuthorizationCodeArgs, "oauth" | "server" | "owner" | "associatedData"> & {
     readonly grant: IOAuthGrant;
   },
-): Promise<IResult<void, IRequestError>> {
+): Promise<IResult<string | undefined, IRequestError>> {
   const { server, owner } = input;
   if (server.status !== "discovery_pending" || server.registeredById !== owner.principalId)
     return ok(undefined);
@@ -125,11 +131,9 @@ async function discoverIfPending(
   });
   if (discovered.isOk) return ok(undefined);
   if (discovered.error.code === "internal") return discovered;
-  context.logger.debug("pending discovery after connecting failed", {
-    serverId: server.id,
-    reason: discovered.error.code,
-  });
-  return ok(undefined);
+  const fields = { reason: discovered.error.code, ...discovered.error.log };
+  context.logger.warn("pending discovery after connecting failed", { serverId: server.id, ...fields });
+  return ok(String(fields.reason));
 }
 
 /**
@@ -169,5 +173,5 @@ async function complete(
   if (!saved.value) return fail("oauth_state_invalid");
   const discovered = await discoverIfPending(context, { ...exchanged, grant });
   if (!discovered.isOk) return discovered;
-  return ok(pageOf(serverId, { isConnected: true }));
+  return ok(pageOf(serverId, { isConnected: true, discovery: discovered.value }));
 }

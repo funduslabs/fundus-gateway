@@ -107,6 +107,16 @@ Given(
 );
 
 Given(
+  "an MCP server {string} that accepts the tokens of {string} and refuses to list its tools with the error {int}",
+  async function (this: GatewayWorld, name: string, authorizationServer: string, code: number) {
+    await startMcpServer(this, name, {
+      authorizationServer: requireAuthorizationServer(this, authorizationServer),
+      listError: { code, message: "Refused." },
+    });
+  },
+);
+
+Given(
   "the OAuth authorization server {string} knows the client {string} with the secret {string} for the server {string}",
   async function (this: GatewayWorld, name: string, clientId: string, secret: string, server: string) {
     const serverId = this.values.get(server) ?? "";

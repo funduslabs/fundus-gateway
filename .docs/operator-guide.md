@@ -289,7 +289,13 @@ the same through the API and is what CI runs.
       in **Approvals** ([suspicious definitions](#suspicious-definitions)). A server that needs a credential
       first (a shared secret not chosen yet, or OAuth per person,
       where the registering person connects their account) waits for it,
-      and its page says which step is next. With OAuth per person the
+      and its page says which step is next. If the server refuses to list
+      its tools with the registering person's new connection, the
+      connection stays, the server keeps waiting, My connections names the
+      reason (such as `upstream_rpc_error`) and the gateway logs the warning
+      `pending discovery after connecting failed` with the server, the reason
+      and, where the server sent one, its JSON-RPC error code or HTTP status.
+      Connecting again tries the discovery again. With OAuth per person the
       gateway registers itself at the provider. If the provider does not
       offer that, register a client there with the redirect URI the
       server's page shows (**Credentials → OAuth client**), and enter its
