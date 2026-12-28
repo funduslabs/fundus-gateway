@@ -16,8 +16,7 @@ The stack-wide rules, in short (the sources are linked):
   that answers the resource it addressed, errors as JSON:API `errors` with a code of the error code
   registry of `@fundusstack/platform-sdk/core`, a missing resource or one a per-object permission denies as `404`,
   and a caller without the operation's tenant-wide permission as `403`
-  (rule 4)
-  ([conventions, "HTTP APIs"](https://github.com/funduslabs/fundus-stack/blob/main/docs/conventions.md#http-apis)).
+  (rule 4).
 - A service declares its contract code first: Nitro file routing, zod in
   code, OpenAPI from `defineRouteMeta`, the snapshot `openapi/v1.json`
   checked in CI, one Cucumber feature per operation and, for every

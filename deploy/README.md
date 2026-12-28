@@ -14,7 +14,7 @@ SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `ht
 which the platform's first start creates, and Mailpit, which catches every
 mail the SMTP mail service sends ([Mail](#mail)). Inside, every service reaches the others over mutual TLS with
 certificates of the bundle's own authority. It is built on the platform's
-compose setup (`deploy/compose` of `fundusstack`).
+compose setup (`deploy/compose` of `fundus-stack`).
 
 PostgreSQL, SpiceDB and Valkey run as single instances without high
 availability; production installations bring their own managed services

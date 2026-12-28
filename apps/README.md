@@ -1,9 +1,8 @@
 # Apps
 
-Deployables of the Gateway (naming in the
-[conventions](https://github.com/funduslabs/fundus-stack/blob/main/docs/conventions.md)).
-Private packages (`"private": true`) named `@fundusstack/<folder>`, built
-together into one container image `fundus-gateway`:
+Deployables of the Gateway. Private packages (`"private": true`) named
+`@fundusstack/<folder>`, each built into its own container image
+`ghcr.io/funduslabs/<folder>`:
 
 - `module-gateway`: frontend, a module of the platform (`fundus_gateway`)
   loaded by the platform. No own login or administration.
