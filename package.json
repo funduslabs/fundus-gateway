@@ -10,6 +10,7 @@
     "typecheck": "turbo run typecheck && tsc -p scripts",
     "test": "turbo run test",
     "test:features": "turbo run test:features",
+    "test:features:run": "turbo run test:features:run",
     "test:smoke": "turbo run test:smoke",
     "test:modules": "turbo run test:modules",
     "test:smoke:compose": "scripts/smoke-test/compose.sh",

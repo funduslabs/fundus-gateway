@@ -1,5 +1,9 @@
 # @fundusstack/gateway-installation
 
+## 0.89.3
+
+No changes in this release.
+
 ## 0.89.2
 
 No changes in this release.

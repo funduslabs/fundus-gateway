@@ -51,7 +51,9 @@ export function createLegacyGate(legacy: StubLegacy): {
       );
       return true;
     }
-    const refusal = refusalOf(request, version, keepsSessions ? sessions : undefined);
+    const refusal =
+      modernRefusalOf(request, { id, version, status: legacy.refusesModernWith }) ??
+      refusalOf(request, version, keepsSessions ? sessions : undefined);
     if (refusal !== undefined) {
       response
         .writeHead(refusal.status, { "content-type": "application/json" })
@@ -64,6 +66,20 @@ export function createLegacyGate(legacy: StubLegacy): {
   };
 
   return { gate, end: () => sessions.clear() };
+}
+
+/** The `-32022` of a request sent as MCP 2026-07-28, when the stub answers one with it (`refusesModernWith`). */
+function modernRefusalOf(
+  request: IncomingMessage,
+  refusal: { readonly id: unknown; readonly version: string; readonly status: number | undefined },
+): { readonly status: number; readonly body: unknown } | undefined {
+  const { id, version, status } = refusal;
+  if (status === undefined || request.headers["mcp-protocol-version"] !== "2026-07-28") return undefined;
+  const body = rpcError(id, -32022, `Unsupported protocol version; supported: ${version}.`);
+  return {
+    status,
+    body: { ...body, error: { ...(body["error"] as object), data: { supported: [version] } } },
+  };
 }
 
 /** Why a request after `initialize` is refused, if it is. */

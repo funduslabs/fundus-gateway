@@ -136,7 +136,7 @@ Feature: Read the answers of upstream MCP servers
     And the MCP server "jira" received 1 "initialize" request
 
   @operation:callMcp:200
-  Scenario: A server that refuses the protocol version is never asked to initialize
+  Scenario: A server that refuses the protocol version is tried as an earlier version once and then stands
     Given the MCP server "jira" answers a call of "search" with:
       """
       { "status": 400, "error": { "code": -32022, "message": "Unsupported protocol version" } }
@@ -144,7 +144,8 @@ Feature: Read the answers of upstream MCP servers
     When "bob" calls the MCP tool "jira__search" at "/v1/mcp/support" on "gateway" with the arguments '{}'
     Then the event stream's last message has the value "-32022" at "/error/code"
     And the event stream's last message has the value "upstream_error" at "/error/data/reason"
-    And the MCP server "jira" received 0 "initialize" requests
+    And the MCP server "jira" received 1 "tools/call" request
+    And the MCP server "jira" received 1 "initialize" request
 
   @operation:callMcp:200
   Scenario: A tool name outside ASCII reaches the server in Base64
