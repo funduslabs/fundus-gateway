@@ -14,6 +14,7 @@ export function useOAuthClientForm(oauth: IServerOAuth): IOAuthClientForm {
     method: oauth.tokenEndpointAuthMethod ?? "client_secret_basic",
     clientSecretReference: oauth.clientSecretReference,
     issuer: oauth.issuer ?? "",
+    scopes: oauth.scopes?.join(" ") ?? "",
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   return {

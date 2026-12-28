@@ -82,23 +82,22 @@ export const WaitingForAccount = at(
   wikiWithOwnAccounts,
 );
 
-/** The team wiki with an OAuth client an administrator registered at the provider by hand. */
-const wikiWithOAuthClient = {
-  credentials: [
-    {
-      id: fixtureId("srv", 5),
-      mode: "oauth_per_person" as const,
-      oauth: {
-        ...discoveredOAuth,
-        issuer: "https://login.example.com",
-        clientId: "fundus-gateway",
-        clientSecretReference: "secret://mcp/JIRA_TOKEN",
-        tokenEndpointAuthMethod: "client_secret_post" as const,
-        scopes: ["wiki.read"],
-      },
-    },
-  ],
+/** The credentials of the team wiki with an OAuth client an administrator registered at the provider by hand. */
+const wikiOAuthClientCredentials = {
+  id: fixtureId("srv", 5),
+  mode: "oauth_per_person" as const,
+  oauth: {
+    ...discoveredOAuth,
+    issuer: "https://login.example.com",
+    clientId: "fundus-gateway",
+    clientSecretReference: "secret://mcp/JIRA_TOKEN",
+    tokenEndpointAuthMethod: "client_secret_post" as const,
+    scopes: ["wiki.read"],
+  },
 };
+
+/** The team wiki with an OAuth client an administrator registered at the provider by hand. */
+const wikiWithOAuthClient = { credentials: [wikiOAuthClientCredentials] };
 
 /** The team wiki with a pre-registered OAuth client. */
 export const WithOAuthClient = at(
@@ -112,6 +111,17 @@ export const WithOAuthClientInGerman = at(
   { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover, language: "de" },
   wikiWithOwnAccounts,
   wikiWithOAuthClient,
+);
+
+/** The team wiki with a pre-registered client at a configured issuer and no scopes, so the target's are asked for. */
+export const WithOAuthClientWithoutScopes = at(
+  { path: `/servers/${fixtureId("srv", 5)}`, permissions: managingApprover },
+  wikiWithOwnAccounts,
+  {
+    credentials: [
+      { ...wikiOAuthClientCredentials, oauth: { ...wikiOAuthClientCredentials.oauth, scopes: null } },
+    ],
+  },
 );
 
 /** A fake gateway in which Jira's `search_issues` changed its description twice. */

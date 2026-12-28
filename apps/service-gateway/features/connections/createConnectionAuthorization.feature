@@ -51,6 +51,27 @@ Feature: Start connecting your account to a target system
     And the OAuth authorization server "atlas" registered 1 client
     And the outbox holds 0 events "gateway.connection.created" of "acme"
 
+  @operation:createConnectionAuthorization:201
+  Scenario: With a configured issuer and no scopes, the authorization URL carries the scopes of the server's metadata
+    Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    And "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "gateway"
+    And I remember the response header "etag" as "wikiEtag"
+    And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "gateway" with the header "If-Match" "{wikiEtag}" and:
+      """
+      { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
+        "issuer": "{atlasIssuer}", "clientId": "fundus", "tokenEndpointAuthMethod": "none" } } } }
+      """
+    And the response status is 200
+    When "alice" calls POST "/v1/connection-authorizations" on "gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+      """
+    Then the response status is 201
+    And the response matches the documented schema
+    And the authorization URL asks for the scope "read" and no resource
+    And the OAuth authorization server "atlas" registered 0 clients
+
   @operation:createConnectionAuthorization:404 @operation:getServer:200
   Scenario: Only the person who registered a server waiting for their connection may start
     Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"

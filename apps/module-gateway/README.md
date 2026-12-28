@@ -228,8 +228,8 @@ build a virtual server. Its tabs show the overview, the tools with their
 pinned and listed definition hashes and schemas, the credential
 configuration (mode and platform secret, never a value; administrators
 choose or remove it with the platform's `SecretField`; for people's own
-accounts the OAuth client registered at the provider by hand, which
-administrators enter, change or remove), the virtual servers using it and its
+accounts the OAuth client registered at the provider by hand and the scopes
+the gateway asks for, which administrators enter, change or remove), the virtual servers using it and its
 approval history. Approvers block and unblock it with a reason, kept as
 `statusReason`.
 

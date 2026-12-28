@@ -298,6 +298,20 @@ the same through the API and is what CI runs.
       them until somebody connects again. If the client ID and the issuer
       stayed the same, all connections then work again; otherwise
       everyone connects again.
+      **Scopes:** the gateway asks people to grant the scopes the server's
+      `401` challenge names, else the `scopes_supported` of its Protected
+      Resource Metadata. With a configured issuer it takes them from that
+      metadata only if the metadata names the issuer; it never takes those
+      of the authorization server, which lists every scope it has. Enter
+      scopes, separated by spaces, to ask for fewer, or for some when the
+      server names none; leave the field empty for the server's.
+      A client you registered by hand must have every scope the gateway
+      asks for, or the provider refuses the sign-in: for Slack, the
+      client's **user** scopes (a sign-in that fails with "No scopes
+      requested" or "invalid scope" means they do not match). For a server
+      somebody tried to connect to before 0.89.1, the gateway keeps the
+      scopes it found then until the server's OAuth configuration changes,
+      for example its scopes.
    3. **Virtual servers → New:** pick tools from approved servers. The
       virtual server's MCP URL is
       `<base URL>/api/gateway/v1/mcp/<slug>`. The virtual server's
@@ -763,6 +777,7 @@ audit access ([data protection guide](./data-protection.md#5-what-remains-linkab
 | Registrations, calls and connections fail with `503` `upstream_guard_unavailable` or `oauth_target_unavailable`, the gateway logs `way out unavailable`                                   | The gateway cannot reach the way out (`wayOut.url`, the certificates of `http.tls`), or the platform does not issue it a JWT for `proxy`                                                                                                                                            |
 | A tool whose answer takes long fails with `upstream_timed_out` or ends early                                                                                                              | The way out's `durations.forwardTimeout` (until the headers, `30s`) or `forwardIdleTimeout` (a silent stream, `1m`) of the platform's proxy is shorter than `upstream.timeout`; raise them there                                                                                    |
 | A call answers `-31004` `credential_unavailable`                                                                                                                                          | The gateway got no value for the server's secret; the message names the reason: `secret_not_bound` (deleted, or the binding ended: choose it again), `secret_source_unavailable`, or `not_configured` (no secret chosen)                                                            |
+| Connecting to a server with OAuth per person fails at the provider with "No scopes requested" or an invalid scope                                                                         | The server names no scopes the gateway can use, or a client you registered by hand lacks some of them: enter the scopes under **Credentials → OAuth client**, only ones the client has (for Slack, its user scopes)                                                                 |
 | A call answers `-31004` `connection_missing` with "cannot store yet"                                                                                                                      | `keyManagement` is not configured                                                                                                                                                                                                                                                   |
 | The platform logs `database migrations failed; retrying` after a restore                                                                                                                  | The database was restored without its grants; restore with `pg_restore --create` ([Backups](#9-backups-and-restore))                                                                                                                                                                |
 | The gateway does not start: a configuration error                                                                                                                                         | The message names the key; for `${env:…}` check the container's environment                                                                                                                                                                                                         |
