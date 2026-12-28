@@ -1,5 +1,12 @@
 # @fundusstack/module-gateway
 
+## 0.89.1
+
+### Patch Changes
+
+- d9e4088: A server with a configured issuer and no configured scopes asks for the scopes its Protected Resource Metadata names, if that metadata names the issuer (`@fundusstack/server-sdk` 0.88.1), so Slack's MCP server connects. The console sets, changes and clears a server's scopes in its OAuth client form; the operator guide explains them.
+- @fundusstack/gateway-sdk@0.89.1
+
 ## 0.89.0
 
 ### Patch Changes
