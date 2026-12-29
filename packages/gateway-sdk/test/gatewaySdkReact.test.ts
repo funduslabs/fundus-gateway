@@ -1102,6 +1102,7 @@ describe("valueOrThrow", () => {
       }
     })();
     expect(thrown).toBeInstanceOf(Error);
+    expect(thrown).toMatchObject({ name: "ApiError", code: "internal" });
     expect(apiErrorOf(thrown)).toMatchObject({ code: "internal" });
   });
 });
