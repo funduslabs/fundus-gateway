@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/gateway-sdk",
-  "version": "0.91.0",
+  "version": "0.92.0",
   "description": "Client of the Fundus Gateway API with its TanStack Query hooks, the contracts of the gateway (events, tenant-wide permissions, slug) and the extension points of its console.",
   "license": "Apache-2.0",
   "repository": {

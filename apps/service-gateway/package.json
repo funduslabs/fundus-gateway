@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/service-gateway",
-  "version": "0.91.0",
+  "version": "0.92.0",
   "private": true,
   "description": "The backend of the Fundus Gateway: its API and the MCP proxy, behind the platform proxy.",
   "license": "Apache-2.0",

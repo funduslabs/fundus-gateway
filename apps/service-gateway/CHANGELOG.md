@@ -1,5 +1,17 @@
 # @fundusstack/service-gateway
 
+## 0.92.0
+
+### Minor Changes
+
+- 24e912c: The gateway runs on the platform 0.90 and asks for it (`requiredPlatformVersion` is `^0.90`). Update the platform first, then the gateway. The Compose bundle and the umbrella chart install the platform 0.90.0.
+
+### Patch Changes
+
+- Updated dependencies [24e912c]
+- Updated dependencies [d51ef3b]
+  - @fundusstack/gateway-sdk@0.92.0
+
 ## 0.91.0
 
 ### Minor Changes

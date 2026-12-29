@@ -1,5 +1,18 @@
 # @fundusstack/module-gateway
 
+## 0.92.0
+
+### Minor Changes
+
+- 24e912c: The console module is built with the module SDK 0.90 and loads in the console of the platform 0.90.
+- 706986c: The console marks its fixed texts for recordings of the screen and reports the steps of six flows as usage events, for a platform with a module that records or receives them. Names, ids and entered texts stay masked and are in no event. The registration of a server and its credentials are never recorded. Without such a module nothing changes.
+
+### Patch Changes
+
+- Updated dependencies [24e912c]
+- Updated dependencies [d51ef3b]
+  - @fundusstack/gateway-sdk@0.92.0
+
 ## 0.91.0
 
 ### Minor Changes
