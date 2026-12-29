@@ -451,7 +451,8 @@ environment as well.
 ## SpiceDB schema
 
 `schemaFragment` is the `schema` of the manifest; the platform composes it with its own schema. It declares
-`gateway/gateway` (person kill switch, `admitted`), `gateway/server`, `gateway/tool` and `gateway/prompt`. Every
+`gateway/gateway` (person kill switch, `admitted`, and `count_tool_calls`, which only a service of the
+installation holds that the tenant has enabled), `gateway/server`, `gateway/tool` and `gateway/prompt`. Every
 definition has `relation tenant: tenant` and every permission ends with `& tenant->member`. Virtual servers are no
 SpiceDB object.
 
@@ -574,6 +575,11 @@ The data layer:
   serves the audit API: the list with its filters, one record with the
   explanation of its decision, and the export as JSON lines or OCSF 1.10.0
   events from one snapshot on a pool of its own.
+  `audit_tool_call_totals` keeps the one answer of `countToolCalls` per
+  tenant and day (`TOOL_CALL_TOTALS_RULES` has its limits), so a day is never
+  counted for a second list of users; the next count deletes the answers of
+  days that can no longer be asked for. The pseudonyms of the named users are
+  looked up in transactions that are rolled back, so none is created.
 - The lifecycle module keeps the platform events it handled
   (`lifecycle_delivery`) for 30 days. `startLifecycleSweeper` forgets the
   older ones of every tenant, every `durations.lifecycleSweep`, and what a

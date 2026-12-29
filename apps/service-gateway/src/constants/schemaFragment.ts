@@ -19,6 +19,8 @@ definition gateway/gateway {
   permission admitted = (tenant->gateway_use - blocked) & tenant->member
   /** Stop a person and release them again. Tenant-wide in the first release. */
   permission stop = tenant->gateway_use_kill_switch & tenant->member
+  /** Ask for the tool-call totals of a day: only the service account of a service of the installation that the tenant has enabled. The platform alone writes that relation, so no person, team, role or service account of the tenant can hold this. */
+  permission count_tool_calls = tenant->service & tenant->member
 }
 
 /** An MCP server registered in the gateway, with the grants that cover all its tools, prompts and resources. */
