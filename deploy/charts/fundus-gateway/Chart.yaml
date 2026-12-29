@@ -15,8 +15,8 @@ type: application
 # Both follow apps/service-gateway/package.json: `pnpm changeset:version`
 # sets them (scripts/syncChartVersion.ts), and the release workflow publishes
 # the chart with the image of the same version.
-version: 0.90.0
-appVersion: "0.90.0"
+version: 0.91.0
+appVersion: "0.91.0"
 kubeVersion: ">=1.29.0-0"
 home: https://github.com/funduslabs/fundus-gateway/tree/main/deploy/charts/fundus-gateway
 # The first source becomes the package's link to this repository in the
@@ -41,8 +41,8 @@ dependencies:
   # versions follow apps/service-gateway and apps/module-gateway
   # (scripts/syncChartVersion.ts), and the published chart carries them.
   - name: service-gateway
-    version: 0.90.0
+    version: 0.91.0
     repository: file://../service-gateway
   - name: module-gateway
-    version: 0.90.0
+    version: 0.91.0
     repository: file://../module-gateway
