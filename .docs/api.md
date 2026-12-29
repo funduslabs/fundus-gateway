@@ -331,7 +331,7 @@ Rules that hold across the table:
     only a service that the operator installed and the tenant has enabled: it
     is no permission of the manifest, so nobody can grant it to a person, a
     team or a service account of the tenant, and an owner does not hold it.
-    A denied caller gets `403`. `totals` is `null`, without the reason, when
+    A denied caller gets `403`, and any gateway but the tenant's own is `404`. `totals` is `null`, without the reason, when
     fewer than five of the named users made calls, when one of them made more
     than 80 % of the calls, and when the day was answered before for other
     users: a day has one answer, which the same users get again. Only the

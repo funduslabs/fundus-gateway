@@ -34,7 +34,7 @@ defineRouteMeta({
         required: true,
         schema: { $ref: "#/components/schemas/PlatformId" },
         description:
-          "The gateway of the caller's organization, whose id is the organization's; any other is a `403`.",
+          "The gateway of the caller's organization, whose id is the organization's; any other is a `404`.",
       },
       { $ref: "#/components/parameters/IdempotencyKey" },
     ],
@@ -56,6 +56,7 @@ defineRouteMeta({
       "400": { $ref: "#/components/responses/BadRequest" },
       "401": { $ref: "#/components/responses/Unauthorized" },
       "403": { $ref: "#/components/responses/Forbidden" },
+      "404": { $ref: "#/components/responses/NotFound" },
     },
     security: [{ bearerToken: [] }],
     "x-fundus-permission": "gateway/gateway#count_tool_calls",

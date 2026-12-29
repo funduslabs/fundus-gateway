@@ -3806,7 +3806,7 @@ export interface operations {
         "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
       };
       path: {
-        /** @description The gateway of the caller's organization, whose id is the organization's; any other is a `403`. */
+        /** @description The gateway of the caller's organization, whose id is the organization's; any other is a `404`. */
         id: components["schemas"]["PlatformId"];
       };
       cookie?: never;
@@ -3829,6 +3829,7 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["Unauthorized"];
       403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   getLiveness: {

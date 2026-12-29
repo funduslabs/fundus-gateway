@@ -3,6 +3,7 @@ import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
 import type { IOperationResult, IRequestError } from "@fundusstack/server-sdk/http";
 import type { z } from "zod";
 import { OBJECT_PERMISSIONS } from "../../../constants/OBJECT_PERMISSIONS.ts";
+import { notFoundError } from "../../../errors/notFoundError.ts";
 import type { IRequestContext } from "../../../interfaces/IRequestContext.ts";
 import { withTenantTransaction } from "../../../repositories/withTenantTransaction.ts";
 import { holdsObjectPermission } from "../../../services/holdsObjectPermission.ts";
@@ -13,16 +14,18 @@ import { findPseudonyms } from "./findPseudonyms.ts";
 import { storeToolCallTotals } from "./storeToolCallTotals.ts";
 import { toolCallTotalsDocumentOf } from "./toolCallTotalsDocumentOf.ts";
 
-/** Whether the caller is a service that may count at this gateway, the one of its tenant, or `403`. */
+/** Whether the caller is a service that may count at this gateway: `404` for any but its tenant's, `403` without the permission. */
 async function assertServiceMayCount(
   context: IRequestContext,
   gatewayId: string,
 ): Promise<IResult<true, IRequestError>> {
+  // A service may hold the permission at the gateways of several tenants, but its token is for one: every
+  // other gateway is answered like one that does not exist, before anything is checked or read.
+  if (gatewayId !== context.caller.tenantId) return err(notFoundError("The gateway"));
   const { gatewayCountToolCalls } = OBJECT_PERMISSIONS;
   const permitted = await holdsObjectPermission(context, gatewayCountToolCalls, gatewayId);
   if (!permitted.isOk) return permitted;
-  // A service may hold the permission at the gateways of several tenants, but its token is for one.
-  if (!permitted.value || gatewayId !== context.caller.tenantId) {
+  if (!permitted.value) {
     return err({
       code: "permission_missing",
       detail: `The permission ${gatewayCountToolCalls} is missing.`,
@@ -48,7 +51,7 @@ function peopleDigestOf(parts: readonly string[]): string {
  *
  * @param context - The request, with the caller whose permission is checked.
  * @param input - The gateway of the path, and the request document with the day and the users to count.
- * @returns The `201` with the `tool-call-totals` document, or the `400`, `403` or other error.
+ * @returns The `201` with the `tool-call-totals` document, or the `400`, `403`, `404` or other error.
  */
 export async function countToolCalls(
   context: IRequestContext,
