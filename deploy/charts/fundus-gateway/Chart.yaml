@@ -33,9 +33,9 @@ dependencies:
   # One platform per installation. An exact version: the gateway is tested
   # with it. Helm takes no digest here; CI and the release check that
   # `helm dependency build` pulls this one:
-  # digest: sha256:cd1d463fd2d4e94fc4b183db1b90c6bae51bc8a3ad6c2db2facd0269d0fdbb5d
+  # digest: sha256:ec13b15946b9e59d0c36991d0e6c4182891fd9096ef92ded5dc21658f9ecd86b
   - name: fundus-platform
-    version: 0.88.0
+    version: 0.89.0
     repository: oci://ghcr.io/funduslabs/charts
   # The backend and the console module, from this repository; their
   # versions follow apps/service-gateway and apps/module-gateway
