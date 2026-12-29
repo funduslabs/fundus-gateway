@@ -116,6 +116,8 @@ export type { IVersionedServerCredentials } from "./interfaces/IVersionedServerC
 export type { IVersionedVirtualServer } from "./interfaces/IVersionedVirtualServer.ts";
 export type { IVirtualServer } from "./interfaces/IVirtualServer.ts";
 export type { IVirtualServerChanges } from "./interfaces/IVirtualServerChanges.ts";
+export type { IToolCallTotals } from "./interfaces/IToolCallTotals.ts";
+export type { ICountToolCallsArgs } from "./interfaces/ICountToolCallsArgs.ts";
 export type { IWouldBeDenials } from "./interfaces/IWouldBeDenials.ts";
 export type { IWouldBeDenialsFilter } from "./interfaces/IWouldBeDenialsFilter.ts";
 export type { IWouldBeDenialsSummary } from "./interfaces/IWouldBeDenialsSummary.ts";
