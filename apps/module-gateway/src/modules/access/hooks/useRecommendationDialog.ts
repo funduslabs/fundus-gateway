@@ -14,12 +14,13 @@ import { useRecommendationConfirmation } from "./useRecommendationConfirmation.t
  */
 export function useRecommendationDialog(props: IRecommendationProps): IRecommendationDialog {
   const grantee = useGranteeChoice();
-  const { confirming, shown, description, apply, setIsOpen } = useRecommendationConfirmation(props);
+  const { confirming, shown, description, apply, flow, setIsOpen } = useRecommendationConfirmation(props);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     grantee.setIsSubmitted(true);
     const { subject } = grantee;
-    if (subject === undefined || subject.type === "service_account" || confirming === undefined) return;
+    if (subject === undefined || subject.type === "service_account" || confirming === undefined)
+      return flow.fail();
     apply.mutate({
       grant: recommendationGrantOf(confirming.recommendation, subject, grantee.shouldIncludeSubteams),
       etag: confirming.etag,

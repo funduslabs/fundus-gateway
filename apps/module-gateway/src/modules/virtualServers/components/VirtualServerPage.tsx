@@ -33,7 +33,7 @@ export function VirtualServerPage({ virtualServerId }: { readonly virtualServerI
       area={consoleAreas.virtualServers}
       textKey="virtualServers"
       title={<VirtualServerTitle virtualServerId={virtualServerId} />}
-      description={i18n.t(`${DETAIL}.description`)}
+      description={i18n.fixed(`${DETAIL}.description`)}
       breadcrumb={
         <VirtualServersBreadcrumb current={<VirtualServerTitle virtualServerId={virtualServerId} />} />
       }
@@ -48,7 +48,7 @@ export function VirtualServerPage({ virtualServerId }: { readonly virtualServerI
 function VirtualServerTitle({ virtualServerId }: { readonly virtualServerId: string }) {
   const i18n = useI18n();
   const virtualServer = useVirtualServer(virtualServerId);
-  return <>{virtualServer.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
+  return <>{virtualServer.data?.name ?? i18n.fixed(`${DETAIL}.title`)}</>;
 }
 
 function VirtualServerActions({ virtualServerId }: { readonly virtualServerId: string }) {
@@ -60,7 +60,7 @@ function VirtualServerActions({ virtualServerId }: { readonly virtualServerId: s
     <>
       <Button asChild variant="secondary">
         <RouterLink to={path(consoleAreas.virtualServers, virtualServerId, "edit")}>
-          {i18n.t(`${DETAIL}.edit`)}
+          {i18n.fixed(`${DETAIL}.edit`)}
         </RouterLink>
       </Button>{" "}
       <DeleteVirtualServer virtualServer={virtualServer.data} />

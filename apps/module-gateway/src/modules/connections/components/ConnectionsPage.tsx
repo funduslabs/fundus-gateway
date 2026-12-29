@@ -7,6 +7,8 @@ import { useI18n } from "../../../hooks/useI18n.ts";
 import { useIsFeatureOff } from "../../../hooks/useIsFeatureOff.ts";
 import { connectFailureKeyOf } from "../../../services/connectFailureKeyOf.ts";
 import type { IConnectionsPageProps } from "../interfaces/IConnectionsPageProps.ts";
+import type { IConnectionOutcome } from "../interfaces/IConnectionOutcome.ts";
+import { useReportConnection } from "../hooks/useReportConnection.ts";
 import { ConnectionList } from "./ConnectionList.tsx";
 import type { ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
@@ -38,20 +40,21 @@ export function ConnectionsPage({
   const i18n = useI18n();
   return (
     <ConsolePage area={consoleAreas.connections} textKey="connections">
+      <ReportConnection isConnected={connectedServerId !== undefined} error={error} />
       {connectedServerId !== undefined && discovery === undefined ? (
-        <Alert tone="success" title={i18n.t(`${TEXTS}.connectedTitle`)}>
-          {i18n.t(`${TEXTS}.connectedDescription`)}
+        <Alert tone="success" title={i18n.fixed(`${TEXTS}.connectedTitle`)}>
+          {i18n.fixed(`${TEXTS}.connectedDescription`)}
         </Alert>
       ) : null}
       {connectedServerId !== undefined && discovery !== undefined ? (
-        <Alert tone="warning" title={i18n.t(`${TEXTS}.discoveryFailedTitle`)}>
+        <Alert tone="warning" title={i18n.fixed(`${TEXTS}.discoveryFailedTitle`)}>
           {i18n.t(`${TEXTS}.discoveryFailedDescription`, { code: discovery })}
         </Alert>
       ) : null}
       {error !== undefined ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${TEXTS}.failedTitle`)}>
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${TEXTS}.failedTitle`)}>
           {KNOWN_ERRORS.has(error)
-            ? i18n.t(`${TEXTS}.errors.${error}`)
+            ? i18n.fixed(`${TEXTS}.errors.${error}`)
             : i18n.t(`${TEXTS}.errors.other`, { code: error })}
         </Alert>
       ) : null}
@@ -61,17 +64,23 @@ export function ConnectionsPage({
   );
 }
 
+/** Reports how the connection ended the browser comes back from; shows nothing. */
+function ReportConnection(outcome: IConnectionOutcome) {
+  useReportConnection(outcome);
+  return null;
+}
+
 /** Connecting the person's account for the server a refused call or a failed callback named; off in a demo. */
 function ConnectAccount({ serverId }: { readonly serverId: string }) {
   const i18n = useI18n();
   const authorize = useConnectAccount(serverId);
   if (useIsFeatureOff("connect_accounts")) return <FeatureOffNotice feature="connect_accounts" />;
   return (
-    <ConsoleSection title={i18n.t(`${TEXTS}.connectTitle`)}>
-      <Text>{i18n.t(`${TEXTS}.connectDescription`)}</Text>
+    <ConsoleSection title={i18n.fixed(`${TEXTS}.connectTitle`)}>
+      <Text>{i18n.fixed(`${TEXTS}.connectDescription`)}</Text>
       {authorize.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${TEXTS}.connectFailedTitle`)}>
-          {i18n.t(connectFailureKeyOf(authorize.error, TEXTS))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${TEXTS}.connectFailedTitle`)}>
+          {i18n.fixed(connectFailureKeyOf(authorize.error, TEXTS))}
         </Alert>
       ) : null}
       <Button
@@ -80,7 +89,7 @@ function ConnectAccount({ serverId }: { readonly serverId: string }) {
         disabled={authorize.isBusy && !authorize.isPending}
         onClick={authorize.connect}
       >
-        {i18n.t(`${TEXTS}.connect`)}
+        {i18n.fixed(`${TEXTS}.connect`)}
       </Button>
     </ConsoleSection>
   );

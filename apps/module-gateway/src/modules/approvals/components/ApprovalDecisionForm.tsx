@@ -23,23 +23,24 @@ export function ApprovalDecisionForm({ approval, decision }: IApprovalDecisionFo
     <>
       <Alert
         tone="warning"
-        title={i18n.t(`${DETAIL}.pendingTitle`)}
+        title={i18n.fixed(`${DETAIL}.pendingTitle`)}
         actions={
           <>
             <Button variant="primary" onClick={(event) => open("approve", event.currentTarget)}>
-              {i18n.t(`${DETAIL}.approve`)}
+              {i18n.fixed(`${DETAIL}.approve`)}
             </Button>{" "}
             <Button variant="danger" onClick={(event) => open("reject", event.currentTarget)}>
-              {i18n.t(`${DETAIL}.reject`)}
+              {i18n.fixed(`${DETAIL}.reject`)}
             </Button>
           </>
         }
       >
-        {i18n.t(`${DETAIL}.pendingDescription.${approvalKindOf(approval)}`)} {i18n.t(`${DETAIL}.checkLimits`)}
+        {i18n.fixed(`${DETAIL}.pendingDescription.${approvalKindOf(approval)}`)}{" "}
+        {i18n.fixed(`${DETAIL}.checkLimits`)}
       </Alert>
       {decide.isError && outcome === undefined ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.failedTitle`)}>
-          {i18n.t(approvalRefusalKeyOf(decide.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${DETAIL}.failedTitle`)}>
+          {i18n.fixed(approvalRefusalKeyOf(decide.error))}
         </Alert>
       ) : null}
       <ApprovalDecisionDialog approval={approval} decision={decision} />

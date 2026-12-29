@@ -12,7 +12,8 @@ import type { ReactElement } from "react";
 export function ToolCount({ server }: IToolCountProps): ReactElement | null {
   const i18n = useI18n();
   const tools = useAllServerTools(server.id);
-  if (server.discoveredAt === null) return <Text tone="muted">{i18n.t("pages.servers.notDiscovered")}</Text>;
+  if (server.discoveredAt === null)
+    return <Text tone="muted">{i18n.fixed("pages.servers.notDiscovered")}</Text>;
   if (tools.data === undefined) return null;
   return <>{i18n.t("pages.servers.toolCount", { count: tools.data.length })}</>;
 }

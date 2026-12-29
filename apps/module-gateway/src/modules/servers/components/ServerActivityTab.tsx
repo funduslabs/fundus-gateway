@@ -33,16 +33,19 @@ export function ServerActivityTab({ server }: IServerActivityTabProps): ReactEle
     return <Spinner label={i18n.t(`${ACTIVITY}.loading`)} />;
   const items = approvals.data.items.flatMap((approval) => activityEntriesOf(i18n, server, approval));
   return (
-    <ConsoleSection title={i18n.t(`${ACTIVITY}.title`)} description={i18n.t(`${ACTIVITY}.description`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${ACTIVITY}.title`)}
+      description={i18n.fixed(`${ACTIVITY}.description`)}
+    >
       {items.length === 0 ? (
-        <Text tone="muted">{i18n.t(`${ACTIVITY}.none`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${ACTIVITY}.none`)}</Text>
       ) : (
         <Timeline
           items={items.toSorted((left, right) => (right.dateTime ?? "").localeCompare(left.dateTime ?? ""))}
         />
       )}
       <Link asChild>
-        <RouterLink to={path(consoleAreas.audit)}>{i18n.t(`${ACTIVITY}.auditLink`)}</RouterLink>
+        <RouterLink to={path(consoleAreas.audit)}>{i18n.fixed(`${ACTIVITY}.auditLink`)}</RouterLink>
       </Link>
     </ConsoleSection>
   );
@@ -55,14 +58,14 @@ function ServerActivityTabFailed({ onRetry }: { readonly onRetry: () => void }) 
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${ACTIVITY}.loadFailedTitle`)}
+      title={i18n.fixed(`${ACTIVITY}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.servers.retry")}
+          {i18n.fixed("pages.servers.retry")}
         </Button>
       }
     >
-      {i18n.t("pages.servers.loadFailedDescription")}
+      {i18n.fixed("pages.servers.loadFailedDescription")}
     </Alert>
   );
 }

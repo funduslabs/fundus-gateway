@@ -23,7 +23,7 @@ export function virtualServerListColumns(
   return [
     {
       id: "name",
-      header: i18n.t(`${LIST}.columnName`),
+      header: i18n.fixed(`${LIST}.columnName`),
       cell: (row) => (
         <>
           <Link asChild>
@@ -37,7 +37,7 @@ export function virtualServerListColumns(
     serversColumn(i18n, serverName),
     {
       id: "updatedAt",
-      header: i18n.t(`${LIST}.columnUpdated`),
+      header: i18n.fixed(`${LIST}.columnUpdated`),
       cell: (row) => <time dateTime={row.updatedAt}>{i18n.formatRelativeTime(row.updatedAt)}</time>,
     },
   ];
@@ -47,7 +47,7 @@ export function virtualServerListColumns(
 function toolsColumn(i18n: IConsoleI18n): IDataTableColumn<IVirtualServer> {
   return {
     id: "tools",
-    header: i18n.t(`${LIST}.columnTools`),
+    header: i18n.fixed(`${LIST}.columnTools`),
     cell: (row) => {
       const unavailable = row.tools.filter((tool) => !tool.isAvailable).length;
       return (
@@ -72,12 +72,16 @@ function serversColumn(
 ): IDataTableColumn<IVirtualServer> {
   return {
     id: "servers",
-    header: i18n.t(`${LIST}.columnServers`),
+    header: i18n.fixed(`${LIST}.columnServers`),
     cell: (row) => {
       const names = [...new Set(row.tools.map((tool) => tool.serverId))].map(
         (id) => serverName(id) ?? i18n.t(`${LIST}.status.serverRemoved`),
       );
-      return names.length === 0 ? <Text tone="muted">{i18n.t(`${LIST}.noServers`)}</Text> : names.join(", ");
+      return names.length === 0 ? (
+        <Text tone="muted">{i18n.fixed(`${LIST}.noServers`)}</Text>
+      ) : (
+        names.join(", ")
+      );
     },
   };
 }

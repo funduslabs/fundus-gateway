@@ -14,22 +14,22 @@ export function QuestionCard({ textKey, answer, actions, children }: IQuestionCa
   const i18n = useI18n();
   return (
     <ConsoleSection
-      title={i18n.t(`${OVERVIEW}.${textKey}.title`)}
-      description={i18n.t(`${OVERVIEW}.${textKey}.description`)}
+      title={i18n.fixed(`${OVERVIEW}.${textKey}.title`)}
+      description={i18n.fixed(`${OVERVIEW}.${textKey}.description`)}
       actions={actions}
     >
       {answer.isError ? (
         <Alert
           tone="danger"
           role="alert"
-          title={i18n.t(`${OVERVIEW}.loadFailedTitle`)}
+          title={i18n.fixed(`${OVERVIEW}.loadFailedTitle`)}
           actions={
             <Button variant="secondary" onClick={() => void answer.refetch()}>
-              {i18n.t(`${OVERVIEW}.retry`)}
+              {i18n.fixed(`${OVERVIEW}.retry`)}
             </Button>
           }
         >
-          {i18n.t(`${OVERVIEW}.loadFailedDescription`)}
+          {i18n.fixed(`${OVERVIEW}.loadFailedDescription`)}
         </Alert>
       ) : answer.isPending ? (
         <Spinner label={i18n.t(`${OVERVIEW}.loading`)} />

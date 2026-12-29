@@ -18,14 +18,14 @@ export function Pager({ cursors, next, setCursors }: IPagerProps): ReactElement 
         disabled={cursors.length === 1}
         onClick={() => setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t("pages.audit.previousPage")}
+        {i18n.fixed("pages.audit.previousPage")}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={next === undefined}
         onClick={() => setCursors((current) => [...current, next])}
       >
-        {i18n.t("pages.audit.nextPage")}
+        {i18n.fixed("pages.audit.nextPage")}
       </Button>
     </nav>
   );

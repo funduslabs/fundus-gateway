@@ -4,6 +4,7 @@ import { useConsolePath } from "../../../hooks/useConsolePath.ts";
 import { useCreateVirtualServer } from "../hooks/useCreateVirtualServer.ts";
 import { VirtualServerForm } from "./VirtualServerForm.tsx";
 import { VirtualServersBreadcrumb } from "./VirtualServersBreadcrumb.tsx";
+import { useUsageFlow } from "@fundusstack/module-sdk";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { ReactElement } from "react";
 
@@ -17,9 +18,9 @@ export function NewVirtualServerPage(): ReactElement {
     <ConsolePage
       area={consoleAreas.virtualServers}
       textKey="virtualServers"
-      title={i18n.t("pages.virtualServers.new.title")}
-      description={i18n.t("pages.virtualServers.new.description")}
-      breadcrumb={<VirtualServersBreadcrumb current={i18n.t("pages.virtualServers.new.title")} />}
+      title={i18n.fixed("pages.virtualServers.new.title")}
+      description={i18n.fixed("pages.virtualServers.new.description")}
+      breadcrumb={<VirtualServersBreadcrumb current={i18n.fixed("pages.virtualServers.new.title")} />}
     >
       <CreateVirtualServer />
     </ConsolePage>
@@ -33,11 +34,13 @@ export function NewVirtualServerPage(): ReactElement {
  */
 function CreateVirtualServer() {
   const path = useConsolePath();
-  const create = useCreateVirtualServer();
+  const flow = useUsageFlow({ flow: "create_virtual_server" });
+  const create = useCreateVirtualServer(flow);
   return (
     <VirtualServerForm
       isPending={create.isPending}
       error={create.error}
+      onInvalid={() => flow.fail()}
       onSubmit={(values) => create.mutate(values)}
       cancelPath={path(consoleAreas.virtualServers)}
     />

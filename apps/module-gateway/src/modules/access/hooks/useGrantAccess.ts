@@ -20,6 +20,7 @@ const GRANT = "pages.access.grant";
 export function useGrantAccess({
   serverName,
   onGranted,
+  flow,
 }: IUseGrantAccessArgs): UseMutationResult<IVersionedPermission, Error, IPermissionGrant> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
@@ -27,13 +28,14 @@ export function useGrantAccess({
   const queryClient = useQueryClient();
   // One key per grant asked for, so a retry of the same grant is answered like the first request.
   const keys = useRef(new Map<string, string>());
+  const send = async (request: IPermissionGrant) => {
+    const payload = JSON.stringify(request);
+    const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
+    keys.current.set(payload, idempotencyKey);
+    return valueOrThrow(await client.permissions.create(request, { idempotencyKey }));
+  };
   return useMutation({
-    mutationFn: async (request: IPermissionGrant) => {
-      const payload = JSON.stringify(request);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return valueOrThrow(await client.permissions.create(request, { idempotencyKey }));
-    },
+    mutationFn: (request: IPermissionGrant) => flow.track(send)(request),
     onSuccess: async () => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.
       keys.current.clear();

@@ -27,7 +27,7 @@ export function CatalogBreadcrumb({ current }: ICatalogBreadcrumbProps): ReactEl
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
             <Link to={path(consoleAreas.catalog)} activeOptions={{ exact: true }}>
-              {i18n.t("pages.catalog.title")}
+              {i18n.fixed("pages.catalog.title")}
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>

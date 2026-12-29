@@ -45,18 +45,18 @@ export function ToolDefinition({ server, tool }: IToolDefinitionProps): ReactEle
         <ToolDefinitionChanged canApprove={canApprove} approval={approval} />
       ) : null}
       <DescriptionList items={definitionItemsOf(i18n, tool)} />
-      <Text weight="medium">{i18n.t(`${TOOLS}.inputSchema`)}</Text>
+      <Text weight="medium">{i18n.fixed(`${TOOLS}.inputSchema`)}</Text>
       <CodeBlock code={JSON.stringify(tool.inputSchema, null, 2)} />
       {tool.outputSchema === null ? null : (
         <>
-          <Text weight="medium">{i18n.t(`${TOOLS}.outputSchema`)}</Text>
+          <Text weight="medium">{i18n.fixed(`${TOOLS}.outputSchema`)}</Text>
           <CodeBlock code={JSON.stringify(tool.outputSchema, null, 2)} />
         </>
       )}
       {server.status === "approved" && tool.status === "approved" ? (
         <Link asChild>
           <RouterLink to={path(consoleAreas.access, "servers", server.id)}>
-            {i18n.t(`${TOOLS}.permissionsLink`)}
+            {i18n.fixed(`${TOOLS}.permissionsLink`)}
           </RouterLink>
         </Link>
       ) : null}
@@ -77,18 +77,18 @@ function ToolDefinitionChanged({
   return (
     <Alert
       tone="warning"
-      title={i18n.t(`${TOOLS}.changedTitle`)}
+      title={i18n.fixed(`${TOOLS}.changedTitle`)}
       actions={
         canApprove && approval !== undefined ? (
           <Button asChild variant="secondary">
             <RouterLink to={path(consoleAreas.approvals, approval.id)}>
-              {i18n.t(`${TOOLS}.reviewChange`)}
+              {i18n.fixed(`${TOOLS}.reviewChange`)}
             </RouterLink>
           </Button>
         ) : undefined
       }
     >
-      {i18n.t(canApprove ? `${TOOLS}.changedApprover` : `${TOOLS}.changedDescription`)}
+      {i18n.fixed(canApprove ? `${TOOLS}.changedApprover` : `${TOOLS}.changedDescription`)}
     </Alert>
   );
 }
@@ -96,21 +96,21 @@ function ToolDefinitionChanged({
 /** The tool's name, title, description, pin and listed hash. */
 function definitionItemsOf(i18n: IConsoleI18n, tool: ITool): IDescriptionListItem[] {
   return [
-    { key: "name", term: i18n.t(`${TOOLS}.name`), details: <Code>{tool.name}</Code> },
+    { key: "name", term: i18n.fixed(`${TOOLS}.name`), details: <Code>{tool.name}</Code> },
     ...(tool.title === null
       ? []
-      : [{ key: "title", term: i18n.t(`${TOOLS}.toolTitle`), details: tool.title }]),
+      : [{ key: "title", term: i18n.fixed(`${TOOLS}.toolTitle`), details: tool.title }]),
     {
       key: "description",
-      term: i18n.t(`${TOOLS}.toolDescription`),
-      details: tool.description ?? i18n.t(`${TOOLS}.noDescription`),
+      term: i18n.fixed(`${TOOLS}.toolDescription`),
+      details: tool.description ?? i18n.fixed(`${TOOLS}.noDescription`),
     },
     {
       key: "pin",
-      term: i18n.t(`${TOOLS}.pin`),
+      term: i18n.fixed(`${TOOLS}.pin`),
       details:
         tool.approvedDefinitionHash === null ? (
-          i18n.t(`${TOOLS}.notPinned`)
+          i18n.fixed(`${TOOLS}.notPinned`)
         ) : (
           <>
             <Code>{tool.approvedDefinitionHash.slice(0, 12)}</Code>{" "}
@@ -122,7 +122,7 @@ function definitionItemsOf(i18n: IConsoleI18n, tool: ITool): IDescriptionListIte
     },
     {
       key: "listed",
-      term: i18n.t(`${TOOLS}.listedHash`),
+      term: i18n.fixed(`${TOOLS}.listedHash`),
       details: <Code>{tool.definitionHash.slice(0, 12)}</Code>,
     },
   ];

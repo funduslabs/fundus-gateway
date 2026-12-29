@@ -1,6 +1,6 @@
 import type { IClientSetup } from "@fundusstack/gateway-sdk";
 import { useClientSetup } from "@fundusstack/gateway-sdk/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
   Alert,
   Button,
@@ -37,8 +37,8 @@ export function ClientSetupSection({ virtualServerId, mcpUrl }: IClientSetupSect
   const i18n = useI18n();
   const setup = useClientSetup(virtualServerId);
   return (
-    <ConsoleSection title={i18n.t(`${SETUP}.title`)} description={i18n.t(`${SETUP}.signIn`)}>
-      <Field label={i18n.t(`${SETUP}.mcpUrl`)}>
+    <ConsoleSection title={i18n.fixed(`${SETUP}.title`)} description={i18n.fixed(`${SETUP}.signIn`)}>
+      <Field label={i18n.fixed(`${SETUP}.mcpUrl`)}>
         <Input
           readOnly
           value={setup.data?.mcpUrl ?? mcpUrl}
@@ -65,14 +65,14 @@ function SetupLoadFailed({ retry }: { readonly retry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${SETUP}.loadFailedTitle`)}
+      title={i18n.fixed(`${SETUP}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={retry}>
-          {i18n.t("pages.catalog.retry")}
+          {i18n.fixed("pages.catalog.retry")}
         </Button>
       }
     >
-      {i18n.t(`${SETUP}.loadFailedDescription`)}
+      {i18n.fixed(`${SETUP}.loadFailedDescription`)}
     </Alert>
   );
 }
@@ -86,7 +86,7 @@ function ClientSetupTabs({ setup }: { readonly setup: IClientSetup }) {
         <TabsList aria-label={i18n.t(`${SETUP}.clients`)}>
           {CATALOG_CLIENTS.map((client) => (
             <TabsTrigger key={client} value={client}>
-              {i18n.t(`${SETUP}.client.${client}`)}
+              {i18n.fixed(`${SETUP}.client.${client}`)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -112,15 +112,15 @@ function ClientInstructions({
   const config = JSON.stringify(configuration.config, null, 2);
   return (
     <>
-      <Text>{i18n.t(`${SETUP}.how.${client}`)}</Text>
+      <Text>{i18n.fixed(`${SETUP}.how.${client}`)}</Text>
       {configuration.installUrl === null ? null : (
         <Button asChild className="self-start">
-          <a href={configuration.installUrl}>{i18n.t(`${SETUP}.install.${client}`)}</a>
+          <a href={configuration.installUrl}>{i18n.fixed(`${SETUP}.install.${client}`)}</a>
         </Button>
       )}
       {configuration.command === null ? null : (
         <CopyableCode
-          label={i18n.t(`${SETUP}.command`)}
+          label={i18n.fixed(`${SETUP}.command`)}
           copyLabel={i18n.t(`${SETUP}.copyCommand`)}
           code={configuration.command}
         />
@@ -128,7 +128,7 @@ function ClientInstructions({
       <CopyableCode
         label={
           configuration.configPath === null
-            ? i18n.t(`${SETUP}.config`)
+            ? i18n.fixed(`${SETUP}.config`)
             : i18n.t(`${SETUP}.configIn`, { path: configuration.configPath })
         }
         copyLabel={i18n.t(`${SETUP}.copyConfig`)}
@@ -144,7 +144,7 @@ function CopyableCode({
   copyLabel,
   code,
 }: {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly copyLabel: string;
   readonly code: string;
 }) {

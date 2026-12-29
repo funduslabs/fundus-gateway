@@ -52,16 +52,16 @@ export function TargetChoice({ scope, value, onChange, error }: ITargetChoicePro
   const legend = i18n.t(`${STOP}.choose_${scope}`);
   if (servers.isError || selectable.isError)
     return (
-      <Alert tone="danger" role="alert" title={i18n.t(`${STOP}.targetsFailed`)}>
-        {i18n.t("pages.servers.loadFailedDescription")}
+      <Alert tone="danger" role="alert" title={i18n.fixed(`${STOP}.targetsFailed`)}>
+        {i18n.fixed("pages.servers.loadFailedDescription")}
       </Alert>
     );
   if (servers.isPending || selectable.isPending) return <Spinner label={i18n.t(`${STOP}.targetsLoading`)} />;
   const options = optionsOf(scope, servers.data ?? [], selectable);
   return (
-    <Fieldset legend={legend} aria-label={legend} error={error}>
+    <Fieldset legend={i18n.fixed(`${STOP}.choose_${scope}`)} aria-label={legend} error={error}>
       {options.length === 0 ? (
-        <Text tone="muted">{i18n.t(`${STOP}.noTargets_${scope}`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${STOP}.noTargets_${scope}`)}</Text>
       ) : (
         <RadioGroup aria-label={legend} value={value} onValueChange={onChange}>
           {options.map((option) => (

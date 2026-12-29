@@ -2,6 +2,7 @@ import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { useReidentification } from "@fundusstack/gateway-sdk/react";
 import { usePlatform } from "@fundusstack/module-sdk";
 import { Code } from "@fundusstack/module-sdk/components";
+import { MaskedTexts } from "../../../providers/MaskedTexts.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -24,25 +25,27 @@ export function ReidentificationPage({ reidentificationId }: IReidentificationPa
   const i18n = useI18n();
   const { tenant, principal } = usePlatform();
   return (
-    <ConsolePage
-      area={consoleAreas.audit}
-      textKey="reidentifications"
-      allPermissions={[PERMISSIONS.reidentifyAudit]}
-      title={<ReidentificationTitle reidentificationId={reidentificationId} />}
-      description={i18n.t(`${DETAIL}.description`)}
-      breadcrumb={
-        <AuditBreadcrumb
-          isInReidentifications
-          current={<ReidentificationTitle reidentificationId={reidentificationId} />}
+    <MaskedTexts>
+      <ConsolePage
+        area={consoleAreas.audit}
+        textKey="reidentifications"
+        allPermissions={[PERMISSIONS.reidentifyAudit]}
+        title={<ReidentificationTitle reidentificationId={reidentificationId} />}
+        description={i18n.t(`${DETAIL}.description`)}
+        breadcrumb={
+          <AuditBreadcrumb
+            isInReidentifications
+            current={<ReidentificationTitle reidentificationId={reidentificationId} />}
+          />
+        }
+      >
+        {/* A revealed identity belongs to one request of one session: another one starts empty. */}
+        <ReidentificationDetail
+          key={`${tenant.id}:${principal.id}:${reidentificationId}`}
+          reidentificationId={reidentificationId}
         />
-      }
-    >
-      {/* A revealed identity belongs to one request of one session: another one starts empty. */}
-      <ReidentificationDetail
-        key={`${tenant.id}:${principal.id}:${reidentificationId}`}
-        reidentificationId={reidentificationId}
-      />
-    </ConsolePage>
+      </ConsolePage>
+    </MaskedTexts>
   );
 }
 

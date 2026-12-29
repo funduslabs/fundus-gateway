@@ -26,7 +26,7 @@ export function VirtualServersBreadcrumb({ current }: { readonly current: ReactN
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
             <Link to={path(consoleAreas.virtualServers)} activeOptions={{ exact: true }}>
-              {i18n.t("pages.virtualServers.title")}
+              {i18n.fixed("pages.virtualServers.title")}
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>

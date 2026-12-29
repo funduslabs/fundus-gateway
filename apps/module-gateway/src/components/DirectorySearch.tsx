@@ -24,7 +24,7 @@ export function DirectorySearch({ type, value, onChange }: ISubjectChoiceProps):
   return (
     <>
       <Field
-        label={i18n.t(`console.subjectPicker.search_${type}`)}
+        label={i18n.fixed(`console.subjectPicker.search_${type}`)}
         description={i18n.t("console.subjectPicker.searchDescription", { count: MIN_SEARCH })}
       >
         <Input

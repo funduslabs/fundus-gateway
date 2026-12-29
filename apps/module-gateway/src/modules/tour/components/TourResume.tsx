@@ -23,16 +23,16 @@ export function TourResume({ controls }: ITourPartProps): ReactElement | null {
       shouldFocus={controls.hasMoved}
       actions={
         <Button variant="ghost" size="sm" onClick={controls.close}>
-          {i18n.t("tour.close")}
+          {i18n.fixed("tour.close")}
         </Button>
       }
       footer={
         <>
           <Button variant="primary" isLoading={controls.isSaving} onClick={controls.resume}>
-            {i18n.t(`${RESUME}.continue`)}
+            {i18n.fixed(`${RESUME}.continue`)}
           </Button>
           <Button variant="secondary" disabled={controls.isSaving} onClick={controls.choose}>
-            {i18n.t(`${RESUME}.restart`)}
+            {i18n.fixed(`${RESUME}.restart`)}
           </Button>
         </>
       }

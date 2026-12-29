@@ -32,29 +32,29 @@ export function TourFinished({ controls }: ITourPartProps): ReactElement {
       footer={
         <>
           <Button variant="primary" onClick={controls.close}>
-            {i18n.t(`${FINISHED}.explore`)}
+            {i18n.fixed(`${FINISHED}.explore`)}
           </Button>
           {permissions.has(MANAGE_USERS) ? (
             <Button asChild variant="secondary">
               <RouterLink to="/organization/users" search={{ action: "invite" }}>
-                {i18n.t(`${FINISHED}.invite`)}
+                {i18n.fixed(`${FINISHED}.invite`)}
               </RouterLink>
             </Button>
           ) : null}
           {contactUrl === undefined ? null : (
             <Button asChild variant="secondary">
               <a href={contactUrl} target="_blank" rel="noreferrer">
-                {i18n.t(`${FINISHED}.talk`)}
+                {i18n.fixed(`${FINISHED}.talk`)}
               </a>
             </Button>
           )}
           <Button variant="ghost" onClick={controls.choose}>
-            {i18n.t(`${FINISHED}.again`)}
+            {i18n.fixed(`${FINISHED}.again`)}
           </Button>
         </>
       }
     >
-      <Text>{i18n.t(`${FINISHED}.text`)}</Text>
+      <Text>{i18n.fixed(`${FINISHED}.text`)}</Text>
     </TourCard>
   );
 }

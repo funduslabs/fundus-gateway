@@ -40,20 +40,20 @@ export function ServerAccessDetail({ server }: IServerAccessDetailProps): ReactE
         <ServerStatus status={server.status} />
       </p>
       {serverStop === undefined ? null : (
-        <Alert tone="danger" title={i18n.t(`${SERVER}.stoppedTitle`)}>
+        <Alert tone="danger" title={i18n.fixed(`${SERVER}.stoppedTitle`)}>
           {i18n.t("pages.access.decision.stoppedServer", { reason: serverStop.reason })}
         </Alert>
       )}
       {server.isObserved ? (
-        <Alert tone="warning" title={i18n.t(`${SERVER}.observedTitle`)}>
-          {i18n.t(`${SERVER}.observedDescription`)}
+        <Alert tone="warning" title={i18n.fixed(`${SERVER}.observedTitle`)}>
+          {i18n.fixed(`${SERVER}.observedDescription`)}
         </Alert>
       ) : null}
       {granted.has(PERMISSIONS.manageServers) ? <Grants server={server} tools={tools.data ?? []} /> : null}
       <RecommendedPermissionsSection server={server} />
       <ConsoleSection
-        title={i18n.t(`${SERVER}.observeTitle`)}
-        description={i18n.t(`${SERVER}.observeDescription`)}
+        title={i18n.fixed(`${SERVER}.observeTitle`)}
+        description={i18n.fixed(`${SERVER}.observeDescription`)}
       >
         <ObserveModeSwitch server={server} />
       </ConsoleSection>
@@ -69,13 +69,13 @@ function Grants({ server, tools }: { readonly server: IServer; readonly tools: r
   const grants = useAllPermissions({ server: [server.id] });
   return (
     <ConsoleSection
-      title={i18n.t(`${SERVER}.grantsTitle`)}
-      description={i18n.t(`${SERVER}.grantsDescription`)}
+      title={i18n.fixed(`${SERVER}.grantsTitle`)}
+      description={i18n.fixed(`${SERVER}.grantsDescription`)}
       actions={server.status === "approved" ? <GrantDialog server={server} tools={tools} /> : undefined}
     >
       {grants.isError ? (
         <AccessLoadFailed
-          title={i18n.t(`${SERVER}.grantsFailedTitle`)}
+          title={i18n.fixed(`${SERVER}.grantsFailedTitle`)}
           onRetry={() => void grants.refetch()}
         />
       ) : (
@@ -84,7 +84,7 @@ function Grants({ server, tools }: { readonly server: IServer; readonly tools: r
           caption={i18n.t(`${SERVER}.grantsTitle`)}
           tools={tools}
           isLoading={grants.isPending}
-          empty={i18n.t(`${SERVER}.noGrants`)}
+          empty={i18n.fixed(`${SERVER}.noGrants`)}
         />
       )}
     </ConsoleSection>

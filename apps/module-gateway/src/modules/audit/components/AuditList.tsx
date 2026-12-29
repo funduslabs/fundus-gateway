@@ -56,8 +56,8 @@ function AuditListEmpty() {
   return (
     <EmptyState
       icon={<NavigationIcon name="scroll-text" />}
-      title={i18n.t(`${AUDIT}.emptyTitle`)}
-      description={i18n.t(`${AUDIT}.emptyDescription`)}
+      title={i18n.fixed(`${AUDIT}.emptyTitle`)}
+      description={i18n.fixed(`${AUDIT}.emptyDescription`)}
     />
   );
 }
@@ -87,14 +87,14 @@ function LoadFailed({ retry }: { readonly retry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${AUDIT}.loadFailedTitle`)}
+      title={i18n.fixed(`${AUDIT}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={retry}>
-          {i18n.t(`${AUDIT}.retry`)}
+          {i18n.fixed(`${AUDIT}.retry`)}
         </Button>
       }
     >
-      {i18n.t(`${AUDIT}.loadFailedDescription`)}
+      {i18n.fixed(`${AUDIT}.loadFailedDescription`)}
     </Alert>
   );
 }

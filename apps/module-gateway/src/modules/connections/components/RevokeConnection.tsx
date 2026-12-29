@@ -43,7 +43,7 @@ export function RevokeConnection({ connection }: IRevokeConnectionProps): ReactE
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="danger">{i18n.t(`${TEXTS}.revoke`)}</Button>
+        <Button variant="danger">{i18n.fixed(`${TEXTS}.revoke`)}</Button>
       </AlertDialogTrigger>
       <RevokeConnectionContent connection={connection} revoke={revoke} />
     </AlertDialog>
@@ -60,17 +60,19 @@ function RevokeConnectionContent({
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>{i18n.t(`${TEXTS}.revokeTitle`, { name: connection.serverName })}</AlertDialogTitle>
-        <AlertDialogDescription>{i18n.t(`${TEXTS}.revokeDescription`)}</AlertDialogDescription>
+        <AlertDialogDescription>{i18n.fixed(`${TEXTS}.revokeDescription`)}</AlertDialogDescription>
       </AlertDialogHeader>
       {revoke.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${TEXTS}.revokeFailedTitle`)}>
-          {i18n.t(`${TEXTS}.revokeFailed`)}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${TEXTS}.revokeFailedTitle`)}>
+          {i18n.fixed(`${TEXTS}.revokeFailed`)}
         </Alert>
       ) : null}
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={revoke.isPending}>{i18n.t(`${TEXTS}.revokeCancel`)}</AlertDialogCancel>
+        <AlertDialogCancel disabled={revoke.isPending}>
+          {i18n.fixed(`${TEXTS}.revokeCancel`)}
+        </AlertDialogCancel>
         <Button variant="danger" isLoading={revoke.isPending} onClick={() => revoke.mutate()}>
-          {i18n.t(`${TEXTS}.revokeConfirm`)}
+          {i18n.fixed(`${TEXTS}.revokeConfirm`)}
         </Button>
       </AlertDialogFooter>
     </AlertDialogContent>

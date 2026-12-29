@@ -40,11 +40,11 @@ export function VirtualServerToolListSizeSection({
   const tools = useVirtualServerToolRows(virtualServer);
   const size = toolListSizeOf(tools.rows);
   return (
-    <ConsoleSection title={i18n.t(`${SIZE}.title`)} description={i18n.t(`${SIZE}.description`)}>
+    <ConsoleSection title={i18n.fixed(`${SIZE}.title`)} description={i18n.fixed(`${SIZE}.description`)}>
       {tools.isLoading ? (
         <Spinner label={i18n.t(`${SIZE}.loading`)} />
       ) : size === undefined ? (
-        <Text tone="muted">{i18n.t(`${SIZE}.unknown`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${SIZE}.unknown`)}</Text>
       ) : (
         <VirtualServerToolListSizeSectionResult size={size} />
       )}
@@ -58,8 +58,8 @@ function VirtualServerToolListSizeSectionResult({ size }: { readonly size: ITool
   return (
     <div className="flex flex-col gap-4">
       {size.isLarge ? (
-        <Alert tone="warning" title={i18n.t(`${SIZE}.largeTitle`)}>
-          {i18n.t(`${SIZE}.largeDescription`)}
+        <Alert tone="warning" title={i18n.fixed(`${SIZE}.largeTitle`)}>
+          {i18n.fixed(`${SIZE}.largeDescription`)}
         </Alert>
       ) : null}
       <Text>
@@ -68,7 +68,7 @@ function VirtualServerToolListSizeSectionResult({ size }: { readonly size: ITool
       {size.longestDescriptions.length === 0 ? null : (
         <>
           <Heading level={3} size="sm">
-            {i18n.t(`${SIZE}.longestCaption`)}
+            {i18n.fixed(`${SIZE}.longestCaption`)}
           </Heading>
           <DataTable
             columns={longestDescriptionColumns(i18n)}
@@ -87,22 +87,22 @@ function longestDescriptionColumns(i18n: IConsoleI18n): IDataTableColumn<ISizedT
   return [
     {
       id: "exposedName",
-      header: i18n.t("pages.virtualServers.detail.columnExposedName"),
+      header: i18n.fixed("pages.virtualServers.detail.columnExposedName"),
       cell: (tool) => <Code>{tool.exposedName}</Code>,
     },
     {
       id: "server",
-      header: i18n.t("pages.virtualServers.detail.columnServer"),
+      header: i18n.fixed("pages.virtualServers.detail.columnServer"),
       cell: (tool) => <SizedToolServer tool={tool} />,
     },
     {
       id: "descriptionLength",
-      header: i18n.t(`${SIZE}.columnDescription`),
+      header: i18n.fixed(`${SIZE}.columnDescription`),
       cell: (tool) => i18n.formatNumber(tool.descriptionLength),
     },
     {
       id: "tokens",
-      header: i18n.t(`${SIZE}.columnTokens`),
+      header: i18n.fixed(`${SIZE}.columnTokens`),
       cell: (tool) => i18n.formatNumber(tool.tokens),
     },
   ];

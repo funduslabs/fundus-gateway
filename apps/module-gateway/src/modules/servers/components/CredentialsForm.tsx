@@ -42,14 +42,14 @@ export function CredentialsForm({ server, current, save }: ICredentialsFormProps
   const isOff = useIsFeatureOff("connect_servers");
   if (!granted.has(PERMISSIONS.manageServers)) return null;
   if (isOff) return <CredentialsFormOff current={current} save={save} />;
-  const { reference, injection, headerName } = form;
+  const { reference, injection, headerName, isSubmitted } = form;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     form.setIsSubmitted(true);
     if (reference === null) return;
-    if (injection === "header" && !HEADER.test(headerName.trim())) return;
-    const sent = injection === "header" ? { injection, headerName: headerName.trim() } : { injection };
-    save.mutate({ reference, ...sent });
+    const name = headerName.trim();
+    if (injection === "header" && !HEADER.test(name)) return;
+    save.mutate({ reference, ...(injection === "header" ? { injection, headerName: name } : { injection }) });
   };
   return (
     <form
@@ -59,9 +59,9 @@ export function CredentialsForm({ server, current, save }: ICredentialsFormProps
       className={STACK_CLASS}
     >
       <Field
-        label={i18n.t(`${CREDENTIALS}.reference`)}
-        description={i18n.t(`${CREDENTIALS}.referenceDescription`)}
-        error={form.isSubmitted && reference === null ? i18n.t(`${CREDENTIALS}.referenceMissing`) : undefined}
+        label={i18n.fixed(`${CREDENTIALS}.reference`)}
+        description={i18n.fixed(`${CREDENTIALS}.referenceDescription`)}
+        error={isSubmitted && reference === null ? i18n.fixed(`${CREDENTIALS}.referenceMissing`) : undefined}
         required
       >
         <SecretField
@@ -81,23 +81,23 @@ function CredentialsFormInjection({ form }: { readonly form: ICredentialsForm })
   const i18n = useI18n();
   const headerError =
     form.isSubmitted && form.injection === "header" && !HEADER.test(form.headerName.trim())
-      ? i18n.t(`${CREDENTIALS}.headerInvalid`)
+      ? i18n.fixed(`${CREDENTIALS}.headerInvalid`)
       : undefined;
   return (
     <>
-      <Fieldset legend={i18n.t(`${CREDENTIALS}.injection`)}>
+      <Fieldset legend={i18n.fixed(`${CREDENTIALS}.injection`)}>
         <RadioGroup
           value={form.injection}
           onValueChange={(value) => {
             if (value === "authorization_bearer" || value === "header") form.setInjection(value);
           }}
         >
-          <RadioGroupItem value="authorization_bearer" label={i18n.t(`${CREDENTIALS}.injectionBearer`)} />
-          <RadioGroupItem value="header" label={i18n.t(`${CREDENTIALS}.injectionHeader`)} />
+          <RadioGroupItem value="authorization_bearer" label={i18n.fixed(`${CREDENTIALS}.injectionBearer`)} />
+          <RadioGroupItem value="header" label={i18n.fixed(`${CREDENTIALS}.injectionHeader`)} />
         </RadioGroup>
       </Fieldset>
       {form.injection === "header" ? (
-        <Field label={i18n.t(`${CREDENTIALS}.headerName`)} error={headerError} required>
+        <Field label={i18n.fixed(`${CREDENTIALS}.headerName`)} error={headerError} required>
           <Input
             value={form.headerName}
             maxLength={64}
@@ -127,8 +127,8 @@ function CredentialsFormRefusal({ save }: Pick<ICredentialsFormProps, "save">) {
   const i18n = useI18n();
   if (!save.isError) return null;
   return (
-    <Alert tone="danger" role="alert" title={i18n.t(`${CREDENTIALS}.failedTitle`)}>
-      {i18n.t(credentialsRefusalKeyOf(save.error))}
+    <Alert tone="danger" role="alert" title={i18n.fixed(`${CREDENTIALS}.failedTitle`)}>
+      {i18n.fixed(credentialsRefusalKeyOf(save.error))}
     </Alert>
   );
 }
@@ -144,7 +144,7 @@ function RemoveCredential({ current, save }: Pick<ICredentialsFormProps, "curren
       isLoading={save.isPending && removesCredential(save.variables)}
       onClick={() => save.mutate({ reference: null })}
     >
-      {i18n.t(`${CREDENTIALS}.remove`)}
+      {i18n.fixed(`${CREDENTIALS}.remove`)}
     </Button>
   );
 }
@@ -161,7 +161,7 @@ function CredentialsFormButtons({ current, save }: Pick<ICredentialsFormProps, "
           variant="primary"
           isLoading={save.isPending && !removesCredential(save.variables)}
         >
-          {i18n.t(`${CREDENTIALS}.save`)}
+          {i18n.fixed(`${CREDENTIALS}.save`)}
         </Button>{" "}
         <RemoveCredential current={current} save={save} />
       </div>

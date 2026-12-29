@@ -39,8 +39,8 @@ function CatalogList() {
     return (
       <EmptyState
         icon={<NavigationIcon name="book-open" />}
-        title={i18n.t(`${LIST}.emptyTitle`)}
-        description={i18n.t(`${LIST}.emptyDescription`)}
+        title={i18n.fixed(`${LIST}.emptyTitle`)}
+        description={i18n.fixed(`${LIST}.emptyDescription`)}
       />
     );
   }
@@ -74,14 +74,14 @@ function LoadFailed({ retry }: { readonly retry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${LIST}.loadFailedTitle`)}
+      title={i18n.fixed(`${LIST}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={retry}>
-          {i18n.t(`${LIST}.retry`)}
+          {i18n.fixed(`${LIST}.retry`)}
         </Button>
       }
     >
-      {i18n.t(`${LIST}.loadFailedDescription`)}
+      {i18n.fixed(`${LIST}.loadFailedDescription`)}
     </Alert>
   );
 }
@@ -92,11 +92,11 @@ function NothingUsable({ showEverything }: { readonly showEverything: () => void
   return (
     <EmptyState
       icon={<NavigationIcon name="book-open" />}
-      title={i18n.t(`${LIST}.nothingUsableTitle`)}
-      description={i18n.t(`${LIST}.nothingUsableDescription`)}
+      title={i18n.fixed(`${LIST}.nothingUsableTitle`)}
+      description={i18n.fixed(`${LIST}.nothingUsableDescription`)}
       actions={
         <Button variant="secondary" onClick={showEverything}>
-          {i18n.t(`${LIST}.showEverythingAction`)}
+          {i18n.fixed(`${LIST}.showEverythingAction`)}
         </Button>
       }
     />
@@ -114,14 +114,14 @@ function Pager({ pages }: { readonly pages: ICatalogPages }) {
         disabled={pages.cursors.length === 1}
         onClick={() => pages.setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t(`${LIST}.previousPage`)}
+        {i18n.fixed(`${LIST}.previousPage`)}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={next === undefined}
         onClick={() => pages.setCursors((current) => [...current, next])}
       >
-        {i18n.t(`${LIST}.nextPage`)}
+        {i18n.fixed(`${LIST}.nextPage`)}
       </Button>
     </nav>
   );

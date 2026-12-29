@@ -65,7 +65,10 @@ export function OAuthClientForm({ server, oauth, save }: IOAuthClientProps): Rea
 function OAuthClientRedirectUri({ value }: { readonly value: string }) {
   const i18n = useI18n();
   return (
-    <Field label={i18n.t(`${OAUTH}.redirectUri`)} description={i18n.t(`${OAUTH}.redirectUriDescription`)}>
+    <Field
+      label={i18n.fixed(`${OAUTH}.redirectUri`)}
+      description={i18n.fixed(`${OAUTH}.redirectUriDescription`)}
+    >
       <Input
         readOnly
         value={value}
@@ -89,8 +92,8 @@ function OAuthClientIdentity({
   return (
     <>
       <Field
-        label={i18n.t(`${OAUTH}.clientId`)}
-        error={errors.clientId && i18n.t(`${OAUTH}.${errors.clientId}`)}
+        label={i18n.fixed(`${OAUTH}.clientId`)}
+        error={errors.clientId && i18n.fixed(`${OAUTH}.${errors.clientId}`)}
         required
       >
         <Input
@@ -101,9 +104,9 @@ function OAuthClientIdentity({
         />
       </Field>
       <Field
-        label={i18n.t(`${OAUTH}.issuer`)}
-        description={i18n.t(`${OAUTH}.issuerDescription`)}
-        error={errors.issuer && i18n.t(`${OAUTH}.${errors.issuer}`)}
+        label={i18n.fixed(`${OAUTH}.issuer`)}
+        description={i18n.fixed(`${OAUTH}.issuerDescription`)}
+        error={errors.issuer && i18n.fixed(`${OAUTH}.${errors.issuer}`)}
         required={values.method !== "none"}
       >
         <Input
@@ -122,9 +125,9 @@ function OAuthClientSecret({ form, errors, prefix }: IOAuthClientSecretProps) {
   const i18n = useI18n();
   return (
     <Field
-      label={i18n.t(`${OAUTH}.clientSecret`)}
-      description={i18n.t(`${CREDENTIALS}.referenceDescription`)}
-      error={errors.clientSecretReference && i18n.t(`${OAUTH}.${errors.clientSecretReference}`)}
+      label={i18n.fixed(`${OAUTH}.clientSecret`)}
+      description={i18n.fixed(`${CREDENTIALS}.referenceDescription`)}
+      error={errors.clientSecretReference && i18n.fixed(`${OAUTH}.${errors.clientSecretReference}`)}
       required
     >
       <SecretField
@@ -141,7 +144,7 @@ function OAuthClientAuthentication({ form, errors, prefix }: IOAuthClientSecretP
   const i18n = useI18n();
   return (
     <>
-      <Fieldset legend={i18n.t(`${OAUTH}.method`)}>
+      <Fieldset legend={i18n.fixed(`${OAUTH}.method`)}>
         <RadioGroup
           value={form.values.method}
           onValueChange={(value) => {
@@ -150,7 +153,7 @@ function OAuthClientAuthentication({ form, errors, prefix }: IOAuthClientSecretP
           }}
         >
           {OAUTH_CLIENT_METHODS.map((method) => (
-            <RadioGroupItem key={method} value={method} label={i18n.t(`${OAUTH}.methodName.${method}`)} />
+            <RadioGroupItem key={method} value={method} label={i18n.fixed(`${OAUTH}.methodName.${method}`)} />
           ))}
         </RadioGroup>
       </Fieldset>
@@ -166,17 +169,17 @@ function OAuthClientFormEnd({ oauth, save }: Omit<IOAuthClientProps, "server">) 
   const i18n = useI18n();
   return (
     <>
-      <Alert tone="warning" title={i18n.t(`${OAUTH}.effectTitle`)}>
-        {i18n.t(`${OAUTH}.effect`)}
+      <Alert tone="warning" title={i18n.fixed(`${OAUTH}.effectTitle`)}>
+        {i18n.fixed(`${OAUTH}.effect`)}
       </Alert>
       {save.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${CREDENTIALS}.failedTitle`)}>
-          {i18n.t(credentialsRefusalKeyOf(save.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${CREDENTIALS}.failedTitle`)}>
+          {i18n.fixed(credentialsRefusalKeyOf(save.error))}
         </Alert>
       ) : null}
       <div>
         <Button type="submit" variant="primary" isLoading={save.isPending}>
-          {i18n.t(`${CREDENTIALS}.save`)}
+          {i18n.fixed(`${CREDENTIALS}.save`)}
         </Button>{" "}
         {oauth.clientId === null ? null : <RemoveOAuthClient oauth={oauth} save={save} />}
       </div>

@@ -44,14 +44,14 @@ function ServerApprovals() {
       <Alert
         tone="danger"
         role="alert"
-        title={i18n.t(`${SETTINGS}.loadFailedTitle`)}
+        title={i18n.fixed(`${SETTINGS}.loadFailedTitle`)}
         actions={
           <Button variant="secondary" onClick={() => void settings.refetch()}>
-            {i18n.t(`${SETTINGS}.retry`)}
+            {i18n.fixed(`${SETTINGS}.retry`)}
           </Button>
         }
       >
-        {i18n.t(`${SETTINGS}.loadFailedDescription`)}
+        {i18n.fixed(`${SETTINGS}.loadFailedDescription`)}
       </Alert>
     );
   }
@@ -59,11 +59,11 @@ function ServerApprovals() {
     <>
       {settings.data === undefined ? null : <ApproversHint settings={settings.data} />}
       <ConsoleSection
-        title={i18n.t(`${SETTINGS}.approvalsTitle`)}
-        description={i18n.t(`${SETTINGS}.approvalsDescription`)}
+        title={i18n.fixed(`${SETTINGS}.approvalsTitle`)}
+        description={i18n.fixed(`${SETTINGS}.approvalsDescription`)}
       >
         {settings.data === undefined ? (
-          <Text tone="muted">{i18n.t(`${SETTINGS}.loading`)}</Text>
+          <Text tone="muted">{i18n.fixed(`${SETTINGS}.loading`)}</Text>
         ) : (
           <SecondApproverSwitch
             settings={settings.data}
@@ -84,9 +84,9 @@ function ApproversHint({ settings }: { readonly settings: IReadSettings }) {
   return (
     <Alert
       tone={serverApprovers === "unknown" ? "info" : "warning"}
-      title={i18n.t(`${SETTINGS}.approvers.${serverApprovers}.title`)}
+      title={i18n.fixed(`${SETTINGS}.approvers.${serverApprovers}.title`)}
     >
-      {i18n.t(`${SETTINGS}.approvers.${serverApprovers}.${state}`)}
+      {i18n.fixed(`${SETTINGS}.approvers.${serverApprovers}.${state}`)}
     </Alert>
   );
 }

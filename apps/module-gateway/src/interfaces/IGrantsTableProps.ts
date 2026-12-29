@@ -1,4 +1,5 @@
 import type { IPermission, IServer, ITool } from "@fundusstack/gateway-sdk";
+import type { ReactNode } from "react";
 
 /** The grants to show, how to name what they are on, and the table's texts. */
 export interface IGrantsTableProps {
@@ -13,5 +14,5 @@ export interface IGrantsTableProps {
   /** Whether the grants are still loading. */
   readonly isLoading?: boolean;
   /** Shown when there is no grant. */
-  readonly empty: string;
+  readonly empty: ReactNode;
 }

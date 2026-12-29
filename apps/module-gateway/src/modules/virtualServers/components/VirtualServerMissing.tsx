@@ -17,7 +17,7 @@ export function VirtualServerMissing({ error }: { readonly error: unknown }): Re
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">
-      <Link to={path(consoleAreas.virtualServers)}>{i18n.t("pages.virtualServers.detail.back")}</Link>
+      <Link to={path(consoleAreas.virtualServers)}>{i18n.fixed("pages.virtualServers.detail.back")}</Link>
     </Button>
   );
   const refusal = apiErrorOf(error);
@@ -25,8 +25,8 @@ export function VirtualServerMissing({ error }: { readonly error: unknown }): Re
     return (
       <EmptyState
         icon={<NavigationIcon name="layers" />}
-        title={i18n.t("pages.virtualServers.detail.notFoundTitle")}
-        description={i18n.t("pages.virtualServers.detail.notFoundDescription")}
+        title={i18n.fixed("pages.virtualServers.detail.notFoundTitle")}
+        description={i18n.fixed("pages.virtualServers.detail.notFoundDescription")}
         actions={back}
       />
     );
@@ -35,10 +35,10 @@ export function VirtualServerMissing({ error }: { readonly error: unknown }): Re
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t("pages.virtualServers.detail.loadFailedTitle")}
+      title={i18n.fixed("pages.virtualServers.detail.loadFailedTitle")}
       actions={back}
     >
-      {i18n.t("pages.virtualServers.loadFailedDescription")}
+      {i18n.fixed("pages.virtualServers.loadFailedDescription")}
     </Alert>
   );
 }

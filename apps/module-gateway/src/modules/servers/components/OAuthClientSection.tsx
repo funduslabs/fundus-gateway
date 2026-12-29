@@ -24,7 +24,7 @@ export function OAuthClientSection(props: IOAuthClientProps): ReactElement {
   const i18n = useI18n();
   const isOff = useIsFeatureOff("connect_servers");
   return (
-    <ConsoleSection title={i18n.t(`${OAUTH}.title`)} description={i18n.t(`${OAUTH}.description`)}>
+    <ConsoleSection title={i18n.fixed(`${OAUTH}.title`)} description={i18n.fixed(`${OAUTH}.description`)}>
       <DescriptionList items={[...clientItemsOf(i18n, props.oauth), ...targetItemsOf(i18n, props.oauth)]} />
       {isOff ? <FeatureOffNotice feature="connect_servers" /> : <OAuthClientForm {...props} />}
     </ConsoleSection>
@@ -33,21 +33,21 @@ export function OAuthClientSection(props: IOAuthClientProps): ReactElement {
 
 /** The client: its ID, how it authenticates and the platform secret that holds its secret; or that there is none. */
 function clientItemsOf(i18n: IConsoleI18n, oauth: IServerOAuth): IDescriptionListItem[] {
-  const term = i18n.t(`${OAUTH}.clientId`);
-  if (oauth.clientId === null) return [{ key: "clientId", term, details: i18n.t(`${OAUTH}.noClient`) }];
+  const term = i18n.fixed(`${OAUTH}.clientId`);
+  if (oauth.clientId === null) return [{ key: "clientId", term, details: i18n.fixed(`${OAUTH}.noClient`) }];
   return [
     { key: "clientId", term, details: <Code>{oauth.clientId}</Code> },
     {
       key: "method",
-      term: i18n.t(`${OAUTH}.method`),
-      details: i18n.t(`${OAUTH}.methodName.${oauth.tokenEndpointAuthMethod ?? "none"}`),
+      term: i18n.fixed(`${OAUTH}.method`),
+      details: i18n.fixed(`${OAUTH}.methodName.${oauth.tokenEndpointAuthMethod ?? "none"}`),
     },
     ...(oauth.clientSecretReference === null
       ? []
       : [
           {
             key: "clientSecret",
-            term: i18n.t(`${OAUTH}.clientSecret`),
+            term: i18n.fixed(`${OAUTH}.clientSecret`),
             details: <SecretField value={oauth.clientSecretReference} />,
           },
         ]),
@@ -59,9 +59,9 @@ function targetItemsOf(i18n: IConsoleI18n, { issuer, scopes }: IServerOAuth): ID
   return [
     ...(issuer === null
       ? []
-      : [{ key: "issuer", term: i18n.t(`${OAUTH}.issuer`), details: <Code>{issuer}</Code> }]),
+      : [{ key: "issuer", term: i18n.fixed(`${OAUTH}.issuer`), details: <Code>{issuer}</Code> }]),
     ...(scopes === null
       ? []
-      : [{ key: "scopes", term: i18n.t(`${OAUTH}.scopes`), details: <Code>{scopes.join(" ")}</Code> }]),
+      : [{ key: "scopes", term: i18n.fixed(`${OAUTH}.scopes`), details: <Code>{scopes.join(" ")}</Code> }]),
   ];
 }

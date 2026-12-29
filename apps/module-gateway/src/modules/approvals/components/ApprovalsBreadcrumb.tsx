@@ -27,7 +27,7 @@ export function ApprovalsBreadcrumb({ current }: IApprovalsBreadcrumbProps): Rea
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
             <Link to={path(consoleAreas.approvals)} activeOptions={{ exact: true }}>
-              {i18n.t("pages.approvals.title")}
+              {i18n.fixed("pages.approvals.title")}
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>

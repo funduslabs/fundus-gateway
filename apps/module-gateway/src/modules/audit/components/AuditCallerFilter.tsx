@@ -25,9 +25,9 @@ export function AuditCallerFilter({ principal, onChange }: IAuditCallerFilterPro
   const invalid = trimmed !== "" && !PRINCIPAL.test(trimmed);
   return (
     <Field
-      label={i18n.t(`${FILTERS}.caller`)}
-      description={i18n.t(`${FILTERS}.callerDescription`)}
-      error={invalid ? i18n.t(`${FILTERS}.callerInvalid`) : undefined}
+      label={i18n.fixed(`${FILTERS}.caller`)}
+      description={i18n.fixed(`${FILTERS}.callerDescription`)}
+      error={invalid ? i18n.fixed(`${FILTERS}.callerInvalid`) : undefined}
     >
       <Input
         type="search"

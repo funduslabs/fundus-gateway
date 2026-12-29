@@ -19,14 +19,14 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
   const serverTools = useServerTools(search.server);
   return (
     <>
-      <Field label={i18n.t(`${FILTERS}.virtualServer`)}>
+      <Field label={i18n.fixed(`${FILTERS}.virtualServer`)}>
         <Choice
           options={auditFilterOptionsOf(names.virtualServers, search.virtualServer)}
           value={search.virtualServer ?? null}
           onValueChange={(value) => setSearch(auditSearchWith(search, { key: "virtualServer", value }))}
         />
       </Field>
-      <Field label={i18n.t(`${FILTERS}.server`)}>
+      <Field label={i18n.fixed(`${FILTERS}.server`)}>
         <Choice
           options={auditFilterOptionsOf(names.servers, search.server)}
           value={search.server ?? null}
@@ -37,8 +37,8 @@ export function AuditScopeFilters({ search, setSearch, names }: IAuditScopeFilte
         />
       </Field>
       <Field
-        label={i18n.t(`${FILTERS}.tool`)}
-        description={search.server === undefined ? i18n.t(`${FILTERS}.toolDescription`) : undefined}
+        label={i18n.fixed(`${FILTERS}.tool`)}
+        description={search.server === undefined ? i18n.fixed(`${FILTERS}.toolDescription`) : undefined}
       >
         <Choice
           options={auditFilterOptionsOf(

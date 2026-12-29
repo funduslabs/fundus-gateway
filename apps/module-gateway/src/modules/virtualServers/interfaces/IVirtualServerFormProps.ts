@@ -11,6 +11,8 @@ export interface IVirtualServerFormProps {
   readonly error: unknown;
   /** Saves the values, which the form has checked. */
   readonly onSubmit: (values: IVirtualServerFormValues) => void;
+  /** Called when the form is submitted with values its check refuses. */
+  readonly onInvalid?: () => void;
   /** Where "Cancel" leads. */
   readonly cancelPath: string;
 }

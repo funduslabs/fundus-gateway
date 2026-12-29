@@ -63,15 +63,15 @@ function ServerCredentialMode({ server, current, save }: ICredentialsFormProps) 
   const isConfigurable = current.mode === "secret_reference";
   return (
     <ConsoleSection
-      title={i18n.t(`${CREDENTIALS}.title`)}
-      description={isConfigurable ? i18n.t(`${CREDENTIALS}.description`) : undefined}
+      title={i18n.fixed(`${CREDENTIALS}.title`)}
+      description={isConfigurable ? i18n.fixed(`${CREDENTIALS}.description`) : undefined}
     >
       <DescriptionList
         items={[
           {
             key: "mode",
-            term: i18n.t(`${CREDENTIALS}.mode`),
-            details: i18n.t(`pages.servers.credentialMode.${current.mode}`),
+            term: i18n.fixed(`${CREDENTIALS}.mode`),
+            details: i18n.fixed(`pages.servers.credentialMode.${current.mode}`),
           },
           ...(isConfigurable ? configurationItemsOf(i18n, current) : []),
         ]}
@@ -80,8 +80,8 @@ function ServerCredentialMode({ server, current, save }: ICredentialsFormProps) 
         <CredentialsForm key={current.etag} server={server} current={current} save={save} />
       ) : null}
       {current.mode === "none" ? (
-        <Alert tone="info" title={i18n.t(`${CREDENTIALS}.modeFixedTitle`)}>
-          {i18n.t(`${CREDENTIALS}.modeFixed`)}
+        <Alert tone="info" title={i18n.fixed(`${CREDENTIALS}.modeFixedTitle`)}>
+          {i18n.fixed(`${CREDENTIALS}.modeFixed`)}
         </Alert>
       ) : null}
     </ConsoleSection>
@@ -95,14 +95,14 @@ function ServerCredentialsTabFailed({ onRetry }: { readonly onRetry: () => void 
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${CREDENTIALS}.loadFailedTitle`)}
+      title={i18n.fixed(`${CREDENTIALS}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.servers.retry")}
+          {i18n.fixed("pages.servers.retry")}
         </Button>
       }
     >
-      {i18n.t(`${CREDENTIALS}.loadFailedDescription`)}
+      {i18n.fixed(`${CREDENTIALS}.loadFailedDescription`)}
     </Alert>
   );
 }
@@ -115,26 +115,26 @@ function configurationItemsOf(
   return [
     {
       key: "reference",
-      term: i18n.t(`${CREDENTIALS}.reference`),
+      term: i18n.fixed(`${CREDENTIALS}.reference`),
       details:
         current.reference === null ? (
-          i18n.t(`${CREDENTIALS}.noReference`)
+          i18n.fixed(`${CREDENTIALS}.noReference`)
         ) : (
           <SecretField value={current.reference} />
         ),
     },
     {
       key: "injection",
-      term: i18n.t(`${CREDENTIALS}.injection`),
+      term: i18n.fixed(`${CREDENTIALS}.injection`),
       details:
         current.injection === null ? (
           "—"
         ) : current.injection === "header" ? (
           <>
-            {i18n.t(`${CREDENTIALS}.injectionHeader`)} <Code>{current.headerName}</Code>
+            {i18n.fixed(`${CREDENTIALS}.injectionHeader`)} <Code>{current.headerName}</Code>
           </>
         ) : (
-          i18n.t(`${CREDENTIALS}.injectionBearer`)
+          i18n.fixed(`${CREDENTIALS}.injectionBearer`)
         ),
     },
   ];

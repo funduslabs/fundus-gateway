@@ -17,23 +17,26 @@ export function RegistrationOwnerFields({ form }: IRegistrationOwnerFieldsProps)
   const { ownerType, teamId, isSubmitted } = form;
   const teamError =
     isSubmitted && ownerType === "team" && !TEAM_ID.test(teamId.trim())
-      ? i18n.t(`${REGISTER}.teamInvalid`)
+      ? i18n.fixed(`${REGISTER}.teamInvalid`)
       : undefined;
   return (
-    <Fieldset legend={i18n.t(`${REGISTER}.owner`)} description={i18n.t(`${REGISTER}.ownerDescription`)}>
+    <Fieldset
+      legend={i18n.fixed(`${REGISTER}.owner`)}
+      description={i18n.fixed(`${REGISTER}.ownerDescription`)}
+    >
       <RadioGroup
         value={ownerType}
         onValueChange={(value) => {
           if (value === "me" || value === "team") form.setOwnerType(value);
         }}
       >
-        <RadioGroupItem value="me" label={i18n.t(`${REGISTER}.ownerMe`)} />
-        <RadioGroupItem value="team" label={i18n.t(`${REGISTER}.ownerTeam`)} />
+        <RadioGroupItem value="me" label={i18n.fixed(`${REGISTER}.ownerMe`)} />
+        <RadioGroupItem value="team" label={i18n.fixed(`${REGISTER}.ownerTeam`)} />
       </RadioGroup>
       {ownerType === "team" ? (
         <Field
-          label={i18n.t(`${REGISTER}.teamId`)}
-          description={i18n.t(`${REGISTER}.teamIdDescription`)}
+          label={i18n.fixed(`${REGISTER}.teamId`)}
+          description={i18n.fixed(`${REGISTER}.teamIdDescription`)}
           error={teamError}
           required
         >

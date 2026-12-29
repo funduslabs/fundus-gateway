@@ -43,14 +43,17 @@ function subjectOf(type: string, id: string): ISubject | undefined {
 export function SubjectAccessPage({ subjectType, subjectId }: ISubjectAccessPageProps): ReactElement {
   const i18n = useI18n();
   const subject = subjectOf(subjectType, subjectId);
-  const title = subject === undefined ? i18n.t(`${SUBJECT}.title`) : <PrincipalName principal={subject} />;
+  const title =
+    subject === undefined ? i18n.fixed(`${SUBJECT}.title`) : <PrincipalName principal={subject} />;
   return (
     <ConsolePage
       area={consoleAreas.access}
       anyPermission={subjectAccessPermissions}
       textKey="access"
       title={title}
-      description={i18n.t(subject?.type === "team" ? `${SUBJECT}.teamDescription` : `${SUBJECT}.description`)}
+      description={i18n.fixed(
+        subject?.type === "team" ? `${SUBJECT}.teamDescription` : `${SUBJECT}.description`,
+      )}
       breadcrumb={<AccessBreadcrumb current={title} />}
       actions={subject === undefined ? undefined : <PersonStop subject={subject} />}
     >
@@ -83,7 +86,7 @@ function SubjectAccess({ subject }: { readonly subject: ISubject }) {
   return (
     <>
       {personStop === undefined ? null : (
-        <Alert tone="danger" title={i18n.t(`${SUBJECT}.stoppedTitle`)}>
+        <Alert tone="danger" title={i18n.fixed(`${SUBJECT}.stoppedTitle`)}>
           {i18n.t("pages.access.decision.stoppedPerson", { reason: personStop.reason })}
         </Alert>
       )}
@@ -102,11 +105,11 @@ function SubjectMissing() {
   return (
     <EmptyState
       icon={<NavigationIcon name="user" />}
-      title={i18n.t(`${SUBJECT}.notFoundTitle`)}
-      description={i18n.t(`${SUBJECT}.notFoundDescription`)}
+      title={i18n.fixed(`${SUBJECT}.notFoundTitle`)}
+      description={i18n.fixed(`${SUBJECT}.notFoundDescription`)}
       actions={
         <Button asChild variant="secondary">
-          <RouterLink to={path(consoleAreas.access)}>{i18n.t("pages.access.back")}</RouterLink>
+          <RouterLink to={path(consoleAreas.access)}>{i18n.fixed("pages.access.back")}</RouterLink>
         </Button>
       }
     />

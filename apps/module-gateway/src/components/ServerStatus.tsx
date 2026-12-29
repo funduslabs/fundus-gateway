@@ -13,7 +13,7 @@ export function ServerStatus({ status }: IServerStatusProps): ReactElement {
   const i18n = useI18n();
   return (
     <StatusIndicator tone={serverStatusTone[status]}>
-      {i18n.t(`pages.servers.status.${status}`)}
+      {i18n.fixed(`pages.servers.status.${status}`)}
     </StatusIndicator>
   );
 }

@@ -24,7 +24,7 @@ export function serverListColumns(
   return [
     {
       id: "name",
-      header: i18n.t(`${LIST}.columnName`),
+      header: i18n.fixed(`${LIST}.columnName`),
       cell: (row) => (
         <>
           <Link asChild>
@@ -36,21 +36,21 @@ export function serverListColumns(
     },
     {
       id: "status",
-      header: i18n.t(`${LIST}.columnStatus`),
+      header: i18n.fixed(`${LIST}.columnStatus`),
       cell: (row) => <ServerStatus status={row.status} />,
     },
     {
       id: "owner",
-      header: i18n.t(`${LIST}.columnOwner`),
+      header: i18n.fixed(`${LIST}.columnOwner`),
       cell: (row) => <PrincipalName principal={row.owner} />,
     },
-    { id: "tools", header: i18n.t(`${LIST}.columnTools`), cell: (row) => <ToolCount server={row} /> },
+    { id: "tools", header: i18n.fixed(`${LIST}.columnTools`), cell: (row) => <ToolCount server={row} /> },
     {
       id: "discoveredAt",
-      header: i18n.t(`${LIST}.columnDiscovered`),
+      header: i18n.fixed(`${LIST}.columnDiscovered`),
       cell: (row) =>
         row.discoveredAt === null ? (
-          <Text tone="muted">{i18n.t(`${LIST}.notDiscovered`)}</Text>
+          <Text tone="muted">{i18n.fixed(`${LIST}.notDiscovered`)}</Text>
         ) : (
           <time dateTime={row.discoveredAt}>{i18n.formatRelativeTime(row.discoveredAt)}</time>
         ),

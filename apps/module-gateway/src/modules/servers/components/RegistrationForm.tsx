@@ -29,7 +29,7 @@ const REGISTER = "pages.servers.registration";
  * @returns The form.
  */
 export function RegistrationForm(props: IRegistrationFormProps): ReactElement {
-  const { template, isPending, error, onSubmit, cancelPath } = props;
+  const { template, isPending, error, onSubmit, onInvalid, cancelPath } = props;
   const i18n = useI18n();
   const { principal } = usePlatform();
   const form = useRegistrationForm(template);
@@ -38,14 +38,15 @@ export function RegistrationForm(props: IRegistrationFormProps): ReactElement {
     event.preventDefault();
     form.setIsSubmitted(true);
     const registration = registrationOf(form, template, principal.id);
-    if (registration !== undefined) onSubmit(registration);
+    if (registration === undefined) return onInvalid();
+    onSubmit(registration);
   };
   return (
     <form onSubmit={submit} noValidate aria-label={i18n.t(`${REGISTER}.formLabel`)} className={STACK_CLASS}>
       <ConsoleSection
         title={
           template === undefined
-            ? i18n.t(`${REGISTER}.detailsTitle`)
+            ? i18n.fixed(`${REGISTER}.detailsTitle`)
             : i18n.t(`${REGISTER}.templateTitle`, { name: template.name })
         }
         description={<RegistrationFormDescription template={template} />}
@@ -68,7 +69,7 @@ export function RegistrationForm(props: IRegistrationFormProps): ReactElement {
 function RegistrationFormDescription({ template }: { readonly template: ITemplate | undefined }) {
   const i18n = useI18n();
   return template === undefined ? (
-    i18n.t(`${REGISTER}.detailsDescription`)
+    i18n.fixed(`${REGISTER}.detailsDescription`)
   ) : (
     <Code>{template.url.pattern}</Code>
   );
@@ -88,16 +89,16 @@ function RegistrationFormActions({
   return (
     <>
       {refusal === undefined ? null : (
-        <Alert tone="danger" role="alert" title={i18n.t(`${REGISTER}.failedTitle`)}>
-          {i18n.t(refusal.key)}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${REGISTER}.failedTitle`)}>
+          {i18n.fixed(refusal.key)}
         </Alert>
       )}
       <div>
         <Button type="submit" variant="primary" isLoading={isPending}>
-          {i18n.t(`${REGISTER}.submit`)}
+          {i18n.fixed(`${REGISTER}.submit`)}
         </Button>{" "}
         <Button asChild variant="secondary">
-          <Link to={cancelPath}>{i18n.t(`${REGISTER}.cancel`)}</Link>
+          <Link to={cancelPath}>{i18n.fixed(`${REGISTER}.cancel`)}</Link>
         </Button>
       </div>
     </>

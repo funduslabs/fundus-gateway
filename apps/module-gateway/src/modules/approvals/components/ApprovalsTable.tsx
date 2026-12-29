@@ -32,7 +32,7 @@ export function ApprovalsTable({ rows, isLoading }: IApprovalsTableProps): React
       getRowId={(row) => row.id}
       caption={i18n.t(`${INBOX}.caption`)}
       isLoading={isLoading}
-      emptyState={<Text tone="muted">{i18n.t(`${INBOX}.noResults`)}</Text>}
+      emptyState={<Text tone="muted">{i18n.fixed(`${INBOX}.noResults`)}</Text>}
     />
   );
 }
@@ -42,17 +42,17 @@ function columns(i18n: IConsoleI18n, path: ReturnType<typeof useConsolePath>): I
   return [
     {
       id: "what",
-      header: i18n.t(`${INBOX}.columnWhat`),
+      header: i18n.fixed(`${INBOX}.columnWhat`),
       cell: (row) => <What approval={row} path={path} />,
     },
     {
       id: "who",
-      header: i18n.t(`${INBOX}.columnWho`),
+      header: i18n.fixed(`${INBOX}.columnWho`),
       cell: (row) => <PrincipalName principal={row.requester} />,
     },
     {
       id: "why",
-      header: i18n.t(`${INBOX}.columnWhy`),
+      header: i18n.fixed(`${INBOX}.columnWhy`),
       cell: (row) => (
         <ProseCell>
           <Why approval={row} />
@@ -61,14 +61,14 @@ function columns(i18n: IConsoleI18n, path: ReturnType<typeof useConsolePath>): I
     },
     {
       id: "when",
-      header: i18n.t(`${INBOX}.columnWhen`),
+      header: i18n.fixed(`${INBOX}.columnWhen`),
       cell: (row) => <time dateTime={row.createdAt}>{i18n.formatRelativeTime(row.createdAt)}</time>,
     },
     {
       id: "status",
-      header: i18n.t(`${INBOX}.columnStatus`),
+      header: i18n.fixed(`${INBOX}.columnStatus`),
       cell: (row) => (
-        <Badge tone={APPROVAL_STATUS_TONE[row.status]}>{i18n.t(`${INBOX}.status.${row.status}`)}</Badge>
+        <Badge tone={APPROVAL_STATUS_TONE[row.status]}>{i18n.fixed(`${INBOX}.status.${row.status}`)}</Badge>
       ),
     },
   ];
@@ -87,7 +87,7 @@ function What({
     <ProseCell>
       <Link asChild>
         <RouterLink to={path(consoleAreas.approvals, approval.id)}>
-          {i18n.t(`${INBOX}.kind.${approvalKindOf(approval)}`)}
+          {i18n.fixed(`${INBOX}.kind.${approvalKindOf(approval)}`)}
         </RouterLink>
       </Link>{" "}
       <ApprovalSubject approval={approval} />
@@ -104,7 +104,7 @@ function Why({ approval }: { readonly approval: IApproval }) {
       {approval.warnings.map((warning) => (
         <span key={warning}>
           {" "}
-          <Badge tone="warning">{i18n.t(`${INBOX}.warning.${warning}`)}</Badge>
+          <Badge tone="warning">{i18n.fixed(`${INBOX}.warning.${warning}`)}</Badge>
         </span>
       ))}
     </>

@@ -57,16 +57,16 @@ function NextStepDiscovery({
   return (
     <Alert
       tone="warning"
-      title={i18n.t(`${NEXT}.configureCredentialsTitle`)}
+      title={i18n.fixed(`${NEXT}.configureCredentialsTitle`)}
       actions={
         canManage ? (
           <Button variant="secondary" onClick={() => onOpenTab("credentials")}>
-            {i18n.t(`${NEXT}.configureCredentialsAction`)}
+            {i18n.fixed(`${NEXT}.configureCredentialsAction`)}
           </Button>
         ) : undefined
       }
     >
-      {i18n.t(`${NEXT}.configureCredentialsDescription`)}
+      {i18n.fixed(`${NEXT}.configureCredentialsDescription`)}
     </Alert>
   );
 }
@@ -78,16 +78,16 @@ function NextStepConnectAccount({ server }: { readonly server: IServer }) {
   return (
     <Alert
       tone="warning"
-      title={i18n.t(`${NEXT}.connectAccountTitle`)}
+      title={i18n.fixed(`${NEXT}.connectAccountTitle`)}
       actions={
         <Button asChild variant="secondary">
           <Link to={path(consoleAreas.connections)} search={{ server: server.id }}>
-            {i18n.t(`${NEXT}.connectAccountAction`)}
+            {i18n.fixed(`${NEXT}.connectAccountAction`)}
           </Link>
         </Button>
       }
     >
-      {i18n.t(`${NEXT}.connectAccountDescription`)}
+      {i18n.fixed(`${NEXT}.connectAccountDescription`)}
     </Alert>
   );
 }
@@ -118,12 +118,12 @@ function NextStepApproval({
       actions={
         canApprove && !isOwn && approval !== undefined ? (
           <Button asChild variant="primary">
-            <Link to={path(consoleAreas.approvals, approval.id)}>{i18n.t(`${NEXT}.reviewAction`)}</Link>
+            <Link to={path(consoleAreas.approvals, approval.id)}>{i18n.fixed(`${NEXT}.reviewAction`)}</Link>
           </Button>
         ) : undefined
       }
     >
-      {i18n.t(`${NEXT}.${text}`)}
+      {i18n.fixed(`${NEXT}.${text}`)}
     </Alert>
   );
 }
@@ -132,9 +132,9 @@ function NextStepApproval({
 function NextStepBlocked({ server, canApprove }: { readonly server: IServer; readonly canApprove: boolean }) {
   const i18n = useI18n();
   return (
-    <Alert tone="danger" title={i18n.t(`${NEXT}.blockedTitle`)}>
+    <Alert tone="danger" title={i18n.fixed(`${NEXT}.blockedTitle`)}>
       {server.statusReason === null
-        ? i18n.t(`${NEXT}.${canApprove ? "blockedApprover" : "blockedDescription"}`)
+        ? i18n.fixed(`${NEXT}.${canApprove ? "blockedApprover" : "blockedDescription"}`)
         : i18n.t(`${NEXT}.${canApprove ? "blockedApproverReason" : "blockedReason"}`, {
             reason: server.statusReason,
           })}
@@ -148,14 +148,14 @@ function NextStepRejected({ onOpenTab }: { readonly onOpenTab: (tab: IServerTab)
   return (
     <Alert
       tone="danger"
-      title={i18n.t(`${NEXT}.rejectedTitle`)}
+      title={i18n.fixed(`${NEXT}.rejectedTitle`)}
       actions={
         <Button variant="secondary" onClick={() => onOpenTab("activity")}>
-          {i18n.t(`${NEXT}.rejectedAction`)}
+          {i18n.fixed(`${NEXT}.rejectedAction`)}
         </Button>
       }
     >
-      {i18n.t(`${NEXT}.rejectedDescription`)}
+      {i18n.fixed(`${NEXT}.rejectedDescription`)}
     </Alert>
   );
 }

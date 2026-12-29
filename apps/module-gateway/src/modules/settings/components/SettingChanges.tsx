@@ -21,7 +21,8 @@ const CHANGES = "pages.settings.changes";
 const PAGE_SIZE = 20;
 
 /**
- * Who changed which setting, when, and from which value to which, newest first, a page at a time.
+ * Who changed which setting, when, and from which value to which, newest first, a page at a
+ * time. In a recording of the screen the changes themselves are masked.
  * @returns The section.
  */
 export function SettingChanges(): ReactElement {
@@ -31,7 +32,7 @@ export function SettingChanges(): ReactElement {
   const after = cursors.at(-1);
   const changes = useSettingChanges({ pageSize: PAGE_SIZE, ...(after === undefined ? {} : { after }) });
   return (
-    <ConsoleSection title={i18n.t(`${CHANGES}.title`)} description={i18n.t(`${CHANGES}.description`)}>
+    <ConsoleSection title={i18n.fixed(`${CHANGES}.title`)} description={i18n.fixed(`${CHANGES}.description`)}>
       {changes.isError ? (
         <LoadFailed onRetry={() => void changes.refetch()} />
       ) : (
@@ -43,8 +44,8 @@ export function SettingChanges(): ReactElement {
           isLoading={changes.isPending}
           emptyState={
             <EmptyState
-              title={i18n.t("pages.settings.emptyTitle")}
-              description={i18n.t("pages.settings.emptyDescription")}
+              title={i18n.fixed("pages.settings.emptyTitle")}
+              description={i18n.fixed("pages.settings.emptyDescription")}
             />
           }
         />
@@ -62,7 +63,7 @@ function columnsOf(i18n: IConsoleI18n): IDataTableColumn<ISettingChange>[] {
   return [
     {
       id: "changedAt",
-      header: i18n.t(`${CHANGES}.columnChangedAt`),
+      header: i18n.fixed(`${CHANGES}.columnChangedAt`),
       cell: (row) => (
         <time dateTime={row.changedAt}>
           {i18n.formatDate(row.changedAt, { dateStyle: "medium", timeStyle: "short" })}
@@ -71,20 +72,20 @@ function columnsOf(i18n: IConsoleI18n): IDataTableColumn<ISettingChange>[] {
     },
     {
       id: "changedBy",
-      header: i18n.t(`${CHANGES}.columnChangedBy`),
+      header: i18n.fixed(`${CHANGES}.columnChangedBy`),
       cell: (row) => <PrincipalName principal={row.changedBy} />,
     },
     {
       id: "setting",
-      header: i18n.t(`${CHANGES}.columnSetting`),
+      header: i18n.fixed(`${CHANGES}.columnSetting`),
       cell: (row) => i18n.t(`${CHANGES}.setting.${row.setting}`),
     },
     {
       id: "previousValue",
-      header: i18n.t(`${CHANGES}.columnPreviousValue`),
+      header: i18n.fixed(`${CHANGES}.columnPreviousValue`),
       cell: (row) => valueOf(row.previousValue),
     },
-    { id: "newValue", header: i18n.t(`${CHANGES}.columnNewValue`), cell: (row) => valueOf(row.newValue) },
+    { id: "newValue", header: i18n.fixed(`${CHANGES}.columnNewValue`), cell: (row) => valueOf(row.newValue) },
   ];
 }
 
@@ -95,14 +96,14 @@ function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${CHANGES}.loadFailedTitle`)}
+      title={i18n.fixed(`${CHANGES}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.settings.retry")}
+          {i18n.fixed("pages.settings.retry")}
         </Button>
       }
     >
-      {i18n.t("pages.settings.loadFailedDescription")}
+      {i18n.fixed("pages.settings.loadFailedDescription")}
     </Alert>
   );
 }
@@ -121,14 +122,14 @@ function Pager(props: {
         disabled={props.cursors.length === 1}
         onClick={() => props.setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t(`${CHANGES}.previousPage`)}
+        {i18n.fixed(`${CHANGES}.previousPage`)}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={props.next === undefined}
         onClick={() => props.setCursors((current) => [...current, props.next])}
       >
-        {i18n.t(`${CHANGES}.nextPage`)}
+        {i18n.fixed(`${CHANGES}.nextPage`)}
       </Button>
     </nav>
   );

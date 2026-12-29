@@ -29,6 +29,7 @@ export default defineModule({
   slug: SLUG,
   version: packageJson.version,
   isEnabled: holding(PERMISSIONS.use),
+  hasRecordingMarks: true,
   extensionPoints: [serverTabs],
   plugins: [
     definePlugin(platformRoutes, {

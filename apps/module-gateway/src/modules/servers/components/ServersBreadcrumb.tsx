@@ -27,7 +27,7 @@ export function ServersBreadcrumb({ current }: IServersBreadcrumbProps): ReactEl
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
             <Link to={path(consoleAreas.servers)} activeOptions={{ exact: true }}>
-              {i18n.t("pages.servers.title")}
+              {i18n.fixed("pages.servers.title")}
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>

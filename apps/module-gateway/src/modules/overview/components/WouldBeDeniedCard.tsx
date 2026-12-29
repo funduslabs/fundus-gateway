@@ -51,7 +51,7 @@ export function WouldBeDeniedCard({ period, range }: IWouldBeDeniedCardProps): R
       actions={
         data === undefined || data.calls === 0 ? null : (
           <OpenButton to={path(consoleAreas.audit)} search={auditLinkOf(data, { decision: "observed" })}>
-            {i18n.t(`${WOULD}.open`)}
+            {i18n.fixed(`${WOULD}.open`)}
           </OpenButton>
         )
       }
@@ -93,7 +93,7 @@ function WouldBeDeniedCardAnswer({
         caption={i18n.t(`${WOULD}.caption`)}
       />
       {data.hasMoreGroups || data.groups.length > TOP ? (
-        <Text tone="muted">{i18n.t(`${WOULD}.truncated`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${WOULD}.truncated`)}</Text>
       ) : null}
     </>
   );
@@ -119,7 +119,7 @@ function toolColumns(
   return [
     {
       id: "tool",
-      header: i18n.t(`${OVERVIEW}.columnTool`),
+      header: i18n.fixed(`${OVERVIEW}.columnTool`),
       cell: (row) => (
         <AuditLink
           range={range}
@@ -138,7 +138,7 @@ function toolColumns(
     },
     {
       id: "server",
-      header: i18n.t(`${OVERVIEW}.columnServer`),
+      header: i18n.fixed(`${OVERVIEW}.columnServer`),
       cell: (row) =>
         isNamed ? <ServerName id={row.serverId} /> : <NameOrId name={null} id={row.serverId} />,
     },

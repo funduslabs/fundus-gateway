@@ -42,7 +42,7 @@ function CreateButton() {
   const path = useConsolePath();
   return (
     <Button asChild variant="primary">
-      <RouterLink to={path(consoleAreas.virtualServers, "new")}>{i18n.t(`${LIST}.create`)}</RouterLink>
+      <RouterLink to={path(consoleAreas.virtualServers, "new")}>{i18n.fixed(`${LIST}.create`)}</RouterLink>
     </Button>
   );
 }
@@ -95,8 +95,8 @@ function VirtualServerListEmpty() {
   return (
     <EmptyState
       icon={<NavigationIcon name="layers" />}
-      title={i18n.t(`${LIST}.emptyTitle`)}
-      description={i18n.t(`${LIST}.emptyDescription`)}
+      title={i18n.fixed(`${LIST}.emptyTitle`)}
+      description={i18n.fixed(`${LIST}.emptyDescription`)}
       actions={<CreateButton />}
     />
   );
@@ -109,7 +109,7 @@ function VirtualServerListSearch(props: {
 }) {
   const i18n = useI18n();
   return (
-    <Field label={i18n.t(`${LIST}.search`)}>
+    <Field label={i18n.fixed(`${LIST}.search`)}>
       <Input
         type="search"
         value={props.search}
@@ -133,14 +133,14 @@ function VirtualServerListTable(props: {
       <Alert
         tone="danger"
         role="alert"
-        title={i18n.t(`${LIST}.loadFailedTitle`)}
+        title={i18n.fixed(`${LIST}.loadFailedTitle`)}
         actions={
           <Button variant="secondary" onClick={() => void virtualServers.refetch()}>
-            {i18n.t(`${LIST}.retry`)}
+            {i18n.fixed(`${LIST}.retry`)}
           </Button>
         }
       >
-        {i18n.t(`${LIST}.loadFailedDescription`)}
+        {i18n.fixed(`${LIST}.loadFailedDescription`)}
       </Alert>
     );
   }
@@ -151,7 +151,7 @@ function VirtualServerListTable(props: {
       getRowId={(row) => row.id}
       caption={i18n.t(`${LIST}.title`)}
       isLoading={virtualServers.isPending}
-      emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
+      emptyState={<Text tone="muted">{i18n.fixed(`${LIST}.noResults`)}</Text>}
     />
   );
 }
@@ -173,14 +173,14 @@ function VirtualServerListPages(props: {
         disabled={cursors.length === 1}
         onClick={() => setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t(`${LIST}.previousPage`)}
+        {i18n.fixed(`${LIST}.previousPage`)}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={next === undefined}
         onClick={() => setCursors((current) => [...current, next])}
       >
-        {i18n.t(`${LIST}.nextPage`)}
+        {i18n.fixed(`${LIST}.nextPage`)}
       </Button>
     </nav>
   );
