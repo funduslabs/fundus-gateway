@@ -2,7 +2,14 @@ import type { Meta } from "@storybook/react-vite";
 import { costsModule } from "../../test/fixtures/constants/costsModule.tsx";
 import { discoveredOAuth } from "../../test/fixtures/constants/discoveredOAuth.ts";
 import { gatewayFixtures } from "../../test/fixtures/constants/gatewayFixtures.ts";
-import { approver, at, inDemo, manager, routeMeta } from "../../test/fixtures/routeStories.tsx";
+import {
+  approver,
+  at,
+  inDemo,
+  manager,
+  routeMeta,
+  type RouteStoryObj,
+} from "../../test/fixtures/routeStories.tsx";
 import { fakeGateway } from "../../test/fixtures/services/fakeGateway.ts";
 import { fetchHandlers } from "../../test/fixtures/services/fetchHandlers.ts";
 import { fixtureId } from "../../test/fixtures/services/fixtureId.ts";
@@ -20,6 +27,28 @@ export const Server = at({ path: `/servers/${fixtureId("srv", 2)}`, permissions:
 
 /** An approved server, Jira, for a manager who also approves. */
 export const Approved = at({ path: `/servers/${fixtureId("srv", 1)}`, permissions: managingApprover });
+
+/** The gateway of `ServersLate`. */
+const lateGateway = fakeGateway();
+
+/** Jira, where after the first change the servers are read again only once a module test sets `window.serversAnswer`. */
+export const ServersLate: RouteStoryObj = {
+  parameters: {
+    route: { path: `/servers/${fixtureId("srv", 1)}`, permissions: managingApprover },
+    mockApi: {
+      handlers: {
+        gateway: fetchHandlers(async (request) => {
+          if (request.method === "PATCH" && Reflect.get(window, "serversAnswer") === undefined)
+            Reflect.set(window, "serversAnswer", false);
+          const isServers = new URL(request.url).pathname.startsWith("/api/gateway/v1/servers");
+          while (request.method === "GET" && isServers && Reflect.get(window, "serversAnswer") === false)
+            await new Promise((resolve) => setTimeout(resolve, 50));
+          return lateGateway(request);
+        }),
+      },
+    },
+  },
+};
 
 /** Jira for an approver who may not manage servers. */
 export const ApprovedForApprover = at({ path: `/servers/${fixtureId("srv", 1)}`, permissions: approver });
