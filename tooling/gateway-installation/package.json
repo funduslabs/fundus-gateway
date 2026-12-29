@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/gateway-installation",
-  "version": "0.89.3",
+  "version": "0.90.0",
   "private": true,
   "description": "A client of a running installation of the Gateway, as a browser and an MCP client reach it: sign-in with the mailed code, the OAuth connection of an MCP client, API calls. For the benchmark of the call path and the seed of the local demo.",
   "license": "Apache-2.0",

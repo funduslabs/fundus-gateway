@@ -1,5 +1,18 @@
 # @fundusstack/service-gateway
 
+## 0.90.0
+
+### Minor Changes
+
+- 7af54c6: A service of the installation can ask how many successful, failed and blocked tool calls the users it names made on a finished day (`POST /v1/gateways/{id}/count-tool-calls`, `audit.countToolCalls` in the SDK). A day has no totals when fewer than five of them made calls or almost all calls are of one, and it is answered for one list of users only. No person can hold the permission.
+
+### Patch Changes
+
+- 91a1e85: Counting the tool calls at the gateway of another organization is answered with `404` like at one that does not exist, as every other operation does, instead of `403`.
+- Updated dependencies [91a1e85]
+- Updated dependencies [7af54c6]
+  - @fundusstack/gateway-sdk@0.90.0
+
 ## 0.89.3
 
 ### Patch Changes
