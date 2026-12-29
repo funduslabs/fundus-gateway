@@ -1615,7 +1615,7 @@
             "schema": {
               "$ref": "#/components/schemas/PlatformId"
             },
-            "description": "The gateway of the caller's organization, whose id is the organization's; any other is a `403`."
+            "description": "The gateway of the caller's organization, whose id is the organization's; any other is a `404`."
           },
           {
             "$ref": "#/components/parameters/IdempotencyKey"
@@ -1640,6 +1640,9 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         },
         "operationId": "countToolCalls",

@@ -278,8 +278,8 @@ Feature: Count the tool calls of a day
     Then the response status is 403
     And the response value "/errors/0/code" is "permission_missing"
 
-  @operation:countToolCalls:403
-  Scenario: A service counts only at the gateway of the organization its token is for
+  @operation:countToolCalls:404
+  Scenario: The gateway of another organization is not found, even by a service that may count there
     Given the product "gateway" is enabled for the organization "globex"
     And "gina" is a user of "globex"
     And "gina" holds the permission "gateway.use"
@@ -291,5 +291,19 @@ Feature: Count the tool calls of a day
       """
       { "data": { "type": "tool-call-totals", "attributes": { "date": "{day}", "userIds": ["{ann}"] } } }
       """
-    Then the response status is 403
-    And the response value "/errors/0/code" is "permission_missing"
+    Then the resource of the other organization is not found
+    And the response matches the documented schema
+    And the response value "/errors/0/code" is "not_found"
+    And I remember the response value "/errors/0/detail" as "detail"
+    When "counter" calls POST "/v1/gateways/0193a000-0000-7008-8000-000000abc001/count-tool-calls" on "gateway" with:
+      """
+      { "data": { "type": "tool-call-totals", "attributes": { "date": "{day}", "userIds": ["{ann}"] } } }
+      """
+    Then the response status is 404
+    And the response value "/errors/0/code" is "not_found"
+    And the response value "/errors/0/detail" is "{detail}"
+    When "alice" calls POST "/v1/gateways/{globex}/count-tool-calls" on "gateway" with:
+      """
+      { "data": { "type": "tool-call-totals", "attributes": { "date": "{day}", "userIds": ["{ann}"] } } }
+      """
+    Then the resource of the other organization is not found
