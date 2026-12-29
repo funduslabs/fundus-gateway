@@ -5192,6 +5192,101 @@
             }
           }
         }
+      },
+      "ToolCallTotalsCreateDocument": {
+        "type": "object",
+        "required": ["data"],
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tool-call-totals"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["date", "userIds"],
+                "additionalProperties": false,
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "A finished day, UTC, at most seven days back."
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "maxItems": 10000,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The id of a user, a UUIDv7, as the platform issues it."
+                    },
+                    "description": "The users whose calls are counted; nobody else's are. Order and repetition do not matter."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ToolCallTotalsDocument": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["type", "id", "attributes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "tool-call-totals"
+              },
+              "id": {
+                "$ref": "#/components/schemas/Id"
+              },
+              "attributes": {
+                "type": "object",
+                "required": ["date", "totals"],
+                "additionalProperties": false,
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The counted day, UTC."
+                  },
+                  "totals": {
+                    "type": ["object", "null"],
+                    "required": ["successful", "failed", "blocked"],
+                    "additionalProperties": false,
+                    "description": "The calls of the named users, or `null` when the day has none to answer; the reason is not given.",
+                    "properties": {
+                      "successful": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The calls that succeeded."
+                      },
+                      "failed": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The calls that neither succeeded nor were blocked."
+                      },
+                      "blocked": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The calls a rule or a person refused."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

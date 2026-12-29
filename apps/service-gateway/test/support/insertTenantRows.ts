@@ -236,6 +236,18 @@ export async function insertTenantRows(url: string, tenantId: string): Promise<v
       },
     ],
     [
+      "audit_tool_call_totals",
+      {
+        tenant_id: tenantId,
+        id: randomResourceId(),
+        day: "2026-01-01",
+        people_digest: "contract",
+        successful: 5,
+        failed: 0,
+        blocked: 0,
+      },
+    ],
+    [
       "secrets_data_key",
       { tenant_id: tenantId, version: 1, wrapped_key: "contract", created_at: new Date() },
     ],
