@@ -1,5 +1,17 @@
 # @fundusstack/module-gateway
 
+## 0.91.0
+
+### Minor Changes
+
+- 87ec501: The console module is built with the module SDK 0.89 and loads in the console of the platform 0.89.
+
+### Patch Changes
+
+- 99c3f07: A double click on "Block the server" no longer unblocks the server again. The same is fixed for observe mode and for the rule that nobody approves their own server. "Unblock" opens its dialog also while the servers are read again after the block.
+- Updated dependencies [87ec501]
+  - @fundusstack/gateway-sdk@0.91.0
+
 ## 0.90.0
 
 ### Patch Changes

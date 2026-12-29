@@ -15,9 +15,11 @@ import {
   StatusIndicator,
   Switch,
 } from "@fundusstack/module-sdk/components";
-import { type ReactElement, type RefObject, useRef, useState } from "react";
+import { type ReactElement, type RefObject, useRef } from "react";
 import { useChangeObserveMode } from "../hooks/useChangeObserveMode.ts";
+import { useConfirmation } from "../hooks/useConfirmation.ts";
 import { useI18n } from "../hooks/useI18n.ts";
+import type { IConfirmation } from "../interfaces/IConfirmation.ts";
 import type { IObserveModeSwitchProps } from "../interfaces/IObserveModeSwitchProps.ts";
 import { apiErrorOf } from "@fundusstack/gateway-sdk/react";
 
@@ -44,7 +46,7 @@ export function ObserveModeSwitch({ server: current }: IObserveModeSwitchProps):
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
-  const [confirming, setConfirming] = useState<IVersionedServer | undefined>(undefined);
+  const confirmation = useConfirmation(current);
   // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
   const switchRef = useRef<HTMLButtonElement>(null);
   if (!granted.has(PERMISSIONS.approveServers)) {
@@ -62,38 +64,29 @@ export function ObserveModeSwitch({ server: current }: IObserveModeSwitchProps):
         orientation="horizontal"
         controlPlacement="start"
       >
-        <Switch ref={switchRef} checked={current.isObserved} onCheckedChange={() => setConfirming(current)} />
+        <Switch ref={switchRef} checked={current.isObserved} onCheckedChange={confirmation.open} />
       </Field>
-      <ObserveModeSwitchDialog
-        target={confirming ?? current}
-        isConfirming={confirming !== undefined}
-        onClose={() => setConfirming(undefined)}
-        switchRef={switchRef}
-      />
+      <ObserveModeSwitchDialog confirmation={confirmation} switchRef={switchRef} />
     </>
   );
 }
 
 /** The confirmation of a switch of observe mode, for the version of the server it was opened for. */
 function ObserveModeSwitchDialog({
-  target,
-  isConfirming,
-  onClose,
+  confirmation,
   switchRef,
 }: {
-  readonly target: IVersionedServer;
-  readonly isConfirming: boolean;
-  readonly onClose: () => void;
+  readonly confirmation: IConfirmation<IVersionedServer>;
   readonly switchRef: RefObject<HTMLButtonElement | null>;
 }) {
-  const change = useChangeObserveMode(onClose);
+  const change = useChangeObserveMode(confirmation.close);
   return (
     <AlertDialog
-      open={isConfirming}
+      open={confirmation.isOpen}
       onOpenChange={(next) => {
         if (change.isPending) return;
         change.reset();
-        if (!next) onClose();
+        if (!next) confirmation.close();
       }}
     >
       <AlertDialogContent
@@ -102,7 +95,7 @@ function ObserveModeSwitchDialog({
           switchRef.current?.focus();
         }}
       >
-        <ObserveModeSwitchDialogBody target={target} change={change} />
+        <ObserveModeSwitchDialogBody confirmation={confirmation} change={change} />
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -110,10 +103,10 @@ function ObserveModeSwitchDialog({
 
 /** The confirmation's title, what changes, why the last switch was refused, and its buttons. */
 function ObserveModeSwitchDialogBody({
-  target,
+  confirmation: { isOpen, target },
   change,
 }: {
-  readonly target: IVersionedServer;
+  readonly confirmation: IConfirmation<IVersionedServer>;
   readonly change: ReturnType<typeof useChangeObserveMode>;
 }) {
   const i18n = useI18n();
@@ -134,7 +127,10 @@ function ObserveModeSwitchDialogBody({
         <Button
           variant={target.isObserved ? "primary" : "danger"}
           isLoading={change.isPending}
-          onClick={() => change.mutate(target)}
+          onClick={() => {
+            // The second click of a double click arrives while the dialog closes.
+            if (isOpen) change.mutate(target);
+          }}
         >
           {i18n.t(`${OBSERVE}.${key}Confirm`)}
         </Button>

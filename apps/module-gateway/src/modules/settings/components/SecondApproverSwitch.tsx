@@ -14,8 +14,10 @@ import {
   StatusIndicator,
   Switch,
 } from "@fundusstack/module-sdk/components";
-import { type ReactElement, type RefObject, useRef, useState } from "react";
+import { type ReactElement, type RefObject, useRef } from "react";
+import { useConfirmation } from "../../../hooks/useConfirmation.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import type { IConfirmation } from "../../../interfaces/IConfirmation.ts";
 import { useChangeSecondApprover } from "../hooks/useChangeSecondApprover.ts";
 import type { ISecondApproverSwitchProps } from "../interfaces/ISecondApproverSwitchProps.ts";
 
@@ -39,7 +41,7 @@ function refusalKeyOf(error: unknown): string {
 export function SecondApproverSwitch({ settings, canChange }: ISecondApproverSwitchProps): ReactElement {
   const i18n = useI18n();
   // The version the confirmation was opened for: a change meanwhile is refused (`412`).
-  const [confirming, setConfirming] = useState<IVersionedSettings | undefined>(undefined);
+  const confirmation = useConfirmation(settings);
   // The confirmation has no trigger of its own: closing it gives the focus back to the switch.
   const switchRef = useRef<HTMLButtonElement>(null);
   const state = settings.isSecondApproverRequired ? "on" : "off";
@@ -61,39 +63,30 @@ export function SecondApproverSwitch({ settings, canChange }: ISecondApproverSwi
         <Switch
           ref={switchRef}
           checked={settings.isSecondApproverRequired}
-          onCheckedChange={() => setConfirming(settings)}
+          onCheckedChange={confirmation.open}
         />
       </Field>
-      <SecondApproverDialog
-        target={confirming ?? settings}
-        isConfirming={confirming !== undefined}
-        onClose={() => setConfirming(undefined)}
-        switchRef={switchRef}
-      />
+      <SecondApproverDialog confirmation={confirmation} switchRef={switchRef} />
     </>
   );
 }
 
 /** The confirmation of a switch of the rule, for the version of the settings it was opened for. */
 function SecondApproverDialog({
-  target,
-  isConfirming,
-  onClose,
+  confirmation,
   switchRef,
 }: {
-  readonly target: IVersionedSettings;
-  readonly isConfirming: boolean;
-  readonly onClose: () => void;
+  readonly confirmation: IConfirmation<IVersionedSettings>;
   readonly switchRef: RefObject<HTMLButtonElement | null>;
 }) {
-  const change = useChangeSecondApprover(onClose);
+  const change = useChangeSecondApprover(confirmation.close);
   return (
     <AlertDialog
-      open={isConfirming}
+      open={confirmation.isOpen}
       onOpenChange={(next) => {
         if (change.isPending) return;
         change.reset();
-        if (!next) onClose();
+        if (!next) confirmation.close();
       }}
     >
       <AlertDialogContent
@@ -102,7 +95,7 @@ function SecondApproverDialog({
           switchRef.current?.focus();
         }}
       >
-        <SecondApproverDialogBody target={target} change={change} />
+        <SecondApproverDialogBody confirmation={confirmation} change={change} />
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -110,10 +103,10 @@ function SecondApproverDialog({
 
 /** The confirmation's title, what changes, why the last switch was refused, and its buttons. */
 function SecondApproverDialogBody({
-  target,
+  confirmation: { isOpen, target },
   change,
 }: {
-  readonly target: IVersionedSettings;
+  readonly confirmation: IConfirmation<IVersionedSettings>;
   readonly change: ReturnType<typeof useChangeSecondApprover>;
 }) {
   const i18n = useI18n();
@@ -134,7 +127,10 @@ function SecondApproverDialogBody({
         <Button
           variant={target.isSecondApproverRequired ? "danger" : "primary"}
           isLoading={change.isPending}
-          onClick={() => change.mutate(target)}
+          onClick={() => {
+            // The second click of a double click arrives while the dialog closes.
+            if (isOpen) change.mutate(target);
+          }}
         >
           {i18n.t(`${RULE}.${key}Confirm`)}
         </Button>

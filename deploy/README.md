@@ -4,10 +4,10 @@
 > configuring, upgrading and backing up the gateway; this page is the
 > reference of the bundle itself.
 
-The Gateway self-hosted with Docker Compose: the Fundus platform 0.88.0
-(the published images `service-platform` 0.88.0, its proxy
-`service-proxy` 0.88.0, its host page `app-platform` 0.88.0 and its SMTP
-mail service `service-smtp-mail` 0.88.0) and the
+The Gateway self-hosted with Docker Compose: the Fundus platform 0.89.0
+(the published images `service-platform` 0.89.0, its proxy
+`service-proxy` 0.89.0, its host page `app-platform` 0.89.0 and its SMTP
+mail service `service-smtp-mail` 0.89.0) and the
 gateway's two images, `service-gateway` and `module-gateway`, two
 replicas each, with PostgreSQL,
 SpiceDB, one Valkey with an ACL user per service, and Mailpit. One tenant on `http://fundus.localhost:3000`,
@@ -23,15 +23,15 @@ and run on Kubernetes with the umbrella [Helm chart](./charts/fundus-gateway/REA
 | Service          | What it is                                                                                                                                                       | Reached at                             |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | `caddy`          | Caddy: the one published port, in front of the platform's proxy                                                                                                  | `http://fundus.localhost:3000`         |
-| `proxy`          | `ghcr.io/funduslabs/service-proxy:0.88.0`: every request passes it                                                                                               | through `caddy`                        |
-| `platform`       | `ghcr.io/funduslabs/service-platform:0.88.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                   | through `proxy`                        |
-| `app-platform`   | `ghcr.io/funduslabs/app-platform:0.88.0`: the host page as static files, over mutual TLS to `proxy` alone                                                        | through `proxy`                        |
+| `proxy`          | `ghcr.io/funduslabs/service-proxy:0.89.0`: every request passes it                                                                                               | through `caddy`                        |
+| `platform`       | `ghcr.io/funduslabs/service-platform:0.89.0`, 2 replicas (`PLATFORM_REPLICAS`)                                                                                   | through `proxy`                        |
+| `app-platform`   | `ghcr.io/funduslabs/app-platform:0.89.0`: the host page as static files, over mutual TLS to `proxy` alone                                                        | through `proxy`                        |
 | `gateway`        | The image `service-gateway` (`apps/service-gateway`), 2 replicas (`GATEWAY_REPLICAS`)                                                                            | through `proxy`: `/api/gateway/…`      |
 | `gateway-module` | The image `module-gateway` (`apps/module-gateway`): the console module as static files, over mutual TLS to `proxy` alone, 2 replicas (`GATEWAY_MODULE_REPLICAS`) | through `proxy`: `/_modules/gateway/…` |
 | `postgres`       | PostgreSQL 18: database `fundus` (schemas `platform` and `gateway`), databases `spicedb` and `gateway_journal`                                                   | `docker compose exec postgres …`       |
 | `spicedb`        | SpiceDB on PostgreSQL (`spicedb-migrate` migrates its datastore first)                                                                                           | inside only                            |
 | `valkey`         | Valkey of the installation, one ACL user per service: `platform` (realtime fan-out, the JWTs its proxy caches), `gateway` (keys `gateway:*` only)                | inside only                            |
-| `smtp-mail`      | `ghcr.io/funduslabs/service-smtp-mail:0.88.0`: the mail service, which the platform hands every mail to and which sends it over SMTP ([Mail](#mail))             | the platform only                      |
+| `smtp-mail`      | `ghcr.io/funduslabs/service-smtp-mail:0.89.0`: the mail service, which the platform hands every mail to and which sends it over SMTP ([Mail](#mail))             | the platform only                      |
 | `mailpit`        | Mailpit: catches the sign-in codes and invitations the SMTP mail service sends                                                                                   | `http://localhost:8025`                |
 
 ## Run it
