@@ -26,9 +26,9 @@ export function EditVirtualServerPage({
     <ConsolePage
       area={consoleAreas.virtualServers}
       textKey="virtualServers"
-      title={i18n.t("pages.virtualServers.edit.title")}
-      description={i18n.t("pages.virtualServers.edit.description")}
-      breadcrumb={<VirtualServersBreadcrumb current={i18n.t("pages.virtualServers.edit.title")} />}
+      title={i18n.fixed("pages.virtualServers.edit.title")}
+      description={i18n.fixed("pages.virtualServers.edit.description")}
+      breadcrumb={<VirtualServersBreadcrumb current={i18n.fixed("pages.virtualServers.edit.title")} />}
     >
       <EditVirtualServer virtualServerId={virtualServerId} />
     </ConsolePage>

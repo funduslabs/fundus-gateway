@@ -19,9 +19,9 @@ export function OAuthClientScopes({
   const i18n = useI18n();
   return (
     <Field
-      label={i18n.t(`${OAUTH}.scopes`)}
-      description={i18n.t(`${OAUTH}.scopesDescription`)}
-      error={errors.scopes && i18n.t(`${OAUTH}.${errors.scopes}`)}
+      label={i18n.fixed(`${OAUTH}.scopes`)}
+      description={i18n.fixed(`${OAUTH}.scopesDescription`)}
+      error={errors.scopes && i18n.fixed(`${OAUTH}.${errors.scopes}`)}
     >
       <Input
         value={values.scopes}

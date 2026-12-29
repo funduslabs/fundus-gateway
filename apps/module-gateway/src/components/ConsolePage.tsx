@@ -1,6 +1,6 @@
 import { usePlatform } from "@fundusstack/module-sdk";
 import { EmptyState, NavigationIcon, Page, PageHeader } from "@fundusstack/module-sdk/components";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { STACK_CLASS } from "../constants/STACK_CLASS.ts";
 import { useI18n } from "../hooks/useI18n.ts";
 import type { IConsolePageProps } from "../interfaces/IConsolePageProps.ts";
@@ -31,8 +31,8 @@ export function ConsolePage({
   const isAllowed =
     (required.length === 0 || required.some((permission) => permissions.has(permission))) &&
     allPermissions.every((permission) => permissions.has(permission));
-  const ownTitle = i18n.t(`pages.${textKey}.title`);
-  const ownDescription = i18n.t(`pages.${textKey}.description`);
+  const ownTitle = i18n.fixed(`pages.${textKey}.title`);
+  const ownDescription = i18n.fixed(`pages.${textKey}.description`);
   if (!isAllowed) return <ConsolePageForbidden title={ownTitle} description={ownDescription} />;
   return (
     <GatewayScope>
@@ -54,8 +54,8 @@ function ConsolePageForbidden({
   title,
   description,
 }: {
-  readonly title: string;
-  readonly description: string;
+  readonly title: ReactNode;
+  readonly description: ReactNode;
 }) {
   const i18n = useI18n();
   return (
@@ -63,8 +63,8 @@ function ConsolePageForbidden({
       <PageHeader title={title} description={description} />
       <EmptyState
         icon={<NavigationIcon name="lock" />}
-        title={i18n.t("console.forbiddenTitle")}
-        description={i18n.t("console.forbiddenDescription")}
+        title={i18n.fixed("console.forbiddenTitle")}
+        description={i18n.fixed("console.forbiddenDescription")}
       />
     </Page>
   );

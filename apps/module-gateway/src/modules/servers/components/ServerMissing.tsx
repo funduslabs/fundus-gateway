@@ -21,7 +21,7 @@ export function ServerMissing({ error }: IServerMissingProps): ReactElement {
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">
-      <Link to={path(consoleAreas.servers)}>{i18n.t(`${DETAIL}.back`)}</Link>
+      <Link to={path(consoleAreas.servers)}>{i18n.fixed(`${DETAIL}.back`)}</Link>
     </Button>
   );
   const refusal = apiErrorOf(error);
@@ -29,15 +29,15 @@ export function ServerMissing({ error }: IServerMissingProps): ReactElement {
     return (
       <EmptyState
         icon={<NavigationIcon name="server" />}
-        title={i18n.t(`${DETAIL}.notFoundTitle`)}
-        description={i18n.t(`${DETAIL}.notFoundDescription`)}
+        title={i18n.fixed(`${DETAIL}.notFoundTitle`)}
+        description={i18n.fixed(`${DETAIL}.notFoundDescription`)}
         actions={back}
       />
     );
   }
   return (
-    <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.loadFailedTitle`)} actions={back}>
-      {i18n.t("pages.servers.loadFailedDescription")}
+    <Alert tone="danger" role="alert" title={i18n.fixed(`${DETAIL}.loadFailedTitle`)} actions={back}>
+      {i18n.fixed("pages.servers.loadFailedDescription")}
     </Alert>
   );
 }

@@ -18,18 +18,18 @@ export function virtualServerNameColumns(
   return [
     {
       id: "exposedName",
-      header: i18n.t(`${FORM}.columnExposedName`),
+      header: i18n.fixed(`${FORM}.columnExposedName`),
       cell: (row) => <Code>{row.exposedName}</Code>,
     },
-    { id: "server", header: i18n.t(`${FORM}.columnServer`), cell: (row) => row.serverName },
+    { id: "server", header: i18n.fixed(`${FORM}.columnServer`), cell: (row) => row.serverName },
     {
       id: "collision",
-      header: i18n.t(`${FORM}.columnCheck`),
+      header: i18n.fixed(`${FORM}.columnCheck`),
       cell: (row) =>
         colliding.has(row.exposedName) ? (
-          <Badge tone="danger">{i18n.t(`${FORM}.collision`)}</Badge>
+          <Badge tone="danger">{i18n.fixed(`${FORM}.collision`)}</Badge>
         ) : (
-          <Badge tone="success">{i18n.t(`${FORM}.unique`)}</Badge>
+          <Badge tone="success">{i18n.fixed(`${FORM}.unique`)}</Badge>
         ),
     },
   ];

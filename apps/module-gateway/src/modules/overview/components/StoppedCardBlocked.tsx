@@ -24,7 +24,7 @@ export function StoppedCardBlocked({
   const i18n = useI18n();
   const path = useConsolePath();
   if (blocked === null) return null;
-  if (blocked.count === 0) return <Text>{i18n.t(`${STOPPED}.blockedNone`)}</Text>;
+  if (blocked.count === 0) return <Text>{i18n.fixed(`${STOPPED}.blockedNone`)}</Text>;
   return (
     <>
       <Text weight="medium">{i18n.t(`${STOPPED}.blocked`, { count: blocked.count })}</Text>
@@ -49,7 +49,7 @@ function blockedColumns(
   return [
     {
       id: "server",
-      header: i18n.t(`${OVERVIEW}.columnServer`),
+      header: i18n.fixed(`${OVERVIEW}.columnServer`),
       cell: (row) =>
         pathOf === undefined ? (
           row.serverName

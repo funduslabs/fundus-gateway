@@ -4,10 +4,8 @@ import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
   Button,
-  Code,
   DataTable,
   type IDataTableColumn,
-  Link,
   StatusIndicator,
   Text,
 } from "@fundusstack/module-sdk/components";
@@ -29,6 +27,7 @@ import { WouldBeDenialsSection } from "./WouldBeDenialsSection.tsx";
 import type { IConsoleI18n } from "../../../interfaces/IConsoleI18n.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { AccessLoadFailed } from "./AccessLoadFailed.tsx";
+import { AccessServerName } from "./AccessServerName.tsx";
 
 /** Texts of `pages.access`. */
 const ACCESS = "pages.access";
@@ -73,11 +72,13 @@ function KillSwitchesInEffect() {
       title={i18n.t(`${ACCESS}.killSwitchesInEffect`, { count })}
       actions={
         <Button asChild variant="secondary">
-          <RouterLink to={path(consoleAreas.killSwitches)}>{i18n.t(`${ACCESS}.openKillSwitches`)}</RouterLink>
+          <RouterLink to={path(consoleAreas.killSwitches)}>
+            {i18n.fixed(`${ACCESS}.openKillSwitches`)}
+          </RouterLink>
         </Button>
       }
     >
-      {i18n.t(`${ACCESS}.killSwitchesDescription`)}
+      {i18n.fixed(`${ACCESS}.killSwitchesDescription`)}
     </Alert>
   );
 }
@@ -99,19 +100,19 @@ function SubjectLookup() {
   };
   return (
     <ConsoleSection
-      title={i18n.t(`${ACCESS}.lookupTitle`)}
-      description={i18n.t(`${ACCESS}.lookupDescription`)}
+      title={i18n.fixed(`${ACCESS}.lookupTitle`)}
+      description={i18n.fixed(`${ACCESS}.lookupDescription`)}
     >
       <form onSubmit={submit} noValidate className={STACK_CLASS}>
         <SubjectPicker
-          legend={i18n.t(`${ACCESS}.lookupLegend`)}
+          legend={i18n.fixed(`${ACCESS}.lookupLegend`)}
           types={["user", "team", "service_account"]}
           value={subject}
           onChange={setSubject}
-          error={isSubmitted && subject === undefined ? i18n.t(`${ACCESS}.lookupRequired`) : undefined}
+          error={isSubmitted && subject === undefined ? i18n.fixed(`${ACCESS}.lookupRequired`) : undefined}
         />
         <Button type="submit" variant="primary" className="self-start">
-          {i18n.t(`${ACCESS}.lookupSubmit`)}
+          {i18n.fixed(`${ACCESS}.lookupSubmit`)}
         </Button>
       </form>
     </ConsoleSection>
@@ -128,12 +129,12 @@ function ServersSection() {
   );
   return (
     <ConsoleSection
-      title={i18n.t(`${ACCESS}.serversTitle`)}
-      description={i18n.t(`${ACCESS}.serversDescription`)}
+      title={i18n.fixed(`${ACCESS}.serversTitle`)}
+      description={i18n.fixed(`${ACCESS}.serversDescription`)}
     >
       {servers.isError ? (
         <AccessLoadFailed
-          title={i18n.t(`${ACCESS}.serversFailedTitle`)}
+          title={i18n.fixed(`${ACCESS}.serversFailedTitle`)}
           onRetry={() => void servers.refetch()}
         />
       ) : (
@@ -143,23 +144,10 @@ function ServersSection() {
           getRowId={(row) => row.id}
           caption={i18n.t(`${ACCESS}.serversTitle`)}
           isLoading={servers.isPending}
-          emptyState={<Text tone="muted">{i18n.t(`${ACCESS}.noServers`)}</Text>}
+          emptyState={<Text tone="muted">{i18n.fixed(`${ACCESS}.noServers`)}</Text>}
         />
       )}
     </ConsoleSection>
-  );
-}
-
-/** A server's name linking to who has access to it, and its prefix. */
-function ServerName({ server }: { readonly server: IServer }) {
-  const path = useConsolePath();
-  return (
-    <ProseCell>
-      <Link asChild>
-        <RouterLink to={path(consoleAreas.access, "servers", server.id)}>{server.name}</RouterLink>
-      </Link>{" "}
-      <Code>{server.prefix}</Code>
-    </ProseCell>
   );
 }
 
@@ -169,10 +157,14 @@ function serverColumns(
   killSwitches: readonly IKillSwitch[] | undefined,
 ): IDataTableColumn<IServer>[] {
   return [
-    { id: "name", header: i18n.t(`${ACCESS}.columnServer`), cell: (row) => <ServerName server={row} /> },
+    {
+      id: "name",
+      header: i18n.fixed(`${ACCESS}.columnServer`),
+      cell: (row) => <AccessServerName server={row} />,
+    },
     {
       id: "status",
-      header: i18n.t(`${ACCESS}.columnStatus`),
+      header: i18n.fixed(`${ACCESS}.columnStatus`),
       cell: (row) => {
         const stop = killSwitches?.find((killSwitch) => killSwitch.serverId === row.id);
         return stop === undefined ? (
@@ -188,10 +180,10 @@ function serverColumns(
     },
     {
       id: "observed",
-      header: i18n.t(`${ACCESS}.columnMode`),
+      header: i18n.fixed(`${ACCESS}.columnMode`),
       cell: (row) => (
         <StatusIndicator tone={row.isObserved ? "warning" : "success"}>
-          {i18n.t(row.isObserved ? `${ACCESS}.observe.on` : `${ACCESS}.observe.enforced`)}
+          {i18n.fixed(row.isObserved ? `${ACCESS}.observe.on` : `${ACCESS}.observe.enforced`)}
         </StatusIndicator>
       ),
     },

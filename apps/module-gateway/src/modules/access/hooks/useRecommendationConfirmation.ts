@@ -1,3 +1,4 @@
+import { useUsageFlow } from "@fundusstack/module-sdk";
 import { useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { useRefetchAccess } from "../../../hooks/useRefetchAccess.ts";
@@ -24,14 +25,16 @@ export function useRecommendationConfirmation({
   const [confirming, setConfirming] = useState<IConfirmedRecommendation | undefined>(undefined);
   const shown = confirming?.recommendation ?? recommendation;
   const description = i18n.language === "de" ? shown.description.de : shown.description.en;
+  const flow = useUsageFlow({ flow: "change_access", isOpen: confirming !== undefined });
   const apply = useApplyRecommendedPermissions({
     serverId: server.id,
     onApplied: () => setConfirming(undefined),
+    flow,
   });
   const setIsOpen = (isOpen: boolean) => {
     if (!isOpen && apply.isError) void refetchAccess();
     apply.reset();
     setConfirming(isOpen ? { recommendation, etag } : undefined);
   };
-  return { confirming, shown, description, apply, setIsOpen };
+  return { confirming, shown, description, apply, flow, setIsOpen };
 }

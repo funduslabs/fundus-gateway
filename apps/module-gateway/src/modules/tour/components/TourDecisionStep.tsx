@@ -17,11 +17,11 @@ export function TourDecisionStep({ step }: ITourDecisionStepProps): ReactElement
     step === "approvals" ? pending.data?.approvals?.servers.count : pending.data?.reidentifications?.count;
   return (
     <>
-      <Text>{i18n.t(`tour.steps.${step}.text`)}</Text>
+      <Text>{i18n.fixed(`tour.steps.${step}.text`)}</Text>
       <output>
         {pending.isPending ? null : (
           <Text as="span" weight="medium">
-            {i18n.t(`tour.steps.${step}.${waiting === 0 ? "done" : "task"}`)}
+            {i18n.fixed(`tour.steps.${step}.${waiting === 0 ? "done" : "task"}`)}
           </Text>
         )}
       </output>

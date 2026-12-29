@@ -15,7 +15,7 @@ export function ServerStopped({ serverId }: IServerStoppedProps): ReactElement |
   const stop = inEffect.data?.[0];
   if (stop === undefined) return null;
   return (
-    <Alert tone="danger" title={i18n.t("pages.access.server.stoppedTitle")}>
+    <Alert tone="danger" title={i18n.fixed("pages.access.server.stoppedTitle")}>
       {i18n.t("pages.access.decision.stoppedServer", { reason: stop.reason })}
     </Alert>
   );

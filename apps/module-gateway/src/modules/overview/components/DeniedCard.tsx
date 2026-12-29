@@ -43,7 +43,7 @@ export function DeniedCard({ period, range }: IDeniedCardProps): ReactElement {
       actions={
         data === undefined || data.calls === 0 ? null : (
           <OpenButton to={path(consoleAreas.audit)} search={auditLinkOf(data, { decision: "denied" })}>
-            {i18n.t(`${DENIED}.open`)}
+            {i18n.fixed(`${DENIED}.open`)}
           </OpenButton>
         )
       }
@@ -81,7 +81,7 @@ function DeniedCardAnswer({
       </Text>
       <DeniedCardTables data={data} isNamed={isNamed} />
       {data.hasMoreServers || data.hasMoreTools ? (
-        <Text tone="muted">{i18n.t(`${DENIED}.truncated`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${DENIED}.truncated`)}</Text>
       ) : null}
     </>
   );
@@ -124,8 +124,8 @@ function reasonColumns(i18n: IConsoleI18n): IDataTableColumn<IDenialsOverview["b
   return [
     {
       id: "reason",
-      header: i18n.t(`${DENIED}.columnReason`),
-      cell: (row) => i18n.t(`pages.audit.rule.${row.reason}.title`),
+      header: i18n.fixed(`${DENIED}.columnReason`),
+      cell: (row) => i18n.fixed(`pages.audit.rule.${row.reason}.title`),
     },
     ...countColumns<IDenialsOverview["byReason"][number]>(i18n),
   ];
@@ -139,7 +139,7 @@ function serverColumns(
   return [
     {
       id: "server",
-      header: i18n.t(`${OVERVIEW}.columnServer`),
+      header: i18n.fixed(`${OVERVIEW}.columnServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ decision: "denied", server: row.serverId }}>
           <NameOrId name={isNamed ? row.serverName : null} id={row.serverId} />
@@ -158,7 +158,7 @@ function toolColumns(
   return [
     {
       id: "tool",
-      header: i18n.t(`${OVERVIEW}.columnTool`),
+      header: i18n.fixed(`${OVERVIEW}.columnTool`),
       cell: (row) => (
         <AuditLink range={range} filter={{ decision: "denied", tool: row.toolId }}>
           <NameOrId name={isNamed ? row.toolName : null} id={row.toolId} />
@@ -167,7 +167,7 @@ function toolColumns(
     },
     {
       id: "server",
-      header: i18n.t(`${OVERVIEW}.columnServer`),
+      header: i18n.fixed(`${OVERVIEW}.columnServer`),
       cell: (row) => <NameOrId name={isNamed ? row.serverName : null} id={row.serverId} />,
     },
     ...countColumns<IDenialsOverview["byTool"][number]>(i18n),

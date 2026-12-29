@@ -36,21 +36,21 @@ export function RecommendationDialog({ dialog }: IRecommendationDialogProps): Re
   return (
     <Dialog open={dialog.isOpen} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="secondary">{i18n.t(`${RECOMMENDED}.apply`)}</Button>
+        <Button variant="secondary">{i18n.fixed(`${RECOMMENDED}.apply`)}</Button>
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t("pages.access.grant.close")}>
         <form onSubmit={dialog.submit} noValidate className={DIALOG_FORM_CLASS}>
           <DialogHeader>
-            <DialogTitle>{i18n.t(`${RECOMMENDED}.applyTitle`)}</DialogTitle>
+            <DialogTitle>{i18n.fixed(`${RECOMMENDED}.applyTitle`)}</DialogTitle>
             <DialogDescription>{dialog.description}</DialogDescription>
           </DialogHeader>
           <RecommendationDialogBody dialog={dialog} />
           <DialogFooter>
             <Button variant="secondary" disabled={apply.isPending} onClick={dialog.cancel}>
-              {i18n.t("pages.access.grant.cancel")}
+              {i18n.fixed("pages.access.grant.cancel")}
             </Button>
             <Button type="submit" variant="primary" isLoading={apply.isPending}>
-              {i18n.t(`${RECOMMENDED}.applyConfirm`)}
+              {i18n.fixed(`${RECOMMENDED}.applyConfirm`)}
             </Button>
           </DialogFooter>
         </form>
@@ -66,20 +66,20 @@ function RecommendationDialogBody({ dialog }: IRecommendationDialogProps) {
     <DialogBody className={STACK_CLASS}>
       <RecommendedTools recommendation={dialog.shown} />
       <SubjectPicker
-        legend={i18n.t(`${RECOMMENDED}.grantee`)}
+        legend={i18n.fixed(`${RECOMMENDED}.grantee`)}
         types={["team", "user"]}
         value={dialog.subject}
         onChange={dialog.setSubject}
         error={
           dialog.isSubmitted && dialog.subject === undefined
-            ? i18n.t("pages.access.grant.subjectRequired")
+            ? i18n.fixed("pages.access.grant.subjectRequired")
             : undefined
         }
       />
       {dialog.subject?.type === "team" ? (
         <Field
-          label={i18n.t("pages.access.grant.includeSubteams")}
-          description={i18n.t("pages.access.grant.includeSubteamsDescription")}
+          label={i18n.fixed("pages.access.grant.includeSubteams")}
+          description={i18n.fixed("pages.access.grant.includeSubteamsDescription")}
           orientation="horizontal"
           controlPlacement="start"
         >
@@ -87,8 +87,8 @@ function RecommendationDialogBody({ dialog }: IRecommendationDialogProps) {
         </Field>
       ) : null}
       {dialog.apply.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${RECOMMENDED}.failedTitle`)}>
-          {i18n.t(recommendationRefusalKeyOf(dialog.apply.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${RECOMMENDED}.failedTitle`)}>
+          {i18n.fixed(recommendationRefusalKeyOf(dialog.apply.error))}
         </Alert>
       ) : null}
     </DialogBody>

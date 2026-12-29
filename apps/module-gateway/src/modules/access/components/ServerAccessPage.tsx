@@ -42,7 +42,7 @@ export function ServerAccessPage({ serverId }: IServerAccessPageProps): ReactEle
       anyPermission={serverAccessPermissions}
       textKey="access"
       title={<ServerTitle serverId={serverId} />}
-      description={i18n.t(`${SERVER}.description`)}
+      description={i18n.fixed(`${SERVER}.description`)}
       breadcrumb={<AccessBreadcrumb current={<ServerTitle serverId={serverId} />} />}
       actions={<ServerActions serverId={serverId} />}
     >
@@ -55,7 +55,7 @@ export function ServerAccessPage({ serverId }: IServerAccessPageProps): ReactEle
 function ServerTitle({ serverId }: { readonly serverId: string }) {
   const i18n = useI18n();
   const server = useServer(serverId);
-  return <>{server.data?.name ?? i18n.t(`${SERVER}.title`)}</>;
+  return <>{server.data?.name ?? i18n.fixed(`${SERVER}.title`)}</>;
 }
 
 /** The kill switch of the server and the way to its page. */
@@ -71,7 +71,9 @@ function ServerActions({ serverId }: { readonly serverId: string }) {
     <>
       {granted.has(PERMISSIONS.manageServers) || granted.has(PERMISSIONS.approveServers) ? (
         <Button asChild variant="secondary">
-          <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.t(`${SERVER}.openServer`)}</RouterLink>
+          <RouterLink to={path(consoleAreas.servers, serverId)}>
+            {i18n.fixed(`${SERVER}.openServer`)}
+          </RouterLink>
         </Button>
       ) : null}{" "}
       {server.data.status === "approved" || serverStop !== undefined ? (
@@ -98,7 +100,7 @@ function ServerMissing({ error }: { readonly error: unknown }) {
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">
-      <RouterLink to={path(consoleAreas.access)}>{i18n.t("pages.access.back")}</RouterLink>
+      <RouterLink to={path(consoleAreas.access)}>{i18n.fixed("pages.access.back")}</RouterLink>
     </Button>
   );
   const refusal = apiErrorOf(error);
@@ -106,15 +108,20 @@ function ServerMissing({ error }: { readonly error: unknown }) {
     return (
       <EmptyState
         icon={<NavigationIcon name="server" />}
-        title={i18n.t("pages.servers.detail.notFoundTitle")}
-        description={i18n.t("pages.servers.detail.notFoundDescription")}
+        title={i18n.fixed("pages.servers.detail.notFoundTitle")}
+        description={i18n.fixed("pages.servers.detail.notFoundDescription")}
         actions={back}
       />
     );
   }
   return (
-    <Alert tone="danger" role="alert" title={i18n.t("pages.servers.detail.loadFailedTitle")} actions={back}>
-      {i18n.t("pages.access.loadFailedDescription")}
+    <Alert
+      tone="danger"
+      role="alert"
+      title={i18n.fixed("pages.servers.detail.loadFailedTitle")}
+      actions={back}
+    >
+      {i18n.fixed("pages.access.loadFailedDescription")}
     </Alert>
   );
 }

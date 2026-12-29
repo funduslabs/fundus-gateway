@@ -35,7 +35,7 @@ export function ServerPage({ serverId }: IServerPageProps): ReactElement {
       anyPermission={[PERMISSIONS.manageServers, PERMISSIONS.approveServers]}
       textKey="servers"
       title={<ServerTitle serverId={serverId} />}
-      description={i18n.t(`${DETAIL}.description`)}
+      description={i18n.fixed(`${DETAIL}.description`)}
       breadcrumb={<ServersBreadcrumb current={<ServerTitle serverId={serverId} />} />}
       actions={<ServerActions serverId={serverId} />}
     >
@@ -48,7 +48,7 @@ export function ServerPage({ serverId }: IServerPageProps): ReactElement {
 function ServerTitle({ serverId }: { readonly serverId: string }) {
   const i18n = useI18n();
   const server = useServer(serverId);
-  return <>{server.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
+  return <>{server.data?.name ?? i18n.fixed(`${DETAIL}.title`)}</>;
 }
 
 /**
@@ -65,7 +65,7 @@ function ServerActions({ serverId }: { readonly serverId: string }) {
   return (
     <>
       <Button asChild variant="secondary">
-        <Link to={path(consoleAreas.access, "servers", serverId)}>{i18n.t(`${DETAIL}.access`)}</Link>
+        <Link to={path(consoleAreas.access, "servers", serverId)}>{i18n.fixed(`${DETAIL}.access`)}</Link>
       </Button>{" "}
       <ServerStatusAction server={server.data} />{" "}
       {server.data.status === "approved" || stop !== undefined ? (

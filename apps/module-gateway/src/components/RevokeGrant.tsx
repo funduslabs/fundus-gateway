@@ -10,6 +10,7 @@ import {
   AlertDialogTrigger,
   Button,
 } from "@fundusstack/module-sdk/components";
+import { useUsageFlow } from "@fundusstack/module-sdk";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../hooks/useI18n.ts";
 import { useRevokeGrant } from "../hooks/useRevokeGrant.ts";
@@ -38,7 +39,8 @@ function refusalKeyOf(error: unknown): string {
 export function RevokeGrant({ grant, toolName }: IRevokeGrantProps): ReactElement {
   const i18n = useI18n();
   const [isOpen, setIsOpen] = useState(false);
-  const revoke = useRevokeGrant({ grantId: grant.id, onRevoked: () => setIsOpen(false) });
+  const flow = useUsageFlow({ flow: "change_access", isOpen });
+  const revoke = useRevokeGrant({ grantId: grant.id, onRevoked: () => setIsOpen(false), flow });
   return (
     <AlertDialog
       open={isOpen}
@@ -50,20 +52,20 @@ export function RevokeGrant({ grant, toolName }: IRevokeGrantProps): ReactElemen
     >
       <AlertDialogTrigger asChild>
         <Button variant="secondary" size="sm">
-          {i18n.t(`${GRANTS}.revoke`)}
+          {i18n.fixed(`${GRANTS}.revoke`)}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <RevokeGrantHeader grant={grant} toolName={toolName} />
         {revoke.isError ? (
-          <Alert tone="danger" role="alert" title={i18n.t(`${GRANTS}.revokeFailedTitle`)}>
-            {i18n.t(refusalKeyOf(revoke.error))}
+          <Alert tone="danger" role="alert" title={i18n.fixed(`${GRANTS}.revokeFailedTitle`)}>
+            {i18n.fixed(refusalKeyOf(revoke.error))}
           </Alert>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={revoke.isPending}>{i18n.t(`${GRANTS}.cancel`)}</AlertDialogCancel>
+          <AlertDialogCancel disabled={revoke.isPending}>{i18n.fixed(`${GRANTS}.cancel`)}</AlertDialogCancel>
           <Button variant="danger" isLoading={revoke.isPending} onClick={() => revoke.mutate()}>
-            {i18n.t(`${GRANTS}.revokeConfirm`)}
+            {i18n.fixed(`${GRANTS}.revokeConfirm`)}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -76,7 +78,7 @@ function RevokeGrantHeader({ grant, toolName }: IRevokeGrantProps) {
   const i18n = useI18n();
   return (
     <AlertDialogHeader>
-      <AlertDialogTitle>{i18n.t(`${GRANTS}.revokeTitle`)}</AlertDialogTitle>
+      <AlertDialogTitle>{i18n.fixed(`${GRANTS}.revokeTitle`)}</AlertDialogTitle>
       <AlertDialogDescription>
         <PrincipalName principal={grant.subject} />{" "}
         {toolName === null

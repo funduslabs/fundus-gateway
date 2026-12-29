@@ -29,25 +29,25 @@ export function ApprovalServerSnapshotSection({
   const i18n = useI18n();
   return (
     <ConsoleSection
-      title={i18n.t(`${DETAIL}.snapshotTitle`)}
+      title={i18n.fixed(`${DETAIL}.snapshotTitle`)}
       description={i18n.t(`${DETAIL}.snapshotDescription`, { count: snapshot.tools.length })}
     >
       <DescriptionList
         items={[
           {
             key: "url",
-            term: i18n.t(`${DETAIL}.url`),
+            term: i18n.fixed(`${DETAIL}.url`),
             details: <Code className="break-all">{snapshot.url}</Code>,
           },
           {
             key: "credentialMode",
-            term: i18n.t(`${DETAIL}.credentialMode`),
-            details: i18n.t(`pages.servers.credentialMode.${snapshot.credentialMode}`),
+            term: i18n.fixed(`${DETAIL}.credentialMode`),
+            details: i18n.fixed(`pages.servers.credentialMode.${snapshot.credentialMode}`),
           },
         ]}
       />
       {snapshot.tools.length === 0 ? (
-        <Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${DETAIL}.noTools`)}</Text>
       ) : (
         <Accordion type="multiple">
           {snapshot.tools.map((tool) => (
@@ -69,9 +69,9 @@ function ToolItem({ tool }: { readonly tool: IServerSnapshot["tools"][number] })
         <Code>{tool.exposedName}</Code>
       </AccordionTrigger>
       <AccordionContent className={STACK_CLASS}>
-        <Text>{typeof description === "string" ? description : i18n.t(`${DETAIL}.noDescription`)}</Text>
+        <Text>{typeof description === "string" ? description : i18n.fixed(`${DETAIL}.noDescription`)}</Text>
         {tool.definition === null ? (
-          <Text tone="muted">{i18n.t(`${DETAIL}.noDefinition`)}</Text>
+          <Text tone="muted">{i18n.fixed(`${DETAIL}.noDefinition`)}</Text>
         ) : (
           <CodeBlock code={JSON.stringify(tool.definition, null, 2)} />
         )}

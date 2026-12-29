@@ -52,14 +52,14 @@ function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${KILL}.loadFailedTitle`)}
+      title={i18n.fixed(`${KILL}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t(`${KILL}.retry`)}
+          {i18n.fixed(`${KILL}.retry`)}
         </Button>
       }
     >
-      {i18n.t(`${KILL}.loadFailedDescription`)}
+      {i18n.fixed(`${KILL}.loadFailedDescription`)}
     </Alert>
   );
 }
@@ -73,14 +73,14 @@ function InEffect() {
     return (
       <EmptyState
         icon={<NavigationIcon name="zap" />}
-        title={i18n.t(`${KILL}.emptyTitle`)}
-        description={i18n.t(`${KILL}.emptyDescription`)}
+        title={i18n.fixed(`${KILL}.emptyTitle`)}
+        description={i18n.fixed(`${KILL}.emptyDescription`)}
       />
     );
   }
   return (
     <ConsoleSection
-      title={i18n.t(`${KILL}.inEffectTitle`)}
+      title={i18n.fixed(`${KILL}.inEffectTitle`)}
       description={i18n.t(`${KILL}.inEffectDescription`, { count: inEffect.data?.length ?? 0 })}
     >
       <DataTable
@@ -100,14 +100,17 @@ function History() {
   const released = useKillSwitches({ filter: { status: ["released"] }, pageSize: HISTORY_SIZE });
   if (released.isError || released.data?.items.length === 0) return null;
   return (
-    <ConsoleSection title={i18n.t(`${KILL}.historyTitle`)} description={i18n.t(`${KILL}.historyDescription`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${KILL}.historyTitle`)}
+      description={i18n.fixed(`${KILL}.historyDescription`)}
+    >
       <DataTable
         columns={historyColumns(i18n)}
         rows={[...(released.data?.items ?? [])]}
         getRowId={(row) => row.id}
         caption={i18n.t(`${KILL}.historyTitle`)}
         isLoading={released.isPending}
-        emptyState={<Text tone="muted">{i18n.t(`${KILL}.noHistory`)}</Text>}
+        emptyState={<Text tone="muted">{i18n.fixed(`${KILL}.noHistory`)}</Text>}
       />
     </ConsoleSection>
   );
@@ -134,31 +137,31 @@ function inEffectColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
   return [
     {
       id: "target",
-      header: i18n.t(`${KILL}.columnTarget`),
+      header: i18n.fixed(`${KILL}.columnTarget`),
       cell: (row) => <KillSwitchTarget killSwitch={row} />,
     },
     {
       id: "reason",
-      header: i18n.t(`${KILL}.columnReason`),
+      header: i18n.fixed(`${KILL}.columnReason`),
       cell: (row) => <ProseCell>{row.reason}</ProseCell>,
     },
     {
       id: "triggered",
-      header: i18n.t(`${KILL}.columnTriggered`),
+      header: i18n.fixed(`${KILL}.columnTriggered`),
       cell: (row) => <ByAt by={row.triggeredBy} at={row.triggeredAt} />,
     },
     {
       id: "status",
-      header: i18n.t(`${KILL}.columnStatus`),
+      header: i18n.fixed(`${KILL}.columnStatus`),
       cell: (row) => (
         <StatusIndicator tone={row.status === "active" ? "danger" : "warning"}>
-          {i18n.t(`${KILL}.status.${row.status}`)}
+          {i18n.fixed(`${KILL}.status.${row.status}`)}
         </StatusIndicator>
       ),
     },
     {
       id: "actions",
-      header: i18n.t(`${KILL}.columnActions`),
+      header: i18n.fixed(`${KILL}.columnActions`),
       cell: (row) => <ReleaseButton killSwitch={row} name={<KillSwitchTarget killSwitch={row} />} />,
     },
   ];
@@ -169,27 +172,27 @@ function historyColumns(i18n: IConsoleI18n): IDataTableColumn<IKillSwitch>[] {
   return [
     {
       id: "target",
-      header: i18n.t(`${KILL}.columnTarget`),
+      header: i18n.fixed(`${KILL}.columnTarget`),
       cell: (row) => <KillSwitchTarget killSwitch={row} />,
     },
     {
       id: "reason",
-      header: i18n.t(`${KILL}.columnReason`),
+      header: i18n.fixed(`${KILL}.columnReason`),
       cell: (row) => <ProseCell>{row.reason}</ProseCell>,
     },
     {
       id: "triggered",
-      header: i18n.t(`${KILL}.columnTriggered`),
+      header: i18n.fixed(`${KILL}.columnTriggered`),
       cell: (row) => <ByAt by={row.triggeredBy} at={row.triggeredAt} />,
     },
     {
       id: "releaseReason",
-      header: i18n.t(`${KILL}.columnReleaseReason`),
+      header: i18n.fixed(`${KILL}.columnReleaseReason`),
       cell: (row) => <ProseCell>{row.releaseReason}</ProseCell>,
     },
     {
       id: "released",
-      header: i18n.t(`${KILL}.columnReleased`),
+      header: i18n.fixed(`${KILL}.columnReleased`),
       cell: (row) => <ByAt by={row.releasedBy} at={row.releasedAt} />,
     },
   ];

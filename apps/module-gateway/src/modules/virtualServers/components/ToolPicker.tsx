@@ -30,7 +30,7 @@ export function ToolPicker({ servers, unavailable, selected, onToggle }: IToolPi
   const { search, setSearch, groups } = useToolSearch(servers);
   return (
     <>
-      <Field label={i18n.t(`${FORM}.toolSearch`)}>
+      <Field label={i18n.fixed(`${FORM}.toolSearch`)}>
         <Input
           type="search"
           value={search}
@@ -64,15 +64,15 @@ function ToolPickerEmpty(props: {
       {servers.length === 0 ? (
         <EmptyState
           icon={<NavigationIcon name="server" />}
-          title={i18n.t(`${FORM}.noSelectableToolsTitle`)}
-          description={i18n.t(`${FORM}.noSelectableToolsDescription`)}
+          title={i18n.fixed(`${FORM}.noSelectableToolsTitle`)}
+          description={i18n.fixed(`${FORM}.noSelectableToolsDescription`)}
         />
       ) : null}
       <output>
         {/* Unavailable tools are always shown, whatever the search: they may have to be removed before saving. */}
         {servers.length > 0 && groups.length === 0 && unavailableCount === 0 ? (
           <Text as="span" tone="muted">
-            {i18n.t(`${FORM}.noToolMatches`)}
+            {i18n.fixed(`${FORM}.noToolMatches`)}
           </Text>
         ) : null}
       </output>
@@ -130,7 +130,7 @@ function ToolPickerUnavailable({
     <Fieldset
       legend={i18n.t(`${FORM}.unavailableGroup`)}
       aria-label={i18n.t(`${FORM}.unavailableGroup`)}
-      description={i18n.t(`${FORM}.unavailableGroupDescription`)}
+      description={i18n.fixed(`${FORM}.unavailableGroupDescription`)}
     >
       {unavailable.map((tool) => (
         <Field

@@ -1,6 +1,6 @@
 import type { IVersionedVirtualServer } from "@fundusstack/gateway-sdk";
 import { gatewayQueryKey, useGatewayClient, valueOrThrow } from "@fundusstack/gateway-sdk/react";
-import { usePlatform } from "@fundusstack/module-sdk";
+import { type IUsageFlow, usePlatform } from "@fundusstack/module-sdk";
 import { type UseMutationResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
@@ -12,13 +12,12 @@ import type { IVirtualServerFormValues } from "../interfaces/IVirtualServerFormV
 /**
  * Creates a virtual server with an `Idempotency-Key` per set of values, so
  * a retried request creates once, and opens it.
+ * @param flow Reports how the flow ends.
  * @returns The mutation that creates a virtual server from the form's values.
  */
-export function useCreateVirtualServer(): UseMutationResult<
-  IVersionedVirtualServer,
-  Error,
-  IVirtualServerFormValues
-> {
+export function useCreateVirtualServer(
+  flow: IUsageFlow,
+): UseMutationResult<IVersionedVirtualServer, Error, IVirtualServerFormValues> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useGatewayClient();
@@ -29,19 +28,20 @@ export function useCreateVirtualServer(): UseMutationResult<
   // key, so a create whose answer was lost answers like the first time instead of
   // `virtual_server_slug_taken`, also after other values were tried in between.
   const keys = useRef(new Map<string, string>());
+  const send = async (values: IVirtualServerFormValues) => {
+    const creation = {
+      name: values.name,
+      slug: values.slug,
+      description: values.description,
+      tools: values.toolIds.map((toolId) => ({ toolId })),
+    };
+    const payload = JSON.stringify(creation);
+    const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
+    keys.current.set(payload, idempotencyKey);
+    return valueOrThrow(await client.virtualServers.create(creation, { idempotencyKey }));
+  };
   return useMutation({
-    mutationFn: async (values: IVirtualServerFormValues) => {
-      const creation = {
-        name: values.name,
-        slug: values.slug,
-        description: values.description,
-        tools: values.toolIds.map((toolId) => ({ toolId })),
-      };
-      const payload = JSON.stringify(creation);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return valueOrThrow(await client.virtualServers.create(creation, { idempotencyKey }));
-    },
+    mutationFn: (values: IVirtualServerFormValues) => flow.track(send)(values),
     onSuccess: async (virtualServer) => {
       queryClient.setQueryData(
         gatewayQueryKey(scope, "virtual-servers", "get", virtualServer.id),

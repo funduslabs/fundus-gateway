@@ -33,7 +33,7 @@ export function AuditExplorer({
       <AuditFilters search={search} setSearch={setSearch} names={names} />
       {search.range === "custom" ? null : <Until now={now} onRefresh={onRefresh} />}
       {filter === undefined ? (
-        <Alert tone="info" title={i18n.t(`${AUDIT}.range.${problem ?? "fromMissing"}`)} />
+        <Alert tone="info" title={i18n.fixed(`${AUDIT}.range.${problem ?? "fromMissing"}`)} />
       ) : (
         // A new filter starts at the first page again.
         <AuditList
@@ -64,7 +64,7 @@ function Until({ now, onRefresh }: { readonly now: number; readonly onRefresh: (
         time: i18n.formatDate(new Date(now).toISOString(), { dateStyle: "medium", timeStyle: "medium" }),
       })}{" "}
       <Button variant="secondary" size="sm" onClick={onRefresh}>
-        {i18n.t(`${AUDIT}.refresh`)}
+        {i18n.fixed(`${AUDIT}.refresh`)}
       </Button>
     </Text>
   );

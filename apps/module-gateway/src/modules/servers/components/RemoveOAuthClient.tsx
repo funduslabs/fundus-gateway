@@ -37,17 +37,19 @@ export function RemoveOAuthClient({ oauth, save }: Omit<IOAuthClientProps, "serv
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="danger">{i18n.t(`${OAUTH}.remove`)}</Button>
+        <Button variant="danger">{i18n.fixed(`${OAUTH}.remove`)}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{i18n.t(`${OAUTH}.removeTitle`)}</AlertDialogTitle>
-          <AlertDialogDescription>{i18n.t(`${OAUTH}.removeDescription`)}</AlertDialogDescription>
+          <AlertDialogTitle>{i18n.fixed(`${OAUTH}.removeTitle`)}</AlertDialogTitle>
+          <AlertDialogDescription>{i18n.fixed(`${OAUTH}.removeDescription`)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={save.isPending}>{i18n.t(`${OAUTH}.removeCancel`)}</AlertDialogCancel>
+          <AlertDialogCancel disabled={save.isPending}>
+            {i18n.fixed(`${OAUTH}.removeCancel`)}
+          </AlertDialogCancel>
           <Button variant="danger" isLoading={save.isPending} onClick={remove}>
-            {i18n.t(`${OAUTH}.removeConfirm`)}
+            {i18n.fixed(`${OAUTH}.removeConfirm`)}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

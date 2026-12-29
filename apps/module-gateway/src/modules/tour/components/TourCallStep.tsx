@@ -29,7 +29,7 @@ export function TourCallStep({ controls }: ITourPartProps): ReactElement {
     return <ExampleUnavailable isRetrying={example.isFetching} onRetry={() => void example.refetch()} />;
   return (
     <>
-      <Text>{i18n.t(`${CALL}.${example.data === null ? "changed" : "text"}`)}</Text>
+      <Text>{i18n.fixed(`${CALL}.${example.data === null ? "changed" : "text"}`)}</Text>
       <TourCallWays controls={controls} example={example.data} />
     </>
   );
@@ -46,10 +46,10 @@ function ExampleUnavailable({
   const i18n = useI18n();
   return (
     <>
-      <Text role="alert">{i18n.t(`${CALL}.unavailable`)}</Text>
+      <Text role="alert">{i18n.fixed(`${CALL}.unavailable`)}</Text>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" isLoading={isRetrying} onClick={onRetry}>
-          {i18n.t("tour.retry")}
+          {i18n.fixed("tour.retry")}
         </Button>
       </div>
     </>
@@ -78,10 +78,10 @@ function TourCallWays({
       {example === null ? null : (
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="secondary">
-            <RouterLink to={path(consoleAreas.catalog, example.id)}>{i18n.t(`${CALL}.setUp`)}</RouterLink>
+            <RouterLink to={path(consoleAreas.catalog, example.id)}>{i18n.fixed(`${CALL}.setUp`)}</RouterLink>
           </Button>
           <Button variant="secondary" isLoading={call.isPending} onClick={() => handleCall(example.mcpPath)}>
-            {i18n.t(`${CALL}.inBrowser`)}
+            {i18n.fixed(`${CALL}.inBrowser`)}
           </Button>
         </div>
       )}

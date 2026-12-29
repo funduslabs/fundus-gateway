@@ -18,15 +18,15 @@ export function TourLoadFailed({ controls }: ITourPartProps): ReactElement {
       footer={
         <>
           <Button variant="primary" onClick={controls.retry}>
-            {i18n.t("tour.retry")}
+            {i18n.fixed("tour.retry")}
           </Button>
           <Button variant="secondary" onClick={controls.close}>
-            {i18n.t("tour.close")}
+            {i18n.fixed("tour.close")}
           </Button>
         </>
       }
     >
-      <Text>{i18n.t("tour.loadFailed")}</Text>
+      <Text>{i18n.fixed("tour.loadFailed")}</Text>
     </TourCard>
   );
 }

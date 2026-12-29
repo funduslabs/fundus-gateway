@@ -18,14 +18,14 @@ export function RegistrationDirectFields({ form }: IRegistrationDirectFieldsProp
   const i18n = useI18n();
   return (
     <>
-      <Field label={i18n.t(`${REGISTER}.descriptionLabel`)}>
+      <Field label={i18n.fixed(`${REGISTER}.descriptionLabel`)}>
         <Textarea
           value={form.description}
           maxLength={1000}
           onChange={(event) => form.setDescription(event.target.value)}
         />
       </Field>
-      <Fieldset legend={i18n.t(`${REGISTER}.credentialMode`)}>
+      <Fieldset legend={i18n.fixed(`${REGISTER}.credentialMode`)}>
         <RadioGroup
           value={form.credentialMode}
           onValueChange={(value) => {
@@ -37,8 +37,8 @@ export function RegistrationDirectFields({ form }: IRegistrationDirectFieldsProp
             <RadioGroupItem
               key={mode}
               value={mode}
-              label={i18n.t(`pages.servers.credentialMode.${mode}`)}
-              description={i18n.t(`${REGISTER}.credentialModeDescription.${mode}`)}
+              label={i18n.fixed(`pages.servers.credentialMode.${mode}`)}
+              description={i18n.fixed(`${REGISTER}.credentialModeDescription.${mode}`)}
             />
           ))}
         </RadioGroup>

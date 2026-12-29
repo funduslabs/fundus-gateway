@@ -39,8 +39,8 @@ export function ConnectionList({ isOffExplained }: IConnectionListProps): ReactE
     return (
       <EmptyState
         icon={<NavigationIcon name="plug" />}
-        title={i18n.t(`${TEXTS}.emptyTitle`)}
-        description={i18n.t(`${TEXTS}.emptyDescription`)}
+        title={i18n.fixed(`${TEXTS}.emptyTitle`)}
+        description={i18n.fixed(`${TEXTS}.emptyDescription`)}
       />
     );
   }
@@ -80,14 +80,14 @@ function ConnectionPages({
         disabled={cursors.length === 1}
         onClick={() => setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t(`${TEXTS}.previousPage`)}
+        {i18n.fixed(`${TEXTS}.previousPage`)}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={next === undefined}
         onClick={() => setCursors((current) => [...current, next])}
       >
-        {i18n.t(`${TEXTS}.nextPage`)}
+        {i18n.fixed(`${TEXTS}.nextPage`)}
       </Button>
     </nav>
   );
@@ -100,14 +100,14 @@ function ConnectionsLoadFailed({ onRetry }: { readonly onRetry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${TEXTS}.loadFailedTitle`)}
+      title={i18n.fixed(`${TEXTS}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t(`${TEXTS}.retry`)}
+          {i18n.fixed(`${TEXTS}.retry`)}
         </Button>
       }
     >
-      {i18n.t(`${TEXTS}.loadFailedDescription`)}
+      {i18n.fixed(`${TEXTS}.loadFailedDescription`)}
     </Alert>
   );
 }
@@ -115,34 +115,34 @@ function ConnectionsLoadFailed({ onRetry }: { readonly onRetry: () => void }) {
 /** The columns of the list: server, status, connected, last used, actions. */
 function listColumns(i18n: IConsoleI18n): IDataTableColumn<IConnection>[] {
   return [
-    { id: "server", header: i18n.t(`${TEXTS}.columnServer`), cell: (row) => row.serverName },
+    { id: "server", header: i18n.fixed(`${TEXTS}.columnServer`), cell: (row) => row.serverName },
     {
       id: "status",
-      header: i18n.t(`${TEXTS}.columnStatus`),
+      header: i18n.fixed(`${TEXTS}.columnStatus`),
       cell: (row) => (
         <StatusIndicator tone={row.status === "active" ? "success" : "danger"}>
-          {i18n.t(`${TEXTS}.status.${row.status}`)}
+          {i18n.fixed(`${TEXTS}.status.${row.status}`)}
         </StatusIndicator>
       ),
     },
     {
       id: "connectedAt",
-      header: i18n.t(`${TEXTS}.columnConnected`),
+      header: i18n.fixed(`${TEXTS}.columnConnected`),
       cell: (row) => <time dateTime={row.connectedAt}>{i18n.formatRelativeTime(row.connectedAt)}</time>,
     },
     {
       id: "lastUsedAt",
-      header: i18n.t(`${TEXTS}.columnLastUsed`),
+      header: i18n.fixed(`${TEXTS}.columnLastUsed`),
       cell: (row) =>
         row.lastUsedAt === null ? (
-          <Text tone="muted">{i18n.t(`${TEXTS}.neverUsed`)}</Text>
+          <Text tone="muted">{i18n.fixed(`${TEXTS}.neverUsed`)}</Text>
         ) : (
           <time dateTime={row.lastUsedAt}>{i18n.formatRelativeTime(row.lastUsedAt)}</time>
         ),
     },
     {
       id: "actions",
-      header: i18n.t(`${TEXTS}.columnActions`),
+      header: i18n.fixed(`${TEXTS}.columnActions`),
       cell: (row) => (
         <>
           {row.status === "broken" ? <ConnectAgain serverId={row.serverId} /> : null}{" "}
@@ -171,7 +171,7 @@ function ConnectAgain({ serverId }: { readonly serverId: string }) {
       disabled={authorize.isBusy && !authorize.isPending}
       onClick={authorize.connect}
     >
-      {i18n.t(authorize.isError ? `${TEXTS}.connectAgainFailed` : `${TEXTS}.connectAgain`)}
+      {i18n.fixed(authorize.isError ? `${TEXTS}.connectAgainFailed` : `${TEXTS}.connectAgain`)}
     </Button>
   );
 }

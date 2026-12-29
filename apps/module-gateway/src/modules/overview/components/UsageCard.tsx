@@ -45,7 +45,7 @@ export function UsageCard({ period, range }: IUsageCardProps): ReactElement {
       actions={
         data === undefined || data.calls === 0 ? null : (
           <OpenButton to={path(consoleAreas.audit)} search={auditLinkOf(data)}>
-            {i18n.t(`${USAGE}.open`)}
+            {i18n.fixed(`${USAGE}.open`)}
           </OpenButton>
         )
       }
@@ -90,7 +90,7 @@ function UsageCardAnswer({
         />
       )}
       {data.hasMoreServers || data.hasMoreVirtualServers ? (
-        <Text tone="muted">{i18n.t(`${USAGE}.truncated`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${USAGE}.truncated`)}</Text>
       ) : null}
     </>
   );
@@ -115,7 +115,7 @@ function virtualServerColumns(
   return [
     {
       id: "virtualServer",
-      header: i18n.t(`${USAGE}.columnVirtualServer`),
+      header: i18n.fixed(`${USAGE}.columnVirtualServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ virtualServer: row.virtualServerId }}>
           <NameOrId name={isNamed ? row.virtualServerName : null} id={row.virtualServerId} />
@@ -134,7 +134,7 @@ function serverColumns(
   return [
     {
       id: "server",
-      header: i18n.t(`${OVERVIEW}.columnServer`),
+      header: i18n.fixed(`${OVERVIEW}.columnServer`),
       cell: (row) => (
         <AuditLink range={range} filter={{ server: row.serverId }}>
           <NameOrId name={isNamed ? row.serverName : null} id={row.serverId} />

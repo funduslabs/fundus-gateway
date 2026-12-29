@@ -16,7 +16,7 @@ export function RecommendedTools({ recommendation }: IRecommendedToolsProps): Re
   return (
     <>
       <Text>
-        {i18n.t(`${RECOMMENDED}.audience_${recommendation.audience}`)}{" "}
+        {i18n.fixed(`${RECOMMENDED}.audience_${recommendation.audience}`)}{" "}
         {recommendation.tools.map((tool, index) => (
           <span key={tool.id}>
             {index === 0 ? "" : ", "}

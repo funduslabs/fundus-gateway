@@ -36,7 +36,7 @@ export function CatalogTable({ rows, isLoading }: ICatalogTableProps): ReactElem
       getRowId={(row) => row.id}
       caption={i18n.t(`${LIST}.title`)}
       isLoading={isLoading}
-      emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
+      emptyState={<Text tone="muted">{i18n.fixed(`${LIST}.noResults`)}</Text>}
     />
   );
 }
@@ -49,7 +49,7 @@ function listColumns(
   return [
     {
       id: "name",
-      header: i18n.t(`${LIST}.columnName`),
+      header: i18n.fixed(`${LIST}.columnName`),
       cell: (row) => (
         <ProseCell>
           <Link asChild>
@@ -59,22 +59,22 @@ function listColumns(
         </ProseCell>
       ),
     },
-    { id: "tools", header: i18n.t(`${LIST}.columnTools`), cell: (row) => <Tools virtualServer={row} /> },
+    { id: "tools", header: i18n.fixed(`${LIST}.columnTools`), cell: (row) => <Tools virtualServer={row} /> },
     {
       id: "account",
-      header: i18n.t(`${LIST}.columnAccount`),
+      header: i18n.fixed(`${LIST}.columnAccount`),
       cell: (row) => <Account virtualServer={row} />,
     },
     {
       id: "setup",
-      header: i18n.t(`${LIST}.columnSetup`),
+      header: i18n.fixed(`${LIST}.columnSetup`),
       cell: (row) => (
         <Button asChild variant="secondary">
           <RouterLink
             to={path(consoleAreas.catalog, row.id)}
             aria-label={i18n.t(`${LIST}.setUpNamed`, { name: row.name })}
           >
-            {i18n.t(`${LIST}.setUp`)}
+            {i18n.fixed(`${LIST}.setUp`)}
           </RouterLink>
         </Button>
       ),
@@ -108,7 +108,7 @@ function Account({ virtualServer }: { readonly virtualServer: ICatalogVirtualSer
   const i18n = useI18n();
   const servers = serversToConnectOf(virtualServer);
   return servers.length === 0 ? (
-    <Text tone="muted">{i18n.t(`${LIST}.accountReady`)}</Text>
+    <Text tone="muted">{i18n.fixed(`${LIST}.accountReady`)}</Text>
   ) : (
     <Badge tone="warning">
       {i18n.t(`${LIST}.accountMissing`, {

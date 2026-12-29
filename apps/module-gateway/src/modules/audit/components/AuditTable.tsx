@@ -26,6 +26,7 @@ const AUDIT = "pages.audit";
 
 /**
  * The table of the audit log: when (opens the explanation), who, through which client, what, where, the decision and the outcome.
+ * In a recording of the screen only the headers stay readable: an entry is masked as a whole.
  * @param props The records of a page of the audit log.
  * @returns The table.
  */
@@ -38,7 +39,7 @@ export function AuditTable({ rows, isLoading, search, names }: IAuditTableProps)
       getRowId={(row) => row.id}
       caption={i18n.t(`${AUDIT}.caption`)}
       isLoading={isLoading}
-      emptyState={<Text tone="muted">{i18n.t(`${AUDIT}.noResults`)}</Text>}
+      emptyState={<Text tone="muted">{i18n.fixed(`${AUDIT}.noResults`)}</Text>}
     />
   );
 }
@@ -56,12 +57,12 @@ function columns(
   return [
     {
       id: "startedAt",
-      header: i18n.t(`${AUDIT}.columnTime`),
+      header: i18n.fixed(`${AUDIT}.columnTime`),
       cell: (row) => <TimeLink record={row} search={search} />,
     },
     {
       id: "caller",
-      header: i18n.t(`${AUDIT}.columnCaller`),
+      header: i18n.fixed(`${AUDIT}.columnCaller`),
       cell: (row) => (
         <ProseCell>
           <Caller record={row} />
@@ -73,7 +74,7 @@ function columns(
     virtualServerColumn(i18n, names),
     {
       id: "decision",
-      header: i18n.t(`${AUDIT}.columnDecision`),
+      header: i18n.fixed(`${AUDIT}.columnDecision`),
       cell: (row) => (
         <ProseCell>
           <Decision record={row} />
@@ -88,7 +89,7 @@ function columns(
 function itemColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTableColumn<IAuditRecord> {
   return {
     id: "item",
-    header: i18n.t(`${AUDIT}.columnItem`),
+    header: i18n.fixed(`${AUDIT}.columnItem`),
     cell: (row) => (
       <ProseCell>
         <Code className="break-all">{row.exposedName ?? row.upstreamName ?? row.method}</Code>{" "}
@@ -104,7 +105,7 @@ function itemColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTableColumn<IA
 function virtualServerColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTableColumn<IAuditRecord> {
   return {
     id: "virtualServer",
-    header: i18n.t(`${AUDIT}.columnVirtualServer`),
+    header: i18n.fixed(`${AUDIT}.columnVirtualServer`),
     cell: (row) =>
       names.virtualServer(row.virtualServerId) ?? <Code className="break-all">{row.virtualServerId}</Code>,
   };
@@ -114,7 +115,7 @@ function virtualServerColumn(i18n: IConsoleI18n, names: IAuditNames): IDataTable
 function outcomeColumn(i18n: IConsoleI18n): IDataTableColumn<IAuditRecord> {
   return {
     id: "outcome",
-    header: i18n.t(`${AUDIT}.columnOutcome`),
+    header: i18n.fixed(`${AUDIT}.columnOutcome`),
     cell: (row) =>
       row.outcome === null ? (
         <Text tone="muted">{i18n.t(`${AUDIT}.running`)}</Text>
@@ -128,7 +129,7 @@ function outcomeColumn(i18n: IConsoleI18n): IDataTableColumn<IAuditRecord> {
 function clientColumn(i18n: IConsoleI18n): IDataTableColumn<IAuditRecord> {
   return {
     id: "client",
-    header: i18n.t(`${AUDIT}.columnClient`),
+    header: i18n.fixed(`${AUDIT}.columnClient`),
     cell: (row) => row.client ?? <Text tone="muted">{i18n.t(`${AUDIT}.noClient`)}</Text>,
   };
 }

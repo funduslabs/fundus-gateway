@@ -38,7 +38,10 @@ function Recommendations({ server }: { readonly server: IServer }) {
   if (recommended.data === undefined || recommended.data.items.length === 0) return null;
   const etag = recommended.data.etag;
   return (
-    <ConsoleSection title={i18n.t(`${RECOMMENDED}.title`)} description={i18n.t(`${RECOMMENDED}.description`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${RECOMMENDED}.title`)}
+      description={i18n.fixed(`${RECOMMENDED}.description`)}
+    >
       {recommended.data.items.map((recommendation) => (
         <Recommendation key={recommendation.id} server={server} recommendation={recommendation} etag={etag} />
       ))}

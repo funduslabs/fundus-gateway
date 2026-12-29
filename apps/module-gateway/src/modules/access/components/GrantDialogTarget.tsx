@@ -22,8 +22,8 @@ export function GrantDialogTarget({ dialog, approved }: IGrantDialogTargetProps)
         <RadioGroup aria-label={i18n.t(`${GRANT}.on`)} value={dialog.on} onValueChange={dialog.setOn}>
           <RadioGroupItem
             value={WHOLE_SERVER}
-            label={i18n.t(`${GRANT}.wholeServer`)}
-            description={i18n.t(`${GRANT}.wholeServerDescription`)}
+            label={i18n.fixed(`${GRANT}.wholeServer`)}
+            description={i18n.fixed(`${GRANT}.wholeServerDescription`)}
           />
           {approved.map((tool) => (
             <RadioGroupItem
@@ -57,8 +57,8 @@ function GrantDialogTargetAccess({ dialog }: { readonly dialog: IGrantDialogTarg
           <RadioGroupItem
             key={value}
             value={value}
-            label={i18n.t(`pages.access.accessKind.${value}`)}
-            description={i18n.t(`pages.access.accessKind.${value}Description`)}
+            label={i18n.fixed(`pages.access.accessKind.${value}`)}
+            description={i18n.fixed(`pages.access.accessKind.${value}Description`)}
           />
         ))}
       </RadioGroup>

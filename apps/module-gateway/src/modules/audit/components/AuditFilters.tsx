@@ -38,7 +38,7 @@ export function AuditFilters({ search, setSearch, names }: IAuditFiltersProps): 
       >
         {AUDIT_DECISION_FILTERS.map((decision) => (
           <SegmentedControlItem key={decision} value={decision}>
-            {i18n.t(`${FILTERS}.decisions.${decision}`)}
+            {i18n.fixed(`${FILTERS}.decisions.${decision}`)}
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
@@ -73,7 +73,7 @@ function ClearFilters({ search, setSearch }: Pick<IAuditFiltersProps, "search" |
         })
       }
     >
-      {i18n.t(`${FILTERS}.clear`)}
+      {i18n.fixed(`${FILTERS}.clear`)}
     </Button>
   );
 }

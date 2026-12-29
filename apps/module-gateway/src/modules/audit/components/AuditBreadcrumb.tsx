@@ -30,7 +30,7 @@ export function AuditBreadcrumb({
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
             <Link to={path(consoleAreas.audit)} activeOptions={{ exact: true }}>
-              {i18n.t("pages.audit.title")}
+              {i18n.fixed("pages.audit.title")}
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
@@ -40,7 +40,7 @@ export function AuditBreadcrumb({
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
                 <Link to={path(consoleAreas.audit, "reidentifications")} activeOptions={{ exact: true }}>
-                  {i18n.t("pages.reidentifications.title")}
+                  {i18n.fixed("pages.reidentifications.title")}
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>

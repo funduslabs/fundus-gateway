@@ -16,5 +16,5 @@ export function ApprovalSubject({ approval }: IApprovalSubjectProps): ReactEleme
   // "Removed" only once the servers are read and it is not among them; until then its id.
   if (servers.data === undefined) return <Code>{approval.subject.id}</Code>;
   const server = servers.data.find((candidate) => candidate.id === approval.subject.id);
-  return <>{server?.name ?? i18n.t("pages.approvals.serverRemoved")}</>;
+  return <>{server?.name ?? i18n.fixed("pages.approvals.serverRemoved")}</>;
 }

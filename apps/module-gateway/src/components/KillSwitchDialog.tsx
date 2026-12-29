@@ -37,7 +37,7 @@ export function KillSwitchDialog(props: IKillSwitchDialogProps): ReactElement {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     dialog.setIsSubmitted(true);
-    if (props.isReady === false || dialog.reason.trim() === "") return;
+    if (props.isReady === false || dialog.reason.trim() === "") return props.onInvalid?.();
     props.onConfirm();
   };
   return (
@@ -78,10 +78,10 @@ function KillSwitchDialogBody({ dialog, request, texts, refusalKeyOf, children }
     <DialogBody className={STACK_CLASS}>
       {children}
       <Field
-        label={i18n.t(`${texts}.reason`)}
-        description={i18n.t(`${texts}.reasonDescription`)}
+        label={i18n.fixed(`${texts}.reason`)}
+        description={i18n.fixed(`${texts}.reasonDescription`)}
         error={
-          dialog.isSubmitted && dialog.reason.trim() === "" ? i18n.t(`${STOP}.reasonRequired`) : undefined
+          dialog.isSubmitted && dialog.reason.trim() === "" ? i18n.fixed(`${STOP}.reasonRequired`) : undefined
         }
         required
       >
@@ -92,8 +92,8 @@ function KillSwitchDialogBody({ dialog, request, texts, refusalKeyOf, children }
         />
       </Field>
       {request.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${texts}.failedTitle`)}>
-          {i18n.t(refusalKeyOf(request.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${texts}.failedTitle`)}>
+          {i18n.fixed(refusalKeyOf(request.error))}
         </Alert>
       ) : null}
     </DialogBody>
@@ -110,10 +110,10 @@ function KillSwitchDialogFooter({ dialog, request, texts, confirmVariant }: IKil
   return (
     <DialogFooter>
       <Button variant="secondary" disabled={request.isPending} onClick={() => dialog.setIsOpen(false)}>
-        {i18n.t(`${STOP}.cancel`)}
+        {i18n.fixed(`${STOP}.cancel`)}
       </Button>
       <Button type="submit" variant={confirmVariant} isLoading={request.isPending}>
-        {i18n.t(`${texts}.confirm`)}
+        {i18n.fixed(`${texts}.confirm`)}
       </Button>
     </DialogFooter>
   );

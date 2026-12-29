@@ -40,12 +40,12 @@ export function ServerToolsTab({ server }: IServerToolsTabProps): ReactElement {
   }
   return (
     <ConsoleSection
-      title={i18n.t(`${TOOLS}.title`)}
+      title={i18n.fixed(`${TOOLS}.title`)}
       description={i18n.t(`${TOOLS}.description`, { count: tools.data.length })}
     >
       {tools.data.length === 0 ? (
         <Text tone="muted">
-          {i18n.t(server.discoveredAt === null ? `${TOOLS}.notDiscovered` : `${TOOLS}.none`)}
+          {i18n.fixed(server.discoveredAt === null ? `${TOOLS}.notDiscovered` : `${TOOLS}.none`)}
         </Text>
       ) : (
         <ServerToolsTabList server={server} tools={tools.data} />
@@ -70,7 +70,7 @@ function ServerToolsTabList({
           <AccordionTrigger>
             <Code>{tool.exposedName}</Code>{" "}
             <StatusIndicator tone={TOOL_TONE[tool.status]}>
-              {i18n.t(`${TOOLS}.status.${tool.status}`)}
+              {i18n.fixed(`${TOOLS}.status.${tool.status}`)}
             </StatusIndicator>
           </AccordionTrigger>
           <AccordionContent className={STACK_CLASS}>
@@ -89,14 +89,14 @@ function ServerToolsTabFailed({ onRetry }: { readonly onRetry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${TOOLS}.loadFailedTitle`)}
+      title={i18n.fixed(`${TOOLS}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.servers.retry")}
+          {i18n.fixed("pages.servers.retry")}
         </Button>
       }
     >
-      {i18n.t("pages.servers.loadFailedDescription")}
+      {i18n.fixed("pages.servers.loadFailedDescription")}
     </Alert>
   );
 }

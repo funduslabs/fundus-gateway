@@ -1,6 +1,7 @@
 import { Sheet, SheetContent } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
+import { MaskedTexts } from "../../../providers/MaskedTexts.tsx";
 import type { IAuditRecordPanelProps } from "../interfaces/IAuditRecordPanelProps.ts";
 import { focusAfterPanel } from "../services/focusAfterPanel.ts";
 import { AuditRecordDetail } from "./AuditRecordDetail.tsx";
@@ -35,7 +36,9 @@ export function AuditRecordPanel({
         }}
       >
         {recordId === undefined ? null : (
-          <AuditRecordDetail recordId={recordId} search={search} setSearch={setSearch} names={names} />
+          <MaskedTexts>
+            <AuditRecordDetail recordId={recordId} search={search} setSearch={setSearch} names={names} />
+          </MaskedTexts>
         )}
       </SheetContent>
     </Sheet>

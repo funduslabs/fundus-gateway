@@ -32,14 +32,17 @@ export function ApprovalFindingsSection({ approval }: IApprovalFindingsSectionPr
   const tools = "tool" in snapshot ? [snapshot.tool] : snapshot.tools;
   const names = new Map(tools.map((tool) => [tool.id, tool.exposedName]));
   return (
-    <ConsoleSection title={i18n.t(`${FINDINGS}.title`)} description={i18n.t(`${FINDINGS}.description`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${FINDINGS}.title`)}
+      description={i18n.fixed(`${FINDINGS}.description`)}
+    >
       <Table>
-        <TableCaption>{i18n.t(`${FINDINGS}.caption`)}</TableCaption>
+        <TableCaption>{i18n.fixed(`${FINDINGS}.caption`)}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{i18n.t(`${FINDINGS}.columnPassage`)}</TableHead>
-            <TableHead>{i18n.t(`${FINDINGS}.columnReason`)}</TableHead>
-            <TableHead>{i18n.t(`${FINDINGS}.columnPlace`)}</TableHead>
+            <TableHead>{i18n.fixed(`${FINDINGS}.columnPassage`)}</TableHead>
+            <TableHead>{i18n.fixed(`${FINDINGS}.columnReason`)}</TableHead>
+            <TableHead>{i18n.fixed(`${FINDINGS}.columnPlace`)}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -72,7 +75,7 @@ function FindingRow({ finding, toolName }: { readonly finding: IFinding; readonl
         </ProseCell>
       </TableCell>
       <TableCell>
-        <ProseCell>{i18n.t(`${FINDINGS}.reason.${finding.reason}`)}</ProseCell>
+        <ProseCell>{i18n.fixed(`${FINDINGS}.reason.${finding.reason}`)}</ProseCell>
       </TableCell>
       <TableCell>
         <ProseCell>

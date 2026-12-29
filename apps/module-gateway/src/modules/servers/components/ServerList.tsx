@@ -75,8 +75,8 @@ function ServerListEmpty() {
   return (
     <EmptyState
       icon={<NavigationIcon name="server" />}
-      title={i18n.t(`${LIST}.emptyTitle`)}
-      description={i18n.t(`${LIST}.emptyDescription`)}
+      title={i18n.fixed(`${LIST}.emptyTitle`)}
+      description={i18n.fixed(`${LIST}.emptyDescription`)}
       actions={<RegisterButton />}
     />
   );
@@ -104,7 +104,7 @@ function ServerListFilters({
       >
         {Object.keys(SERVER_STATUS_FILTERS).map((filter) => (
           <SegmentedControlItem key={filter} value={filter}>
-            {i18n.t(`${LIST}.filter.${filter}`)}
+            {i18n.fixed(`${LIST}.filter.${filter}`)}
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
@@ -124,7 +124,7 @@ function ServerListSearch({
   const i18n = useI18n();
   return (
     <>
-      <Field label={i18n.t(`${LIST}.search`)}>
+      <Field label={i18n.fixed(`${LIST}.search`)}>
         <Input
           type="search"
           value={filters.search}
@@ -136,7 +136,7 @@ function ServerListSearch({
           leading={<NavigationIcon name="search" />}
         />
       </Field>
-      <Field label={i18n.t(`${LIST}.filterMine`)} orientation="horizontal" controlPlacement="start">
+      <Field label={i18n.fixed(`${LIST}.filterMine`)} orientation="horizontal" controlPlacement="start">
         <Switch
           checked={filters.isMine}
           onCheckedChange={(checked) => {
@@ -169,14 +169,14 @@ function ServerListPages({
         disabled={cursors.length === 1}
         onClick={() => setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t(`${LIST}.previousPage`)}
+        {i18n.fixed(`${LIST}.previousPage`)}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={after === undefined}
         onClick={() => setCursors((current) => [...current, after])}
       >
-        {i18n.t(`${LIST}.nextPage`)}
+        {i18n.fixed(`${LIST}.nextPage`)}
       </Button>
     </nav>
   );

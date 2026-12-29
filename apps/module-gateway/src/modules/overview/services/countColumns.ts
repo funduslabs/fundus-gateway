@@ -10,10 +10,14 @@ import type { ICounted } from "../interfaces/ICounted.ts";
  */
 export function countColumns<TRow extends ICounted>(i18n: IConsoleI18n): IDataTableColumn<TRow>[] {
   return [
-    { id: "calls", header: i18n.t(`${OVERVIEW}.columnCalls`), cell: (row) => i18n.formatNumber(row.calls) },
+    {
+      id: "calls",
+      header: i18n.fixed(`${OVERVIEW}.columnCalls`),
+      cell: (row) => i18n.formatNumber(row.calls),
+    },
     {
       id: "people",
-      header: i18n.t(`${OVERVIEW}.columnPeople`),
+      header: i18n.fixed(`${OVERVIEW}.columnPeople`),
       cell: (row) => i18n.formatNumber(row.people),
     },
   ];

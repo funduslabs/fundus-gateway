@@ -67,7 +67,7 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
     >
       <DialogTrigger asChild>
         <Button variant={current.status === "approved" ? "danger" : "secondary"}>
-          {i18n.t(`${CHANGE}.${current.status === "approved" ? "block" : "unblock"}`)}
+          {i18n.fixed(`${CHANGE}.${current.status === "approved" ? "block" : "unblock"}`)}
         </Button>
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${CHANGE}.close`)}>
@@ -86,7 +86,7 @@ function ServerStatusActionForm(props: IServerStatusActionFormProps) {
   const i18n = useI18n();
   const isBlocking = server.status === "approved";
   const key = isBlocking ? "block" : "unblock";
-  const reasonError = isSubmitted && reason.trim() === "" ? i18n.t(`${CHANGE}.reasonRequired`) : undefined;
+  const isReasonMissing = isSubmitted && reason.trim() === "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // The second click of a double click arrives while the dialog closes.
@@ -99,20 +99,20 @@ function ServerStatusActionForm(props: IServerStatusActionFormProps) {
     <form onSubmit={submit} noValidate className={DIALOG_FORM_CLASS}>
       <DialogHeader>
         <DialogTitle>{i18n.t(`${CHANGE}.${key}Title`, { name: server.name })}</DialogTitle>
-        <DialogDescription>{i18n.t(`${CHANGE}.${key}Description`)}</DialogDescription>
+        <DialogDescription>{i18n.fixed(`${CHANGE}.${key}Description`)}</DialogDescription>
       </DialogHeader>
       <DialogBody className={STACK_CLASS}>
         <Field
-          label={i18n.t(`${CHANGE}.reason`)}
-          description={i18n.t(`${CHANGE}.reasonDescription`)}
-          error={reasonError}
+          label={i18n.fixed(`${CHANGE}.reason`)}
+          description={i18n.fixed(`${CHANGE}.reasonDescription`)}
+          error={isReasonMissing ? i18n.fixed(`${CHANGE}.reasonRequired`) : undefined}
           required
         >
           <Textarea value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
         </Field>
         {change.isError ? (
-          <Alert tone="danger" role="alert" title={i18n.t(`${CHANGE}.failedTitle`)}>
-            {i18n.t(refusalKeyOf(change.error))}
+          <Alert tone="danger" role="alert" title={i18n.fixed(`${CHANGE}.failedTitle`)}>
+            {i18n.fixed(refusalKeyOf(change.error))}
           </Alert>
         ) : null}
       </DialogBody>
@@ -142,10 +142,10 @@ function ServerStatusActionButtons({
           onCancel();
         }}
       >
-        {i18n.t(`${CHANGE}.cancel`)}
+        {i18n.fixed(`${CHANGE}.cancel`)}
       </Button>
       <Button type="submit" variant={isBlocking ? "danger" : "primary"} isLoading={change.isPending}>
-        {i18n.t(`${CHANGE}.${isBlocking ? "block" : "unblock"}Confirm`)}
+        {i18n.fixed(`${CHANGE}.${isBlocking ? "block" : "unblock"}Confirm`)}
       </Button>
     </DialogFooter>
   );

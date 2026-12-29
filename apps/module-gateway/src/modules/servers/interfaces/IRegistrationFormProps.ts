@@ -10,6 +10,8 @@ export interface IRegistrationFormProps {
   readonly error: unknown;
   /** Sends the registration. */
   readonly onSubmit: (registration: IServerRegistration) => void;
+  /** Called when the form is submitted with values its check refuses. */
+  readonly onInvalid: () => void;
   /** The path the cancel button leads to. */
   readonly cancelPath: string;
 }

@@ -25,7 +25,7 @@ export function TourStep({ controls }: ITourPartProps): ReactElement | null {
       shouldFocus={controls.hasMoved}
       actions={
         <Button variant="ghost" size="sm" disabled={controls.isSaving} onClick={controls.leave}>
-          {i18n.t("tour.leave")}
+          {i18n.fixed("tour.leave")}
         </Button>
       }
       footer={<TourStepButtons controls={controls} />}
@@ -50,18 +50,18 @@ function TourStepButtons({ controls }: ITourPartProps) {
         disabled={isSaving || position.index === 0}
         onClick={() => controls.move(-1)}
       >
-        {i18n.t("tour.back")}
+        {i18n.fixed("tour.back")}
       </Button>
       <Button
         variant="primary"
         isLoading={isSaving}
         onClick={() => (isLast ? controls.finish() : controls.move(1))}
       >
-        {i18n.t(isLast ? "tour.finish" : "tour.next")}
+        {i18n.fixed(isLast ? "tour.finish" : "tour.next")}
       </Button>
       {pages.isOpen(position.step) ? null : (
         <Button variant="ghost" onClick={() => pages.open(position.step)}>
-          {i18n.t("tour.openPage")}
+          {i18n.fixed("tour.openPage")}
         </Button>
       )}
     </>

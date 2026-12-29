@@ -25,13 +25,13 @@ export function VirtualServerToolsSection({
   const columns = virtualServerToolColumns(i18n);
   return (
     <ConsoleSection
-      title={i18n.t(`${DETAIL}.toolsTitle`)}
+      title={i18n.fixed(`${DETAIL}.toolsTitle`)}
       description={i18n.t("pages.virtualServers.toolCount", { count: virtualServer.tools.length })}
     >
       {tools.isError ? <VirtualServerToolsSectionUnknown retry={tools.retry} /> : null}
       {tools.unavailableCount === 0 ? null : (
         <Alert tone="warning" title={i18n.t(`${DETAIL}.unavailableTitle`, { count: tools.unavailableCount })}>
-          {i18n.t(`${DETAIL}.unavailableDescription`)}
+          {i18n.fixed(`${DETAIL}.unavailableDescription`)}
         </Alert>
       )}
       <DataTable
@@ -40,7 +40,7 @@ export function VirtualServerToolsSection({
         getRowId={(row) => row.tool.toolId}
         caption={i18n.t(`${DETAIL}.toolsCaption`)}
         isLoading={tools.isLoading}
-        emptyState={<Text tone="muted">{i18n.t(`${DETAIL}.noTools`)}</Text>}
+        emptyState={<Text tone="muted">{i18n.fixed(`${DETAIL}.noTools`)}</Text>}
       />
     </ConsoleSection>
   );
@@ -53,14 +53,14 @@ function VirtualServerToolsSectionUnknown({ retry }: { readonly retry: () => voi
     <Alert
       tone="warning"
       role="alert"
-      title={i18n.t(`${DETAIL}.statusUnknownTitle`)}
+      title={i18n.fixed(`${DETAIL}.statusUnknownTitle`)}
       actions={
         <Button variant="secondary" onClick={retry}>
-          {i18n.t("pages.virtualServers.retry")}
+          {i18n.fixed("pages.virtualServers.retry")}
         </Button>
       }
     >
-      {i18n.t(`${DETAIL}.statusUnknownDescription`)}
+      {i18n.fixed(`${DETAIL}.statusUnknownDescription`)}
     </Alert>
   );
 }

@@ -21,14 +21,14 @@ export function ServerListResults({ servers }: IServerListResultsProps): ReactEl
       <Alert
         tone="danger"
         role="alert"
-        title={i18n.t(`${LIST}.loadFailedTitle`)}
+        title={i18n.fixed(`${LIST}.loadFailedTitle`)}
         actions={
           <Button variant="secondary" onClick={() => void servers.refetch()}>
-            {i18n.t(`${LIST}.retry`)}
+            {i18n.fixed(`${LIST}.retry`)}
           </Button>
         }
       >
-        {i18n.t(`${LIST}.loadFailedDescription`)}
+        {i18n.fixed(`${LIST}.loadFailedDescription`)}
       </Alert>
     );
   }
@@ -39,7 +39,7 @@ export function ServerListResults({ servers }: IServerListResultsProps): ReactEl
       getRowId={(row) => row.id}
       caption={i18n.t(`${LIST}.title`)}
       isLoading={servers.isPending}
-      emptyState={<Text tone="muted">{i18n.t(`${LIST}.noResults`)}</Text>}
+      emptyState={<Text tone="muted">{i18n.fixed(`${LIST}.noResults`)}</Text>}
     />
   );
 }

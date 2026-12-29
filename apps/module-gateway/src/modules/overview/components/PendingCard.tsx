@@ -57,13 +57,13 @@ function PendingCardActions({
   return (
     <>
       {approvals !== null ? (
-        <OpenButton to={path(consoleAreas.approvals)}>{i18n.t(`${PENDING}.openApprovals`)}</OpenButton>
+        <OpenButton to={path(consoleAreas.approvals)}>{i18n.fixed(`${PENDING}.openApprovals`)}</OpenButton>
       ) : null}
       {reidentifications !== null ? (
         <>
           {" "}
           <OpenButton to={path(consoleAreas.audit, "reidentifications")}>
-            {i18n.t(`${PENDING}.openReidentifications`)}
+            {i18n.fixed(`${PENDING}.openReidentifications`)}
           </OpenButton>
         </>
       ) : null}
@@ -81,7 +81,7 @@ function PendingCardApprovals({ approvals }: { readonly approvals: IPendingOverv
   const i18n = useI18n();
   if (approvals === null) return null;
   if (approvals.servers.count + approvals.tools.count === 0)
-    return <Text>{i18n.t(`${PENDING}.approvalsNone`)}</Text>;
+    return <Text>{i18n.fixed(`${PENDING}.approvalsNone`)}</Text>;
   return (
     <Text weight="medium">
       {i18n.t(`${PENDING}.approvals`, {
@@ -106,7 +106,7 @@ function PendingCardReidentifications({
 }) {
   const i18n = useI18n();
   if (reidentifications === null) return null;
-  if (reidentifications.count === 0) return <Text>{i18n.t(`${PENDING}.reidentificationsNone`)}</Text>;
+  if (reidentifications.count === 0) return <Text>{i18n.fixed(`${PENDING}.reidentificationsNone`)}</Text>;
   return (
     <Text weight="medium">
       {i18n.t(`${PENDING}.reidentifications`, {

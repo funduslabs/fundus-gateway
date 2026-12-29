@@ -49,10 +49,10 @@ function WouldBeDenialsSummary({ serverId }: { readonly serverId: string | undef
   const serverName = (id: string) => servers.data?.find((server) => server.id === id)?.name ?? id;
   const data = summary.data;
   return (
-    <ConsoleSection title={i18n.t(`${DENIALS}.title`)} description={i18n.t(`${DENIALS}.description`)}>
+    <ConsoleSection title={i18n.fixed(`${DENIALS}.title`)} description={i18n.fixed(`${DENIALS}.description`)}>
       {summary.isError ? (
         <AccessLoadFailed
-          title={i18n.t(`${DENIALS}.loadFailedTitle`)}
+          title={i18n.fixed(`${DENIALS}.loadFailedTitle`)}
           onRetry={() => void summary.refetch()}
         />
       ) : data === undefined ? null : (
@@ -89,7 +89,7 @@ function DenialTotals({ data }: { readonly data: Summary }) {
           days: i18n.t(`${DENIALS}.days`, { count: DAYS }),
         })}
       </Text>
-      {data.hasMoreGroups ? <Text tone="muted">{i18n.t(`${DENIALS}.truncated`)}</Text> : null}
+      {data.hasMoreGroups ? <Text tone="muted">{i18n.fixed(`${DENIALS}.truncated`)}</Text> : null}
     </>
   );
 }
@@ -134,7 +134,7 @@ function DenialRecords({ row, range }: { readonly row: IWouldBeDenials; readonly
           to: range.to,
         }}
       >
-        {i18n.t(`${DENIALS}.records`)}
+        {i18n.fixed(`${DENIALS}.records`)}
       </RouterLink>
     </Link>
   );
@@ -154,21 +154,29 @@ function denialColumns({
   return [
     {
       id: "tool",
-      header: i18n.t(`${DENIALS}.columnTool`),
+      header: i18n.fixed(`${DENIALS}.columnTool`),
       cell: (row) => (
         <DeniedTool row={row} serverName={serverName(row.serverId)} canLinkServer={canLinkServers} />
       ),
     },
-    { id: "calls", header: i18n.t(`${DENIALS}.columnCalls`), cell: (row) => i18n.formatNumber(row.calls) },
-    { id: "people", header: i18n.t(`${DENIALS}.columnPeople`), cell: (row) => i18n.formatNumber(row.people) },
+    {
+      id: "calls",
+      header: i18n.fixed(`${DENIALS}.columnCalls`),
+      cell: (row) => i18n.formatNumber(row.calls),
+    },
+    {
+      id: "people",
+      header: i18n.fixed(`${DENIALS}.columnPeople`),
+      cell: (row) => i18n.formatNumber(row.people),
+    },
     {
       id: "lastCalledAt",
-      header: i18n.t(`${DENIALS}.columnLast`),
+      header: i18n.fixed(`${DENIALS}.columnLast`),
       cell: (row) => <time dateTime={row.lastCalledAt}>{i18n.formatRelativeTime(row.lastCalledAt)}</time>,
     },
     {
       id: "records",
-      header: i18n.t(`${DENIALS}.columnRecords`),
+      header: i18n.fixed(`${DENIALS}.columnRecords`),
       cell: (row) => <DenialRecords row={row} range={range} />,
     },
   ];

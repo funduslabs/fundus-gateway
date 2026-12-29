@@ -55,14 +55,14 @@ function AuditActions({ filter }: { readonly filter: IAuditFilter }) {
     <>
       <ExportButtons filter={filter} />{" "}
       <Button asChild variant="secondary">
-        <RouterLink to={path(consoleAreas.settings)}>{i18n.t("pages.audit.settingChanges")}</RouterLink>
+        <RouterLink to={path(consoleAreas.settings)}>{i18n.fixed("pages.audit.settingChanges")}</RouterLink>
       </Button>
       {granted.has(PERMISSIONS.reidentifyAudit) ? (
         <>
           {" "}
           <Button asChild variant="secondary">
             <RouterLink to={path(consoleAreas.audit, "reidentifications")}>
-              {i18n.t("pages.audit.reidentifications")}
+              {i18n.fixed("pages.audit.reidentifications")}
             </RouterLink>
           </Button>
         </>

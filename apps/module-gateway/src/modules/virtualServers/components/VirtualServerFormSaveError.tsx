@@ -17,11 +17,11 @@ export function VirtualServerFormSaveError({ form }: IVirtualServerFormSaveError
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t("pages.virtualServers.form.saveFailedTitle")}
+      title={i18n.fixed("pages.virtualServers.form.saveFailedTitle")}
       tabIndex={-1}
       data-form-error
     >
-      {i18n.t(saveError.key)}
+      {i18n.fixed(saveError.key)}
     </Alert>
   );
 }

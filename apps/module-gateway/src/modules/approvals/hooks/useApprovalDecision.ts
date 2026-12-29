@@ -1,4 +1,5 @@
 import type { IApproval } from "@fundusstack/gateway-sdk";
+import { useUsageFlow } from "@fundusstack/module-sdk";
 import { type FormEvent, useRef, useState } from "react";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import type { IApprovalOutcome } from "../interfaces/IApprovalOutcome.ts";
@@ -20,12 +21,11 @@ export function useApprovalDecision(approval: IApproval): IApprovalDecision {
   const opener = useRef<HTMLButtonElement | null>(null);
   const [reason, setReason] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const decide = useDecideApproval({ approvalId: approval.id, onDecided: () => setOutcome(undefined) });
+  const flow = useUsageFlow({ flow: "decide_approval", isOpen: outcome !== undefined });
+  const onDecided = () => setOutcome(undefined);
+  const decide = useDecideApproval({ approvalId: approval.id, onDecided, flow });
   const isReasonRequired = approvalReasonRequired(approval, outcome);
-  const reasonError =
-    isSubmitted && isReasonRequired && reason.trim() === ""
-      ? i18n.t("pages.approvals.detail.reasonRequired")
-      : undefined;
+  const isReasonMissing = isReasonRequired && reason.trim() === "";
   const open = (kind: IApprovalOutcome, button: HTMLButtonElement) => {
     opener.current = button;
     decide.reset();
@@ -36,7 +36,7 @@ export function useApprovalDecision(approval: IApproval): IApprovalDecision {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setIsSubmitted(true);
-    if (outcome === undefined || (isReasonRequired && reason.trim() === "")) return;
+    if (outcome === undefined || isReasonMissing) return flow.fail();
     decide.mutate({ kind: outcome, text: reason.trim() });
   };
   return {
@@ -46,7 +46,7 @@ export function useApprovalDecision(approval: IApproval): IApprovalDecision {
     reason,
     setReason,
     isReasonRequired,
-    reasonError,
+    reasonError: isSubmitted && isReasonMissing ? i18n.t("pages.approvals.detail.reasonRequired") : undefined,
     decide,
     open,
     submit,

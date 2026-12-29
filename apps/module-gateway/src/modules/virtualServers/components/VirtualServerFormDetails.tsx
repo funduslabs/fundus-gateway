@@ -17,10 +17,10 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
   const i18n = useI18n();
   const { fields, errors, shown } = form;
   return (
-    <ConsoleSection title={i18n.t(`${FORM}.detailsTitle`)} layout="split">
+    <ConsoleSection title={i18n.fixed(`${FORM}.detailsTitle`)} layout="split">
       <Field
-        label={i18n.t(`${FORM}.name`)}
-        description={i18n.t(`${FORM}.nameDescription`)}
+        label={i18n.fixed(`${FORM}.name`)}
+        description={i18n.fixed(`${FORM}.nameDescription`)}
         error={shown(errors.name)}
         required
       >
@@ -32,7 +32,7 @@ export function VirtualServerFormDetails({ form }: IVirtualServerFormDetailsProp
         />
       </Field>
       <VirtualServerFormDetailsSlug form={form} />
-      <Field label={i18n.t(`${FORM}.description`)} error={shown(errors.description)}>
+      <Field label={i18n.fixed(`${FORM}.description`)} error={shown(errors.description)}>
         <Textarea
           value={fields.description}
           onChange={(event) => fields.changeDescription(event.target.value)}
@@ -50,16 +50,16 @@ function VirtualServerFormDetailsSlug({ form }: IVirtualServerFormDetailsProps) 
   const { fields, errors, saveError, shown } = form;
   if (!form.isCreating) {
     return (
-      <Field label={i18n.t(`${FORM}.slug`)} description={i18n.t(`${FORM}.slugFixed`)}>
+      <Field label={i18n.fixed(`${FORM}.slug`)} description={i18n.fixed(`${FORM}.slugFixed`)}>
         <Input value={fields.slug} readOnly spellCheck={false} />
       </Field>
     );
   }
   return (
     <Field
-      label={i18n.t(`${FORM}.slug`)}
-      description={i18n.t(`${FORM}.slugDescription`)}
-      error={saveError?.isAboutSlug ? i18n.t(saveError.key) : shown(errors.slug)}
+      label={i18n.fixed(`${FORM}.slug`)}
+      description={i18n.fixed(`${FORM}.slugDescription`)}
+      error={saveError?.isAboutSlug ? i18n.fixed(saveError.key) : shown(errors.slug)}
       required
     >
       <Input

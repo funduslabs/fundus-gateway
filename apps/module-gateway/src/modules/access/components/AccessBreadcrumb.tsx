@@ -27,7 +27,7 @@ export function AccessBreadcrumb({ current }: IAccessBreadcrumbProps): ReactElem
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
             <Link to={path(consoleAreas.access)} activeOptions={{ exact: true }}>
-              {i18n.t("pages.access.title")}
+              {i18n.fixed("pages.access.title")}
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>

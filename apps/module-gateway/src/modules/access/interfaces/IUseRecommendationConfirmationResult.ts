@@ -1,3 +1,4 @@
+import type { IUsageFlow } from "@fundusstack/module-sdk";
 import type { IRecommendedPermission, IVersionedServer } from "@fundusstack/gateway-sdk";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { IConfirmedRecommendation } from "./IConfirmedRecommendation.ts";
@@ -15,4 +16,6 @@ export interface IUseRecommendationConfirmationResult {
   readonly apply: UseMutationResult<IVersionedServer, Error, IRecommendationApplication>;
   /** Opens the dialog for the recommendation read last, or closes it; a closed dialog after a failure refetches access. */
   readonly setIsOpen: (isOpen: boolean) => void;
+  /** Reports how the flow ends. */
+  readonly flow: IUsageFlow;
 }

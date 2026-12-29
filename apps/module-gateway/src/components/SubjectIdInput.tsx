@@ -16,9 +16,9 @@ export function SubjectIdInput({ type, value, onChange }: ISubjectChoiceProps): 
   const isInvalid = trimmed !== "" && !isSubjectId(trimmed);
   return (
     <Field
-      label={i18n.t(`console.subjectPicker.id_${type}`)}
-      description={i18n.t("console.subjectPicker.idDescription")}
-      error={isInvalid ? i18n.t("console.subjectPicker.idInvalid") : undefined}
+      label={i18n.fixed(`console.subjectPicker.id_${type}`)}
+      description={i18n.fixed("console.subjectPicker.idDescription")}
+      error={isInvalid ? i18n.fixed("console.subjectPicker.idInvalid") : undefined}
     >
       <Input
         value={id}

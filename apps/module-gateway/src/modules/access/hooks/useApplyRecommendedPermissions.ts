@@ -21,6 +21,7 @@ const RECOMMENDED = "pages.access.recommended";
 export function useApplyRecommendedPermissions({
   serverId,
   onApplied,
+  flow,
 }: IUseApplyRecommendedPermissionsArgs): UseMutationResult<
   IVersionedServer,
   Error,
@@ -31,18 +32,19 @@ export function useApplyRecommendedPermissions({
   const { client, ...scope } = useGatewayClient();
   const queryClient = useQueryClient();
   const keys = useRef(new Map<string, string>());
+  const send = async ({ grant, etag: ifMatch }: IRecommendationApplication) => {
+    const payload = JSON.stringify(grant);
+    const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
+    keys.current.set(payload, idempotencyKey);
+    return valueOrThrow(
+      await client.servers.applyRecommendedPermissions(serverId, [grant], {
+        ifMatch,
+        idempotencyKey,
+      }),
+    );
+  };
   return useMutation({
-    mutationFn: async ({ grant, etag: ifMatch }: IRecommendationApplication) => {
-      const payload = JSON.stringify(grant);
-      const idempotencyKey = keys.current.get(payload) ?? crypto.randomUUID();
-      keys.current.set(payload, idempotencyKey);
-      return valueOrThrow(
-        await client.servers.applyRecommendedPermissions(serverId, [grant], {
-          ifMatch,
-          idempotencyKey,
-        }),
-      );
-    },
+    mutationFn: (application: IRecommendationApplication) => flow.track(send)(application),
     onSuccess: async () => {
       // A retry of a failed request repeats its key; the next request after a success is a new one.
       keys.current.clear();

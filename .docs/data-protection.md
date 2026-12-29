@@ -195,6 +195,21 @@ number of blocked calls may come from one person, though not from whom. Which
 users a service may name, for example only those who agreed, is for that
 service to ensure.
 
+### 2.8 What the console tells the platform
+
+The console neither records nor sends anything about what a person does in it. The platform it runs in can have a
+module that does, for people who agreed. For that case the console says what may be seen:
+
+- **Recordings of the screen.** Only fixed texts of the console are readable. Names of servers, tools, teams and people,
+  reasons and everything a person enters are masked. A call in the audit log and the pages for re-identification are
+  masked with all of their content. The registration of a server and its credentials are not in a recording at all.
+- **Usage events.** The console reports that one of six flows was started, completed, refused or left: registering a
+  server, creating a virtual server, deciding a request, changing access, stopping something and connecting an account.
+  An event has the name of the flow, how long it took and, for a refusal, the code of the error. It has no name, no id
+  and no text a person entered.
+
+Without such a module, nobody receives any of it.
+
 ## 3. The pseudonym
 
 - **One per person, per organisation and product.** A person's calls carry

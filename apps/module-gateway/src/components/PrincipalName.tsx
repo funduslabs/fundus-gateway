@@ -21,11 +21,17 @@ export function PrincipalName({ principal }: IPrincipalNameProps): ReactElement 
   const canReadDirectory =
     permissions.has(VIEW_DIRECTORY) && principal.type !== "system" && principal.id !== session.id;
   const { name, isLoading } = useDirectoryName(principal, canReadDirectory);
-  if (principal.type === "system") return <>{i18n.t("console.principal.gateway")}</>;
-  if (principal.id === session.id) return <>{i18n.t("console.principal.you")}</>;
-  const kind = i18n.t(`console.principal.${principalKindOf(principal.type)}`);
+  if (principal.type === "system") return <>{i18n.fixed("console.principal.gateway")}</>;
+  if (principal.id === session.id) return <>{i18n.fixed("console.principal.you")}</>;
+  const kind = i18n.fixed(`console.principal.${principalKindOf(principal.type)}`);
   if (name !== undefined) return <>{name}</>;
-  if (isLoading) return <>{`${kind} …`}</>;
+  if (isLoading)
+    return (
+      <>
+        {kind}
+        {" …"}
+      </>
+    );
   return (
     <>
       {kind} <Code>{principal.id}</Code>

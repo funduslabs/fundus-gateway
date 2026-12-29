@@ -45,10 +45,10 @@ export function ReleaseButton({ killSwitch, name }: IReleaseButtonProps): ReactE
       refusalKeyOf={releaseRefusalKeyOf}
       trigger={
         <Button variant="secondary">
-          {i18n.t(killSwitch.status === "releasing" ? `${RELEASE}.openAgain` : `${RELEASE}.open`)}
+          {i18n.fixed(killSwitch.status === "releasing" ? `${RELEASE}.openAgain` : `${RELEASE}.open`)}
         </Button>
       }
-      title={i18n.t(`${RELEASE}.title`)}
+      title={i18n.fixed(`${RELEASE}.title`)}
       description={i18n.t(`${RELEASE}.description`, { reason: killSwitch.reason })}
       confirmVariant="primary"
       onConfirm={() => release.mutate()}

@@ -24,12 +24,12 @@ export function DirectGrants({ subject }: IDirectGrantsProps): ReactElement {
   const selectable = useSelectableTools(servers.data ?? []);
   return (
     <ConsoleSection
-      title={i18n.t(`${SUBJECT}.grantsTitle`)}
-      description={i18n.t(`${SUBJECT}.grantsDescription`)}
+      title={i18n.fixed(`${SUBJECT}.grantsTitle`)}
+      description={i18n.fixed(`${SUBJECT}.grantsDescription`)}
     >
       {grants.isError ? (
         <AccessLoadFailed
-          title={i18n.t("pages.access.server.grantsFailedTitle")}
+          title={i18n.fixed("pages.access.server.grantsFailedTitle")}
           onRetry={() => void grants.refetch()}
         />
       ) : (
@@ -39,7 +39,7 @@ export function DirectGrants({ subject }: IDirectGrantsProps): ReactElement {
           tools={selectable.servers.flatMap(({ tools }) => tools)}
           servers={servers.data ?? []}
           isLoading={grants.isPending}
-          empty={i18n.t(`${SUBJECT}.noGrants`)}
+          empty={i18n.fixed(`${SUBJECT}.noGrants`)}
         />
       )}
     </ConsoleSection>
