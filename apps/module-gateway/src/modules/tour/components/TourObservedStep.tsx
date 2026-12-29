@@ -11,5 +11,5 @@ export function TourObservedStep(): ReactElement {
   const i18n = useI18n();
   const servers = useAllServers();
   const isGone = servers.data !== undefined && !servers.data.some(({ isObserved }) => isObserved);
-  return <Text>{i18n.t(`tour.steps.observed.${isGone ? "changed" : "text"}`)}</Text>;
+  return <Text>{i18n.fixed(`tour.steps.observed.${isGone ? "changed" : "text"}`)}</Text>;
 }

@@ -38,10 +38,10 @@ export function VirtualServerForm(props: IVirtualServerFormProps): ReactElement 
       <VirtualServerFormNames form={form} />
       <div>
         <Button type="submit" variant="primary" isLoading={props.isPending}>
-          {i18n.t(form.isCreating ? `${FORM}.create` : `${FORM}.save`)}
+          {i18n.fixed(form.isCreating ? `${FORM}.create` : `${FORM}.save`)}
         </Button>{" "}
         <Button asChild variant="secondary">
-          <Link to={props.cancelPath}>{i18n.t(`${FORM}.cancel`)}</Link>
+          <Link to={props.cancelPath}>{i18n.fixed(`${FORM}.cancel`)}</Link>
         </Button>
       </div>
     </form>

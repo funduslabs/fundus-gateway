@@ -52,9 +52,9 @@ export function ApprovalDecisionDialog({ approval, decision }: IApprovalDecision
       >
         <form onSubmit={decision.submit} noValidate className={DIALOG_FORM_CLASS}>
           <DialogHeader>
-            <DialogTitle>{i18n.t(`${DETAIL}.${outcome ?? "approve"}Title`)}</DialogTitle>
+            <DialogTitle>{i18n.fixed(`${DETAIL}.${outcome ?? "approve"}Title`)}</DialogTitle>
             <DialogDescription>
-              {i18n.t(`${DETAIL}.${outcome ?? "approve"}Description.${approvalKindOf(approval)}`)}
+              {i18n.fixed(`${DETAIL}.${outcome ?? "approve"}Description.${approvalKindOf(approval)}`)}
             </DialogDescription>
           </DialogHeader>
           <ReasonBody approval={approval} decision={decision} />
@@ -73,8 +73,10 @@ function ReasonBody({ approval, decision }: IApprovalDecisionDialogProps) {
   return (
     <DialogBody className={STACK_CLASS}>
       <Field
-        label={i18n.t(`${DETAIL}.decisionReason`)}
-        description={i18n.t(`${DETAIL}.${decision.isReasonRequired ? requiredHint : "reasonOptionalHint"}`)}
+        label={i18n.fixed(`${DETAIL}.decisionReason`)}
+        description={i18n.fixed(
+          `${DETAIL}.${decision.isReasonRequired ? requiredHint : "reasonOptionalHint"}`,
+        )}
         error={decision.reasonError}
         required={decision.isReasonRequired}
       >
@@ -85,8 +87,8 @@ function ReasonBody({ approval, decision }: IApprovalDecisionDialogProps) {
         />
       </Field>
       {decision.decide.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.failedTitle`)}>
-          {i18n.t(approvalRefusalKeyOf(decision.decide.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${DETAIL}.failedTitle`)}>
+          {i18n.fixed(approvalRefusalKeyOf(decision.decide.error))}
         </Alert>
       ) : null}
     </DialogBody>
@@ -100,14 +102,14 @@ function Footer({ decision }: { readonly decision: IApprovalDecision }) {
   return (
     <DialogFooter>
       <Button variant="secondary" disabled={decide.isPending} onClick={() => decision.setOutcome(undefined)}>
-        {i18n.t(`${DETAIL}.cancel`)}
+        {i18n.fixed(`${DETAIL}.cancel`)}
       </Button>
       <Button
         type="submit"
         variant={outcome === "reject" ? "danger" : "primary"}
         isLoading={decide.isPending}
       >
-        {i18n.t(`${DETAIL}.${outcome ?? "approve"}Confirm`)}
+        {i18n.fixed(`${DETAIL}.${outcome ?? "approve"}Confirm`)}
       </Button>
     </DialogFooter>
   );

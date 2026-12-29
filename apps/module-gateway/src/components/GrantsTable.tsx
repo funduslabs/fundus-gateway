@@ -65,7 +65,7 @@ function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<IPermission>[] 
       ? [
           {
             id: "actions",
-            header: i18n.t(`${GRANTS}.columnActions`),
+            header: i18n.fixed(`${GRANTS}.columnActions`),
             cell: (row: IPermission) => (
               <RevokeGrant grant={row} toolName={row.toolId && toolName(row.toolId)} />
             ),
@@ -79,12 +79,12 @@ function grantColumns(args: IGrantColumnsArgs): IDataTableColumn<IPermission>[] 
 function subjectColumn(i18n: IConsoleI18n): IDataTableColumn<IPermission> {
   return {
     id: "subject",
-    header: i18n.t(`${GRANTS}.columnSubject`),
+    header: i18n.fixed(`${GRANTS}.columnSubject`),
     cell: (row) => (
       <>
         <PrincipalName principal={row.subject} />
         {row.subject.type === "team" && row.subject.shouldIncludeSubteams ? (
-          <Text tone="muted"> {i18n.t(`${GRANTS}.withSubteams`)}</Text>
+          <Text tone="muted"> {i18n.fixed(`${GRANTS}.withSubteams`)}</Text>
         ) : null}
       </>
     ),
@@ -98,7 +98,7 @@ function serverColumn(
 ): IDataTableColumn<IPermission> {
   return {
     id: "server",
-    header: i18n.t(`${GRANTS}.columnServer`),
+    header: i18n.fixed(`${GRANTS}.columnServer`),
     cell: (row: IPermission) => (
       <Link asChild>
         <RouterLink to={path(consoleAreas.access, "servers", row.serverId)}>
@@ -113,7 +113,7 @@ function serverColumn(
 function onColumn(i18n: IConsoleI18n, toolName: (id: string) => string): IDataTableColumn<IPermission> {
   return {
     id: "on",
-    header: i18n.t(`${GRANTS}.columnOn`),
+    header: i18n.fixed(`${GRANTS}.columnOn`),
     cell: (row) =>
       row.toolId === null ? (
         i18n.t(`${GRANTS}.wholeServer`, { access: i18n.t(`pages.access.accessKind.${row.access}`) })
@@ -127,10 +127,10 @@ function onColumn(i18n: IConsoleI18n, toolName: (id: string) => string): IDataTa
 function sinceColumn(i18n: IConsoleI18n): IDataTableColumn<IPermission> {
   return {
     id: "createdAt",
-    header: i18n.t(`${GRANTS}.columnSince`),
+    header: i18n.fixed(`${GRANTS}.columnSince`),
     cell: (row) =>
       row.status === "revoking" ? (
-        <StatusIndicator tone="warning">{i18n.t(`${GRANTS}.revoking`)}</StatusIndicator>
+        <StatusIndicator tone="warning">{i18n.fixed(`${GRANTS}.revoking`)}</StatusIndicator>
       ) : (
         <time dateTime={row.createdAt}>{i18n.formatRelativeTime(row.createdAt)}</time>
       ),

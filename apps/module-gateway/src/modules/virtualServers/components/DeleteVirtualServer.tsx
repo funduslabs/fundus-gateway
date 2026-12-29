@@ -48,7 +48,7 @@ export function DeleteVirtualServer({
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="danger">{i18n.t(`${DETAIL}.delete`)}</Button>
+        <Button variant="danger">{i18n.fixed(`${DETAIL}.delete`)}</Button>
       </AlertDialogTrigger>
       <DeleteVirtualServerContent virtualServer={virtualServer} remove={remove} />
     </AlertDialog>
@@ -75,8 +75,8 @@ function DeleteVirtualServerContent({
         </AlertDialogDescription>
       </AlertDialogHeader>
       {remove.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.deleteFailedTitle`)}>
-          {i18n.t(
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${DETAIL}.deleteFailedTitle`)}>
+          {i18n.fixed(
             apiErrorOf(remove.error)?.status === 412
               ? "pages.virtualServers.form.errorChanged"
               : "pages.virtualServers.form.errorUnknown",
@@ -84,9 +84,11 @@ function DeleteVirtualServerContent({
         </Alert>
       ) : null}
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={remove.isPending}>{i18n.t(`${DETAIL}.deleteCancel`)}</AlertDialogCancel>
+        <AlertDialogCancel disabled={remove.isPending}>
+          {i18n.fixed(`${DETAIL}.deleteCancel`)}
+        </AlertDialogCancel>
         <Button variant="danger" isLoading={remove.isPending} onClick={() => remove.mutate(virtualServer)}>
-          {i18n.t(`${DETAIL}.deleteConfirm`)}
+          {i18n.fixed(`${DETAIL}.deleteConfirm`)}
         </Button>
       </AlertDialogFooter>
     </AlertDialogContent>

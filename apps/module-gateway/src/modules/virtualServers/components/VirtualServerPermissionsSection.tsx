@@ -25,8 +25,8 @@ export function VirtualServerPermissionsSection({
   const i18n = useI18n();
   return (
     <ConsoleSection
-      title={i18n.t(`${DETAIL}.permissionsTitle`)}
-      description={i18n.t(`${DETAIL}.permissionsDescription`)}
+      title={i18n.fixed(`${DETAIL}.permissionsTitle`)}
+      description={i18n.fixed(`${DETAIL}.permissionsDescription`)}
     >
       {virtualServer.tools.length === 0 ? null : <ToolGrants virtualServer={virtualServer} />}
     </ConsoleSection>
@@ -47,14 +47,14 @@ function ToolGrants({ virtualServer }: { readonly virtualServer: IVirtualServer 
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t("pages.access.server.grantsFailedTitle")}
+      title={i18n.fixed("pages.access.server.grantsFailedTitle")}
       actions={
         <Button variant="secondary" onClick={() => void grants.refetch()}>
-          {i18n.t("pages.virtualServers.retry")}
+          {i18n.fixed("pages.virtualServers.retry")}
         </Button>
       }
     >
-      {i18n.t("pages.access.loadFailedDescription")}
+      {i18n.fixed("pages.access.loadFailedDescription")}
     </Alert>
   ) : (
     <GrantsTable
@@ -63,7 +63,7 @@ function ToolGrants({ virtualServer }: { readonly virtualServer: IVirtualServer 
       tools={virtualServer.tools.map((tool) => ({ id: tool.toolId, exposedName: tool.exposedName }))}
       servers={servers.data ?? []}
       isLoading={grants.isPending}
-      empty={i18n.t(`${DETAIL}.noPermissions`)}
+      empty={i18n.fixed(`${DETAIL}.noPermissions`)}
     />
   );
 }

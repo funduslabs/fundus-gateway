@@ -14,21 +14,25 @@ export function virtualServerToolColumns(i18n: IConsoleI18n): IDataTableColumn<I
   return [
     {
       id: "exposedName",
-      header: i18n.t(`${DETAIL}.columnExposedName`),
+      header: i18n.fixed(`${DETAIL}.columnExposedName`),
       cell: (row) => <Code>{row.tool.exposedName}</Code>,
     },
-    { id: "name", header: i18n.t(`${DETAIL}.columnTool`), cell: (row) => row.tool.name },
-    { id: "server", header: i18n.t(`${DETAIL}.columnServer`), cell: (row) => row.serverName },
+    { id: "name", header: i18n.fixed(`${DETAIL}.columnTool`), cell: (row) => row.tool.name },
+    { id: "server", header: i18n.fixed(`${DETAIL}.columnServer`), cell: (row) => row.serverName },
     {
       id: "status",
-      header: i18n.t(`${DETAIL}.columnStatus`),
+      header: i18n.fixed(`${DETAIL}.columnStatus`),
       cell: (row) =>
         row.unavailable !== undefined ? (
           <StatusIndicator tone="danger">{row.unavailable}</StatusIndicator>
         ) : row.isUnknown ? (
-          <StatusIndicator tone="warning">{i18n.t("pages.virtualServers.status.unknown")}</StatusIndicator>
+          <StatusIndicator tone="warning">
+            {i18n.fixed("pages.virtualServers.status.unknown")}
+          </StatusIndicator>
         ) : (
-          <StatusIndicator tone="success">{i18n.t("pages.virtualServers.status.available")}</StatusIndicator>
+          <StatusIndicator tone="success">
+            {i18n.fixed("pages.virtualServers.status.available")}
+          </StatusIndicator>
         ),
     },
   ];

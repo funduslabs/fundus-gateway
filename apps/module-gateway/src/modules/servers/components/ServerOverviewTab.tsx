@@ -26,7 +26,7 @@ const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
 export function ServerOverviewTab({ server }: IServerOverviewTabProps): ReactElement {
   const i18n = useI18n();
   return (
-    <ConsoleSection title={i18n.t(`${DETAIL}.overviewTitle`)}>
+    <ConsoleSection title={i18n.fixed(`${DETAIL}.overviewTitle`)}>
       <DescriptionList items={[...endpointItemsOf(i18n, server), ...recordItemsOf(i18n, server)]} />
     </ConsoleSection>
   );
@@ -37,7 +37,7 @@ function endpointItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListI
   return [
     {
       key: "url",
-      term: i18n.t(`${DETAIL}.url`),
+      term: i18n.fixed(`${DETAIL}.url`),
       details: (
         <>
           <Code className="break-all">{server.url}</Code>{" "}
@@ -52,18 +52,22 @@ function endpointItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListI
     },
     {
       key: "prefix",
-      term: i18n.t(`${DETAIL}.prefix`),
+      term: i18n.fixed(`${DETAIL}.prefix`),
       details: (
         <>
           <Code>{server.prefix}</Code> {i18n.t(`${DETAIL}.prefixHint`, { prefix: server.prefix })}
         </>
       ),
     },
-    { key: "owner", term: i18n.t(`${DETAIL}.owner`), details: <PrincipalName principal={server.owner} /> },
+    {
+      key: "owner",
+      term: i18n.fixed(`${DETAIL}.owner`),
+      details: <PrincipalName principal={server.owner} />,
+    },
     {
       key: "credentialMode",
-      term: i18n.t(`${DETAIL}.credentialMode`),
-      details: i18n.t(`pages.servers.credentialMode.${server.credentialMode}`),
+      term: i18n.fixed(`${DETAIL}.credentialMode`),
+      details: i18n.fixed(`pages.servers.credentialMode.${server.credentialMode}`),
     },
   ];
 }
@@ -73,10 +77,10 @@ function recordItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListIte
   return [
     {
       key: "template",
-      term: i18n.t(`${DETAIL}.template`),
+      term: i18n.fixed(`${DETAIL}.template`),
       details:
         server.template === null ? (
-          i18n.t(`${DETAIL}.noTemplate`)
+          i18n.fixed(`${DETAIL}.noTemplate`)
         ) : (
           <>
             <Code>{server.template.id}</Code>{" "}
@@ -86,25 +90,25 @@ function recordItemsOf(i18n: IConsoleI18n, server: IServer): IDescriptionListIte
     },
     {
       key: "descriptionTerm",
-      term: i18n.t(`${DETAIL}.descriptionTerm`),
-      details: server.description === "" ? i18n.t(`${DETAIL}.noDescription`) : server.description,
+      term: i18n.fixed(`${DETAIL}.descriptionTerm`),
+      details: server.description === "" ? i18n.fixed(`${DETAIL}.noDescription`) : server.description,
     },
     {
       key: "discoveredAt",
-      term: i18n.t(`${DETAIL}.discoveredAt`),
+      term: i18n.fixed(`${DETAIL}.discoveredAt`),
       details:
         server.discoveredAt === null
-          ? i18n.t("pages.servers.notDiscovered")
+          ? i18n.fixed("pages.servers.notDiscovered")
           : i18n.formatDate(server.discoveredAt, DATE_TIME),
     },
     {
       key: "createdAt",
-      term: i18n.t(`${DETAIL}.createdAt`),
+      term: i18n.fixed(`${DETAIL}.createdAt`),
       details: i18n.formatDate(server.createdAt, DATE_TIME),
     },
     {
       key: "updatedAt",
-      term: i18n.t(`${DETAIL}.updatedAt`),
+      term: i18n.fixed(`${DETAIL}.updatedAt`),
       details: i18n.formatDate(server.updatedAt, DATE_TIME),
     },
   ];

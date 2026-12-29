@@ -53,19 +53,19 @@ function ApprovalLoadProblem({ error }: { readonly error: unknown }) {
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">
-      <RouterLink to={path(consoleAreas.approvals)}>{i18n.t(`${DETAIL}.back`)}</RouterLink>
+      <RouterLink to={path(consoleAreas.approvals)}>{i18n.fixed(`${DETAIL}.back`)}</RouterLink>
     </Button>
   );
   return apiErrorOf(error)?.status === 404 ? (
     <EmptyState
       icon={<NavigationIcon name="inbox" />}
-      title={i18n.t(`${DETAIL}.notFoundTitle`)}
-      description={i18n.t(`${DETAIL}.notFoundDescription`)}
+      title={i18n.fixed(`${DETAIL}.notFoundTitle`)}
+      description={i18n.fixed(`${DETAIL}.notFoundDescription`)}
       actions={back}
     />
   ) : (
-    <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.loadFailedTitle`)} actions={back}>
-      {i18n.t("pages.approvals.loadFailedDescription")}
+    <Alert tone="danger" role="alert" title={i18n.fixed(`${DETAIL}.loadFailedTitle`)} actions={back}>
+      {i18n.fixed("pages.approvals.loadFailedDescription")}
     </Alert>
   );
 }

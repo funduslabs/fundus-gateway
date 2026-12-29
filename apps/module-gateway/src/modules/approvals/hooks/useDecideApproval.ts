@@ -19,18 +19,20 @@ const DETAIL = "pages.approvals.detail";
 export function useDecideApproval({
   approvalId,
   onDecided,
+  flow,
 }: IUseDecideApprovalArgs): UseMutationResult<IApproval, Error, IApprovalVerdict> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ kind, text }: IApprovalVerdict) =>
+    mutationFn: flow.track(async ({ kind, text }: IApprovalVerdict) =>
       valueOrThrow(
         kind === "approve"
           ? await client.approvals.approve(approvalId, text === "" ? {} : { reason: text })
           : await client.approvals.reject(approvalId, { reason: text }),
       ),
+    ),
     onSuccess: async (decided) => {
       onDecided();
       queryClient.setQueryData(gatewayQueryKey(scope, "approvals", "get", decided.id), decided);

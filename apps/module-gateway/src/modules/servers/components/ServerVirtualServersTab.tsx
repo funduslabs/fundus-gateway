@@ -35,19 +35,19 @@ export function ServerVirtualServersTab({ server }: IServerVirtualServersTabProp
     return toolCount === 0 ? [] : [{ virtualServer, toolCount }];
   });
   return (
-    <ConsoleSection title={i18n.t(`${USED}.title`)} description={i18n.t(`${USED}.description`)}>
+    <ConsoleSection title={i18n.fixed(`${USED}.title`)} description={i18n.fixed(`${USED}.description`)}>
       {all.isError ? (
         <Alert
           tone="danger"
           role="alert"
-          title={i18n.t(`${USED}.loadFailedTitle`)}
+          title={i18n.fixed(`${USED}.loadFailedTitle`)}
           actions={
             <Button variant="secondary" onClick={() => void all.refetch()}>
-              {i18n.t("pages.servers.retry")}
+              {i18n.fixed("pages.servers.retry")}
             </Button>
           }
         >
-          {i18n.t("pages.servers.loadFailedDescription")}
+          {i18n.fixed("pages.servers.loadFailedDescription")}
         </Alert>
       ) : (
         <DataTable
@@ -56,7 +56,7 @@ export function ServerVirtualServersTab({ server }: IServerVirtualServersTabProp
           getRowId={(row) => row.virtualServer.id}
           caption={i18n.t(`${USED}.caption`)}
           isLoading={all.isPending}
-          emptyState={<Text tone="muted">{i18n.t(`${USED}.none`)}</Text>}
+          emptyState={<Text tone="muted">{i18n.fixed(`${USED}.none`)}</Text>}
         />
       )}
     </ConsoleSection>
@@ -71,7 +71,7 @@ function usingColumns(
   return [
     {
       id: "name",
-      header: i18n.t(`${USED}.columnName`),
+      header: i18n.fixed(`${USED}.columnName`),
       cell: (row) => (
         <>
           <Link asChild>
@@ -85,7 +85,7 @@ function usingColumns(
     },
     {
       id: "tools",
-      header: i18n.t(`${USED}.columnTools`),
+      header: i18n.fixed(`${USED}.columnTools`),
       cell: (row) => i18n.t("pages.servers.toolCount", { count: row.toolCount }),
     },
   ];

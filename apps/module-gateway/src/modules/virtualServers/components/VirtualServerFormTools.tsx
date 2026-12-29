@@ -19,8 +19,8 @@ export function VirtualServerFormTools({ form }: IVirtualServerFormToolsProps): 
   const { tools, errors, shown } = form;
   return (
     <ConsoleSection
-      title={i18n.t(`${FORM}.toolsTitle`)}
-      description={i18n.t(`${FORM}.toolsDescription`)}
+      title={i18n.fixed(`${FORM}.toolsTitle`)}
+      description={i18n.fixed(`${FORM}.toolsDescription`)}
       actions={
         <output>
           <Text as="span" tone="muted">
@@ -45,8 +45,8 @@ function VirtualServerFormToolsPicker({ form }: IVirtualServerFormToolsProps) {
   const { tools } = form;
   if (tools.isError) {
     return (
-      <Alert tone="danger" role="alert" title={i18n.t(`${FORM}.toolsLoadFailedTitle`)}>
-        {i18n.t(`${FORM}.toolsLoadFailedDescription`)}
+      <Alert tone="danger" role="alert" title={i18n.fixed(`${FORM}.toolsLoadFailedTitle`)}>
+        {i18n.fixed(`${FORM}.toolsLoadFailedDescription`)}
       </Alert>
     );
   }

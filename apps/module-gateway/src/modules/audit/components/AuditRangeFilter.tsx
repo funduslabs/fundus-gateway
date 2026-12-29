@@ -35,7 +35,7 @@ export function AuditRangeFilter({ search, setSearch }: IAuditRangeFilterProps):
       >
         {[...Object.keys(auditRanges), "custom"].map((range) => (
           <SegmentedControlItem key={range} value={range}>
-            {i18n.t(`${FILTERS}.ranges.${range}`)}
+            {i18n.fixed(`${FILTERS}.ranges.${range}`)}
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
@@ -57,9 +57,9 @@ function CustomRange(props: {
   return (
     <>
       <Field
-        label={i18n.t(`${FILTERS}.from`)}
+        label={i18n.fixed(`${FILTERS}.from`)}
         required
-        error={problem === "fromMissing" ? i18n.t("pages.audit.range.fromMissing") : undefined}
+        error={problem === "fromMissing" ? i18n.fixed("pages.audit.range.fromMissing") : undefined}
       >
         <Input
           type="datetime-local"
@@ -68,11 +68,11 @@ function CustomRange(props: {
         />
       </Field>
       <Field
-        label={i18n.t(`${FILTERS}.to`)}
-        description={i18n.t(`${FILTERS}.toDescription`)}
+        label={i18n.fixed(`${FILTERS}.to`)}
+        description={i18n.fixed(`${FILTERS}.toDescription`)}
         error={
           problem === "toBeforeFrom" || problem === "toInvalid"
-            ? i18n.t(`pages.audit.range.${problem}`)
+            ? i18n.fixed(`pages.audit.range.${problem}`)
             : undefined
         }
       >

@@ -16,7 +16,7 @@ export function RegisterButton(): ReactElement | null {
   if (useIsFeatureOff("connect_servers")) return null;
   return (
     <Button asChild variant="primary">
-      <RouterLink to={path(consoleAreas.servers, "new")}>{i18n.t("pages.servers.register")}</RouterLink>
+      <RouterLink to={path(consoleAreas.servers, "new")}>{i18n.fixed("pages.servers.register")}</RouterLink>
     </Button>
   );
 }

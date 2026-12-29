@@ -9,6 +9,7 @@ import {
   SegmentedControlItem,
 } from "@fundusstack/module-sdk/components";
 import { type ReactElement, useState } from "react";
+import { MaskedTexts } from "../../../providers/MaskedTexts.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
 import { consoleAreas } from "../../../constants/consoleAreas.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
@@ -35,14 +36,16 @@ const INBOX = "pages.reidentifications";
 export function ReidentificationsPage(): ReactElement {
   const i18n = useI18n();
   return (
-    <ConsolePage
-      area={consoleAreas.audit}
-      textKey="reidentifications"
-      allPermissions={[PERMISSIONS.reidentifyAudit]}
-      breadcrumb={<AuditBreadcrumb current={i18n.t(`${INBOX}.title`)} />}
-    >
-      <ReidentificationList />
-    </ConsolePage>
+    <MaskedTexts>
+      <ConsolePage
+        area={consoleAreas.audit}
+        textKey="reidentifications"
+        allPermissions={[PERMISSIONS.reidentifyAudit]}
+        breadcrumb={<AuditBreadcrumb current={i18n.t(`${INBOX}.title`)} />}
+      >
+        <ReidentificationList />
+      </ConsolePage>
+    </MaskedTexts>
   );
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "@fundusstack/module-gateway",
-  "version": "0.91.0",
+  "version": "0.92.0",
   "private": true,
   "description": "The console of the Fundus Gateway: the Module Federation remote fundus_gateway that the platform host loads below /gateway.",
   "license": "Apache-2.0",

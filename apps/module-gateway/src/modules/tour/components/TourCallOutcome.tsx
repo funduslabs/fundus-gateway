@@ -21,7 +21,7 @@ export function TourCallOutcome({ made, canNotice, answer }: ITourCallOutcomePro
       <output>
         {state === "waiting" && !canNotice ? null : (
           <Text as="span" weight="medium">
-            {i18n.t(`${CALL}.${state}`)}
+            {i18n.fixed(`${CALL}.${state}`)}
           </Text>
         )}
       </output>

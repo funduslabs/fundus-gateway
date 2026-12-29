@@ -24,8 +24,8 @@ export function CatalogConnectAccounts({ virtualServer }: ICatalogConnectAccount
   if (servers.length === 0) return null;
   return (
     <ConsoleSection
-      title={i18n.t(`${DETAIL}.connectTitle`)}
-      description={i18n.t(`${DETAIL}.connectDescription`)}
+      title={i18n.fixed(`${DETAIL}.connectTitle`)}
+      description={i18n.fixed(`${DETAIL}.connectDescription`)}
     >
       {isOff ? (
         <FeatureOffNotice feature="connect_accounts" />
@@ -50,8 +50,8 @@ function ConnectAccount({
     <div className="flex flex-col items-start gap-2">
       <Text>{i18n.t(`${DETAIL}.connectServer`, { name: serverName })}</Text>
       {connect.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${DETAIL}.connectFailedTitle`)}>
-          {i18n.t(connectFailureKeyOf(connect.error, DETAIL))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${DETAIL}.connectFailedTitle`)}>
+          {i18n.fixed(connectFailureKeyOf(connect.error, DETAIL))}
         </Alert>
       ) : null}
       <Button

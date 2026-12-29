@@ -28,8 +28,8 @@ export function RegistrationNameFields({
   return (
     <>
       <Field
-        label={i18n.t(`${REGISTER}.name`)}
-        error={isSubmitted && name.trim() === "" ? i18n.t(`${REGISTER}.nameRequired`) : undefined}
+        label={i18n.fixed(`${REGISTER}.name`)}
+        error={isSubmitted && name.trim() === "" ? i18n.fixed(`${REGISTER}.nameRequired`) : undefined}
         required
       >
         <Input
@@ -56,12 +56,12 @@ function RegistrationNameFieldsUrl({
   readonly refusal: IRegistrationRefusal | undefined;
 }) {
   const i18n = useI18n();
-  const urlError = form.isSubmitted && !isMcpUrl(form.url) ? i18n.t(`${REGISTER}.urlInvalid`) : undefined;
+  const urlError = form.isSubmitted && !isMcpUrl(form.url) ? i18n.fixed(`${REGISTER}.urlInvalid`) : undefined;
   return (
     <Field
-      label={i18n.t(`${REGISTER}.url`)}
-      description={i18n.t(`${REGISTER}.urlDescription`)}
-      error={urlError ?? (refusal?.field === "url" ? i18n.t(refusal.key) : undefined)}
+      label={i18n.fixed(`${REGISTER}.url`)}
+      description={i18n.fixed(`${REGISTER}.urlDescription`)}
+      error={urlError ?? (refusal?.field === "url" ? i18n.fixed(refusal.key) : undefined)}
       required
     >
       <UrlField value={form.url} onChange={form.setUrl} placeholder={i18n.t(`${REGISTER}.urlPlaceholder`)} />
@@ -80,12 +80,12 @@ function RegistrationNameFieldsPrefix({
   const i18n = useI18n();
   const { prefix } = form;
   const prefixError =
-    form.isSubmitted && !PREFIX.test(prefix) ? i18n.t(`${REGISTER}.prefixInvalid`) : undefined;
+    form.isSubmitted && !PREFIX.test(prefix) ? i18n.fixed(`${REGISTER}.prefixInvalid`) : undefined;
   return (
     <Field
-      label={i18n.t(`${REGISTER}.prefix`)}
+      label={i18n.fixed(`${REGISTER}.prefix`)}
       description={i18n.t(`${REGISTER}.prefixDescription`, { prefix: prefix === "" ? "prefix" : prefix })}
-      error={prefixError ?? (refusal?.field === "prefix" ? i18n.t(refusal.key) : undefined)}
+      error={prefixError ?? (refusal?.field === "prefix" ? i18n.fixed(refusal.key) : undefined)}
       required
     >
       <Input

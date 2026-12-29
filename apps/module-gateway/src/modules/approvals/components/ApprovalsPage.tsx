@@ -81,8 +81,8 @@ function ApprovalResults({
     return (
       <EmptyState
         icon={<NavigationIcon name="circle-check" />}
-        title={i18n.t(`${INBOX}.emptyTitle`)}
-        description={i18n.t(`${INBOX}.emptyDescription`)}
+        title={i18n.fixed(`${INBOX}.emptyTitle`)}
+        description={i18n.fixed(`${INBOX}.emptyDescription`)}
       />
     );
   return <ApprovalsTable rows={approvals.data?.items ?? []} isLoading={approvals.isPending} />;
@@ -105,7 +105,7 @@ function StatusControl(props: {
     >
       {Object.keys(APPROVAL_STATUS_FILTERS).map((filter) => (
         <SegmentedControlItem key={filter} value={filter}>
-          {i18n.t(`${INBOX}.filter.${filter}`)}
+          {i18n.fixed(`${INBOX}.filter.${filter}`)}
         </SegmentedControlItem>
       ))}
     </SegmentedControl>
@@ -119,14 +119,14 @@ function LoadFailed({ onRetry }: { readonly onRetry: () => void }) {
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${INBOX}.loadFailedTitle`)}
+      title={i18n.fixed(`${INBOX}.loadFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t(`${INBOX}.retry`)}
+          {i18n.fixed(`${INBOX}.retry`)}
         </Button>
       }
     >
-      {i18n.t(`${INBOX}.loadFailedDescription`)}
+      {i18n.fixed(`${INBOX}.loadFailedDescription`)}
     </Alert>
   );
 }
@@ -145,14 +145,14 @@ function Pager(props: {
         disabled={props.cursors.length === 1}
         onClick={() => props.setCursors((current) => current.slice(0, -1))}
       >
-        {i18n.t(`${INBOX}.previousPage`)}
+        {i18n.fixed(`${INBOX}.previousPage`)}
       </Button>{" "}
       <Button
         variant="secondary"
         disabled={props.next === undefined}
         onClick={() => props.setCursors((current) => [...current, props.next])}
       >
-        {i18n.t(`${INBOX}.nextPage`)}
+        {i18n.fixed(`${INBOX}.nextPage`)}
       </Button>
     </nav>
   );

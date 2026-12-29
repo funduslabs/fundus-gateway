@@ -2,7 +2,7 @@ import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
 import { serverTabs } from "@fundusstack/gateway-sdk/extension-points";
 import type { IServer } from "@fundusstack/gateway-sdk";
 import { useServer } from "@fundusstack/gateway-sdk/react";
-import { useLanguage, usePlatform, usePlugin } from "@fundusstack/module-sdk";
+import { NeverRecord, useLanguage, usePlatform, usePlugin } from "@fundusstack/module-sdk";
 import { Spinner, Tabs, TabsContent, TabsList, TabsTrigger } from "@fundusstack/module-sdk/components";
 import { useState, type ReactElement } from "react";
 import { ObserveModeSwitch } from "../../../components/ObserveModeSwitch.tsx";
@@ -74,7 +74,7 @@ function ServerDetailTabList({ visible }: { readonly visible: readonly IServerTa
     <TabsList aria-label={i18n.t(`${DETAIL}.tabs`)}>
       {visible.map((name) => (
         <TabsTrigger key={name} value={name}>
-          {i18n.t(`${DETAIL}.tab.${name}`)}
+          {i18n.fixed(`${DETAIL}.tab.${name}`)}
         </TabsTrigger>
       ))}
       {plugins.map((plugin) => (
@@ -105,7 +105,9 @@ function ServerDetailTabContents({
       </TabsContent>
       {visible.includes("credentials") ? (
         <TabsContent value="credentials">
-          <ServerCredentialsTab server={server} />
+          <NeverRecord>
+            <ServerCredentialsTab server={server} />
+          </NeverRecord>
         </TabsContent>
       ) : null}
       {visible.includes("virtualServers") ? (

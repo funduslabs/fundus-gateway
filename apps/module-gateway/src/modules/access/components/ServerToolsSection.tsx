@@ -31,10 +31,13 @@ export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionP
     stop: killSwitches?.find((killSwitch) => killSwitch.toolId === tool.id),
   }));
   return (
-    <ConsoleSection title={i18n.t(`${SERVER}.toolsTitle`)} description={i18n.t(`${SERVER}.toolsDescription`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${SERVER}.toolsTitle`)}
+      description={i18n.fixed(`${SERVER}.toolsDescription`)}
+    >
       {tools.isError ? (
         <AccessLoadFailed
-          title={i18n.t("pages.servers.tools.loadFailedTitle")}
+          title={i18n.fixed("pages.servers.tools.loadFailedTitle")}
           onRetry={() => void tools.refetch()}
         />
       ) : (
@@ -44,7 +47,7 @@ export function ServerToolsSection({ tools, killSwitches }: IServerToolsSectionP
           getRowId={(row) => row.tool.id}
           caption={i18n.t(`${SERVER}.toolsTitle`)}
           isLoading={tools.isPending}
-          emptyState={<Text tone="muted">{i18n.t(`${SERVER}.noTools`)}</Text>}
+          emptyState={<Text tone="muted">{i18n.fixed(`${SERVER}.noTools`)}</Text>}
         />
       )}
     </ConsoleSection>
@@ -56,12 +59,12 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<IServerToolRow>[] {
   return [
     {
       id: "name",
-      header: i18n.t(`${SERVER}.columnTool`),
+      header: i18n.fixed(`${SERVER}.columnTool`),
       cell: (row) => <Code>{row.tool.exposedName}</Code>,
     },
     {
       id: "status",
-      header: i18n.t(`${SERVER}.columnStatus`),
+      header: i18n.fixed(`${SERVER}.columnStatus`),
       cell: (row) =>
         row.stop !== undefined ? (
           <ProseCell>
@@ -71,13 +74,13 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<IServerToolRow>[] {
           </ProseCell>
         ) : (
           <StatusIndicator tone={row.tool.status === "approved" ? "success" : "warning"}>
-            {i18n.t(`pages.servers.tools.status.${row.tool.status}`)}
+            {i18n.fixed(`pages.servers.tools.status.${row.tool.status}`)}
           </StatusIndicator>
         ),
     },
     {
       id: "actions",
-      header: i18n.t(`${SERVER}.columnActions`),
+      header: i18n.fixed(`${SERVER}.columnActions`),
       cell: (row) =>
         row.tool.status === "approved" || row.stop !== undefined ? (
           <StopButton

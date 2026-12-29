@@ -1,4 +1,5 @@
 import type { IServer } from "@fundusstack/gateway-sdk";
+import { useUsageFlow } from "@fundusstack/module-sdk";
 import { type FormEvent, useState } from "react";
 import type { IGrantDialog } from "../interfaces/IGrantDialog.ts";
 import { grantRequestOf } from "../services/grantRequestOf.ts";
@@ -15,7 +16,8 @@ import { useGrantChoice } from "./useGrantChoice.ts";
 export function useGrantDialog(server: IServer, toolId: string | undefined): IGrantDialog {
   const [isOpen, setIsOpen] = useState(false);
   const choice = useGrantChoice(toolId);
-  const grant = useGrantAccess({ serverName: server.name, onGranted: () => setIsOpen(false) });
+  const flow = useUsageFlow({ flow: "change_access", isOpen });
+  const grant = useGrantAccess({ serverName: server.name, onGranted: () => setIsOpen(false), flow });
   const reset = () => {
     grant.reset();
     choice.clear();
@@ -23,7 +25,7 @@ export function useGrantDialog(server: IServer, toolId: string | undefined): IGr
   const submit = (event: FormEvent) => {
     event.preventDefault();
     choice.setIsSubmitted(true);
-    if (choice.subject === undefined) return;
+    if (choice.subject === undefined) return flow.fail();
     grant.mutate(
       grantRequestOf({
         serverId: server.id,

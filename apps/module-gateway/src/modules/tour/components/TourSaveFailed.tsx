@@ -13,7 +13,7 @@ export function TourSaveFailed({ controls }: ITourPartProps): ReactElement | nul
   if (!controls.hasFailed) return null;
   return (
     <Alert tone="danger" role="alert">
-      {i18n.t("tour.saveFailed")}
+      {i18n.fixed("tour.saveFailed")}
     </Alert>
   );
 }

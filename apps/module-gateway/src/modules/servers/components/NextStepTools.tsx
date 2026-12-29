@@ -33,12 +33,12 @@ export function NextStepTools({ tools, canApprove, canManage }: INextStepToolsPr
         actions={
           canApprove ? (
             <Button asChild variant="primary">
-              <Link to={path(consoleAreas.approvals)}>{i18n.t(`${NEXT}.changedAction`)}</Link>
+              <Link to={path(consoleAreas.approvals)}>{i18n.fixed(`${NEXT}.changedAction`)}</Link>
             </Button>
           ) : undefined
         }
       >
-        {i18n.t(`${NEXT}.${canApprove ? "changedApprover" : "changedDescription"}`)}
+        {i18n.fixed(`${NEXT}.${canApprove ? "changedApprover" : "changedDescription"}`)}
       </Alert>
     );
   }
@@ -52,14 +52,14 @@ function NextStepToolsUnknown({ onRetry }: { readonly onRetry: () => void }) {
     <Alert
       tone="warning"
       role="alert"
-      title={i18n.t(`${NEXT}.toolsUnknownTitle`)}
+      title={i18n.fixed(`${NEXT}.toolsUnknownTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.servers.retry")}
+          {i18n.fixed("pages.servers.retry")}
         </Button>
       }
     >
-      {i18n.t(`${NEXT}.toolsUnknownDescription`)}
+      {i18n.fixed(`${NEXT}.toolsUnknownDescription`)}
     </Alert>
   );
 }
@@ -71,16 +71,16 @@ function NextStepToolsApproved({ canManage }: { readonly canManage: boolean }) {
   return (
     <Alert
       tone="success"
-      title={i18n.t(`${NEXT}.approvedTitle`)}
+      title={i18n.fixed(`${NEXT}.approvedTitle`)}
       actions={
         canManage ? (
           <Button asChild variant="secondary">
-            <Link to={path(consoleAreas.virtualServers, "new")}>{i18n.t(`${NEXT}.approvedAction`)}</Link>
+            <Link to={path(consoleAreas.virtualServers, "new")}>{i18n.fixed(`${NEXT}.approvedAction`)}</Link>
           </Button>
         ) : undefined
       }
     >
-      {i18n.t(`${NEXT}.approvedDescription`)}
+      {i18n.fixed(`${NEXT}.approvedDescription`)}
     </Alert>
   );
 }

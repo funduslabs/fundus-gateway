@@ -30,8 +30,10 @@ export function TourStepText({ controls }: ITourPartProps): ReactElement | null 
     case "call":
       return <TourCallStep controls={controls} />;
     case "proof":
-      return <Text>{i18n.t(call === "none" ? "tour.steps.proof.changed" : "tour.steps.proof.text")}</Text>;
+      return (
+        <Text>{i18n.fixed(call === "none" ? "tour.steps.proof.changed" : "tour.steps.proof.text")}</Text>
+      );
     default:
-      return <Text>{i18n.t(`tour.steps.${step}.text`)}</Text>;
+      return <Text>{i18n.fixed(`tour.steps.${step}.text`)}</Text>;
   }
 }

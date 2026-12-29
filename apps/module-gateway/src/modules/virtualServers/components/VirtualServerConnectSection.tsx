@@ -22,10 +22,10 @@ export function VirtualServerConnectSection({
   const url = mcpUrlOf(window.location.origin, virtualServer.slug);
   return (
     <ConsoleSection
-      title={i18n.t(`${DETAIL}.connectTitle`)}
-      description={i18n.t(`${DETAIL}.connectDescription`)}
+      title={i18n.fixed(`${DETAIL}.connectTitle`)}
+      description={i18n.fixed(`${DETAIL}.connectDescription`)}
     >
-      <Field label={i18n.t(`${DETAIL}.mcpUrl`)}>
+      <Field label={i18n.fixed(`${DETAIL}.mcpUrl`)}>
         <Input
           readOnly
           value={url}

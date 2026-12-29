@@ -48,15 +48,15 @@ export function SecondApproverSwitch({ settings, canChange }: ISecondApproverSwi
   if (!canChange) {
     return (
       <StatusIndicator tone={settings.isSecondApproverRequired ? "success" : "neutral"}>
-        {i18n.t(`${RULE}.${state}`)}
+        {i18n.fixed(`${RULE}.${state}`)}
       </StatusIndicator>
     );
   }
   return (
     <>
       <Field
-        label={i18n.t(`${RULE}.label`)}
-        description={i18n.t(`${RULE}.${state}Description`)}
+        label={i18n.fixed(`${RULE}.label`)}
+        description={i18n.fixed(`${RULE}.${state}Description`)}
         orientation="horizontal"
         controlPlacement="start"
       >
@@ -114,16 +114,16 @@ function SecondApproverDialogBody({
   return (
     <>
       <AlertDialogHeader>
-        <AlertDialogTitle>{i18n.t(`${RULE}.${key}Title`)}</AlertDialogTitle>
-        <AlertDialogDescription>{i18n.t(`${RULE}.${key}Description`)}</AlertDialogDescription>
+        <AlertDialogTitle>{i18n.fixed(`${RULE}.${key}Title`)}</AlertDialogTitle>
+        <AlertDialogDescription>{i18n.fixed(`${RULE}.${key}Description`)}</AlertDialogDescription>
       </AlertDialogHeader>
       {change.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${RULE}.failedTitle`)}>
-          {i18n.t(refusalKeyOf(change.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${RULE}.failedTitle`)}>
+          {i18n.fixed(refusalKeyOf(change.error))}
         </Alert>
       ) : null}
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={change.isPending}>{i18n.t(`${RULE}.cancel`)}</AlertDialogCancel>
+        <AlertDialogCancel disabled={change.isPending}>{i18n.fixed(`${RULE}.cancel`)}</AlertDialogCancel>
         <Button
           variant={target.isSecondApproverRequired ? "danger" : "primary"}
           isLoading={change.isPending}
@@ -132,7 +132,7 @@ function SecondApproverDialogBody({
             if (isOpen) change.mutate(target);
           }}
         >
-          {i18n.t(`${RULE}.${key}Confirm`)}
+          {i18n.fixed(`${RULE}.${key}Confirm`)}
         </Button>
       </AlertDialogFooter>
     </>

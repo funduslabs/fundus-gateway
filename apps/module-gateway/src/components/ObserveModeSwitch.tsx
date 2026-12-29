@@ -52,15 +52,17 @@ export function ObserveModeSwitch({ server: current }: IObserveModeSwitchProps):
   if (!granted.has(PERMISSIONS.approveServers)) {
     return (
       <StatusIndicator tone={current.isObserved ? "warning" : "neutral"}>
-        {i18n.t(current.isObserved ? `${OBSERVE}.on` : `${OBSERVE}.off`)}
+        {i18n.fixed(current.isObserved ? `${OBSERVE}.on` : `${OBSERVE}.off`)}
       </StatusIndicator>
     );
   }
   return (
     <>
       <Field
-        label={i18n.t(`${OBSERVE}.label`)}
-        description={i18n.t(current.isObserved ? `${OBSERVE}.onDescription` : `${OBSERVE}.offDescription`)}
+        label={i18n.fixed(`${OBSERVE}.label`)}
+        description={i18n.fixed(
+          current.isObserved ? `${OBSERVE}.onDescription` : `${OBSERVE}.offDescription`,
+        )}
         orientation="horizontal"
         controlPlacement="start"
       >
@@ -115,15 +117,15 @@ function ObserveModeSwitchDialogBody({
     <>
       <AlertDialogHeader>
         <AlertDialogTitle>{i18n.t(`${OBSERVE}.${key}Title`, { name: target.name })}</AlertDialogTitle>
-        <AlertDialogDescription>{i18n.t(`${OBSERVE}.${key}Description`)}</AlertDialogDescription>
+        <AlertDialogDescription>{i18n.fixed(`${OBSERVE}.${key}Description`)}</AlertDialogDescription>
       </AlertDialogHeader>
       {change.isError ? (
-        <Alert tone="danger" role="alert" title={i18n.t(`${OBSERVE}.failedTitle`)}>
-          {i18n.t(refusalKeyOf(change.error))}
+        <Alert tone="danger" role="alert" title={i18n.fixed(`${OBSERVE}.failedTitle`)}>
+          {i18n.fixed(refusalKeyOf(change.error))}
         </Alert>
       ) : null}
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={change.isPending}>{i18n.t(`${OBSERVE}.cancel`)}</AlertDialogCancel>
+        <AlertDialogCancel disabled={change.isPending}>{i18n.fixed(`${OBSERVE}.cancel`)}</AlertDialogCancel>
         <Button
           variant={target.isObserved ? "primary" : "danger"}
           isLoading={change.isPending}
@@ -132,7 +134,7 @@ function ObserveModeSwitchDialogBody({
             if (isOpen) change.mutate(target);
           }}
         >
-          {i18n.t(`${OBSERVE}.${key}Confirm`)}
+          {i18n.fixed(`${OBSERVE}.${key}Confirm`)}
         </Button>
       </AlertDialogFooter>
     </>

@@ -89,9 +89,11 @@ function OverviewPageEmpty() {
   return (
     <EmptyState
       icon={<NavigationIcon name="layout-dashboard" />}
-      title={i18n.t(`${OVERVIEW}.emptyTitle`)}
-      description={i18n.t(`${OVERVIEW}.emptyDescription`)}
-      actions={<OpenButton to={path(consoleAreas.catalog)}>{i18n.t(`${OVERVIEW}.openCatalog`)}</OpenButton>}
+      title={i18n.fixed(`${OVERVIEW}.emptyTitle`)}
+      description={i18n.fixed(`${OVERVIEW}.emptyDescription`)}
+      actions={
+        <OpenButton to={path(consoleAreas.catalog)}>{i18n.fixed(`${OVERVIEW}.openCatalog`)}</OpenButton>
+      }
     />
   );
 }
@@ -122,7 +124,7 @@ function OverviewPagePeriod({
       >
         {OVERVIEW_PERIODS.map((option) => (
           <SegmentedControlItem key={option} value={option}>
-            {i18n.t(`pages.audit.filters.ranges.${option}`)}
+            {i18n.fixed(`pages.audit.filters.ranges.${option}`)}
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
@@ -131,7 +133,7 @@ function OverviewPagePeriod({
           time: i18n.formatDate(range.to, { dateStyle: "medium", timeStyle: "medium" }),
         })}{" "}
         <Button variant="secondary" size="sm" onClick={onRefresh}>
-          {i18n.t(`${OVERVIEW}.refresh`)}
+          {i18n.fixed(`${OVERVIEW}.refresh`)}
         </Button>
       </Text>
     </>

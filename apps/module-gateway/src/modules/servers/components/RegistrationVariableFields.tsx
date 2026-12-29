@@ -26,8 +26,9 @@ export function RegistrationVariableFields({
         description={i18n.t(`${REGISTER}.variableExample`, { example: variable.example })}
         error={
           (isSubmitted && (variables[variable.name] ?? "").trim() === ""
-            ? i18n.t(`${REGISTER}.variableRequired`)
-            : undefined) ?? (refusal?.field === `variable:${variable.name}` ? i18n.t(refusal.key) : undefined)
+            ? i18n.fixed(`${REGISTER}.variableRequired`)
+            : undefined) ??
+          (refusal?.field === `variable:${variable.name}` ? i18n.fixed(refusal.key) : undefined)
         }
         required
       >

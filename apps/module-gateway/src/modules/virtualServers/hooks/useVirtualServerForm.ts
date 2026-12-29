@@ -15,7 +15,7 @@ import { useVirtualServerToolSelection } from "./useVirtualServerToolSelection.t
  * @returns The form's state.
  */
 export function useVirtualServerForm(props: IVirtualServerFormProps): IVirtualServerForm {
-  const { initial, isPending, error, onSubmit } = props;
+  const { initial, isPending, error, onSubmit, onInvalid } = props;
   const i18n = useI18n();
   const fields = useVirtualServerFormFields(initial);
   const tools = useVirtualServerToolSelection(initial);
@@ -44,7 +44,8 @@ export function useVirtualServerForm(props: IVirtualServerFormProps): IVirtualSe
       event.preventDefault();
       setIsSubmitted(true);
       setAttempt((count) => count + 1);
-      if (!isValid || isPending) return;
+      if (isPending) return;
+      if (!isValid) return onInvalid?.();
       onSubmit(values);
     },
   };

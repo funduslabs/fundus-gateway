@@ -6,9 +6,9 @@ for users with `gateway.use`.
 It has no login, layout, router root or token handling of its own: the host
 provides them, and the module talks to the platform only through
 `@fundusstack/module-sdk`. It needs a platform that loads module
-configurations, with `@fundusstack/module-sdk` 0.89 (the `platform` range the
-build writes into the configuration), such as the platform 0.89.0
-(`app-platform` 0.89.0), which shares `@fundusstack/module-sdk` 0.89.0 with
+configurations, with `@fundusstack/module-sdk` 0.90 (the `platform` range the
+build writes into the configuration), such as the platform 0.90.0
+(`app-platform` 0.90.0), which shares `@fundusstack/module-sdk` 0.90.0 with
 its modules.
 
 ## How it is loaded
@@ -86,7 +86,7 @@ docker build -f apps/module-gateway/Dockerfile -t module-gateway .
 | `src/components/`                   | What several areas show: the page frame (`ConsolePage`), names, server status, kill switch dialogs |
 | `src/hooks/`, `src/services/`       | Hooks and functions that several areas use                                                         |
 | `src/constants/`, `src/interfaces/` | The areas (`consoleAreas`); the shared interfaces and props types                                  |
-| `src/providers/`                    | The console's texts (`ConsoleI18nProvider`) and the page provider of stories                       |
+| `src/providers/`                    | The console's texts (`ConsoleI18nProvider`, `MaskedTexts`) and the page provider of stories        |
 | `src/locales/<language>/`           | `translation.json`: the console's texts in English (`en`) and German (`de`)                        |
 | `scripts/checkModuleEntry.ts`       | The check of the build output                                                                      |
 | `server/serve.ts`, `Dockerfile`     | The image: the static server and its build                                                         |
@@ -385,6 +385,52 @@ With the rule on, the page of a server and of its approval request tell its
 author (`author` of the request) that another approver decides, and offer
 them no decision.
 
+## Recordings and usage events
+
+A platform can have a module that records the screen of people who agreed, and
+one that receives usage events. The console knows neither. It sets the
+[marks for recordings](https://www.npmjs.com/package/@fundusstack/module-sdk)
+of the module SDK (`hasRecordingMarks` in `src/module.ts`) and reports the
+steps of its flows. Without such a module nothing happens.
+
+**Marks.** Every text is masked unless it has a mark, so a forgotten one hides
+too much and never too little.
+
+| What                                                                                | How                                                                      |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A text of our own without an inserted value                                         | `i18n.fixed(key)`: readable                                              |
+| Names of servers, tools, roles, teams and people, reasons, texts with such a value  | `i18n.t(key, values)` or the value itself: masked                        |
+| A string, such as `aria-label`, a placeholder or a toast                            | `i18n.t(key)`: masked                                                    |
+| A call in the audit log, and the pages for re-identification                        | Inside `MaskedTexts`, where `i18n.fixed` masks, too                      |
+| The registration of a server, and its credentials with the form of the OAuth client | `NEVER_RECORDED_PAGE` on the route, `NeverRecord` around the tab: absent |
+
+`i18n.fixed` gives a React node. Never put it into a template string or a
+`join`. Whatever shows or takes a credential goes inside `NeverRecord`.
+
+**Usage events.** Six flows report that they started, succeeded, were refused
+(with the code of the error) or were left. An event never has a name, an id or
+a text a person entered.
+
+| Flow                    | Begins with                                                              |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `register_server`       | The page that registers a server                                         |
+| `create_virtual_server` | The page of a new virtual server                                         |
+| `decide_approval`       | The dialog that approves or rejects a request                            |
+| `change_access`         | The dialog of a grant, a recommendation or a revocation                  |
+| `use_kill_switch`       | The dialog that stops a server, a tool or a person; not lifting the stop |
+| `connect_application`   | The click that sends the person to the target system                     |
+
+A dialog or form reports with `useUsageFlow`: the hook of its request wraps the
+call in `flow.track`, and a refused form calls `flow.fail()`.
+`connect_application` leaves the console and ends in My connections
+(`useReportConnection`), on another page load. So its duration is 0, and its
+end is lost when nobody receives events yet at that moment.
+
+`test/stories.spec.ts` checks the marks of every story against the values of
+the fake gateway (`test/fixtures/constants/apiValues.ts`),
+`test/recording.spec.ts` what is masked or absent, and `test/usage.spec.ts` the
+steps of every flow.
+
 ## Adding a page
 
 1. A component in `src/modules/<area>/components/`, inside `ConsolePage` (heading,
@@ -398,7 +444,9 @@ them no decision.
 3. Every text in `src/locales/en/translation.json` and its German twin in
    `de/` (a test compares the keys), read with `useI18n()` of
    `src/hooks/useI18n.ts`: the console
-   brings its own texts and follows the language of `useLanguage()`.
+   brings its own texts and follows the language of `useLanguage()`. A text
+   of our own without an inserted value comes from `i18n.fixed`, everything
+   else from `i18n.t`, see [Recordings and usage events](#recordings-and-usage-events).
 4. Data only through hooks: those of `@fundusstack/gateway-sdk/react`,
    or a TanStack Query hook of the console's own in `hooks/` (no component
    calls `useQuery`, `useMutation` or the client itself); the client returns
@@ -428,7 +476,7 @@ them no decision.
 
 Every file of `src/` follows 07 Code style: one export per file, named like
 the file (props interfaces as `I<Component>Props` in `interfaces/`), at most
-200 lines per file and 40 per function, and every text from `t`. oxlint
+200 lines per file and 40 per function, and every text from `t` or `fixed`. oxlint
 checks the size limits, default exports and literal texts for the module
 (`.oxlintrc.json`).
 

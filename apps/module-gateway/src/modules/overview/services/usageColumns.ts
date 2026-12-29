@@ -16,12 +16,12 @@ export function usageColumns<TRow extends ICounted & { readonly denied: number; 
     ...countColumns<TRow>(i18n),
     {
       id: "denied",
-      header: i18n.t(`${OVERVIEW}.columnDenied`),
+      header: i18n.fixed(`${OVERVIEW}.columnDenied`),
       cell: (row) => i18n.formatNumber(row.denied),
     },
     {
       id: "observed",
-      header: i18n.t(`${OVERVIEW}.columnObserved`),
+      header: i18n.fixed(`${OVERVIEW}.columnObserved`),
       cell: (row) => i18n.formatNumber(row.observed),
     },
   ];

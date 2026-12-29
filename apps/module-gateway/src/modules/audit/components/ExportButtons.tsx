@@ -31,7 +31,7 @@ export function ExportButtons({ filter }: IExportButtonsProps): ReactElement {
         isLoading={running === "json"}
         onClick={() => run("json")}
       >
-        {i18n.t(`${EXPORT}.json`)}
+        {i18n.fixed(`${EXPORT}.json`)}
       </Button>{" "}
       <Button
         variant="secondary"
@@ -39,7 +39,7 @@ export function ExportButtons({ filter }: IExportButtonsProps): ReactElement {
         isLoading={running === "ocsf"}
         onClick={() => run("ocsf")}
       >
-        {i18n.t(`${EXPORT}.ocsf`)}
+        {i18n.fixed(`${EXPORT}.ocsf`)}
       </Button>
     </>
   );

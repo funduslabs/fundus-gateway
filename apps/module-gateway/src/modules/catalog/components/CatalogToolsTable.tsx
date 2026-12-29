@@ -40,7 +40,7 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<ICatalogTool>[] {
   return [
     {
       id: "tool",
-      header: i18n.t(`${DETAIL}.columnTool`),
+      header: i18n.fixed(`${DETAIL}.columnTool`),
       cell: (row) => (
         <>
           {row.title ?? row.name} <Code>{row.exposedName}</Code>
@@ -49,13 +49,13 @@ function toolColumns(i18n: IConsoleI18n): IDataTableColumn<ICatalogTool>[] {
     },
     {
       id: "description",
-      header: i18n.t(`${DETAIL}.columnDescription`),
+      header: i18n.fixed(`${DETAIL}.columnDescription`),
       cell: (row) => <ProseCell>{catalogDescriptionOf(row, i18n.language)}</ProseCell>,
     },
-    { id: "server", header: i18n.t(`${DETAIL}.columnServer`), cell: (row) => row.serverName },
+    { id: "server", header: i18n.fixed(`${DETAIL}.columnServer`), cell: (row) => row.serverName },
     {
       id: "state",
-      header: i18n.t(`${DETAIL}.columnState`),
+      header: i18n.fixed(`${DETAIL}.columnState`),
       cell: (row) => (
         <ProseCell>
           <ToolState tool={row} />
@@ -71,7 +71,9 @@ function ToolState({ tool }: { readonly tool: ICatalogTool }) {
   const state = catalogToolStateOf(tool);
   return (
     <>
-      <StatusIndicator tone={CATALOG_TOOL_TONES[state]}>{i18n.t(`${DETAIL}.state.${state}`)}</StatusIndicator>
+      <StatusIndicator tone={CATALOG_TOOL_TONES[state]}>
+        {i18n.fixed(`${DETAIL}.state.${state}`)}
+      </StatusIndicator>
       {state === "ready" ? null : (
         <Text tone="muted">{i18n.t(`${DETAIL}.nextStep.${state}`, { name: tool.serverName })}</Text>
       )}

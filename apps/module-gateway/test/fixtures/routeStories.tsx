@@ -1,6 +1,7 @@
 import { DEMO_FEATURES, PERMISSIONS, SLUG } from "@fundusstack/gateway-sdk/contracts";
 import type { Language } from "@fundusstack/module-sdk";
 import {
+  createFakeUsageReceiver,
   createModulePagesRouter,
   createTestPlatform,
   type ICreateTestPlatformArgs,
@@ -64,6 +65,11 @@ export const analyst = [
 /** The second person of a re-identification: reads the log and decides, nothing else. */
 export const dataProtection = [PERMISSIONS.readAudit, PERMISSIONS.reidentifyAudit, VIEW_DIRECTORY];
 
+/** What a route says about recordings of the screen. */
+interface IRouteOptions {
+  readonly staticData?: { readonly isNeverRecorded?: boolean };
+}
+
 /** The pages router of `RouteStory`, once it is created. */
 function LoadedRouter({ created }: { readonly created: ReturnType<typeof createModulePagesRouter> }) {
   const { router, queryClient, test } = use(created);
@@ -84,12 +90,16 @@ function LoadedRouter({ created }: { readonly created: ReturnType<typeof createM
  * and permissions), read where the console is from `window.consoleLocation`,
  * move it to another path below `/gateway` with `window.consoleNavigate`,
  * request an action of its first page, as the host's menus do, with `window.consoleStart`,
- * and ask `window.uncoveredConsoleRoutes` which of the console's routes no
- * story opens.
+ * read the usage events the console reported from `window.consoleUsage`,
+ * ask `window.uncoveredConsoleRoutes` which of the console's routes no
+ * story opens, and `window.neverRecordedRoutes` which are never recorded.
  */
 function RouteStory({ route }: { readonly route: RouteParameter }) {
   const [platform] = useState(() => {
+    const usageReceiver = createFakeUsageReceiver();
+    Reflect.set(window, "consoleUsage", usageReceiver);
     const test = createTestPlatform({
+      usageReceiver,
       module: { slug: SLUG, name: "Gateway", version: module.version },
       permissions: [PERMISSIONS.use, ...route.permissions],
       ...(route.language === undefined ? {} : { language: route.language }),
@@ -101,6 +111,13 @@ function RouteStory({ route }: { readonly route: RouteParameter }) {
     Reflect.set(window, "uncoveredConsoleRoutes", async (paths: readonly string[]) => {
       const { router } = await createModulePagesRouter({ module, permissions: [PERMISSIONS.use] });
       return uncoveredRoutes(router, paths);
+    });
+    Reflect.set(window, "neverRecordedRoutes", async () => {
+      const { router } = await createModulePagesRouter({ module, permissions: [PERMISSIONS.use] });
+      const routes = Object.values(router.routesById) as { fullPath: string; options: IRouteOptions }[];
+      return routes
+        .filter(({ options }) => options.staticData?.isNeverRecorded === true)
+        .map(({ fullPath }) => fullPath);
     });
     return test;
   });

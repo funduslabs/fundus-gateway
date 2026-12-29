@@ -1,5 +1,12 @@
 # @fundusstack/gateway-sdk
 
+## 0.92.0
+
+### Patch Changes
+
+- 24e912c: The SDK is built with the platform SDK 0.90.
+- d51ef3b: The error that `valueOrThrow` throws has the `code` of the refusal, besides the whole `IApiError` as its `cause`.
+
 ## 0.91.0
 
 ### Patch Changes

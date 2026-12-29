@@ -28,8 +28,8 @@ export function ApprovalDecision({ approval }: IApprovalDecisionProps): ReactEle
   if (approval.status !== "pending") return <ClosedNotice approval={approval} />;
   if (!granted.has(PERMISSIONS.approveServers)) {
     return (
-      <Alert tone="info" title={i18n.t(`${DETAIL}.waitingTitle`)}>
-        {i18n.t(`${DETAIL}.waitingDescription`)}
+      <Alert tone="info" title={i18n.fixed(`${DETAIL}.waitingTitle`)}>
+        {i18n.fixed(`${DETAIL}.waitingDescription`)}
       </Alert>
     );
   }
@@ -38,8 +38,8 @@ export function ApprovalDecision({ approval }: IApprovalDecisionProps): ReactEle
     (approval.author ?? approval.requester).id === principal.id
   ) {
     return (
-      <Alert tone="info" title={i18n.t(`${DETAIL}.fourEyesTitle`)}>
-        {i18n.t(`${DETAIL}.fourEyesDescription`)}
+      <Alert tone="info" title={i18n.fixed(`${DETAIL}.fourEyesTitle`)}>
+        {i18n.fixed(`${DETAIL}.fourEyesDescription`)}
       </Alert>
     );
   }
@@ -54,14 +54,16 @@ function ClosedNotice({ approval }: { readonly approval: IApproval }) {
   return (
     <Alert
       tone={approval.status === "approved" ? "success" : approval.status === "rejected" ? "danger" : "info"}
-      title={i18n.t(`${DETAIL}.closedTitle.${approval.status}`)}
+      title={i18n.fixed(`${DETAIL}.closedTitle.${approval.status}`)}
       actions={
         <Button asChild variant="secondary">
-          <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.t(`${DETAIL}.openServer`)}</RouterLink>
+          <RouterLink to={path(consoleAreas.servers, serverId)}>
+            {i18n.fixed(`${DETAIL}.openServer`)}
+          </RouterLink>
         </Button>
       }
     >
-      {i18n.t(`${DETAIL}.closedDescription.${approval.status}`)}
+      {i18n.fixed(`${DETAIL}.closedDescription.${approval.status}`)}
     </Alert>
   );
 }

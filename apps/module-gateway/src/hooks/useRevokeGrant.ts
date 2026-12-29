@@ -18,16 +18,17 @@ const GRANTS = "pages.access.grants";
 export function useRevokeGrant({
   grantId,
   onRevoked,
+  flow,
 }: IUseRevokeGrantArgs): UseMutationResult<void, Error, void> {
   const i18n = useI18n();
   const { notifications } = usePlatform();
   const { client, ...scope } = useGatewayClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: flow.track(async () => {
       const current = valueOrThrow(await client.permissions.get(grantId));
       valueOrThrow(await client.permissions.delete(grantId, { ifMatch: current.etag }));
-    },
+    }),
     onSuccess: async () => {
       onRevoked();
       notifications.toast({ title: i18n.t(`${GRANTS}.revoked`), tone: "success" });

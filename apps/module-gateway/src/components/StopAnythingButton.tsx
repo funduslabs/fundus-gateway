@@ -1,4 +1,4 @@
-import { usePlatform } from "@fundusstack/module-sdk";
+import { usePlatform, useUsageFlow } from "@fundusstack/module-sdk";
 import { Button, Fieldset, RadioGroup, RadioGroupItem, Text } from "@fundusstack/module-sdk/components";
 import { stopPermission } from "../constants/stopPermission.ts";
 import { useI18n } from "../hooks/useI18n.ts";
@@ -12,7 +12,7 @@ import { triggerRefusalKeyOf } from "../services/triggerRefusalKeyOf.ts";
 import { KillSwitchDialog } from "./KillSwitchDialog.tsx";
 import { SubjectPicker } from "./SubjectPicker.tsx";
 import { TargetChoice } from "./TargetChoice.tsx";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 /** Texts of `pages.killSwitches.stop`. */
 const STOP = "pages.killSwitches.stop";
@@ -31,7 +31,8 @@ export function StopAnythingButton(): ReactElement | null {
   const { permissions: granted } = usePlatform();
   const dialog = useReasonDialog();
   const choice = useStopChoice();
-  const trigger = useTriggerKillSwitch(() => dialog.setIsOpen(false));
+  const flow = useUsageFlow({ flow: "use_kill_switch", isOpen: dialog.isOpen });
+  const trigger = useTriggerKillSwitch(flow, () => dialog.setIsOpen(false));
   if (!granted.has(stopPermission)) return null;
   const target = stopTriggerOf(choice, dialog.reason);
   return (
@@ -40,11 +41,12 @@ export function StopAnythingButton(): ReactElement | null {
       request={trigger}
       texts={STOP}
       refusalKeyOf={triggerRefusalKeyOf}
-      trigger={<Button variant="danger">{i18n.t(`${STOP}.openAny`)}</Button>}
-      title={i18n.t(`${STOP}.anyTitle`)}
-      description={i18n.t(`${STOP}.anyDescription`)}
+      trigger={<Button variant="danger">{i18n.fixed(`${STOP}.openAny`)}</Button>}
+      title={i18n.fixed(`${STOP}.anyTitle`)}
+      description={i18n.fixed(`${STOP}.anyDescription`)}
       confirmVariant="danger"
       isReady={target !== undefined}
+      onInvalid={() => flow.fail()}
       onConfirm={() => {
         if (target !== undefined) trigger.mutate(target);
       }}
@@ -53,9 +55,9 @@ export function StopAnythingButton(): ReactElement | null {
       <StopAnythingButtonScope scope={choice.scope} onChange={choice.changeScope} />
       <StopAnythingButtonTarget
         choice={choice}
-        error={dialog.isSubmitted && target === undefined ? i18n.t(`${STOP}.targetRequired`) : undefined}
+        error={dialog.isSubmitted && target === undefined ? i18n.fixed(`${STOP}.targetRequired`) : undefined}
       />
-      <Text tone="muted">{i18n.t(`${STOP}.effect_${choice.scope}`)}</Text>
+      <Text tone="muted">{i18n.fixed(`${STOP}.effect_${choice.scope}`)}</Text>
     </KillSwitchDialog>
   );
 }
@@ -81,7 +83,7 @@ function StopAnythingButtonScope({
         }}
       >
         {SCOPES.map((value) => (
-          <RadioGroupItem key={value} value={value} label={i18n.t(`${STOP}.scope_${value}`)} />
+          <RadioGroupItem key={value} value={value} label={i18n.fixed(`${STOP}.scope_${value}`)} />
         ))}
       </RadioGroup>
     </Fieldset>
@@ -94,12 +96,12 @@ function StopAnythingButtonTarget({
   error,
 }: {
   readonly choice: IStopChoice;
-  readonly error: string | undefined;
+  readonly error: ReactNode;
 }) {
   const i18n = useI18n();
   return choice.scope === "person" ? (
     <SubjectPicker
-      legend={i18n.t(`${STOP}.person`)}
+      legend={i18n.fixed(`${STOP}.person`)}
       types={["user", "service_account"]}
       value={choice.person}
       onChange={choice.setPerson}

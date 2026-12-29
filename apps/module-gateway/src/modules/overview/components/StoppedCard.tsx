@@ -64,14 +64,14 @@ function StoppedCardActions({
       {killSwitches !== null ? (
         <>
           <OpenButton to={path(consoleAreas.killSwitches)}>
-            {i18n.t(`${STOPPED}.openKillSwitches`)}
+            {i18n.fixed(`${STOPPED}.openKillSwitches`)}
           </OpenButton>{" "}
         </>
       ) : null}
       {blocked !== null && blocked.count > 0 && granted.has(PERMISSIONS.manageServers) ? (
         <>
           <OpenButton to={path(consoleAreas.servers)} search={{ status: "blocked" }}>
-            {i18n.t(`${STOPPED}.openBlocked`)}
+            {i18n.fixed(`${STOPPED}.openBlocked`)}
           </OpenButton>{" "}
         </>
       ) : null}
@@ -89,7 +89,7 @@ function StoppedCardKillSwitches({
   const i18n = useI18n();
   if (killSwitches === null) return null;
   if (killSwitches.servers + killSwitches.tools + killSwitches.persons === 0)
-    return <Text>{i18n.t(`${STOPPED}.killSwitchesNone`)}</Text>;
+    return <Text>{i18n.fixed(`${STOPPED}.killSwitchesNone`)}</Text>;
   return (
     <>
       <Text weight="medium">
@@ -117,30 +117,30 @@ function killSwitchColumns(
   return [
     {
       id: "target",
-      header: i18n.t(`${STOPPED}.columnTarget`),
+      header: i18n.fixed(`${STOPPED}.columnTarget`),
       cell: (row) =>
         row.toolId === null ? (
           <NameOrId name={row.serverName} id={row.serverId} />
         ) : (
           <>
             <NameOrId name={row.toolName} id={row.toolId} />
-            {i18n.t(`${STOPPED}.targetSeparator`)}
+            {i18n.fixed(`${STOPPED}.targetSeparator`)}
             <NameOrId name={row.serverName} id={row.serverId} />
           </>
         ),
     },
     {
       id: "status",
-      header: i18n.t(`${STOPPED}.columnStatus`),
+      header: i18n.fixed(`${STOPPED}.columnStatus`),
       cell: (row) => (
         <StatusIndicator tone={row.status === "active" ? "danger" : "warning"}>
-          {i18n.t(`pages.killSwitches.status.${row.status}`)}
+          {i18n.fixed(`pages.killSwitches.status.${row.status}`)}
         </StatusIndicator>
       ),
     },
     {
       id: "since",
-      header: i18n.t(`${STOPPED}.columnSince`),
+      header: i18n.fixed(`${STOPPED}.columnSince`),
       cell: (row) => <time dateTime={row.triggeredAt}>{i18n.formatRelativeTime(row.triggeredAt)}</time>,
     },
   ];

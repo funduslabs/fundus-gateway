@@ -20,57 +20,68 @@ const DETAIL = "pages.approvals.detail";
  */
 export function ApprovalRequestSection({ approval }: IApprovalRequestSectionProps): ReactElement {
   const i18n = useI18n();
-  const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
   return (
-    <ConsoleSection title={i18n.t(`${DETAIL}.requestTitle`)}>
+    <ConsoleSection title={i18n.fixed(`${DETAIL}.requestTitle`)}>
       {approval.warnings.map((warning) => (
-        <Alert key={warning} tone="warning" title={i18n.t(`pages.approvals.warning.${warning}`)}>
-          {i18n.t(`${DETAIL}.warningDescription.${warning}`)}
+        <Alert key={warning} tone="warning" title={i18n.fixed(`pages.approvals.warning.${warning}`)}>
+          {i18n.fixed(`${DETAIL}.warningDescription.${warning}`)}
         </Alert>
       ))}
       <DescriptionList
         items={[
-          {
-            key: "status",
-            term: i18n.t(`${DETAIL}.status`),
-            details: i18n.t(`pages.approvals.status.${approval.status}`),
-          },
+          statusItemOf(approval, i18n),
           {
             key: "requester",
-            term: i18n.t(`${DETAIL}.requester`),
+            term: i18n.fixed(`${DETAIL}.requester`),
             details: <PrincipalName principal={approval.requester} />,
           },
           ...authorItemsOf(approval, i18n),
           {
             key: "reason",
-            term: i18n.t(`${DETAIL}.reason`),
+            term: i18n.fixed(`${DETAIL}.reason`),
             details: approvalReasonOf(i18n, approval.reason),
           },
           {
             key: "createdAt",
-            term: i18n.t(`${DETAIL}.createdAt`),
+            term: i18n.fixed(`${DETAIL}.createdAt`),
             details: i18n.formatDate(approval.createdAt, { dateStyle: "medium", timeStyle: "short" }),
           },
-          { key: "server", term: i18n.t(`${DETAIL}.server`), details: <ServerLink serverId={serverId} /> },
+          {
+            key: "server",
+            term: i18n.fixed(`${DETAIL}.server`),
+            details: <ServerLink approval={approval} />,
+          },
         ]}
       />
     </ConsoleSection>
   );
 }
 
+/** The state the request is in. */
+function statusItemOf({ status }: IApprovalRequestSectionProps["approval"], i18n: IConsoleI18n) {
+  return {
+    key: "status",
+    term: i18n.fixed(`${DETAIL}.status`),
+    details: i18n.fixed(`pages.approvals.status.${status}`),
+  };
+}
+
 /** Whose server or change it is, while a second person has to decide; nothing otherwise. */
 function authorItemsOf({ author }: IApprovalRequestSectionProps["approval"], i18n: IConsoleI18n) {
   if (author === null) return [];
-  return [{ key: "author", term: i18n.t(`${DETAIL}.author`), details: <PrincipalName principal={author} /> }];
+  return [
+    { key: "author", term: i18n.fixed(`${DETAIL}.author`), details: <PrincipalName principal={author} /> },
+  ];
 }
 
 /** "Open the server", to the server the request belongs to. */
-function ServerLink({ serverId }: { readonly serverId: string }) {
+function ServerLink({ approval }: IApprovalRequestSectionProps) {
   const i18n = useI18n();
+  const serverId = "tool" in approval.snapshot ? approval.snapshot.serverId : approval.subject.id;
   const path = useConsolePath();
   return (
     <Link asChild>
-      <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.t(`${DETAIL}.openServer`)}</RouterLink>
+      <RouterLink to={path(consoleAreas.servers, serverId)}>{i18n.fixed(`${DETAIL}.openServer`)}</RouterLink>
     </Link>
   );
 }

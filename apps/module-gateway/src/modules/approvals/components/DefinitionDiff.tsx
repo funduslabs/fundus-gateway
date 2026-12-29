@@ -55,8 +55,8 @@ function MemberDiff({ change, name }: { readonly change: IMemberChange; readonly
         <TableCaption>{i18n.t(`${DIFF}.caption`, { member: name })}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>{i18n.t(`${DIFF}.columnChange`)}</TableHead>
-            <TableHead>{i18n.t(`${DIFF}.columnLine`)}</TableHead>
+            <TableHead>{i18n.fixed(`${DIFF}.columnChange`)}</TableHead>
+            <TableHead>{i18n.fixed(`${DIFF}.columnLine`)}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -78,10 +78,10 @@ function LineRow({ line }: { readonly line: IDiffLine }) {
     <TableRow>
       <TableCell>
         {line.kind === "same" ? (
-          <span>{i18n.t(`${DIFF}.same`)}</span>
+          <span>{i18n.fixed(`${DIFF}.same`)}</span>
         ) : (
           <Badge tone={line.kind === "removed" ? "danger" : "success"}>
-            {i18n.t(`${DIFF}.${line.kind}`)}
+            {i18n.fixed(`${DIFF}.${line.kind}`)}
           </Badge>
         )}
       </TableCell>

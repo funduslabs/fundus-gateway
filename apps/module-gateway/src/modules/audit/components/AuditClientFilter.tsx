@@ -26,9 +26,9 @@ export function AuditClientFilter({ client, onChange }: IAuditClientFilterProps)
   const invalid = trimmed !== "" && !CLIENT_LABEL.test(trimmed);
   return (
     <Field
-      label={i18n.t(`${FILTERS}.client`)}
-      description={i18n.t(`${FILTERS}.clientDescription`)}
-      error={invalid ? i18n.t(`${FILTERS}.clientInvalid`) : undefined}
+      label={i18n.fixed(`${FILTERS}.client`)}
+      description={i18n.fixed(`${FILTERS}.clientDescription`)}
+      error={invalid ? i18n.fixed(`${FILTERS}.clientInvalid`) : undefined}
     >
       <Input
         type="search"

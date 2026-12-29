@@ -25,16 +25,16 @@ export function TourStart({ controls }: ITourPartProps): ReactElement {
       footer={
         <>
           <Button variant="primary" isLoading={controls.isSaving} onClick={() => controls.start(focus)}>
-            {i18n.t(`${START}.begin`)}
+            {i18n.fixed(`${START}.begin`)}
           </Button>
           <Button variant="secondary" disabled={controls.isSaving} onClick={controls.close}>
-            {i18n.t(`${START}.notNow`)}
+            {i18n.fixed(`${START}.notNow`)}
           </Button>
         </>
       }
     >
-      <Text>{i18n.t(`${START}.description`)}</Text>
-      <Fieldset legend={i18n.t(`${START}.focusLabel`)}>
+      <Text>{i18n.fixed(`${START}.description`)}</Text>
+      <Fieldset legend={i18n.fixed(`${START}.focusLabel`)}>
         <RadioGroup
           value={focus}
           onValueChange={(value) => {
@@ -45,8 +45,8 @@ export function TourStart({ controls }: ITourPartProps): ReactElement {
             <RadioGroupItem
               key={key}
               value={key}
-              label={i18n.t(`${START}.focus.${key}.title`)}
-              description={i18n.t(`${START}.focus.${key}.description`)}
+              label={i18n.fixed(`${START}.focus.${key}.title`)}
+              description={i18n.fixed(`${START}.focus.${key}.description`)}
             />
           ))}
         </RadioGroup>

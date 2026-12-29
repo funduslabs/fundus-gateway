@@ -1,4 +1,4 @@
-import type { Language } from "@fundusstack/module-sdk";
+import { createFixedText, type Language } from "@fundusstack/module-sdk";
 import { createInstance } from "i18next";
 import type { IConsoleI18n } from "../interfaces/IConsoleI18n.ts";
 import type { IDateInput } from "../interfaces/IDateInput.ts";
@@ -43,6 +43,7 @@ export function createConsoleI18n(language: Language, texts: ITexts, english: IT
               ...(typeof values["count"] === "number" ? { count: values["count"] } : {}),
             }),
       ),
+    fixed: createFixedText<string>((key, options) => translate(key, options)),
     language,
     formatDate: (value: IDateInput, options?: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(language, options).format(toDate(value)),

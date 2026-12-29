@@ -18,16 +18,19 @@ export function VirtualServerFormNames({ form }: IVirtualServerFormNamesProps): 
   const { named, colliding } = form.tools;
   const columns = virtualServerNameColumns(i18n, colliding);
   return (
-    <ConsoleSection title={i18n.t(`${FORM}.namesTitle`)} description={i18n.t(`${FORM}.namesDescription`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${FORM}.namesTitle`)}
+      description={i18n.fixed(`${FORM}.namesDescription`)}
+    >
       {colliding.size === 0 ? null : (
         <Alert
           tone="danger"
           role="alert"
-          title={i18n.t(`${FORM}.collisionsTitle`)}
+          title={i18n.fixed(`${FORM}.collisionsTitle`)}
           tabIndex={-1}
           data-form-error
         >
-          {i18n.t(`${FORM}.collisionsDescription`)}
+          {i18n.fixed(`${FORM}.collisionsDescription`)}
         </Alert>
       )}
       <DataTable
@@ -35,7 +38,7 @@ export function VirtualServerFormNames({ form }: IVirtualServerFormNamesProps): 
         rows={named}
         getRowId={(row) => row.toolId}
         caption={i18n.t(`${FORM}.namesCaption`)}
-        emptyState={<Text tone="muted">{i18n.t(`${FORM}.namesEmpty`)}</Text>}
+        emptyState={<Text tone="muted">{i18n.fixed(`${FORM}.namesEmpty`)}</Text>}
       />
     </ConsoleSection>
   );

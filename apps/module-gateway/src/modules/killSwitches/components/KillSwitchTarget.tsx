@@ -19,8 +19,8 @@ export function KillSwitchTarget({ killSwitch }: IKillSwitchTargetProps): ReactE
   const i18n = useI18n();
   const path = useConsolePath();
   const servers = useAllServers();
-  const scope = i18n.t(`pages.killSwitches.scope.${killSwitch.scope}`);
-  const separator = i18n.t("pages.killSwitches.targetSeparator");
+  const scope = i18n.fixed(`pages.killSwitches.scope.${killSwitch.scope}`);
+  const separator = i18n.fixed("pages.killSwitches.targetSeparator");
   if (killSwitch.person !== null) {
     return (
       <>

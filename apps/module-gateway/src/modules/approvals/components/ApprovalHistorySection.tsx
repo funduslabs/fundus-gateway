@@ -18,14 +18,14 @@ export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProp
   const i18n = useI18n();
   if (approval.decisions.length === 0 && approval.closedAt === null) return null;
   return (
-    <ConsoleSection title={i18n.t(`${DETAIL}.historyTitle`)}>
+    <ConsoleSection title={i18n.fixed(`${DETAIL}.historyTitle`)}>
       <Timeline
         items={[
           ...approval.decisions.map((decision, index) => ({
             id: String(index),
             title: (
               <>
-                {i18n.t(`${DETAIL}.decision.${decision.outcome}`)}{" "}
+                {i18n.fixed(`${DETAIL}.decision.${decision.outcome}`)}{" "}
                 <PrincipalName principal={decision.approver} />
               </>
             ),
@@ -38,7 +38,7 @@ export function ApprovalHistorySection({ approval }: IApprovalHistorySectionProp
             ? [
                 {
                   id: "closed",
-                  title: i18n.t(`pages.servers.activity.closed.${approval.status}`),
+                  title: i18n.fixed(`pages.servers.activity.closed.${approval.status}`),
                   description:
                     approval.withdrawalReason === null
                       ? undefined

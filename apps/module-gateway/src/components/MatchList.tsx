@@ -13,12 +13,12 @@ export function MatchList({ type, found, value, onChange }: IMatchListProps): Re
   if (found.isError)
     return (
       <Text tone="muted" role="alert">
-        {i18n.t("console.subjectPicker.searchFailed")}
+        {i18n.fixed("console.subjectPicker.searchFailed")}
       </Text>
     );
   if (found.matches === undefined) return <Spinner label={i18n.t("console.subjectPicker.searching")} />;
   if (found.matches.length === 0)
-    return <Text tone="muted">{i18n.t("console.subjectPicker.noMatches")}</Text>;
+    return <Text tone="muted">{i18n.fixed("console.subjectPicker.noMatches")}</Text>;
   return (
     <RadioGroup
       aria-label={i18n.t("console.subjectPicker.matches")}

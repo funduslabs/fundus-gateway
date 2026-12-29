@@ -7,6 +7,7 @@ import {
   RadioGroupItem,
   Spinner,
 } from "@fundusstack/module-sdk/components";
+import { useUsageFlow } from "@fundusstack/module-sdk";
 import { useState, type ReactElement } from "react";
 import { ConsoleSection } from "../../../components/ConsoleSection.tsx";
 import { ConsolePage } from "../../../components/ConsolePage.tsx";
@@ -37,9 +38,9 @@ export function RegisterServerPage(): ReactElement {
     <ConsolePage
       area={consoleAreas.servers}
       textKey="servers"
-      title={i18n.t(`${REGISTER}.title`)}
-      description={i18n.t(`${REGISTER}.description`)}
-      breadcrumb={<ServersBreadcrumb current={i18n.t(`${REGISTER}.title`)} />}
+      title={i18n.fixed(`${REGISTER}.title`)}
+      description={i18n.fixed(`${REGISTER}.description`)}
+      breadcrumb={<ServersBreadcrumb current={i18n.fixed(`${REGISTER}.title`)} />}
     >
       {isOff ? <FeatureOffNotice feature="connect_servers" variant="page" /> : <RegisterServer />}
     </ConsolePage>
@@ -56,7 +57,8 @@ function RegisterServer() {
   const path = useConsolePath();
   const templates = useTemplates();
   const [how, setHow] = useState<string | undefined>(undefined);
-  const register = useRegisterServer();
+  const flow = useUsageFlow({ flow: "register_server" });
+  const register = useRegisterServer(flow);
   const template = templates.data?.find((candidate) => candidate.id === how);
   return (
     <>
@@ -74,6 +76,7 @@ function RegisterServer() {
           template={template}
           isPending={register.isPending}
           error={register.error}
+          onInvalid={() => flow.fail()}
           onSubmit={(registration) => register.mutate(registration)}
           cancelPath={path(consoleAreas.servers)}
         />
@@ -94,10 +97,13 @@ function RegisterServerHow({
 }) {
   const i18n = useI18n();
   return (
-    <ConsoleSection title={i18n.t(`${REGISTER}.howTitle`)} description={i18n.t(`${REGISTER}.howDescription`)}>
+    <ConsoleSection
+      title={i18n.fixed(`${REGISTER}.howTitle`)}
+      description={i18n.fixed(`${REGISTER}.howDescription`)}
+    >
       {templates.isPending ? <Spinner label={i18n.t(`${REGISTER}.templatesLoading`)} /> : null}
       {templates.isError ? <RegisterServerTemplatesFailed onRetry={() => void templates.refetch()} /> : null}
-      <Fieldset legend={i18n.t(`${REGISTER}.howLegend`)}>
+      <Fieldset legend={i18n.fixed(`${REGISTER}.howLegend`)}>
         <RadioGroup value={how ?? ""} onValueChange={onChoose}>
           {(templates.data ?? []).map((candidate) => (
             <RadioGroupItem
@@ -111,8 +117,8 @@ function RegisterServerHow({
           ))}
           <RadioGroupItem
             value={MANUAL}
-            label={i18n.t(`${REGISTER}.manualLabel`)}
-            description={i18n.t(`${REGISTER}.manualDescription`)}
+            label={i18n.fixed(`${REGISTER}.manualLabel`)}
+            description={i18n.fixed(`${REGISTER}.manualDescription`)}
           />
         </RadioGroup>
       </Fieldset>
@@ -127,14 +133,14 @@ function RegisterServerTemplatesFailed({ onRetry }: { readonly onRetry: () => vo
     <Alert
       tone="warning"
       role="alert"
-      title={i18n.t(`${REGISTER}.templatesFailedTitle`)}
+      title={i18n.fixed(`${REGISTER}.templatesFailedTitle`)}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.servers.retry")}
+          {i18n.fixed("pages.servers.retry")}
         </Button>
       }
     >
-      {i18n.t(`${REGISTER}.templatesFailedDescription`)}
+      {i18n.fixed(`${REGISTER}.templatesFailedDescription`)}
     </Alert>
   );
 }

@@ -42,13 +42,13 @@ export function GrantDialog({ server, tools, toolId }: IGrantDialogProps): React
   return (
     <Dialog open={dialog.isOpen} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="primary">{i18n.t(`${GRANT}.open`)}</Button>
+        <Button variant="primary">{i18n.fixed(`${GRANT}.open`)}</Button>
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${GRANT}.close`)}>
         <form onSubmit={dialog.submit} noValidate className={DIALOG_FORM_CLASS}>
           <DialogHeader>
             <DialogTitle>{i18n.t(`${GRANT}.title`, { name: server.name })}</DialogTitle>
-            <DialogDescription>{i18n.t(`${GRANT}.description`)}</DialogDescription>
+            <DialogDescription>{i18n.fixed(`${GRANT}.description`)}</DialogDescription>
           </DialogHeader>
           <DialogBody className={STACK_CLASS}>
             <GrantDialogRecipient dialog={dialog} />
@@ -57,17 +57,17 @@ export function GrantDialog({ server, tools, toolId }: IGrantDialogProps): React
               approved={tools.filter((tool) => tool.status === "approved")}
             />
             {grant.isError ? (
-              <Alert tone="danger" role="alert" title={i18n.t(`${GRANT}.failedTitle`)}>
-                {i18n.t(grantRefusalKeyOf(grant.error))}
+              <Alert tone="danger" role="alert" title={i18n.fixed(`${GRANT}.failedTitle`)}>
+                {i18n.fixed(grantRefusalKeyOf(grant.error))}
               </Alert>
             ) : null}
           </DialogBody>
           <DialogFooter>
             <Button variant="secondary" disabled={grant.isPending} onClick={dialog.cancel}>
-              {i18n.t(`${GRANT}.cancel`)}
+              {i18n.fixed(`${GRANT}.cancel`)}
             </Button>
             <Button type="submit" variant="primary" isLoading={grant.isPending}>
-              {i18n.t(`${GRANT}.confirm`)}
+              {i18n.fixed(`${GRANT}.confirm`)}
             </Button>
           </DialogFooter>
         </form>
@@ -82,18 +82,20 @@ function GrantDialogRecipient({ dialog }: { readonly dialog: IGrantDialog }) {
   return (
     <>
       <SubjectPicker
-        legend={i18n.t(`${GRANT}.subject`)}
+        legend={i18n.fixed(`${GRANT}.subject`)}
         types={["team", "user", "service_account"]}
         value={dialog.subject}
         onChange={dialog.setSubject}
         error={
-          dialog.isSubmitted && dialog.subject === undefined ? i18n.t(`${GRANT}.subjectRequired`) : undefined
+          dialog.isSubmitted && dialog.subject === undefined
+            ? i18n.fixed(`${GRANT}.subjectRequired`)
+            : undefined
         }
       />
       {dialog.subject?.type === "team" ? (
         <Field
-          label={i18n.t(`${GRANT}.includeSubteams`)}
-          description={i18n.t(`${GRANT}.includeSubteamsDescription`)}
+          label={i18n.fixed(`${GRANT}.includeSubteams`)}
+          description={i18n.fixed(`${GRANT}.includeSubteamsDescription`)}
           orientation="horizontal"
           controlPlacement="start"
         >

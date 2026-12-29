@@ -27,7 +27,7 @@ export function ApprovalPage({ approvalId }: IApprovalPageProps): ReactElement {
       area={consoleAreas.approvals}
       textKey="approvals"
       title={<ApprovalTitle approvalId={approvalId} />}
-      description={i18n.t(`${DETAIL}.description`)}
+      description={i18n.fixed(`${DETAIL}.description`)}
       breadcrumb={<ApprovalsBreadcrumb current={<ApprovalTitle approvalId={approvalId} />} />}
     >
       <ApprovalDetail approvalId={approvalId} />
@@ -39,10 +39,10 @@ export function ApprovalPage({ approvalId }: IApprovalPageProps): ReactElement {
 function ApprovalTitle({ approvalId }: { readonly approvalId: string }) {
   const i18n = useI18n();
   const approval = useApproval(approvalId);
-  if (approval.data === undefined) return <>{i18n.t(`${DETAIL}.title`)}</>;
+  if (approval.data === undefined) return <>{i18n.fixed(`${DETAIL}.title`)}</>;
   return (
     <>
-      {i18n.t(`pages.approvals.kind.${approvalKindOf(approval.data)}`)}{" "}
+      {i18n.fixed(`pages.approvals.kind.${approvalKindOf(approval.data)}`)}{" "}
       <ApprovalSubject approval={approval.data} />
     </>
   );

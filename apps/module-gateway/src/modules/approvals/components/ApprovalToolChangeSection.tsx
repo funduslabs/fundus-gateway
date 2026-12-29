@@ -23,13 +23,13 @@ export function ApprovalToolChangeSection({ snapshot }: IApprovalToolChangeSecti
   );
   return (
     <ConsoleSection
-      title={i18n.t(`${DETAIL}.diffTitle.${snapshot.change}`)}
+      title={i18n.fixed(`${DETAIL}.diffTitle.${snapshot.change}`)}
       description={i18n.t(`${DETAIL}.diffDescription.${snapshot.change}`, {
         tool: snapshot.tool.exposedName,
       })}
     >
       {snapshot.change === "changed" && snapshot.changedFields.length === 0 ? (
-        <Text tone="muted">{i18n.t(`${DETAIL}.noChangedFields`)}</Text>
+        <Text tone="muted">{i18n.fixed(`${DETAIL}.noChangedFields`)}</Text>
       ) : (
         <DefinitionDiff changes={changes} />
       )}
@@ -40,13 +40,13 @@ export function ApprovalToolChangeSection({ snapshot }: IApprovalToolChangeSecti
             : [
                 {
                   key: "previous",
-                  term: i18n.t(`${DETAIL}.previousHash`),
+                  term: i18n.fixed(`${DETAIL}.previousHash`),
                   details: <Code>{snapshot.previous.definitionHash.slice(0, 12)}</Code>,
                 },
               ]),
           {
             key: "current",
-            term: i18n.t(`${DETAIL}.currentHash`),
+            term: i18n.fixed(`${DETAIL}.currentHash`),
             details: <Code>{snapshot.current.definitionHash.slice(0, 12)}</Code>,
           },
         ]}

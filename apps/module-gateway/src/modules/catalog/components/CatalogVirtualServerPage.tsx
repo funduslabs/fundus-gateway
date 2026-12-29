@@ -31,7 +31,7 @@ export function CatalogVirtualServerPage({ virtualServerId }: ICatalogVirtualSer
       area={consoleAreas.catalog}
       textKey="catalog"
       title={<VirtualServerTitle virtualServerId={virtualServerId} />}
-      description={i18n.t(`${DETAIL}.description`)}
+      description={i18n.fixed(`${DETAIL}.description`)}
       breadcrumb={<CatalogBreadcrumb current={<VirtualServerTitle virtualServerId={virtualServerId} />} />}
     >
       <VirtualServerDetail virtualServerId={virtualServerId} />
@@ -43,7 +43,7 @@ export function CatalogVirtualServerPage({ virtualServerId }: ICatalogVirtualSer
 function VirtualServerTitle({ virtualServerId }: { readonly virtualServerId: string }) {
   const i18n = useI18n();
   const virtualServer = useCatalogVirtualServer(virtualServerId);
-  return <>{virtualServer.data?.name ?? i18n.t(`${DETAIL}.title`)}</>;
+  return <>{virtualServer.data?.name ?? i18n.fixed(`${DETAIL}.title`)}</>;
 }
 
 /** The description, the accounts to connect, the client setup and the tools. */
@@ -62,8 +62,8 @@ function VirtualServerDetail({ virtualServerId }: { readonly virtualServerId: st
       <CatalogConnectAccounts virtualServer={virtualServer.data} />
       <ClientSetupSection virtualServerId={virtualServerId} mcpUrl={virtualServer.data.mcpUrl} />
       <ConsoleSection
-        title={i18n.t(`${DETAIL}.toolsTitle`)}
-        description={i18n.t(`${DETAIL}.toolsDescription`)}
+        title={i18n.fixed(`${DETAIL}.toolsTitle`)}
+        description={i18n.fixed(`${DETAIL}.toolsDescription`)}
       >
         <CatalogToolsTable tools={catalogToolsInOrder(virtualServer.data.tools)} />
       </ConsoleSection>

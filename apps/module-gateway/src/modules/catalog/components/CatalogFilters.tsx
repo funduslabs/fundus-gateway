@@ -15,7 +15,7 @@ export function CatalogFilters({ pages }: ICatalogFiltersProps): ReactElement {
   const i18n = useI18n();
   return (
     <>
-      <Field label={i18n.t(`${LIST}.search`)} description={i18n.t(`${LIST}.searchDescription`)}>
+      <Field label={i18n.fixed(`${LIST}.search`)} description={i18n.fixed(`${LIST}.searchDescription`)}>
         <Input
           type="search"
           value={pages.search}
@@ -25,8 +25,8 @@ export function CatalogFilters({ pages }: ICatalogFiltersProps): ReactElement {
         />
       </Field>
       <Field
-        label={i18n.t(`${LIST}.showEverything`)}
-        description={i18n.t(`${LIST}.showEverythingDescription`)}
+        label={i18n.fixed(`${LIST}.showEverything`)}
+        description={i18n.fixed(`${LIST}.showEverythingDescription`)}
         orientation="horizontal"
         controlPlacement="start"
       >

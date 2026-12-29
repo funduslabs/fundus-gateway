@@ -25,7 +25,7 @@ export function CatalogVirtualServerMissing({
   const path = useConsolePath();
   const back = (
     <Button asChild variant="secondary">
-      <Link to={path(consoleAreas.catalog)}>{i18n.t(`${DETAIL}.back`)}</Link>
+      <Link to={path(consoleAreas.catalog)}>{i18n.fixed(`${DETAIL}.back`)}</Link>
     </Button>
   );
   const refusal = apiErrorOf(error);
@@ -33,8 +33,8 @@ export function CatalogVirtualServerMissing({
     return (
       <EmptyState
         icon={<NavigationIcon name="book-open" />}
-        title={i18n.t(`${DETAIL}.notFoundTitle`)}
-        description={i18n.t(`${DETAIL}.notFoundDescription`)}
+        title={i18n.fixed(`${DETAIL}.notFoundTitle`)}
+        description={i18n.fixed(`${DETAIL}.notFoundDescription`)}
         actions={back}
       />
     );
@@ -43,17 +43,17 @@ export function CatalogVirtualServerMissing({
     <Alert
       tone="danger"
       role="alert"
-      title={i18n.t(`${DETAIL}.loadFailedTitle`)}
+      title={i18n.fixed(`${DETAIL}.loadFailedTitle`)}
       actions={
         <>
           <Button variant="secondary" onClick={retry}>
-            {i18n.t("pages.catalog.retry")}
+            {i18n.fixed("pages.catalog.retry")}
           </Button>
           {back}
         </>
       }
     >
-      {i18n.t("pages.catalog.loadFailedDescription")}
+      {i18n.fixed("pages.catalog.loadFailedDescription")}
     </Alert>
   );
 }

@@ -31,13 +31,13 @@ function openedOf(i18n: IConsoleI18n, approval: IApproval, subject: ReactNode): 
     id: `${approval.id}-opened`,
     title: (
       <>
-        {i18n.t(`${ACTIVITY}.opened.${approval.subjectType}`)} {subject}
+        {i18n.fixed(`${ACTIVITY}.opened.${approval.subjectType}`)} {subject}
       </>
     ),
     description: (
       <>
         <PrincipalName principal={approval.requester} />
-        {i18n.t(`${ACTIVITY}.reasonSeparator`)}
+        {i18n.fixed(`${ACTIVITY}.reasonSeparator`)}
         {approvalReasonOf(i18n, approval.reason)}
       </>
     ),
@@ -53,7 +53,7 @@ function decisionsOf(i18n: IConsoleI18n, approval: IApproval, subject: ReactNode
     id: `${approval.id}-decision-${index}`,
     title: (
       <>
-        {i18n.t(`${ACTIVITY}.decided.${decision.outcome}`)} {subject}
+        {i18n.fixed(`${ACTIVITY}.decided.${decision.outcome}`)} {subject}
       </>
     ),
     description: (
@@ -61,7 +61,7 @@ function decisionsOf(i18n: IConsoleI18n, approval: IApproval, subject: ReactNode
         <PrincipalName principal={decision.approver} />
         {decision.reason === null ? null : (
           <>
-            {i18n.t(`${ACTIVITY}.reasonSeparator`)}
+            {i18n.fixed(`${ACTIVITY}.reasonSeparator`)}
             {decision.reason}
           </>
         )}
@@ -82,7 +82,7 @@ function closedOf(i18n: IConsoleI18n, approval: IApproval, subject: ReactNode): 
       id: `${approval.id}-closed`,
       title: (
         <>
-          {i18n.t(`${ACTIVITY}.closed.${approval.status}`)} {subject}
+          {i18n.fixed(`${ACTIVITY}.closed.${approval.status}`)} {subject}
         </>
       ),
       description:

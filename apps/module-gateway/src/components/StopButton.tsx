@@ -1,5 +1,5 @@
 import type { IKillSwitchTrigger } from "@fundusstack/gateway-sdk";
-import { usePlatform } from "@fundusstack/module-sdk";
+import { usePlatform, useUsageFlow } from "@fundusstack/module-sdk";
 import { Button, Text } from "@fundusstack/module-sdk/components";
 import type { ReactElement } from "react";
 import { stopPermission } from "../constants/stopPermission.ts";
@@ -39,7 +39,8 @@ export function StopButton({ target, inEffect }: IStopButtonProps): ReactElement
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
   const dialog = useReasonDialog();
-  const trigger = useTriggerKillSwitch(() => dialog.setIsOpen(false));
+  const flow = useUsageFlow({ flow: "use_kill_switch", isOpen: dialog.isOpen });
+  const trigger = useTriggerKillSwitch(flow, () => dialog.setIsOpen(false));
   if (!granted.has(stopPermission)) return null;
   if (inEffect !== undefined)
     return <ReleaseButton killSwitch={inEffect} name={<TargetName target={target} />} />;
@@ -49,16 +50,17 @@ export function StopButton({ target, inEffect }: IStopButtonProps): ReactElement
       request={trigger}
       texts={STOP}
       refusalKeyOf={triggerRefusalKeyOf}
-      trigger={<Button variant="danger">{i18n.t(`${STOP}.open_${target.scope}`)}</Button>}
+      trigger={<Button variant="danger">{i18n.fixed(`${STOP}.open_${target.scope}`)}</Button>}
       title={i18n.t(`${STOP}.title_${target.scope}`, target.scope === "person" ? {} : { name: target.name })}
-      description={i18n.t(`${STOP}.effect_${target.scope}`)}
+      description={i18n.fixed(`${STOP}.effect_${target.scope}`)}
       confirmVariant="danger"
+      onInvalid={() => flow.fail()}
       onConfirm={() => trigger.mutate(triggerOf(target, dialog.reason.trim()))}
     >
       {target.scope === "person" ? (
         <Text>
-          {i18n.t(`${STOP}.scope_person`)}
-          {i18n.t(`${STOP}.scopeSeparator`)}
+          {i18n.fixed(`${STOP}.scope_person`)}
+          {i18n.fixed(`${STOP}.scopeSeparator`)}
           <TargetName target={target} />
         </Text>
       ) : null}

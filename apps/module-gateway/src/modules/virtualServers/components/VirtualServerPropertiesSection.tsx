@@ -20,26 +20,26 @@ export function VirtualServerPropertiesSection({
   const i18n = useI18n();
   const dateTime = { dateStyle: "medium", timeStyle: "short" } as const;
   return (
-    <ConsoleSection title={i18n.t(`${DETAIL}.propertiesTitle`)}>
+    <ConsoleSection title={i18n.fixed(`${DETAIL}.propertiesTitle`)}>
       <DescriptionList
         items={[
-          { key: "slug", term: i18n.t(`${DETAIL}.slug`), details: <Code>{virtualServer.slug}</Code> },
+          { key: "slug", term: i18n.fixed(`${DETAIL}.slug`), details: <Code>{virtualServer.slug}</Code> },
           {
             key: "description",
-            term: i18n.t(`${DETAIL}.descriptionTerm`),
+            term: i18n.fixed(`${DETAIL}.descriptionTerm`),
             details:
               virtualServer.description === ""
-                ? i18n.t(`${DETAIL}.noDescription`)
+                ? i18n.fixed(`${DETAIL}.noDescription`)
                 : virtualServer.description,
           },
           {
             key: "createdAt",
-            term: i18n.t(`${DETAIL}.createdAt`),
+            term: i18n.fixed(`${DETAIL}.createdAt`),
             details: i18n.formatDate(virtualServer.createdAt, dateTime),
           },
           {
             key: "updatedAt",
-            term: i18n.t(`${DETAIL}.updatedAt`),
+            term: i18n.fixed(`${DETAIL}.updatedAt`),
             details: i18n.formatDate(virtualServer.updatedAt, dateTime),
           },
         ]}

@@ -18,11 +18,11 @@ export function AccessLoadFailed({ title, onRetry }: IAccessLoadFailedProps): Re
       title={title}
       actions={
         <Button variant="secondary" onClick={onRetry}>
-          {i18n.t("pages.access.retry")}
+          {i18n.fixed("pages.access.retry")}
         </Button>
       }
     >
-      {i18n.t("pages.access.loadFailedDescription")}
+      {i18n.fixed("pages.access.loadFailedDescription")}
     </Alert>
   );
 }

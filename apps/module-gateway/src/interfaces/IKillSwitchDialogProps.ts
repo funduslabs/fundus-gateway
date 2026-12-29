@@ -32,6 +32,8 @@ export interface IKillSwitchDialogProps {
   readonly isReady?: boolean;
   /** Sends the request, once the form is complete. */
   readonly onConfirm: () => void;
+  /** Called when the form is submitted before it is complete. */
+  readonly onInvalid?: () => void;
   /** Empties the dialog's other fields whenever it opens or closes. */
   readonly onReset?: () => void;
   /** Shown above the reason. */

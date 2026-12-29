@@ -43,11 +43,11 @@ export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps): R
   };
   return (
     <ConsoleSection
-      title={i18n.t(`${SUBJECT}.toolsTitle`)}
-      description={i18n.t(`${SUBJECT}.toolsDescription`)}
+      title={i18n.fixed(`${SUBJECT}.toolsTitle`)}
+      description={i18n.fixed(`${SUBJECT}.toolsDescription`)}
     >
       {servers.isError || selectable.isError ? (
-        <AccessLoadFailed title={i18n.t(`${SUBJECT}.toolsFailedTitle`)} onRetry={retry} />
+        <AccessLoadFailed title={i18n.fixed(`${SUBJECT}.toolsFailedTitle`)} onRetry={retry} />
       ) : (
         <DataTable
           columns={decisionColumns(i18n, subject, killSwitches)}
@@ -55,7 +55,7 @@ export function ToolDecisions({ subject, killSwitches }: IToolDecisionsProps): R
           getRowId={(row) => row.tool.id}
           caption={i18n.t(`${SUBJECT}.toolsTitle`)}
           isLoading={servers.isPending || selectable.isPending}
-          emptyState={<Text tone="muted">{i18n.t(`${SUBJECT}.noTools`)}</Text>}
+          emptyState={<Text tone="muted">{i18n.fixed(`${SUBJECT}.noTools`)}</Text>}
         />
       )}
     </ConsoleSection>
@@ -71,13 +71,13 @@ function decisionColumns(
   return [
     {
       id: "tool",
-      header: i18n.t(`${SUBJECT}.columnTool`),
+      header: i18n.fixed(`${SUBJECT}.columnTool`),
       cell: (row) => <Code>{row.tool.exposedName}</Code>,
     },
-    { id: "server", header: i18n.t(`${SUBJECT}.columnServer`), cell: (row) => row.server.name },
+    { id: "server", header: i18n.fixed(`${SUBJECT}.columnServer`), cell: (row) => row.server.name },
     {
       id: "decision",
-      header: i18n.t(`${SUBJECT}.columnDecision`),
+      header: i18n.fixed(`${SUBJECT}.columnDecision`),
       cell: (row) => (
         <ProseCell>
           <ToolDecision row={row} subject={subject} killSwitches={killSwitches} />
@@ -102,7 +102,7 @@ function ToolDecision({
     type: subject.type === "service_account" ? "service_account" : "user",
     id: subject.id,
   });
-  if (check.isError) return <Text tone="muted">{i18n.t(`${SUBJECT}.checkFailed`)}</Text>;
+  if (check.isError) return <Text tone="muted">{i18n.fixed(`${SUBJECT}.checkFailed`)}</Text>;
   if (check.data === undefined) return <Spinner label={i18n.t(`${SUBJECT}.checking`)} />;
   const decision = accessDecisionOf(check.data, {
     tool: row.tool,
