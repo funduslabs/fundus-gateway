@@ -1,5 +1,4 @@
 import { PERMISSIONS } from "@fundusstack/gateway-sdk/contracts";
-import type { IVersionedServer } from "@fundusstack/gateway-sdk";
 import { usePlatform } from "@fundusstack/module-sdk";
 import {
   Alert,
@@ -16,6 +15,7 @@ import {
   Textarea,
 } from "@fundusstack/module-sdk/components";
 import { type FormEvent, useState, type ReactElement } from "react";
+import { useConfirmation } from "../../../hooks/useConfirmation.ts";
 import { useI18n } from "../../../hooks/useI18n.ts";
 import { apiErrorOf } from "@fundusstack/gateway-sdk/react";
 import { STACK_CLASS } from "../../../constants/STACK_CLASS.ts";
@@ -46,23 +46,23 @@ function refusalKeyOf(error: unknown): string {
 export function ServerStatusAction({ server: current }: IServerStatusActionProps): ReactElement | null {
   const i18n = useI18n();
   const { permissions: granted } = usePlatform();
-  const [confirming, setConfirming] = useState<IVersionedServer | undefined>(undefined);
+  const confirmation = useConfirmation(current);
   const [reason, setReason] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const server = confirming ?? current;
-  const change = useChangeServerStatus({ reason, onChanged: () => setConfirming(undefined) });
+  const change = useChangeServerStatus({ reason, onChanged: confirmation.close });
   if (!granted.has(PERMISSIONS.approveServers)) return null;
   if (current.status !== "approved" && current.status !== "blocked") return null;
   return (
     <Dialog
-      open={confirming !== undefined}
+      open={confirmation.isOpen}
       onOpenChange={(next) => {
-        // While the request runs the dialog stays as it is.
-        if (change.isPending) return;
+        // While the request runs the dialog stays open. Once it closed, it opens again, also while the servers are read again.
+        if (change.isPending && !next) return;
         change.reset();
         setReason("");
         setIsSubmitted(false);
-        setConfirming(next ? current : undefined);
+        if (next) confirmation.open();
+        else confirmation.close();
       }}
     >
       <DialogTrigger asChild>
@@ -72,8 +72,7 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
       </DialogTrigger>
       <DialogContent closeLabel={i18n.t(`${CHANGE}.close`)}>
         <ServerStatusActionForm
-          {...{ server, reason, setReason, isSubmitted, setIsSubmitted, change }}
-          onCancel={() => setConfirming(undefined)}
+          {...{ confirmation, reason, setReason, isSubmitted, setIsSubmitted, change }}
         />
       </DialogContent>
     </Dialog>
@@ -82,13 +81,16 @@ export function ServerStatusAction({ server: current }: IServerStatusActionProps
 
 /** The form of the dialog: the reason, a refusal, and cancel or confirm. */
 function ServerStatusActionForm(props: IServerStatusActionFormProps) {
-  const { server, reason, setReason, isSubmitted, setIsSubmitted, change, onCancel } = props;
+  const { confirmation, reason, setReason, isSubmitted, setIsSubmitted, change } = props;
+  const server = confirmation.target;
   const i18n = useI18n();
   const isBlocking = server.status === "approved";
   const key = isBlocking ? "block" : "unblock";
   const reasonError = isSubmitted && reason.trim() === "" ? i18n.t(`${CHANGE}.reasonRequired`) : undefined;
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // The second click of a double click arrives while the dialog closes.
+    if (!confirmation.isOpen) return;
     setIsSubmitted(true);
     if (reason.trim() === "") return;
     change.mutate(server);
@@ -114,7 +116,7 @@ function ServerStatusActionForm(props: IServerStatusActionFormProps) {
           </Alert>
         ) : null}
       </DialogBody>
-      <ServerStatusActionButtons isBlocking={isBlocking} change={change} onCancel={onCancel} />
+      <ServerStatusActionButtons isBlocking={isBlocking} change={change} onCancel={confirmation.close} />
     </form>
   );
 }

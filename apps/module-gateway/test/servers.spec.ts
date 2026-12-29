@@ -412,8 +412,29 @@ test.describe("blocking servers in the console", () => {
     const [patch] = await requestsOf(page, "PATCH");
     expect(patch?.headers["if-match"]).toBe(`"${fixtureId("srv", 1)}-1"`);
 
-    await page.getByRole("button", { name: "Unblock" }).click();
+    // Exact: the button of the dialog is named "Unblock the server".
+    await page.getByRole("button", { name: "Unblock", exact: true }).click();
     dialog = page.getByRole("dialog", { name: "Unblock Jira?" });
+    await dialog.getByLabel(/^Reason/u).fill("Token rotated.");
+    await dialog.getByRole("button", { name: "Unblock the server" }).click();
+    await expect(page.getByText("Approved: its tools are available")).toBeVisible();
+    await expectToastTitles(page).toEqual(["Jira blocked", "Jira unblocked"]);
+  });
+
+  test("unblocks a server also while the servers are read again after it was blocked", async ({ page }) => {
+    await openStory(page, "routes-server--servers-late");
+    const blocking = await blockWithReason(page);
+    await expect(blocking).toHaveCount(0);
+    await expect(page.getByText("Blocked: no agent can call its tools")).toBeVisible();
+    await expectToastTitles(page).toEqual([]);
+
+    // The servers have not answered yet, so the change is not complete.
+    await page.getByRole("button", { name: "Unblock", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Unblock Jira?" });
+    await expect(dialog).toBeVisible();
+
+    await page.evaluate(() => Reflect.set(window, "serversAnswer", true));
+    await expectToastTitles(page).toEqual(["Jira blocked"]);
     await dialog.getByLabel(/^Reason/u).fill("Token rotated.");
     await dialog.getByRole("button", { name: "Unblock the server" }).click();
     await expect(page.getByText("Approved: its tools are available")).toBeVisible();
