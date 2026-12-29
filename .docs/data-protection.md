@@ -139,7 +139,12 @@ the question's schema until the call ends. For whoever took the guided tour
 of the console, it holds by user id how far they got (`tours_tour`: status,
 focus, step and how they made their own call, without times), so that they can continue it; only the person can read it, and
 it is deleted with the person and with the organisation's data. The events of
-the tour name nobody. Who the people are (name,
+the tour name nobody. For each day a service asked the tool-call totals of
+([2.7](#27-tool-call-totals-for-services)), it holds the answer it gave: the
+day, three numbers and a SHA-256 digest of the organisation, the day and the
+counted user ids. The digest names nobody, but whoever reads the database and
+knows the user ids of a small organisation can find out by trying which of
+them were counted. Who the people are (name,
 email, teams) is held by the platform, not the gateway.
 
 ### 2.6 What passes through, and what leaves the gateway
@@ -160,6 +165,35 @@ email, teams) is held by the platform, not the gateway.
   is handled (failures, server errors) carries the caller's platform user
   id (`sub`) and organisation, never a pseudonym, an argument or a
   result.
+
+### 2.7 Tool-call totals for services
+
+A service that the operator installed and the organisation has enabled can
+ask how many tool calls the users it names made on a finished day (UTC). It
+learns three numbers for all of them together: successful, failed and
+blocked calls. It learns no pseudonym, no tool, no server and nothing about
+one person, and the audit log stays as it is: the gateway looks up the
+pseudonyms of the named users for the count only, and creates none.
+
+- **No numbers for few people.** There are none when fewer than five of the
+  named users made calls, or when one of them made more than 80 % of the
+  calls. The answer does not say which, or how many people were counted.
+- **One answer per day.** The gateway counts a day once and keeps the
+  answer. The same users get it again; any other users get no numbers for
+  that day, so nobody learns a person's calls from two lists that differ by
+  that person. Only the last seven finished days can be asked for.
+- **People only.** Calls of service accounts never count. A call an
+  application makes for a person counts as that person's.
+- **Who may ask.** No person can, not even an owner, and no service account
+  of the organisation: the permission cannot be granted. Without such a
+  service, nobody can.
+
+What remains possible: a service that already knows the calls of all counted
+people but one can work out the last one's, and lists that change from day to
+day allow estimates. The three numbers are not protected singly: a small
+number of blocked calls may come from one person, though not from whom. Which
+users a service may name, for example only those who agreed, is for that
+service to ensure.
 
 ## 3. The pseudonym
 
@@ -243,17 +277,18 @@ audit log.
 
 ## 6. Who can see what
 
-| Role (permission)                                   | Sees                                                                                                                                                                                                                                                            |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every user (`gateway.use`)                          | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
-| `gateway.read_audit`                                | the audit log and its export, with pseudonyms and client labels, and the would-be-denial counts of observe mode; no client id or name, no identity                                                                                                              |
-| `gateway.read_audit` + `reidentify_audit`           | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
-| `gateway.manage_servers`                            | configuration and grants, with the grantee                                                                                                                                                                                                                      |
-| `gateway.approve_servers`                           | approvals and observe mode                                                                                                                                                                                                                                      |
-| `gateway.manage_settings`                           | the gateway settings and who changed them, by user id; `read_audit` reads both too                                                                                                                                                                              |
-| `gateway.use_kill_switch`                           | kill switches, with the person stopped                                                                                                                                                                                                                          |
-| Webhook administrators (`platform.manage_webhooks`) | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
-| Operators of the installation                       | the database, backups, the master key that protects every tenant's pseudonym key, and the logs of every service                                                                                                                                                 |
+| Role (permission)                                            | Sees                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every user (`gateway.use`)                                   | their own connections; the tools they may use; for a refused call, the reason and next step at the time of the call                                                                                                                                             |
+| `gateway.read_audit`                                         | the audit log and its export, with pseudonyms and client labels, and the would-be-denial counts of observe mode; no client id or name, no identity                                                                                                              |
+| `gateway.read_audit` + `reidentify_audit`                    | additionally: requests and approves re-identifications; the requester sees one identity after approval                                                                                                                                                          |
+| `gateway.manage_servers`                                     | configuration and grants, with the grantee                                                                                                                                                                                                                      |
+| `gateway.approve_servers`                                    | approvals and observe mode                                                                                                                                                                                                                                      |
+| `gateway.manage_settings`                                    | the gateway settings and who changed them, by user id; `read_audit` reads both too                                                                                                                                                                              |
+| `gateway.use_kill_switch`                                    | kill switches, with the person stopped                                                                                                                                                                                                                          |
+| Services the operator installed and the organisation enabled | the tool-call totals of a day for the users they name ([2.7](#27-tool-call-totals-for-services)); no single call, person or pseudonym                                                                                                                           |
+| Webhook administrators (`platform.manage_webhooks`)          | can forward every event type to a system of their choice: pseudonymised connection events, and administrative events with the user ids of administrators and grantees. Calls are no events. Webhooks filter by event type only, not by the audience of an event |
+| Operators of the installation                                | the database, backups, the master key that protects every tenant's pseudonym key, and the logs of every service                                                                                                                                                 |
 
 A person cannot read their own audit records in this release; "why was my
 call blocked?" is answered by the error the person's client shows at call
@@ -268,10 +303,11 @@ time. See [8](#8-requests-of-data-subjects) for access requests.
 | A person is deleted in the platform                                                            | Their pseudonym mapping is deleted and noted in the erasure journal; their open re-identifications are closed, their grants and connections removed. Their past audit records and events keep the pseudonym, which no longer leads to anyone, and no new mapping is created for them |
 | Retention period passes (planned `audit.retentionDays`, proposed default 180 days)             | Audit records older than the period are deleted daily, with closed re-identifications and unused mappings, and one `audit_records_expired` event per batch                                                                                                                           |
 | The organisation is deleted, or the gateway's data of it after the gateway was disabled for it | All the organisation's audit records, re-identifications, mappings and its pseudonym key are deleted. The ID of the organisation stays for 30 days with the ID of the event that asked for it. When only the gateway's data goes, a `tenant_data.purged` event says so               |
+| A service asks the tool-call totals of a new day                                               | The stored answers for days that can no longer be asked for (more than seven days back) are deleted                                                                                                                                                                                  |
 | A person revokes a connection                                                                  | Its tokens are deleted at once                                                                                                                                                                                                                                                       |
 | A server is removed                                                                            | Its connections are removed                                                                                                                                                                                                                                                          |
 
-**Built today:** connection revocation, server removal, the handling of a
+**Built today:** connection revocation, server removal, the deletion of old tool-call totals, the handling of a
 deleted person and the deletion of an organisation's data, when the operator
 has set `platform.webhookSecret` and subscribed the gateway to the
 platform's events (`platform.internalSubscribers`,

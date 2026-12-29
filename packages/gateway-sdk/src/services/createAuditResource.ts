@@ -1,5 +1,6 @@
 import { type IApiError, jsonApiAccept, signalOption } from "@fundusstack/platform-sdk/api";
 import { err, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { countToolCallsOf } from "./countToolCallsOf.ts";
 import { jsonApi } from "./jsonApi.ts";
 import type { IAuditResource } from "../interfaces/IAuditResource.ts";
 import type { IGatewayApi } from "../interfaces/IGatewayApi.ts";
@@ -80,6 +81,7 @@ async function readWouldBeDenialsPage(
  */
 export function createAuditResource(api: IGatewayApi): IAuditResource {
   return {
+    countToolCalls: countToolCallsOf(api),
     wouldBeDenials: async (filter, options) => {
       const signal = options?.signal;
       // The first page fixes the range; the next pages are read for the same one.

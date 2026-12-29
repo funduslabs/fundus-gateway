@@ -3015,6 +3015,41 @@ describe("audit", () => {
     expect(query?.get("groupBy")).toBe("tool");
   });
 
+  const TOTALS = `/api/gateway/v1/gateways/${SERVER_ID}/count-tool-calls`;
+
+  /** A `ToolCallTotalsDocument` with the given totals. */
+  const totalsDocument = (totals: unknown) => ({
+    data: { type: "tool-call-totals", id: TOOL_ID, attributes: { date: "2026-12-02", totals } },
+  });
+
+  it.each([[{ successful: 40, failed: 2, blocked: 1 }], [null]])(
+    "counts the tool calls of the named users: %j",
+    async (totals) => {
+      gateway.answer(TOTALS, () => ({ status: 201, body: totalsDocument(totals) }));
+
+      const counted = await serversClient().audit.countToolCalls({
+        gatewayId: SERVER_ID,
+        date: "2026-12-02",
+        userIds: [SERVER_ID],
+      });
+
+      expect(counted).toMatchObject({ date: "2026-12-02", totals });
+      expect(JSON.parse(gateway.requests[0]?.body ?? "")).toEqual({
+        data: { type: "tool-call-totals", attributes: { date: "2026-12-02", userIds: [SERVER_ID] } },
+      });
+    },
+  );
+
+  it("refuses tool-call totals with a part missing", async () => {
+    gateway.answer(TOTALS, () => ({ status: 201, body: totalsDocument({ successful: 40 }) }));
+
+    const error = await rejectionOf(
+      serversClient().audit.countToolCalls({ gatewayId: SERVER_ID, date: "2026-12-02", userIds: [] }),
+    );
+
+    expect(error).toMatchObject({ code: "internal" });
+  });
+
   it("reads a group by server without a tool", async () => {
     const [group] = DOCUMENT.data;
     gateway.answer(WOULD_BE_DENIALS, () => ({

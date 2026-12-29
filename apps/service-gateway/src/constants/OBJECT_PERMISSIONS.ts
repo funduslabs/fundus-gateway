@@ -8,6 +8,8 @@ export const OBJECT_PERMISSIONS = {
   gatewayAdmitted: "gateway/gateway#admitted",
   /** Stop a person and release them again. */
   gatewayStop: "gateway/gateway#stop",
+  /** Ask for the tool-call totals of a day; only services of the installation hold it. */
+  gatewayCountToolCalls: "gateway/gateway#count_tool_calls",
   /** Approved, not stopped, and the person admitted. */
   serverAvailable: "gateway/server#available",
   /** List and read the server's resources. */

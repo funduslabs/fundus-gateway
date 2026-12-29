@@ -368,6 +368,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/gateway/v1/gateways/{id}/count-tool-calls": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Count the tool calls of a day
+     * @description How many tool calls the named users of the organization started on one finished day (UTC) and how they ended, from the audit records: `successful`, `blocked` (a rule or a person refused the call) and `failed` (every other). The three add up to all counted calls. A call that has not ended yet when the day is counted is left out, so ask some minutes after midnight. Only people are counted: a call that a client or agent makes for a person is that person's, and a call of a service account is never counted. A named user who is unknown, deleted or without calls changes nothing and is not reported.
+     *
+     *     `totals` is `null` when fewer than five of the named users made calls, or when more than 80 % of the calls are of one of them, so that no total describes the work of one person. **A day is counted once.** The same users get the same answer again; a request that names any other users for that day gets `totals` `null`, so that two lists that differ by one person tell nothing about them. The answer never says how many people were counted or why there are no totals. The last seven finished days can be asked for (`400` otherwise).
+     *
+     *     Needs `gateway/gateway#count_tool_calls`, which only the service account of a service of the installation holds, while the organization has that service enabled. No person, team, role or service account of the organization can be given it.
+     */
+    post: operations["countToolCalls"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/gateway/v1/health/live": {
     parameters: {
       query?: never;
@@ -2573,6 +2597,44 @@ export interface components {
     };
     /** Format: date-time */
     Timestamp: string;
+    ToolCallTotalsCreateDocument: {
+      data: {
+        /** @constant */
+        type: "tool-call-totals";
+        attributes: {
+          /**
+           * Format: date
+           * @description A finished day, UTC, at most seven days back.
+           */
+          date: string;
+          /** @description The users whose calls are counted; nobody else's are. Order and repetition do not matter. */
+          userIds: string[];
+        };
+      };
+    };
+    ToolCallTotalsDocument: {
+      data: {
+        /** @constant */
+        type: "tool-call-totals";
+        id: components["schemas"]["Id"];
+        attributes: {
+          /**
+           * Format: date
+           * @description The counted day, UTC.
+           */
+          date: string;
+          /** @description The calls of the named users, or `null` when the day has none to answer; the reason is not given. */
+          totals: {
+            /** @description The calls that succeeded. */
+            successful: number;
+            /** @description The calls that neither succeeded nor were blocked. */
+            failed: number;
+            /** @description The calls a rule or a person refused. */
+            blocked: number;
+          } | null;
+        };
+      };
+    };
     ToolPermissionChecksDocument: {
       data: {
         /** @constant */
@@ -3735,6 +3797,39 @@ export interface operations {
           "application/vnd.api+json": components["schemas"]["ErrorDocument"];
         };
       };
+    };
+  };
+  countToolCalls: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+      };
+      path: {
+        /** @description The gateway of the caller's organization, whose id is the organization's; any other is a `404`. */
+        id: components["schemas"]["PlatformId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/vnd.api+json": components["schemas"]["ToolCallTotalsCreateDocument"];
+      };
+    };
+    responses: {
+      /** @description The totals of the day, or none */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.api+json": components["schemas"]["ToolCallTotalsDocument"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
     };
   };
   getLiveness: {

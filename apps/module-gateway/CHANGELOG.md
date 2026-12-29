@@ -1,5 +1,13 @@
 # @fundusstack/module-gateway
 
+## 0.90.0
+
+### Patch Changes
+
+- Updated dependencies [91a1e85]
+- Updated dependencies [7af54c6]
+  - @fundusstack/gateway-sdk@0.90.0
+
 ## 0.89.3
 
 ### Patch Changes

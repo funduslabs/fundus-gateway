@@ -1,5 +1,7 @@
 import type { IResult } from "@fundusstack/platform-sdk/core";
 import type { IApiError, IRequestSettings } from "@fundusstack/platform-sdk/api";
+import type { ICountToolCallsArgs } from "./ICountToolCallsArgs.ts";
+import type { IToolCallTotals } from "./IToolCallTotals.ts";
 import type { IWouldBeDenialsFilter } from "./IWouldBeDenialsFilter.ts";
 import type { IWouldBeDenialsSummary } from "./IWouldBeDenialsSummary.ts";
 
@@ -15,4 +17,14 @@ export interface IAuditResource {
     filter?: IWouldBeDenialsFilter,
     options?: IRequestSettings,
   ) => Promise<IResult<IWouldBeDenialsSummary, IApiError>>;
+  /**
+   * `POST /v1/gateways/{id}/count-tool-calls`: how many tool calls the named users made
+   * on a finished day, by result. A day is counted once: any other users
+   * get no totals for it. Only for a service of the installation; `403`
+   * for everybody else.
+   */
+  readonly countToolCalls: (
+    args: ICountToolCallsArgs,
+    options?: IRequestSettings,
+  ) => Promise<IResult<IToolCallTotals, IApiError>>;
 }
