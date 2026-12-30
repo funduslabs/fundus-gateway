@@ -407,7 +407,7 @@ too much and never too little.
 `i18n.fixed` gives a React node. Never put it into a template string or a
 `join`. Whatever shows or takes a credential goes inside `NeverRecord`.
 
-**Usage events.** Six flows report that they started, succeeded, were refused
+**Usage events.** These flows report that they started, succeeded, were refused
 (with the code of the error) or were left. An event never has a name, an id or
 a text a person entered.
 
@@ -419,12 +419,24 @@ a text a person entered.
 | `change_access`         | The dialog of a grant, a recommendation or a revocation                  |
 | `use_kill_switch`       | The dialog that stops a server, a tool or a person; not lifting the stop |
 | `connect_application`   | The click that sends the person to the target system                     |
+| `take_tour`             | Starting or continuing the guided tour                                   |
+| `tour_<step>`           | Reaching a step of the tour, one flow for each of `TOUR_STEPS`           |
+| `call_tool_in_tour`     | The click that calls the example tool from the browser in the tour       |
 
 A dialog or form reports with `useUsageFlow`: the hook of its request wraps the
 call in `flow.track`, and a refused form calls `flow.fail()`.
 `connect_application` leaves the console and ends in My connections
 (`useReportConnection`), on another page load. So its duration is 0, and its
 end is lost when nobody receives events yet at that moment.
+
+The tour (`useTourReports`) reports a way on once it is stored, so a reload or a
+failed request reports nothing. A step succeeds when the person goes on and is
+cancelled when they leave the tour there; going back only starts the step
+before. After a reload the durations are 0. No event has the chosen focus, but
+some steps belong to one focus only. `call_tool_in_tour` says that a call was
+made and whether it was answered, never which tool, with what or by which
+server. The call of an own client is not reported: the audit log names nobody,
+so it could be a colleague's.
 
 `test/stories.spec.ts` checks the marks of every story against the values of
 the fake gateway (`test/fixtures/constants/apiValues.ts`),
