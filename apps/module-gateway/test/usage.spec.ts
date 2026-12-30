@@ -1,8 +1,9 @@
 import { expect, openStory, test } from "@fundusstack/module-sdk/playwright";
 import type { Page } from "playwright/test";
 import { expectConsoleRecordingMarks } from "./support/expectConsoleRecordingMarks.ts";
+import en from "../src/locales/en/translation.json" with { type: "json" };
 import { pickSubject } from "./support/pickSubject.ts";
-import { expectAnonymousUsage, expectFlow } from "./support/usageOf.ts";
+import { expectAnonymousUsage, expectFlow, expectFlows } from "./support/usageOf.ts";
 
 /** What the test enters as a reason. */
 const REASON = "Leaked token of a colleague.";
@@ -284,5 +285,134 @@ test.describe("the flow of a connection", () => {
     await expect(page.getByRole("table", { name: "My connections" }).getByText("Jira")).toBeVisible();
 
     await expectFlow(page, FLOW).toEqual([]);
+  });
+});
+
+test.describe("the flows of the guided tour", () => {
+  const { tour: texts } = en;
+
+  /** Presses a button of the tour's card. */
+  async function press(page: Page, name: string): Promise<void> {
+    await page.getByRole("region", { name: texts.label }).getByRole("button", { name, exact: true }).click();
+  }
+
+  /** Expects the tour's card to show a step. */
+  async function expectStep(page: Page, step: "overview" | "approvals" | "stopped"): Promise<void> {
+    await expect(
+      page.getByRole("region", { name: texts.label }).getByRole("heading", { level: 2 }),
+    ).toHaveText(texts.steps[step].title);
+  }
+
+  test("report each step from the start to the end", async ({ page }) => {
+    await openStory(page, "tour-tour--start-without-rights");
+    await expectStart(page);
+    await expectFlows(page).toEqual([]);
+    await press(page, texts.start.begin);
+    await expectStep(page, "overview");
+    await press(page, texts.next);
+    await press(page, texts.finish);
+
+    await expectFlows(page).toEqual([
+      "take_tour flow_started",
+      "tour_overview flow_started",
+      "tour_overview flow_succeeded",
+      "tour_call flow_started",
+      "tour_call flow_succeeded",
+      "take_tour flow_succeeded",
+    ]);
+    await expectAnonymousUsage(page);
+  });
+
+  /** Expects the first card, which asks what the person wants to see. */
+  async function expectStart(page: Page): Promise<void> {
+    await expect(page.getByRole("button", { name: texts.start.begin, exact: true })).toBeVisible();
+  }
+
+  test("report no focus as a property of its own", async ({ page }) => {
+    await openStory(page, "tour-tour--start");
+    await page.getByRole("radio", { name: texts.start.focus.compliance.title }).click();
+    await press(page, texts.start.begin);
+
+    await expectFlows(page).toEqual(["take_tour flow_started", "tour_pseudonyms flow_started"]);
+    await expectAnonymousUsage(page, ["compliance"]);
+  });
+
+  test("report nothing after a reload until the person goes on", async ({ page }) => {
+    await openStory(page, "tour-tour--stopped");
+    await expectStep(page, "stopped");
+    await expectFlows(page).toEqual([]);
+
+    await press(page, texts.back);
+    await expectStep(page, "approvals");
+    await expectFlows(page).toEqual(["tour_approvals flow_started"]);
+  });
+
+  test("report where the person left the tour and that they continued it", async ({ page }) => {
+    await openStory(page, "tour-tour--approvals");
+    await press(page, texts.leave);
+    await expectFlows(page).toEqual(["tour_approvals flow_cancelled", "take_tour flow_cancelled"]);
+
+    await page.evaluate(async () =>
+      (Reflect.get(window, "consoleStart") as (action: string) => Promise<void>)("start-tour"),
+    );
+    await press(page, texts.resume.continue);
+
+    await expectFlows(page).toEqual([
+      "tour_approvals flow_cancelled",
+      "take_tour flow_cancelled",
+      "take_tour flow_started",
+      "tour_approvals flow_started",
+    ]);
+  });
+
+  test("report a step only once it is stored", async ({ page }) => {
+    await openStory(page, "tour-tour--gateway-down");
+    await expect(page.getByText(texts.loadFailed)).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => Reflect.set(window, "gatewayRecovered", true));
+    await press(page, texts.retry);
+    await expectStep(page, "overview");
+    await page.evaluate(() => Reflect.set(window, "gatewayRecovered", false));
+    await press(page, texts.next);
+    await expect(page.getByRole("alert")).toHaveText(texts.saveFailed);
+    await expectFlows(page).toEqual([]);
+
+    await page.evaluate(() => Reflect.set(window, "gatewayRecovered", true));
+    await press(page, texts.next);
+    await expectFlows(page).toEqual(["tour_overview flow_succeeded", "tour_approvals flow_started"]);
+  });
+
+  test("report that a call was made from the browser, each time, but not which", async ({ page }) => {
+    const FLOW = "call_tool_in_tour";
+    await openStory(page, "tour-tour--call");
+    await press(page, texts.steps.call.inBrowser);
+    await expectFlow(page, FLOW).toEqual(["flow_started", "flow_succeeded"]);
+    await press(page, texts.steps.call.inBrowser);
+
+    await expectFlow(page, FLOW).toEqual([
+      "flow_started",
+      "flow_succeeded",
+      "flow_started",
+      "flow_succeeded",
+    ]);
+    await expectAnonymousUsage(page, ["tickets__get_ticket", "customer-cases", "T-2041", "Holthaus"]);
+  });
+
+  test("report that a call from the browser was refused, without the reason", async ({ page }) => {
+    await openStory(page, "tour-tour--call-refused");
+    await press(page, texts.steps.call.inBrowser);
+
+    await expectFlow(page, "call_tool_in_tour").toEqual(["flow_started", "flow_failed unknown"]);
+    await expectAnonymousUsage(page);
+  });
+
+  test("report nothing about the call of an own client", async ({ page }) => {
+    await openStory(page, "tour-tour--call");
+    await expect(page.getByText(texts.steps.call.waiting)).toBeVisible();
+    await page.evaluate(() =>
+      (Reflect.get(window, "tourGateway") as { receiveClientCall: () => void }).receiveClientCall(),
+    );
+    await expect(page.getByText(texts.steps.call.arrived)).toBeVisible({ timeout: 10_000 });
+
+    await expectFlows(page).toEqual([]);
   });
 });

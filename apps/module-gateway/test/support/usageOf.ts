@@ -34,6 +34,22 @@ export function expectFlow(page: Page, flow: string) {
 }
 
 /**
+ * Expects something of the steps of all flows the open route story reported,
+ * each as its flow and its name: `take_tour flow_started`.
+ * @param page The test's page, with a route story open.
+ * @returns The expectation, to be awaited with its matcher.
+ */
+export function expectFlows(page: Page) {
+  return expect.poll(async () => {
+    const events = await flowEventsOf(page);
+    return events.map(({ name, properties }) => {
+      const { flow, error_code: code } = properties as { flow?: string; error_code?: string };
+      return [flow, name, code].filter(Boolean).join(" ");
+    });
+  });
+}
+
+/**
  * Expects that the reported events name nothing the gateway answered or the
  * person entered: no names, no ids, no free text.
  * @param page The test's page, with a route story open.
