@@ -1,5 +1,11 @@
 # @fundusstack/service-gateway
 
+## 0.93.0
+
+### Patch Changes
+
+- @fundusstack/gateway-sdk@0.93.0
+
 ## 0.92.0
 
 ### Minor Changes

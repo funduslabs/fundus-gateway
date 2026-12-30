@@ -1,5 +1,15 @@
 # @fundusstack/module-gateway
 
+## 0.93.0
+
+### Minor Changes
+
+- 6e84c58: The guided tour reports its start, its end, each step and that a tool was called from the browser as usage events, to a platform that has a receiver for them.
+
+### Patch Changes
+
+- @fundusstack/gateway-sdk@0.93.0
+
 ## 0.92.0
 
 ### Minor Changes
