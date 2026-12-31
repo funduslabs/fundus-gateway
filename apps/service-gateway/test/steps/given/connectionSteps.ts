@@ -90,6 +90,23 @@ Given(
 );
 
 Given(
+  /^an MCP server "([^"]*)" that accepts the tokens of "([^"]*)", offers its metadata only at the (well-known path|address in its challenge) and has the tools "([^"]*)"$/u,
+  async function (
+    this: GatewayWorld,
+    name: string,
+    authorizationServer: string,
+    place: string,
+    tools: string,
+  ) {
+    await startMcpServer(this, name, {
+      tools: stubToolsOf(tools),
+      authorizationServer: requireAuthorizationServer(this, authorizationServer),
+      metadataAt: place === "well-known path" ? "well-known" : "challenge",
+    });
+  },
+);
+
+Given(
   "an MCP server {string} that accepts the tokens of {string} and answers its tool list after {int} ms with the tools {string}",
   async function (
     this: GatewayWorld,
