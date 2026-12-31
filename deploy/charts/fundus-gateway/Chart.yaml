@@ -15,8 +15,8 @@ type: application
 # Both follow apps/service-gateway/package.json: `pnpm changeset:version`
 # sets them (scripts/syncChartVersion.ts), and the release workflow publishes
 # the chart with the image of the same version.
-version: 0.93.0
-appVersion: "0.93.0"
+version: 0.94.0
+appVersion: "0.94.0"
 kubeVersion: ">=1.29.0-0"
 home: https://github.com/funduslabs/fundus-gateway/tree/main/deploy/charts/fundus-gateway
 # The first source becomes the package's link to this repository in the
@@ -33,16 +33,16 @@ dependencies:
   # One platform per installation. An exact version: the gateway is tested
   # with it. Helm takes no digest here; CI and the release check that
   # `helm dependency build` pulls this one:
-  # digest: sha256:ee6c15be1ac0eacbed5879b91dd5174e8c17652c0fc31e67322c2d9621b67b2d
+  # digest: sha256:58a7942433cc4384f59bedb2ca5c5fffbcf690d5b2fcfca0c48838ec91dd0723
   - name: fundus-platform
-    version: 0.90.0
+    version: 0.91.0
     repository: oci://ghcr.io/funduslabs/charts
   # The backend and the console module, from this repository; their
   # versions follow apps/service-gateway and apps/module-gateway
   # (scripts/syncChartVersion.ts), and the published chart carries them.
   - name: service-gateway
-    version: 0.93.0
+    version: 0.94.0
     repository: file://../service-gateway
   - name: module-gateway
-    version: 0.93.0
+    version: 0.94.0
     repository: file://../module-gateway

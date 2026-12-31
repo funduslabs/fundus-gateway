@@ -139,8 +139,8 @@ included. It forwards each request with a short-lived product JWT, the only cred
 | `apps/module-gateway`           | Console, a module of the platform ([README](./apps/module-gateway/README.md))                                                  |
 | `apps/service-gateway`          | API and MCP proxy in one service ([README](./apps/service-gateway/README.md))                                                  |
 | `packages/gateway-sdk`          | API client, events, permissions, extension points ([README](./packages/gateway-sdk/README.md))                                 |
-| `deploy/`                       | Compose bundle: the platform 0.90.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))    |
-| `deploy/charts/fundus-gateway`  | Umbrella Helm chart: `fundus-platform` 0.90.0, the service and the module ([README](./deploy/charts/fundus-gateway/README.md)) |
+| `deploy/`                       | Compose bundle: the platform 0.91.0 (its four images) and two replicas of each gateway image ([README](./deploy/README.md))    |
+| `deploy/charts/fundus-gateway`  | Umbrella Helm chart: `fundus-platform` 0.91.0, the service and the module ([README](./deploy/charts/fundus-gateway/README.md)) |
 | `deploy/charts/service-gateway` | Helm chart of the service, a dependency of `fundus-gateway` ([README](./deploy/charts/service-gateway/README.md))              |
 | `deploy/charts/module-gateway`  | Helm chart of the console module, a dependency of `fundus-gateway`                                                             |
 | `tooling/gateway-installation`  | Internal: client of a running installation for the benchmark and the demo's seed                                               |

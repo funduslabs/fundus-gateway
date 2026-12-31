@@ -1,5 +1,16 @@
 # @fundusstack/module-gateway
 
+## 0.94.0
+
+### Minor Changes
+
+- a5ab9e8: The console module is built with the module SDK 0.91 and loads in the console of the platform 0.91. The chip of a secret links to `/organization/secrets`, where that console shows secrets.
+
+### Patch Changes
+
+- Updated dependencies [a5ab9e8]
+  - @fundusstack/gateway-sdk@0.94.0
+
 ## 0.93.0
 
 ### Minor Changes
