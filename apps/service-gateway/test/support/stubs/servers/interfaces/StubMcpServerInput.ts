@@ -16,6 +16,11 @@ export interface StubMcpServerInput {
    * names it, with the scope `read`.
    */
   readonly authorizationServer?: StubAuthorizationServer;
+  /**
+   * The one way to its Protected Resource Metadata: only the well-known path, with a challenge that does not name
+   * it, or only the challenge, which names another path. By default the challenge names the well-known path.
+   */
+  readonly metadataAt?: "well-known" | "challenge";
   /** Wait this long before answering each `tools/list` page, e.g. to change something while a discovery runs. */
   readonly listDelayMs?: number;
   /** A JSON-RPC error `tools/list` answers with instead of the tools. */

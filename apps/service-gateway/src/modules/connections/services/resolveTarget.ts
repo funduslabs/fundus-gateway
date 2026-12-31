@@ -16,6 +16,7 @@ import { CLIENT_NAME } from "../constants/CLIENT_NAME.ts";
 import { connectionsUnavailable } from "../errors/connectionsUnavailable.ts";
 import type { IConnectionTarget } from "../../../interfaces/IConnectionTarget.ts";
 import { findTarget } from "../../../repositories/findTarget.ts";
+import { readAuthenticationChallenge } from "./readAuthenticationChallenge.ts";
 import { storeTarget } from "../repositories/storeTarget.ts";
 
 /**
@@ -79,7 +80,8 @@ async function clientAt(
  * The target system of an `oauth_per_person` server: the one
  * found before for its URL and OAuth configuration, or found now, outside
  * any transaction: its authorization server from the configured issuer or
- * the server's Protected Resource Metadata, and the configured client (only
+ * the server's Protected Resource Metadata, at the address its challenge names
+ * or else at the well-known ones, and the configured client (only
  * at its configured issuer) or one registered there for the server's
  * callback URL. A target found for another callback URL is found again. Fails with the codes of
  * `@fundusstack/server-sdk/secrets` (`oauth_discovery_failed`, `oauth_target_unsupported`,
@@ -104,8 +106,10 @@ export async function resolveTarget(
   // A client registered for another callback URL (the tenant's origin changed) is not used.
   if (known.value !== undefined && known.value.redirectUri === redirectUri) return ok(known.value);
   const configuration = serverOAuthConfigurationOf(row);
+  const wwwAuthenticate = await readAuthenticationChallenge(context, row.url);
   const discovered = await oauth.discoverOAuthTarget({
     resource: row.url,
+    ...(wwwAuthenticate === undefined ? {} : { wwwAuthenticate }),
     ...(configuration.issuer === null ? {} : { issuer: configuration.issuer }),
     signal: context.request.signal,
   });

@@ -326,8 +326,10 @@ An `oauth_per_person` server is called with the token of the person who
 calls. A person starts connecting with
 `POST /v1/connection-authorizations`; the target's authorization server is
 discovered from the server's Protected Resource Metadata (or the issuer of
-its OAuth configuration) and a client registered there (or the configured
-one), once per server. The target redirects to
+its OAuth configuration): the gateway asks the server for its tools without
+a credential and follows the `resource_metadata` of the `401` challenge, or
+reads the well-known URLs when it names none. A client is registered there
+(or the configured one used), once per server. The target redirects to
 `/v1/connection-authorizations/callback/{serverId}` through the platform;
 the tokens are stored encrypted with the data key of the tenant
 (`keyManagement`), renewed before they expire, and a
@@ -710,7 +712,8 @@ plain Node image with only that folder copied or mounted in.
   (`endSessions`), and with `requiredToken`
   or `authorizationServer` answers `401` with
   `WWW-Authenticate: Bearer resource_metadata="…"` and serves that Protected
-  Resource Metadata. Like a strict server it answers `400` when
+  Resource Metadata (with `metadataAt`, only at the well-known path or only
+  at another one that the challenge names). Like a strict server it answers `400` when
   `MCP-Protocol-Version`, `Mcp-Method` or `Mcp-Name` (decoded) do not match
   the body.
 - `startStubAuthorizationServer()` is the OAuth authorization server of

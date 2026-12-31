@@ -1,4 +1,5 @@
 import { err, type IError, type IResult, ok } from "@fundusstack/platform-sdk/core";
+import { clientInfoOf } from "./clientInfoOf.ts";
 import { createUpstreamClient } from "./createUpstreamClient.ts";
 import type { IApplicationContext } from "../interfaces/IApplicationContext.ts";
 import { upstreamSendOf } from "./upstreamSendOf.ts";
@@ -18,7 +19,7 @@ export function createUpstream(
   const created = createUpstreamClient({
     send: upstreamSendOf(input.wayOut),
     isHttpAllowed: upstream.isHttpAllowed,
-    clientInfo: { name: "fundus-gateway", version: input.build.version },
+    clientInfo: clientInfoOf(input),
     defaults: { timeoutMs: upstream.timeout, maxResponseBytes: upstream.responseSizeLimit },
     maxima: { timeoutMs: upstream.maxTimeout, maxResponseBytes: upstream.maxResponseSizeLimit },
   });
