@@ -60,12 +60,12 @@ browser   ──►   │      ▲                      │      │
 
 Architecture: [README](../README.md#architecture).
 
-The compose bundle and the Helm chart run the platform 0.90.0, from its
-published images pinned by version and digest: `service-platform` 0.90.0,
-`service-proxy` 0.90.0, `app-platform` 0.90.0 and the SMTP mail service
-`service-smtp-mail` 0.90.0 (the Helm chart through the platform chart
-`fundus-platform` 0.90.0). `app-platform` 0.90.0 shares
-`@fundusstack/module-sdk` 0.90.0 with its
+The compose bundle and the Helm chart run the platform 0.91.0, from its
+published images pinned by version and digest: `service-platform` 0.91.0,
+`service-proxy` 0.91.0, `app-platform` 0.91.0 and the SMTP mail service
+`service-smtp-mail` 0.91.0 (the Helm chart through the platform chart
+`fundus-platform` 0.91.0). `app-platform` 0.91.0 shares
+`@fundusstack/module-sdk` 0.91.0 with its
 modules, the versions the console is built with.
 
 ## 2. Before you start
@@ -169,7 +169,7 @@ and variable of the bundle.
 
 The umbrella chart [`fundus-gateway`](../deploy/charts/fundus-gateway/README.md)
 installs the whole installation in one release: the platform chart
-`fundus-platform` 0.90.0 (with `service-platform`, `service-proxy`,
+`fundus-platform` 0.91.0 (with `service-platform`, `service-proxy`,
 `app-platform` and the SMTP mail service `service-smtp-mail`), the gateway with the chart
 [`service-gateway`](../deploy/charts/service-gateway/README.md) and
 its console module with the chart `module-gateway`, two replicas of each
@@ -596,7 +596,7 @@ of each.
 
 1. Read the release notes (`CHANGELOG.md` of `@fundusstack/service-gateway`)
    for configuration changes and the required platform version (the
-   manifest's `requiredPlatformVersion`, `^0.90`: the platform 0.90.x).
+   manifest's `requiredPlatformVersion`, `^0.91`: the platform 0.91.x).
    Since 0.81 it limits sign-in codes per client network, so check
    `proxy.http.trustedProxies` first: behind a proxy that is not listed
    there, all people count as one network.
