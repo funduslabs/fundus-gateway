@@ -32,7 +32,7 @@ databaseInit:
     repository: postgres
     tag: 18.7-alpine
 
-# The fundus-platform chart 0.91.0 (its README describes every key): the
+# The fundus-platform chart 0.92.0 (its README describes every key): the
 # charts of service-platform, service-proxy, app-platform and
 # service-smtp-mail, each under its own name, and for evaluation the bundled
 # services. Values are not
@@ -44,8 +44,8 @@ fundus-platform:
   service-platform:
     image:
       repository: ghcr.io/funduslabs/service-platform
-      tag: "0.91.0"
-      digest: sha256:343c9e61c79f149a0d963b51382bd77e02a12ce8fc8575342ad8aa7f3dca9909
+      tag: "0.92.0"
+      digest: sha256:358f9cff318c42c6999f2bd5dcc4d1d4c0ec1aac811f6a419adfeafe5893d5e3
     # The platform posts its events to the gateway without a client
     # certificate and checks the gateway's server certificate against Node's
     # trusted authorities, to which this adds the internal one.
@@ -87,13 +87,13 @@ fundus-platform:
   service-proxy:
     image:
       repository: ghcr.io/funduslabs/service-proxy
-      tag: "0.91.0"
-      digest: sha256:9943023106096ff02e5e0cf99eab3e9f0e077b6bf5a565c134e748b112fa96e0
+      tag: "0.92.0"
+      digest: sha256:dfbc8e68210582e5630aac78e4cf09bfc3396f7a0ea6d2d93b2442bc03901064
   app-platform:
     image:
       repository: ghcr.io/funduslabs/app-platform
-      tag: "0.91.0"
-      digest: sha256:7c71efa735d7b0fd0669a3d5445b57e1171795b912ec9b0abb514812e5f39071
+      tag: "0.92.0"
+      digest: sha256:693fec763d662770fba24dc2743d47f6860bb3e5fda026bdcf961332dad136d7
   # The mail service of the installation (README: Mail): the SMTP mail
   # service, on by default, which the platform finds without further
   # settings and which only the platform's pods reach (NetworkPolicy). The
@@ -102,8 +102,8 @@ fundus-platform:
   service-smtp-mail:
     image:
       repository: ghcr.io/funduslabs/service-smtp-mail
-      tag: "0.91.0"
-      digest: sha256:21f3cfad90f119e0d395c359d449dc91cacf91916e9e4fe7243187505137a73a
+      tag: "0.92.0"
+      digest: sha256:985b460284917351aba61541eaa72ab8d650ea7c20d53107c4674d433a0fd675
   # The installation's one Valkey (evaluation: the bundled one; README:
   # Valkey). The gateway signs in as the ACL user `gateway`, which
   # touches only keys `gateway:*` and no pub/sub channel; its password
