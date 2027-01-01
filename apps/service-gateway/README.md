@@ -413,7 +413,8 @@ server that asks for one, which must have a server certificate of a public
 authority. Private networks are reachable unless the way out blocks them.
 
 What the way out refuses or cannot reach keeps the existing error codes: a
-refused address is `upstream_address_forbidden` (`422`
+refused address, also one the platform blocks because a connector left it,
+is `upstream_address_forbidden` (`422`
 `server_url_refused` at registration) and `oauth_url_forbidden`, a target
 that cannot be reached `upstream_unreachable` or `upstream_timed_out`
 (`discovery_failed` at registration) and `oauth_target_unavailable`. A way

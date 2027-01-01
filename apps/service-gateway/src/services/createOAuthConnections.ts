@@ -45,8 +45,8 @@ export function createOAuthConnections(
 }
 
 /**
- * The way out for the OAuth client of a tenant. A refused address stays
- * `outbound_address_forbidden`, which the client reports as
+ * The way out for the OAuth client of a tenant. A refused address, also a
+ * blocked one, is `outbound_address_forbidden`, which the client reports as
  * `oauth_url_forbidden`; every other failure is `oauth_target_unavailable`,
  * and one of the way out itself is logged.
  */
@@ -59,7 +59,9 @@ function oauthWayOutOf(
     const answer = await send(url, init);
     if (answer.isOk) return ok(answer.value);
     const { code, detail } = answer.error;
-    if (code === "outbound_address_forbidden") return err({ code, detail, cause: answer.error });
+    if (code === "outbound_address_forbidden" || code === "outbound_address_blocked") {
+      return err({ code: "outbound_address_forbidden", detail, cause: answer.error });
+    }
     // The way out's own refusals carry no cause; a call that never reached it carries what failed.
     if (code !== "bad_gateway" || answer.error.cause !== undefined) {
       context.logger.warn("way out unavailable", { code });
