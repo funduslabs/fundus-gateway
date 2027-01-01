@@ -339,6 +339,7 @@ Feature: Register a remote MCP server
     Examples:
       | url                                  | reason                     |
       | http://169.254.169.254/latest/mcp    | upstream_address_forbidden |
+      | https://blocked.example.com/mcp      | upstream_address_forbidden |
       | ftp://jira.example.com/mcp           | upstream_url_refused       |
       | https://user:secret@example.com/mcp  | upstream_url_refused       |
 
