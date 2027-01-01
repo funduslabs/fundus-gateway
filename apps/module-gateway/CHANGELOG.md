@@ -1,5 +1,16 @@
 # @fundusstack/module-gateway
 
+## 0.95.0
+
+### Minor Changes
+
+- 1473e46: The console module is built with the module SDK 0.92 and loads in the console of the platform 0.92.
+
+### Patch Changes
+
+- Updated dependencies [1473e46]
+  - @fundusstack/gateway-sdk@0.95.0
+
 ## 0.94.0
 
 ### Minor Changes

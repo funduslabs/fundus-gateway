@@ -1,5 +1,18 @@
 # @fundusstack/service-gateway
 
+## 0.95.0
+
+### Minor Changes
+
+- a4f15c6: Connecting an account follows the server's own sign-in challenge: the gateway asks the server for its tools without a credential and reads the Protected Resource Metadata at the `resource_metadata` URL of the `401` answer (RFC 9728 § 5.1), as the MCP authorization specification asks. Before, it looked only at the well-known URLs, so a server that offers its metadata anywhere else could not be connected. Without `resource_metadata` the well-known URLs are read as before. The scopes of the challenge, when it names any, are asked for instead of those of the metadata; scopes configured for the server still win. Servers that are already connected keep the authorization server found before.
+- 1473e46: The gateway runs on the platform 0.92 and asks for it (`requiredPlatformVersion` is `^0.92`). Update the platform first, then the gateway. The Compose bundle and the umbrella chart install the platform 0.92.0.
+
+### Patch Changes
+
+- 8f3e58a: A call to an address that the platform blocks, such as the one of a deleted connector, is reported as a refused address (`upstream_address_forbidden`, `oauth_url_forbidden`) instead of as a fault of the installation.
+- Updated dependencies [1473e46]
+  - @fundusstack/gateway-sdk@0.95.0
+
 ## 0.94.0
 
 ### Minor Changes
