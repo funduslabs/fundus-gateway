@@ -8,8 +8,8 @@ description: >-
   through the chart fundus-gateway.
 type: application
 # Both follow apps/service-gateway/package.json (scripts/syncChartVersion.ts).
-version: 0.95.0
-appVersion: "0.95.0"
+version: 0.95.1
+appVersion: "0.95.1"
 kubeVersion: ">=1.29.0-0"
 home: https://github.com/funduslabs/fundus-gateway/tree/main/deploy/charts/service-gateway
 # The first source becomes the package's link to this repository in the

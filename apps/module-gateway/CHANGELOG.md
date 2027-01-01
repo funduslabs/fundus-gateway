@@ -1,5 +1,11 @@
 # @fundusstack/module-gateway
 
+## 0.95.1
+
+### Patch Changes
+
+- @fundusstack/gateway-sdk@0.95.1
+
 ## 0.95.0
 
 ### Minor Changes
