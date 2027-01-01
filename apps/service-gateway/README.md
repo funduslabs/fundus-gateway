@@ -326,8 +326,10 @@ An `oauth_per_person` server is called with the token of the person who
 calls. A person starts connecting with
 `POST /v1/connection-authorizations`; the target's authorization server is
 discovered from the server's Protected Resource Metadata (or the issuer of
-its OAuth configuration) and a client registered there (or the configured
-one), once per server. The target redirects to
+its OAuth configuration): the gateway asks the server for its tools without
+a credential and follows the `resource_metadata` of the `401` challenge, or
+reads the well-known URLs when it names none. A client is registered there
+(or the configured one used), once per server. The target redirects to
 `/v1/connection-authorizations/callback/{serverId}` through the platform;
 the tokens are stored encrypted with the data key of the tenant
 (`keyManagement`), renewed before they expire, and a
@@ -411,7 +413,8 @@ server that asks for one, which must have a server certificate of a public
 authority. Private networks are reachable unless the way out blocks them.
 
 What the way out refuses or cannot reach keeps the existing error codes: a
-refused address is `upstream_address_forbidden` (`422`
+refused address, also one the platform blocks because a connector left it,
+is `upstream_address_forbidden` (`422`
 `server_url_refused` at registration) and `oauth_url_forbidden`, a target
 that cannot be reached `upstream_unreachable` or `upstream_timed_out`
 (`discovery_failed` at registration) and `oauth_target_unavailable`. A way
@@ -710,7 +713,8 @@ plain Node image with only that folder copied or mounted in.
   (`endSessions`), and with `requiredToken`
   or `authorizationServer` answers `401` with
   `WWW-Authenticate: Bearer resource_metadata="…"` and serves that Protected
-  Resource Metadata. Like a strict server it answers `400` when
+  Resource Metadata (with `metadataAt`, only at the well-known path or only
+  at another one that the challenge names). Like a strict server it answers `400` when
   `MCP-Protocol-Version`, `Mcp-Method` or `Mcp-Name` (decoded) do not match
   the body.
 - `startStubAuthorizationServer()` is the OAuth authorization server of

@@ -19,6 +19,9 @@ const ERROR_HEADER = "x-fundus-way-out-error";
 /** The metadata addresses of cloud providers, which the stub refuses like the real way out. */
 const METADATA_HOSTS = /^(169\.254\.\d{1,3}\.\d{1,3}|\[fd00:ec2::254\])$/u;
 
+/** A host the stub refuses as blocked, like the real way out the address of a deleted connector. */
+const BLOCKED_HOST = "blocked.example.com";
+
 /** Headers that are not passed on: those of one connection and those of the way out itself. */
 const HELD_BACK = new Set([
   "connection",
@@ -41,7 +44,8 @@ const HELD_BACK = new Set([
  * accepts only a JWT in `Proxy-Authorization` whose `aud` is `proxy`
  * and that names a `tenantId` (`401` `unauthenticated`), without checking
  * its signature, refuses the metadata addresses of cloud providers (`502`
- * `outbound_address_forbidden`) and a target it cannot reach (`502`
+ * `outbound_address_forbidden`), the host `blocked.example.com` (`502`
+ * `outbound_address_blocked`) and a target it cannot reach (`502`
  * `bad_gateway`), each marked with `X-Fundus-Way-Out-Error` as the real
  * one does. Loopback is reached: the stub servers are there. It records
  * every call with its tenant. Imports nothing but Node's own modules.
@@ -72,6 +76,9 @@ export async function startStubWayOut(input: StubWayOutInput = {}): Promise<Stub
         "outbound_address_forbidden",
         `The address of ${target.hostname} must not be reached.`,
       );
+    }
+    if (target.hostname === BLOCKED_HOST) {
+      return refuse(502, "outbound_address_blocked", `Calls to ${target.origin} are blocked.`);
     }
     calls.push({ method, url: target.href, tenantId });
     const outgoing = (target.protocol === "https:" ? httpsRequest : httpRequest)(target, {

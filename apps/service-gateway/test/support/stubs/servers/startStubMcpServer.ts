@@ -19,6 +19,9 @@ const MCP_PATH = "/mcp";
 /** Path of the Protected Resource Metadata of the endpoint (RFC 9728). */
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
 
+/** Path of the same metadata where only the challenge names it (`metadataAt: "challenge"`). */
+const NAMED_METADATA_PATH = "/sign-in/resource";
+
 /**
  * Starts an MCP server for tests, on `127.0.0.1` unless `host` says otherwise: MCP 2026-07-28 over
  * Streamable HTTP with `tools/list` (paged with `pageSize`) and
@@ -36,11 +39,12 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
   let closedEarly = 0;
   const requests: StubRequest[] = [];
   let origin = "";
+  const metadataPath = input.metadataAt === "challenge" ? NAMED_METADATA_PATH : METADATA_PATH;
   let legacy = input.legacy === undefined ? undefined : createLegacyGate(input.legacy);
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const path = new URL(request.url ?? "/", origin).pathname;
-    if (request.method === "GET" && path === METADATA_PATH) {
+    if (request.method === "GET" && path === metadataPath) {
       return json(response, 200, {
         resource: `${origin}${MCP_PATH}`,
         authorization_servers: [input.authorizationServer?.issuer ?? `${origin}/oauth`],
@@ -61,8 +65,9 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
       return;
     }
     if (!authorized(request.headers.authorization)) {
+      const named = `Bearer resource_metadata="${origin}${metadataPath}"`;
       response
-        .writeHead(401, { "www-authenticate": `Bearer resource_metadata="${origin}${METADATA_PATH}"` })
+        .writeHead(401, { "www-authenticate": input.metadataAt === "well-known" ? "Bearer" : named })
         .end();
       return;
     }
@@ -191,7 +196,7 @@ export async function startStubMcpServer(input: StubMcpServerInput = {}): Promis
 
   return {
     url: `${origin}${MCP_PATH}`,
-    resourceMetadataUrl: `${origin}${METADATA_PATH}`,
+    resourceMetadataUrl: `${origin}${metadataPath}`,
     requests,
     closedEarly: () => closedEarly,
     setTools(next) {

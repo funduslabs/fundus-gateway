@@ -1,5 +1,11 @@
 # @fundusstack/gateway-sdk
 
+## 0.95.0
+
+### Patch Changes
+
+- 1473e46: The SDK is built with the platform SDK 0.92.
+
 ## 0.94.0
 
 ### Patch Changes

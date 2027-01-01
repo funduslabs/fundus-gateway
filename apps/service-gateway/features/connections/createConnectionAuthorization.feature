@@ -3,7 +3,8 @@ Feature: Start connecting your account to a target system
   `oauth_per_person` server once, through the gateway. Starting
   answers the authorization URL their browser goes to: the gateway finds
   the target's authorization server from the server's Protected Resource
-  Metadata and registers a client there, once per server, and the URL
+  Metadata, at the address the server names when it asks for a sign-in or
+  else at the well-known one, and registers a client there, once per server, and the URL
   carries PKCE, the resource indicator and a `state` bound to the person
   and the server.
 
@@ -50,6 +51,24 @@ Feature: Start connecting your account to a target system
     And the authorization URL asks for the scope "read" and the resource "{wiki}"
     And the OAuth authorization server "atlas" registered 1 client
     And the outbox holds 0 events "gateway.connection.created" of "acme"
+
+  @operation:createConnectionAuthorization:201
+  Scenario Outline: The metadata is found where the server offers it
+    Given an MCP server "wiki" that accepts the tokens of "atlas", offers its metadata only at the <place> and has the tools "read"
+    And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
+    When "alice" calls POST "/v1/connection-authorizations" on "gateway" with:
+      """
+      { "data": { "type": "connection-authorizations", "attributes": { "serverId": "{wikiServer}" } } }
+      """
+    Then the response status is 201
+    And the response value "/data/attributes/authorizationUrl" matches "^{atlasIssuer}/authorize\?"
+    And the authorization URL asks for the scope "read" and the resource "{wiki}"
+    And the MCP server "wiki" was called only through the way out, for "acme"
+
+    Examples:
+      | place                    |
+      | well-known path          |
+      | address in its challenge |
 
   @operation:createConnectionAuthorization:201
   Scenario: With a configured issuer and no scopes, the authorization URL carries the scopes of the server's metadata
@@ -111,7 +130,7 @@ Feature: Start connecting your account to a target system
     And the response value "/errors/0/code" is "oauth_target_unavailable"
 
   @operation:createConnectionAuthorization:502
-  Scenario: An authorization server at an address the way out refuses is reported
+  Scenario Outline: An authorization server at an address the way out refuses is reported
     Given an MCP server "wiki" that accepts the tokens of "atlas" and has the tools "read"
     And "alice" registered the MCP server "wiki" with the credential mode "oauth_per_person" as "wikiServer"
     And "alice" calls GET "/v1/servers/{wikiServer}/credentials" on "gateway"
@@ -119,7 +138,7 @@ Feature: Start connecting your account to a target system
     And "alice" calls PATCH "/v1/servers/{wikiServer}/credentials" on "gateway" with the header "If-Match" "{wikiEtag}" and:
       """
       { "data": { "type": "server-credentials", "id": "{wikiServer}", "attributes": { "oauth": {
-        "issuer": "https://169.254.169.254", "clientId": "fundus", "tokenEndpointAuthMethod": "none" } } } }
+        "issuer": "<issuer>", "clientId": "fundus", "tokenEndpointAuthMethod": "none" } } } }
       """
     And the response status is 200
     When "alice" calls POST "/v1/connection-authorizations" on "gateway" with:
@@ -129,6 +148,11 @@ Feature: Start connecting your account to a target system
     Then the response status is 502
     And the response matches the documented schema
     And the response value "/errors/0/code" is "oauth_url_forbidden"
+
+    Examples:
+      | issuer                      |
+      | https://169.254.169.254     |
+      | https://blocked.example.com |
 
   @operation:createConnectionAuthorization:403
   Scenario: A service account, which cannot hold gateway.connect_accounts, cannot authorize in a browser
