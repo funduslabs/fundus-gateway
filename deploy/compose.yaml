@@ -75,7 +75,7 @@ services:
   # gateway's `Idempotency-Key` records. Appended to disk, so the records
   # survive a restart.
   valkey:
-    image: valkey/valkey:9.2.1-alpine
+    image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
     environment:
       PLATFORM_VALKEY_PASSWORD: ${PLATFORM_VALKEY_PASSWORD:?run ./generate-env.sh first}
       GATEWAY_VALKEY_PASSWORD: ${GATEWAY_VALKEY_PASSWORD:?run ./generate-env.sh first}
