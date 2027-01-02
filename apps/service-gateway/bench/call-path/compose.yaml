@@ -32,7 +32,7 @@ services:
   # SpiceDB's datastore on a cluster of its own: the gateway's writes on the
   # shared cluster would make every `full` check miss SpiceDB's caches.
   spicedb-postgres:
-    image: postgres:18.7-alpine
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
       POSTGRES_USER: spicedb
       POSTGRES_PASSWORD: ${SPICEDB_DATABASE_PASSWORD}
