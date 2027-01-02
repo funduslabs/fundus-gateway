@@ -10,7 +10,7 @@ fullnameOverride: ""
 image:
   repository: ghcr.io/funduslabs/service-gateway
   # Defaults to the chart's appVersion.
-  tag: ""
+  tag: "@sha256:f0ada17e6d1cef764d6d0d754393c8730a5cb57c09908d5e9f091a563e123c95"
   # `sha256:…`; when set, the image is pulled by digest.
   digest: ""
   pullPolicy: IfNotPresent
@@ -32,7 +32,7 @@ waitForDatabase:
   enabled: false
   image:
     repository: postgres
-    tag: 18.7-alpine
+    tag: 18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
 
 # Extra environment of the gateway containers, e.g. secrets referenced in
 # `config` as `${env:NAME}`:
